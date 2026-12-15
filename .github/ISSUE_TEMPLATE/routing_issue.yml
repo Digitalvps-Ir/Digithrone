@@ -1,0 +1,69 @@
+name: Routing Issue
+description: "Report a route, DNS, System Proxy or TUN issue"
+body:
+  - type: dropdown
+    attributes:
+      label: Operating system
+      description: Operating system type
+      options:
+        - Windows
+        - Linux
+        - macOS
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: System version
+      description: Please provide the operating system version
+    validations:
+      required: true
+  - type: dropdown
+    attributes:
+      label: Installation type
+      description: Which package or development build did you use?
+      options:
+        - zip
+        - exe
+        - deb
+        - package manager
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Version
+      description: Package version or source commit SHA.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Description
+      description: Include the connection mode, expected outbound and what you observed.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Routing profile
+      description: |-
+        Identify whether the profile is structured or Raw. Share only the matching rules,
+        with subscriptions, secrets and private endpoints removed.
+      render: shell
+    validations:
+      required: true
+  - type: dropdown
+    attributes:
+      label: Default outbound
+      description: Default outbound of the routing profile.
+      options:
+        - direct
+        - proxy
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: URL list
+      description: |-
+        Provide public or synthetic test targets with the expected outbound.
+        Format: `<URL> - <direct or proxy>`
+      render: shell
+    validations:
+      required: true
