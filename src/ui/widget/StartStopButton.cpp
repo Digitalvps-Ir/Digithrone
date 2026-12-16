@@ -38,7 +38,7 @@ StartStopButton::StartStopButton(QWidget *parent) : QToolButton(parent) {
 }
 
 QSize StartStopButton::sizeHint() const {
-    return {64, 64};
+    return {78, 78};
 }
 
 void StartStopButton::setState(State s) {

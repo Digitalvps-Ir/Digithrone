@@ -206,7 +206,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
     }
     themeManager()->ApplyTheme(Configs::dataManager->settingsRepo->theme);
     ui->setupUi(this);
-    ui->brandIcon->setPixmap(QIcon(QStringLiteral("/DigiThrone/DigiThrone.png")).pixmap(QSize(36, 36), devicePixelRatioF()));
+    ui->brandIcon->setPixmap(QIcon(QStringLiteral("/DigiThrone/DigiThrone.png")).pixmap(QSize(40, 40), devicePixelRatioF()));
     refresh_window_title();
 
     ui->stats_widget->setAutoFillBackground(false);
@@ -228,7 +228,13 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
         this->restoreGeometry(geo);
     }
 
-    ui->splitter->restoreState(DecodeB64IfValid(Configs::dataManager->settingsRepo->splitter_state));
+    if (!Configs::dataManager->settingsRepo->splitter_state.isEmpty()) {
+        ui->splitter->restoreState(DecodeB64IfValid(Configs::dataManager->settingsRepo->splitter_state));
+    } else {
+        // Fresh DigiThrone layout: profiles are the working surface, logs stay below.
+        const int available = qMax(320, ui->splitter->height());
+        ui->splitter->setSizes({available * 62 / 100, available * 38 / 100});
+    }
     setLogHighlighter(themeUsesDarkLog(Configs::dataManager->settingsRepo->theme));
     setupLogView();
     setupThemedIcons();
@@ -318,6 +324,13 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
         auto h = last_size[1].toInt();
         if (w > 0 && h > 0) {
             resize(w, h);
+        }
+    } else if (this->size().width() <= 800 && this->size().height() <= 600) {
+        // First run or an inherited thumbnail geometry: open at a usable desktop size.
+        if (auto *scr = screen()) {
+            const QSize wanted(1180, 760);
+            const QSize bounded = wanted.boundedTo(scr->availableGeometry().size() * 9 / 10);
+            resize(qMax(bounded.width(), minimumWidth()), qMax(bounded.height(), minimumHeight()));
         }
     }
 

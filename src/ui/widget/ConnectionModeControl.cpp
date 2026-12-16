@@ -4,12 +4,12 @@
 #include <QStyleOptionButton>
 
 namespace {
-    constexpr int inset = 14;
-    constexpr int gap = 10;
-    constexpr int glyphWidth = 20;
-    constexpr int trackWidth = 42;
-    constexpr int trackHeight = 23;
-    constexpr int thumbSize = 17;
+    constexpr int inset = 16;
+    constexpr int gap = 12;
+    constexpr int glyphWidth = 22;
+    constexpr int trackWidth = 48;
+    constexpr int trackHeight = 26;
+    constexpr int thumbSize = 20;
 
     QColor shade(QColor foreground, const QColor &background, int opacity) {
         return QColor::fromRgb(
@@ -31,7 +31,7 @@ ConnectionModeControl::ConnectionModeControl(QWidget *parent) : QCheckBox(parent
 
 QSize ConnectionModeControl::sizeHint() const {
     const int labelWidth = fontMetrics().size(Qt::TextShowMnemonic, text()).width();
-    return {2 * inset + glyphWidth + 2 * gap + labelWidth + trackWidth, qMax(52, fontMetrics().height() + 24)};
+    return {2 * inset + glyphWidth + 2 * gap + labelWidth + trackWidth, qMax(64, fontMetrics().height() + 30)};
 }
 
 QSize ConnectionModeControl::minimumSizeHint() const {

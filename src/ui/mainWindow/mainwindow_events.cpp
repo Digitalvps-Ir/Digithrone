@@ -228,12 +228,8 @@ bool MainWindow::eventFilter(QObject *obj, QEvent *event) {
         return true;
     }
 
-    if (type == QEvent::Resize && obj == ui->toolButton_program) {
-        const int h = ui->toolButton_program->height();
-        if (h > 0 && ui->toolButton_startstop->height() != h) {
-            ui->toolButton_startstop->setFixedSize(h, h);
-        }
-    }
+    // The start control keeps its own comfortable target size. It must not borrow
+    // the Program button height, or a compact top bar makes the primary action tiny.
     // The viewport, not the window: splitter moves and scrollbar toggles change its width too.
     if (type == QEvent::Resize && obj == ui->profilesTableView->viewport()) {
         const auto *resize = static_cast<QResizeEvent *>(event);
