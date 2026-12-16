@@ -38,7 +38,7 @@ StartStopButton::StartStopButton(QWidget *parent) : QToolButton(parent) {
 }
 
 QSize StartStopButton::sizeHint() const {
-    return {56, 56};
+    return {64, 64};
 }
 
 void StartStopButton::setState(State s) {
@@ -174,9 +174,9 @@ void StartStopButton::changeEvent(QEvent *e) {
 
 QColor StartStopButton::modeColor(Mode m) const {
     switch (m) {
-        case Mode::Core: return {0x2E, 0xA0, 0x51};          // green
-        case Mode::SystemProxy: return {0x37, 0x9B, 0xFF};   // blue
-        case Mode::Tun: return {0x9C, 0x1A, 0x1A};           // crimson red
+        case Mode::Core: return {0x3DDC84};                  // success green
+        case Mode::SystemProxy: return {0xFF8FA3};           // DigitalVPS accent
+        case Mode::Tun: return {0xFF6079};                   // DigitalVPS accent
         case Mode::Off:
         default: return idleRingColor();
     }

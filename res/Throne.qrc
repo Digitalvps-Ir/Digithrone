@@ -1,6 +1,8 @@
 <RCC>
     <qresource prefix="/">
         <file alias="qss/digithrone.css">theme/digithrone.qss</file>
+        <file alias="font/Vazir-Regular.ttf">font/Vazir-Regular.ttf</file>
+        <file alias="font/Vazir-Bold.ttf">font/Vazir-Bold.ttf</file>
         <file alias="icon/b-internet-web-browser.png">icon/internet-web-browser.png</file>
         <file alias="icon/b-network-server.png">icon/network-server.png</file>
         <file alias="icon/b-dialog-question.png">icon/dialog-question.png</file>

@@ -52,9 +52,18 @@ void MainWindow::closeEvent(QCloseEvent *event) {
 void MainWindow::changeEvent(QEvent *event) {
     const QEvent::Type type = event->type();
 
+    // setStyleSheet() and setFont() can deliver FontChange synchronously while this handler
+    // is already repolishing widgets. A nested pass walks the same children again and can
+    // recurse through QApplication::setStyleSheet(). The outer pass already covers the tree.
+    if (type == QEvent::FontChange && m_fontChangeInProgress) {
+        QMainWindow::changeEvent(event);
+        return;
+    }
     if (type == QEvent::FontChange) {
+        m_fontChangeInProgress = true;
         // QStyleSheetStyle caches font metrics and ignores FontChange; toggling the stylesheet repolishes.
         auto refreshStylesheetCache = [](QWidget *w) {
+            if (w == nullptr) return;
             const QString ss = w->styleSheet();
             if (ss.isEmpty()) return;
             w->setStyleSheet("");
@@ -69,22 +78,27 @@ void MainWindow::changeEvent(QEvent *event) {
         if (!appSheet.isEmpty()) {
             qApp->setStyleSheet(appSheet);
         }
-        // After the repolish: with no font rule, QStyleSheetStyle resets a setFont() font to the parent's.
-        applyLogBrowserFont();
-
-        // Qt skips setFont when unchanged, so bump the point size to force a real FontChange.
-        auto forceFontReapply = [](QWidget *w) {
-            if (!w) return;
-            const QFont currentFont = QApplication::font();
-            QFont diffFont = currentFont;
-            diffFont.setPointSize(currentFont.pointSize() + 1);
-            w->setFont(diffFont);
-            w->setFont(QFont());
-            w->updateGeometry();
-        };
-        forceFontReapply(ui->profilesTableView);
-
-        applyTopBarMetrics();
+        if (ui != nullptr && ui->masterLogBrowser != nullptr) {
+            // After the repolish: with no font rule, QStyleSheetStyle resets a setFont() font to the parent's.
+            applyLogBrowserFont();
+        }
+        if (ui != nullptr && ui->profilesTableView != nullptr) {
+            // Qt skips setFont when unchanged, so bump the point size to force a real FontChange.
+            auto forceFontReapply = [](QWidget *w) {
+                if (w == nullptr) return;
+                const QFont currentFont = QApplication::font();
+                QFont diffFont = currentFont;
+                diffFont.setPointSize(currentFont.pointSize() + 1);
+                w->setFont(diffFont);
+                w->setFont(QFont());
+                w->updateGeometry();
+            };
+            forceFontReapply(ui->profilesTableView);
+        }
+        if (ui != nullptr && ui->toolButton_program != nullptr && ui->horizontalLayout_2 != nullptr && centralWidget() != nullptr) {
+            applyTopBarMetrics();
+        }
+        m_fontChangeInProgress = false;
     }
     if (type == QEvent::FontChange ||
         type == QEvent::PaletteChange ||

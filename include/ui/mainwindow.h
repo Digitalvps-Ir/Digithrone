@@ -503,6 +503,8 @@ private:
     QTimer *m_proxyListRefreshDebounce = nullptr;
     void scheduleProxyListRefresh();
 
+    bool m_fontChangeInProgress = false;
+
     bool m_adjustingColumns = false;
 
     void HotkeyEvent(const QString &id);

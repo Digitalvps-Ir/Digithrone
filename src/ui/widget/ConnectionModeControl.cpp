@@ -4,11 +4,12 @@
 #include <QStyleOptionButton>
 
 namespace {
-    constexpr int inset = 12;
-    constexpr int gap = 8;
-    constexpr int glyphWidth = 18;
-    constexpr int trackWidth = 34;
-    constexpr int trackHeight = 18;
+    constexpr int inset = 14;
+    constexpr int gap = 10;
+    constexpr int glyphWidth = 20;
+    constexpr int trackWidth = 42;
+    constexpr int trackHeight = 23;
+    constexpr int thumbSize = 17;
 
     QColor shade(QColor foreground, const QColor &background, int opacity) {
         return QColor::fromRgb(
@@ -30,7 +31,7 @@ ConnectionModeControl::ConnectionModeControl(QWidget *parent) : QCheckBox(parent
 
 QSize ConnectionModeControl::sizeHint() const {
     const int labelWidth = fontMetrics().size(Qt::TextShowMnemonic, text()).width();
-    return {2 * inset + glyphWidth + 2 * gap + labelWidth + trackWidth, qMax(42, fontMetrics().height() + 16)};
+    return {2 * inset + glyphWidth + 2 * gap + labelWidth + trackWidth, qMax(52, fontMetrics().height() + 24)};
 }
 
 QSize ConnectionModeControl::minimumSizeHint() const {
@@ -55,9 +56,9 @@ void ConnectionModeControl::paintEvent(QPaintEvent *) {
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing);
     painter.setBrush(fill);
-    const QColor outline = hasFocus() ? textColor : checked ? accent : shade(textColor, surface, 24);
+    const QColor outline = hasFocus() ? accent : checked ? accent : shade(textColor, surface, 24);
     painter.setPen(QPen(outline, hasFocus() ? 2 : 1));
-    painter.drawRoundedRect(QRectF(rect()).adjusted(1, 1, -1, -1), 9, 9);
+    painter.drawRoundedRect(QRectF(rect()).adjusted(1, 1, -1, -1), 12, 12);
 
     const auto visual = [&](const QRect &logical) { return QStyle::visualRect(layoutDirection(), rect(), logical); };
     const int centerY = height() / 2;
@@ -76,7 +77,7 @@ void ConnectionModeControl::paintEvent(QPaintEvent *) {
     painter.setBrush(checked ? accent : shade(textColor, surface, 27));
     painter.drawRoundedRect(track, trackHeight / 2, trackHeight / 2);
 
-    const int thumbX = trackStart + (checked ? trackWidth - 14 : 4);
+    const int thumbX = trackStart + (checked ? trackWidth - thumbSize - 3 : 3);
     painter.setBrush(checked ? state.palette.color(group, QPalette::Window) : textColor);
-    painter.drawEllipse(visual(centered(thumbX, centerY, 10, 10)));
+    painter.drawEllipse(visual(centered(thumbX, centerY, thumbSize, thumbSize)));
 }

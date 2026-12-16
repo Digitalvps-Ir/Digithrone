@@ -207,7 +207,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
     }
     themeManager()->ApplyTheme(Configs::dataManager->settingsRepo->theme);
     ui->setupUi(this);
-    ui->brandIcon->setPixmap(QIcon(QStringLiteral(":/Throne/Throne.png")).pixmap(QSize(32, 32), devicePixelRatioF()));
+    ui->brandIcon->setPixmap(QIcon(QStringLiteral(":/Throne/Throne.png")).pixmap(QSize(36, 36), devicePixelRatioF()));
     refresh_window_title();
 
     ui->stats_widget->setAutoFillBackground(false);

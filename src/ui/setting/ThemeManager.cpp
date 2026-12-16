@@ -2,6 +2,7 @@
 #include <QApplication>
 #include <QFile>
 #include <QFont>
+#include <QFontDatabase>
 #include <QPalette>
 #include <QColor>
 #include <QMap>
@@ -127,16 +128,16 @@ static const QMap<QString, ThemeColors> &customThemes() {
         QMap<QString, ThemeColors> m;
 
         m["digithrone"] = {
-            .window = "#0D1016", .windowText = "#F3F5FA",
-            .base = "#10151E", .alternateBase = "#161B25",
-            .text = "#F3F5FA",
-            .button = "#1D2330", .buttonText = "#F3F5FA",
+            .window = "#07090F", .windowText = "#EEF1F7",
+            .base = "#0A0E15", .alternateBase = "#0E131E",
+            .text = "#EEF1F7",
+            .button = "#141A27", .buttonText = "#EEF1F7",
             .brightText = "#FFFFFF",
-            .highlight = "#512637", .highlightedText = "#FFFFFF",
+            .highlight = "#431A2E", .highlightedText = "#FFFFFF",
             .link = "#FF6079",
-            .tooltipBase = "#232A36", .tooltipText = "#F3F5FA",
-            .placeholder = "#9CA8B9", .disabledText = "#778294",
-            .runningRow = "#302331",
+            .tooltipBase = "#171E2D", .tooltipText = "#F3F5FA",
+            .placeholder = "#8B94A7", .disabledText = "#626B80",
+            .runningRow = "#2A1520",
         };
 
         m["flatgray"] = {
@@ -476,12 +477,20 @@ void ThemeManager::ApplyTheme(const QString &theme, bool force) {
     QString sheet = themeSheet + overlayStyleSheet(tokens);
     if (windows11Tabs) sheet += windows11TabStyleSheet(qApp->palette(), tokens);
     if (macosPane) sheet += macPaneStyleSheet(tokens);
-    qApp->setStyleSheet(sheet);
 
+    // Set the requested family before installing the sheet. Calling setFont() here used to
+    // deliver synchronous FontChange events into a MainWindow that was still being built.
+    if (lowerTheme == "digithrone" && QFontDatabase::hasFamily(QStringLiteral("Vazir"))) {
+        QFont font = qApp->font();
+        font.setFamily(QStringLiteral("Vazir"));
+        font.setFamilies({QStringLiteral("Vazir"), QStringLiteral("Vazirmatn")});
+        qApp->setFont(font);
+    }
+    qApp->setStyleSheet(sheet);
     // Every setStyle() above - setStyleSheet() runs one itself whenever it installs or drops the
     // proxy - refills Qt's per-class platform font table (QMenu/QAbstractItemView/QMessageBox...),
-    // which outranks the app font. Re-asserting the font drops the table; the second sheet call is
-    // a plain repolish that re-resolves the widgets the table already stamped (#1829).
+    // which outranks the app font. Re-asserting the same font object after the sheet is in place
+    // is the existing upstream repolish step and must not change the family again (#1829).
     qApp->setFont(qApp->font());
     qApp->setStyleSheet(sheet);
 

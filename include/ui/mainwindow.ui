@@ -21,20 +21,24 @@
   </property>
   <widget class="QWidget" name="centralwidget">
    <layout class="QVBoxLayout" name="verticalLayout_3" stretch="0,0,1,0">
-    <property name="spacing"><number>10</number></property>
+    <property name="spacing"><number>12</number></property>
+    <property name="leftMargin"><number>12</number></property>
+    <property name="topMargin"><number>8</number></property>
+    <property name="rightMargin"><number>12</number></property>
+    <property name="bottomMargin"><number>10</number></property>
     <item>
      <layout class="QHBoxLayout" name="horizontalLayout_2">
-      <property name="spacing"><number>6</number></property>
+      <property name="spacing"><number>8</number></property>
       <item>
        <widget class="QLabel" name="brandIcon">
-        <property name="minimumSize"><size><width>34</width><height>34</height></size></property>
+        <property name="minimumSize"><size><width>40</width><height>40</height></size></property>
         <property name="alignment"><set>Qt::AlignmentFlag::AlignCenter</set></property>
        </widget>
       </item>
       <item>
        <widget class="QLabel" name="brandWordmark">
         <property name="text"><string notr="true">DigiThrone</string></property>
-        <property name="font"><font><pointsize>14</pointsize><bold>true</bold></font></property>
+        <property name="font"><font><pointsize>16</pointsize><bold>true</bold></font></property>
        </widget>
       </item>
       <item>
@@ -158,11 +162,11 @@
     <item>
      <widget class="QFrame" name="connectionStrip">
       <layout class="QHBoxLayout" name="connectionLayout" stretch="0,0,0,1">
-       <property name="spacing"><number>10</number></property>
-       <property name="leftMargin"><number>8</number></property>
-       <property name="topMargin"><number>6</number></property>
-       <property name="rightMargin"><number>10</number></property>
-       <property name="bottomMargin"><number>6</number></property>
+       <property name="spacing"><number>12</number></property>
+       <property name="leftMargin"><number>12</number></property>
+       <property name="topMargin"><number>10</number></property>
+       <property name="rightMargin"><number>14</number></property>
+       <property name="bottomMargin"><number>10</number></property>
        <item>
         <widget class="StartStopButton" name="toolButton_startstop"/>
        </item>

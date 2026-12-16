@@ -160,6 +160,14 @@ namespace GuiStartup {
     }
 
     void LoadEmojiFont() {
+        const int vazirRegularId = QFontDatabase::addApplicationFont(QStringLiteral(":/font/Vazir-Regular.ttf"));
+        const int vazirBoldId = QFontDatabase::addApplicationFont(QStringLiteral(":/font/Vazir-Bold.ttf"));
+        if ((vazirRegularId >= 0 || vazirBoldId >= 0) && QFontDatabase::hasFamily(QStringLiteral("Vazir"))) {
+            QFont font = qApp->font();
+            font.setFamily(QStringLiteral("Vazir"));
+            font.setFamilies({QStringLiteral("Vazir"), QStringLiteral("Vazirmatn")});
+            qApp->setFont(font);
+        }
 #if !defined(Q_OS_MACOS) && (QT_VERSION >= QT_VERSION_CHECK(6,9,0))
 #ifdef Q_OS_WIN
         int fontId = QFontDatabase::addApplicationFont(WinVersion::IsBuildNumGreaterOrEqual(BuildNumber::Windows_11_22H2) ? ":/font/notoEmoji" : ":/font/Twemoji");
