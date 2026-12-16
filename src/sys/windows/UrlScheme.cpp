@@ -55,14 +55,14 @@ bool UrlScheme_IsCurrent(Association a) {
 
 static void applyLinks(const QString &command) {
     QSettings scheme(kClasses + "\\throne", QSettings::NativeFormat);
-    scheme.setValue("Default", "URL:Throne Protocol");
+    scheme.setValue("Default", "URL:DigiThrone Protocol");
     scheme.setValue("URL Protocol", "");
     scheme.setValue("shell/open/command/Default", command);
 }
 
 static void applyConfigFiles(const QString &command) {
     QSettings progId(kClasses + "\\" + kProgId, QSettings::NativeFormat);
-    progId.setValue("Default", "Throne profile");
+    progId.setValue("Default", "DigiThrone profile");
     progId.setValue("DefaultIcon/Default", QDir::toNativeSeparators(QApplication::applicationFilePath()) + ",0");
     progId.setValue("shell/open/command/Default", command);
 
@@ -76,7 +76,7 @@ static void applyConfigFiles(const QString &command) {
 
     // Applications\<exe> is what "Open with > Choose another app" reads, the only route for an extensionless file.
     QSettings app(kClasses + "\\Applications\\" + exeName(), QSettings::NativeFormat);
-    app.setValue("FriendlyAppName", "Throne");
+    app.setValue("FriendlyAppName", "DigiThrone");
     app.setValue("shell/open/command/Default", command);
     app.remove("SupportedTypes");
     for (const QString &ext : kConfigExtensions) {

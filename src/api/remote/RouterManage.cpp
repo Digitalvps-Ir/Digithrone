@@ -34,7 +34,7 @@ namespace RemoteApi::RouterManageImpl {
     }
 
     Response exiting() {
-        return Response::Error(503, QStringLiteral("exiting"), QStringLiteral("Throne is shutting down"));
+        return Response::Error(503, QStringLiteral("exiting"), QStringLiteral("DigiThrone is shutting down"));
     }
 
     // Only http and https: a file:// URL would make Throne read local files for a remote client.

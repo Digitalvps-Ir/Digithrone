@@ -275,7 +275,7 @@ namespace RemoteApi {
 
     bool Router::releaseFeedsOnExit() {
         if (!Configs::dataManager->settingsRepo->prepare_exit) return false;
-        const auto exiting = Response::Error(503, QStringLiteral("exiting"), QStringLiteral("Throne is shutting down"));
+        const auto exiting = Response::Error(503, QStringLiteral("exiting"), QStringLiteral("DigiThrone is shutting down"));
         for (const auto &pending : std::exchange(eventWaiters_, {})) answer(pending.waiter, exiting);
         for (const auto &pending : std::exchange(logWaiters_, {})) answer(pending.waiter, exiting);
         eventSettle_->stop();

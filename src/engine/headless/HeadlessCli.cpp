@@ -218,7 +218,7 @@ namespace Engine::HeadlessCli {
         // Before any option: the default compacted mode would split -appdata or -headless into single letters.
         parser.setSingleDashWordOptionMode(QCommandLineParser::ParseAsLongOptions);
         parser.setApplicationDescription(
-            "Throne without a window, driven through the Throne API (thronectl). One or two dashes both work for every option.");
+            "DigiThrone without a window, driven through the DigiThrone API (thronectl). One or two dashes both work for every option.");
         parser.addHelpOption();
         parser.addVersionOption();
 
@@ -254,7 +254,7 @@ namespace Engine::HeadlessCli {
                           "Default: auto.",
                           "FORMAT"});
         parser.addOption({kApiListen,
-                          "Throne API listener: PORT, IPv4:PORT, [IPv6]:PORT, *:PORT, or off (THRONE_API_LISTEN). Default: "
+                          "DigiThrone API listener: PORT, IPv4:PORT, [IPv6]:PORT, *:PORT, or off (THRONE_API_LISTEN). Default: "
                           "127.0.0.1:9095, unless the settings enable the API.",
                           "LISTEN"});
         parser.addOption({kApiKeyFile,
@@ -275,7 +275,7 @@ namespace Engine::HeadlessCli {
         parser.addOption({kPrintConnection,
                           "Print \"export THRONE_ADDR=...\" and \"export THRONE_KEY_FILE=...\" lines for thronectl: "
                           "eval \"$(Throne --print-connection)\"."});
-        parser.addOption({kCheck, "Check whether this host can run Throne headless (data dir, TLS, core, Tun, kill switch, ports) "
+        parser.addOption({kCheck, "Check whether this host can run DigiThrone headless (data dir, TLS, core, Tun, kill switch, ports) "
                                   "and print one line per item."});
         // Registered everywhere so that Parse can name the platform instead of reporting an unknown option.
         QCommandLineOption service(kService,

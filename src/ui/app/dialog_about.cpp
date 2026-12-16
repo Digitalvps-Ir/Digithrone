@@ -19,7 +19,7 @@ DialogAbout::DialogAbout(QWidget *parent) : QDialog(parent) {
     setWindowTitle(tr("About %1").arg(QStringLiteral("DigiThrone")));
 
     auto *icon = new QLabel(this);
-    icon->setPixmap(QIcon(QStringLiteral(":/Throne/Throne.png")).pixmap(64));
+    icon->setPixmap(QIcon(QStringLiteral("/DigiThrone/DigiThrone.png")).pixmap(64));
     icon->setAlignment(Qt::AlignTop);
 
     auto *title = new QLabel(QStringLiteral("DigiThrone"), this);
@@ -49,7 +49,7 @@ DialogAbout::DialogAbout(QWidget *parent) : QDialog(parent) {
     versions->addRow(QStringLiteral("Qt:"), valueLabel(QString::fromLatin1(qVersion())));
     versions->addRow(QStringLiteral("Go:"), goVersion);
 
-    auto *description = new QLabel(tr("Desktop proxy client based on the open-source Throne project."), this);
+    auto *description = new QLabel(tr("Desktop proxy client by DigitalVPS, built on open-source sing-box and Xray cores."), this);
     description->setWordWrap(true);
     description->setMinimumWidth(fontMetrics().averageCharWidth() * 50);
 
@@ -72,12 +72,12 @@ DialogAbout::DialogAbout(QWidget *parent) : QDialog(parent) {
     auto *telegram = new QPushButton(QStringLiteral("Telegram"), this);
     telegram->setAutoDefault(false);
     connect(telegram, &QPushButton::clicked, this, [] {
-        QDesktopServices::openUrl(QUrl(QStringLiteral("https://t.me/ThroneProj")));
+        QDesktopServices::openUrl(QUrl(QStringLiteral("https://github.com/Digitalvps-Ir/Digithrone")));
     });
-    auto *support = new QPushButton(tr("Support Throne"), this);
+    auto *support = new QPushButton(tr("DigitalVPS"), this);
     support->setAutoDefault(false);
     connect(support, &QPushButton::clicked, this, [] {
-        QDesktopServices::openUrl(QUrl(QStringLiteral("https://github.com/throneproj/Throne/blob/dev/.github/donate/Donate.md")));
+        QDesktopServices::openUrl(QUrl(QStringLiteral("https://digitalvps.ir/")));
     });
 
     auto *buttons = new QHBoxLayout;

@@ -48,7 +48,7 @@ static QString iconTarget() {
     const QString path = dir + "/throne.png";
     QDir().mkpath(dir);
     QFile::remove(path);
-    return QFile::copy(":/Throne/Throne.png", path) ? path : QStringLiteral("throne");
+    return QFile::copy("/DigiThrone/DigiThrone.png", path) ? path : QStringLiteral("throne");
 }
 
 struct DesktopEntry {

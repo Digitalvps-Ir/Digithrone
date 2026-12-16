@@ -15,7 +15,7 @@ namespace {
         switch (status) {
             case Icon::TrayIconStatus::None: return QStringLiteral("Off");
             case Icon::TrayIconStatus::Connecting: return QStringLiteral("Connecting");
-            case Icon::TrayIconStatus::Running: return QStringLiteral("Throne");
+            case Icon::TrayIconStatus::Running: return QStringLiteral("DigiThrone");
             case Icon::TrayIconStatus::SystemProxy: return QStringLiteral("Proxy");
             case Icon::TrayIconStatus::Vpn: return QStringLiteral("Tun");
         }
@@ -25,7 +25,7 @@ namespace {
 
     QIcon loadNamedIcon(const QString &name, bool useCustom, const QString &customFallback = {}) {
         if (useCustom) {
-            for (const auto &candidate : {name, customFallback}) {
+            for (const auto &candidate : {name, customFallback, QStringLiteral("Throne")}) {
                 if (candidate.isEmpty()) continue;
                 // QIcon(path).isNull() is not a decode check: a PNG with a valid signature and a corrupt body passes it.
                 if (const auto custom = QPixmap(QStringLiteral("icons/") + candidate + QStringLiteral(".png")); !custom.isNull()) return QIcon(custom);
@@ -58,7 +58,7 @@ QIcon Icon::GetTaskbarIcon(TrayIconStatus status) {
     const auto &settings = Configs::dataManager->settingsRepo;
     // The bundled icon only: a custom PNG has no room for the padding macOS adds in the dock.
     if (settings->use_custom_icons && !settings->follow_status_in_taskbar) {
-        return QIcon(QStringLiteral(":/Throne/Throne.png"));
+        return QIcon(QStringLiteral("/DigiThrone/DigiThrone.png"));
     }
     return GetTrayIcon(status);
 }

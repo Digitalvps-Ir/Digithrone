@@ -148,7 +148,7 @@ namespace RemoteApi::RouterImpl {
             return Response::Error(status, QString::fromLatin1(code), error.isEmpty() ? QString::fromLatin1(fallback) : error);
         };
         switch (outcome) {
-            case Engine::StartOutcome::Exiting: return make(503, "exiting", "Throne is shutting down");
+            case Engine::StartOutcome::Exiting: return make(503, "exiting", "DigiThrone is shutting down");
             case Engine::StartOutcome::NotFound: return make(404, "not_found", "The profile does not exist");
             case Engine::StartOutcome::GroupUnavailable: return make(409, "group_archived", "The profile's group is archived");
             case Engine::StartOutcome::KillSwitchInactive:
@@ -264,7 +264,7 @@ namespace RemoteApi {
         const auto &settings = Configs::dataManager->settingsRepo;
         // A restore from the window sets noSave and restarts afterwards; until then the repos still cache what it replaced.
         if (restarting_ || (settings->noSave && !settings->prepare_exit)) {
-            respond(Response::Error(503, QStringLiteral("restarting"), QStringLiteral("Throne is restarting")));
+            respond(Response::Error(503, QStringLiteral("restarting"), QStringLiteral("DigiThrone is restarting")));
             return;
         }
         bool knownPath = false;
@@ -280,7 +280,7 @@ namespace RemoteApi {
             if (request.method != QLatin1String("GET")) {
                 MW_show_log(tr("[API] %1 %2 from %3").arg(request.method, request.path, request.peer));
                 if (settings->prepare_exit) {
-                    respond(Response::Error(503, QStringLiteral("exiting"), QStringLiteral("Throne is shutting down")));
+                    respond(Response::Error(503, QStringLiteral("exiting"), QStringLiteral("DigiThrone is shutting down")));
                     return;
                 }
             }
@@ -315,7 +315,7 @@ namespace RemoteApi {
         }
         return Response::Error(403, QStringLiteral("forbidden"),
                                QStringLiteral("Management requests are accepted only from this device. Allow management from the local "
-                                              "network in Throne's Throne API settings to accept them from the LAN."));
+                                              "network in DigiThrone's DigiThrone API settings to accept them from the LAN."));
     }
 
     Response Router::editing(const QString &what) {

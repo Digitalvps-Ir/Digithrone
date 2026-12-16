@@ -587,7 +587,7 @@ namespace RemoteApi {
                 return;
             }
             if (Configs::dataManager->settingsRepo->prepare_exit) {
-                fail(waiter, Response::Error(503, QStringLiteral("exiting"), QStringLiteral("Throne is shutting down")));
+                fail(waiter, Response::Error(503, QStringLiteral("exiting"), QStringLiteral("DigiThrone is shutting down")));
                 return;
             }
             if (const auto busyNow = quiet()) {

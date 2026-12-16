@@ -9,8 +9,8 @@ generate_product_version(
         ICON "${CMAKE_SOURCE_DIR}/res/branding/digithrone.ico"
         NAME "DigiThrone"
         BUNDLE "DigiThrone"
-        COMPANY_NAME "Throne"
-        COMPANY_COPYRIGHT "Throne"
+        COMPANY_NAME "DigitalVPS"
+        COMPANY_COPYRIGHT "DigitalVPS"
         FILE_DESCRIPTION "DigiThrone"
         ORIGINAL_FILENAME "Throne.exe"
         VERSION_MAJOR ${NKR_VERSION_MAJOR}

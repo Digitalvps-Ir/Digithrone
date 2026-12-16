@@ -66,10 +66,10 @@ namespace Engine::BackupArchive {
             stream.setVersion(QDataStream::Qt_6_0);
 
             char magic[4];
-            if (stream.readRawData(magic, 4) != 4 || strncmp(magic, "THRN", 4) != 0) return QStringLiteral("Not a valid Throne backup file.");
+            if (stream.readRawData(magic, 4) != 4 || strncmp(magic, "THRN", 4) != 0) return QStringLiteral("Not a valid DigiThrone backup file.");
 
             stream >> *formatVersion;
-            if (stream.status() != QDataStream::Ok) return QStringLiteral("Not a valid Throne backup file.");
+            if (stream.status() != QDataStream::Ok) return QStringLiteral("Not a valid DigiThrone backup file.");
             if (*formatVersion < 1 || *formatVersion > BACKUP_FORMAT_VERSION) {
                 return QStringLiteral("Unsupported backup format version: %1.\nThis backup may have been created with a newer version of the application.")
                     .arg(*formatVersion);
@@ -117,7 +117,7 @@ namespace Engine::BackupArchive {
                 if (iconName.isEmpty()) continue;
                 // Archive keys are untrusted: a name such as "../throne.db" would write outside the icons folder.
                 if (QFileInfo(iconName).fileName() != iconName || iconName.contains("..") || !allowed.contains(iconName)) {
-                    MW_show_log(QStringLiteral("[Backup] Skipped icon \"%1\": not one of Throne's icon files.").arg(iconName.left(80).simplified()));
+                    MW_show_log(QStringLiteral("[Backup] Skipped icon \"%1\": not one of DigiThrone's icon files.").arg(iconName.left(80).simplified()));
                     continue;
                 }
                 QSaveFile iconFile(iconsDir.filePath(iconName));

@@ -42,12 +42,16 @@
     </qresource>
     <qresource prefix="/Throne">
         <file alias="Throne.png">branding/digithrone-mark.png</file>
+        <file alias="DigiThrone.png">branding/digithrone-mark.png</file>
         <file alias="Off.png">branding/motion/tray-off.png</file>
         <file alias="Connecting.png">branding/motion/tray-connecting.png</file>
         <file alias="Proxy.png">branding/motion/tray-proxy.png</file>
         <file alias="Tun.png">branding/motion/tray-tun.png</file>
         <file>dashboard-notice.html</file>
         <file>dashboard-bootstrap.html</file>
+    </qresource>
+    <qresource prefix="/DigiThrone">
+        <file alias="DigiThrone.png">branding/digithrone-mark.png</file>
     </qresource>
     <qresource prefix="/scanner">
         <file alias="iran-resolvers.txt">scanner/iran-resolvers.txt</file>

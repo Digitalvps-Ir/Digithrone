@@ -201,7 +201,7 @@ namespace Engine::Bootstrap {
     }
 
     void SetSoftwareNames() {
-        software_name = "Throne";
+        software_name = "DigiThrone";
         software_core_name = "sing-box";
     }
 
@@ -219,6 +219,7 @@ namespace Engine::Bootstrap {
         res.useAppdata = true;
 #endif
         QCoreApplication::setApplicationName("Throne");
+        QCoreApplication::setApplicationDisplayName("DigiThrone");
         if (res.useAppdata) {
             if (!res.appdataDir.isEmpty()) {
                 res.wd.setPath(relativeBase.absoluteFilePath(res.appdataDir));

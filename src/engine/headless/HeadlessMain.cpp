@@ -585,7 +585,7 @@ namespace Engine {
 
         const auto bind = HeadlessApi::Bind();
         if (bind.exitCode != ExitCode::Ok) {
-            LOG_ERROR(QString("EXIT %1: the Throne API listener could not start").arg(bind.exitCode));
+            LOG_ERROR(QString("EXIT %1: the DigiThrone API listener could not start").arg(bind.exitCode));
             return bind.exitCode;
         }
         if (!bind.retry) mark(RuntimeStatus::ApiStep);
@@ -606,8 +606,8 @@ namespace Engine {
             HeadlessApi::StartBindRetry(
                 runtime.get(), [mark] { mark(RuntimeStatus::ApiStep); },
                 [rt = runtime.get()](int code) {
-                    rt->terminate(code, code == ExitCode::Config ? QStringLiteral("the Throne API listener could not start")
-                                                                 : QStringLiteral("the Throne API listen address never became available"));
+                    rt->terminate(code, code == ExitCode::Config ? QStringLiteral("the DigiThrone API listener could not start")
+                                                                 : QStringLiteral("the DigiThrone API listen address never became available"));
                 });
         }
         // ApiStep is already marked for that failure; mark() is idempotent.

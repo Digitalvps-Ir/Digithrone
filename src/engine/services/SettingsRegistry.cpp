@@ -359,7 +359,7 @@ namespace Engine::SettingsRegistryImpl {
             portUser(QStringLiteral("core_box_api_port"), QStringLiteral("singbox_api_port"), QStringLiteral("the sing-box API"),
                      listenerPort(current.core_box_api_port), listenerPort(next.core_box_api_port),
                      current.core_box_api_port == next.core_box_api_port),
-            portUser(QStringLiteral("remote_api_port"), {}, QStringLiteral("the Throne API"), throneApiPort(current), throneApiPort(next),
+            portUser(QStringLiteral("remote_api_port"), {}, QStringLiteral("the DigiThrone API"), throneApiPort(current), throneApiPort(next),
                      current.remote_api_port == next.remote_api_port),
         };
         const auto keyOf = [apiNames](const PortUser &user) { return apiNames && !user.apiKey.isEmpty() ? user.apiKey : user.dbKey; };
@@ -423,7 +423,7 @@ namespace Engine::SettingsRegistry {
         if (result != nullptr) *result = {};
         const auto &settings = *Configs::dataManager->settingsRepo;
         if (settings.prepare_exit || settings.noSave) {
-            return ServiceError{503, QStringLiteral("exiting"), QStringLiteral("Throne is shutting down")};
+            return ServiceError{503, QStringLiteral("exiting"), QStringLiteral("DigiThrone is shutting down")};
         }
         if (IsBeingEdited(EditTarget::Settings)) {
             return ServiceError{409, QStringLiteral("editing"), QStringLiteral("Throne's settings window is open; close it and try again")};

@@ -179,7 +179,7 @@ void MainWindow::on_menu_exit_triggered() {
         if (!launched) {
             exitController()->setExitInProgress(false);
             exit_reason = ExitReason::None;
-            MW_show_log(tr("Restart as administrator was cancelled, Throne keeps running"));
+            MW_show_log(tr("Restart as administrator was cancelled, DigiThrone keeps running"));
             return;
         }
         relaunched = true;
@@ -191,7 +191,7 @@ void MainWindow::on_menu_exit_triggered() {
             exitController()->setExitInProgress(false);
             exit_reason = ExitReason::None;
             if (code == -1) {
-                MW_show_log(tr("The update was cancelled, Throne keeps running"));
+                MW_show_log(tr("The update was cancelled, DigiThrone keeps running"));
             } else {
                 MessageBoxWarning(QObject::tr("Update"), Sys::CoreElevation::ResultText(code));
             }
@@ -257,7 +257,7 @@ void MainWindow::show_startstop_menu() {
 
 void MainWindow::confirm_disable_kill_switch() {
     auto *box = new QMessageBox(QMessageBox::Warning, tr("Disable kill switch"),
-                                tr("Turn off the kill switch? Traffic that does not go through Throne will no longer be blocked."),
+                                tr("Turn off the kill switch? Traffic that does not go through DigiThrone will no longer be blocked."),
                                 QMessageBox::NoButton, this);
     box->setAttribute(Qt::WA_DeleteOnClose);
     auto *disable = box->addButton(tr("Disable kill switch"), QMessageBox::DestructiveRole);
@@ -487,7 +487,7 @@ void MainWindow::CheckUpdate() {
 #endif
         allow_updater = allow_updater && !headlessSameInstall;
         const auto notice = headlessSameInstall
-            ? tr("Update is unavailable while a background Throne (PID %1) runs from this installation; stop it first.").arg(headless->pid)
+            ? tr("Update is unavailable while a background DigiThrone (PID %1) runs from this installation; stop it first.").arg(headless->pid)
             : QString();
         auto *dialog = new DialogUpdate(release_tag, pre_release, notes, QUrl(release_url), allow_updater, notice, this);
         dialog->setAttribute(Qt::WA_DeleteOnClose);

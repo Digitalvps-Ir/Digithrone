@@ -403,13 +403,13 @@ namespace Engine::HeadlessInstance {
         if (!api.isEmpty()) {
             const auto state = api.value(QStringLiteral("state")).toString();
             if (state == QLatin1String("off")) {
-                headlessInstanceNote(QStringLiteral("The Throne API of the running headless Throne is off."));
+                headlessInstanceNote(QStringLiteral("The DigiThrone API of the running headless DigiThrone is off."));
                 return ExitCode::NoInstance;
             }
             const auto error = api.value(QStringLiteral("error")).toString(state);
             // The port may belong to another process (retried quietly), or the key file holds no usable key.
             if (state == QLatin1String("failed") || state == QLatin1String("key_invalid")) {
-                headlessInstanceNote(QStringLiteral("The Throne API of the running headless Throne is not listening (%1).").arg(error));
+                headlessInstanceNote(QStringLiteral("The DigiThrone API of the running headless DigiThrone is not listening (%1).").arg(error));
                 return ExitCode::NoInstance;
             }
             RemoteApi::Overlay listen;
@@ -427,11 +427,11 @@ namespace Engine::HeadlessInstance {
             }
         } else {
             const auto defaultKeyFile = QDir(wd.absoluteFilePath(QStringLiteral("config"))).absoluteFilePath(QStringLiteral("api.key"));
-            headlessInstanceNote(reply.answered ? QStringLiteral("The headless Throne is still starting; using the flags, the environment and %1.").arg(defaultKeyFile)
+            headlessInstanceNote(reply.answered ? QStringLiteral("The headless DigiThrone is still starting; using the flags, the environment and %1.").arg(defaultKeyFile)
                                                 : QStringLiteral("No headless Throne answered on %1; using the flags, the environment and %2.")
                                                       .arg(headlessInstanceWhere(wd), defaultKeyFile));
             if (overlay.enabled.has_value() && !*overlay.enabled) {
-                headlessInstanceNote(QStringLiteral("The Throne API is turned off (--api-listen or THRONE_API_LISTEN)."));
+                headlessInstanceNote(QStringLiteral("The DigiThrone API is turned off (--api-listen or THRONE_API_LISTEN)."));
                 return ExitCode::NoInstance;
             }
             address = overlay.port.has_value() ? headlessInstanceConnectAddress(overlay.address.isNull() ? QHostAddress(QHostAddress::LocalHost) : overlay.address, *overlay.port)
