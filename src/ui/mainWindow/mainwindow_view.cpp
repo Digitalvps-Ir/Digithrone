@@ -100,6 +100,9 @@ void MainWindow::UpdateDataView(bool force)
     runOnUiThread([=, this] {
         ui->data_view->setHtml(content.html);
         ui->data_view->setToolTip(content.toolTip);
+        const bool hasActivity = !content.html.trimmed().isEmpty();
+        ui->connectionHint->setVisible(!hasActivity);
+        ui->connectionHintTitle->setVisible(!hasActivity);
     }, true);
     lastUpdatedMs.store(QDateTime::currentMSecsSinceEpoch());
 }
@@ -231,7 +234,7 @@ void MainWindow::refresh_status(const QString &traffic_update) {
 
     auto refresh_speed_label = [=,this] {
         if (traffic_update_cache == "") {
-            ui->label_speed->setText(QObject::tr("Proxy: %1\nDirect: %2").arg("", ""));
+            ui->label_speed->setText(QObject::tr("Proxy: —\nDirect: —"));
         } else {
             ui->label_speed->setText(traffic_update_cache);
         }
@@ -288,6 +291,17 @@ void MainWindow::refresh_status(const QString &traffic_update) {
     refresh_window_title();
     refresh_tray_tooltip();
     refresh_startstop_button();
+    // The header dot mirrors the real core state instead of acting as decoration.
+    {
+        const auto state = connection()->connectionState();
+        const bool working = state == ConnectionState::Connecting || state == ConnectionState::Stopping;
+        const bool isRunning = runningSnapshot() != nullptr;
+        ui->headerStatusDot->setProperty("running", !working && isRunning);
+        ui->headerStatusDot->setProperty("working", working);
+        ui->headerStatusDot->setToolTip(working ? tr("Connection is changing") : isRunning ? tr("Core is running") : tr("Core is stopped"));
+        ui->headerStatusDot->style()->unpolish(ui->headerStatusDot);
+        ui->headerStatusDot->style()->polish(ui->headerStatusDot);
+    }
 }
 
 void MainWindow::refresh_window_title() {

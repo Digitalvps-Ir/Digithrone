@@ -17,7 +17,9 @@ QLabel#brandIcon {
 }
 QLabel#brandWordmark { font-size: 17pt; font-weight: 800; color: #ffffff; }
 QLabel#brandTagline { font-size: 8.5pt; color: #8d99b2; }
-QLabel#headerStatusDot { color: #ff6079; font-size: 8pt; }
+QLabel#headerStatusDot { color: #626b80; font-size: 8pt; }
+QLabel#headerStatusDot[running="true"] { color: #3ddc84; }
+QLabel#headerStatusDot[working="true"] { color: #ffb32c; }
 
 /* Connection strip */
 QFrame#connectionStrip {
