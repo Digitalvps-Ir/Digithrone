@@ -16,13 +16,13 @@
 #include "include/global/Configs.hpp"
 
 DialogAbout::DialogAbout(QWidget *parent) : QDialog(parent) {
-    setWindowTitle(tr("About Throne"));
+    setWindowTitle(tr("About %1").arg(QStringLiteral("DigiThrone")));
 
     auto *icon = new QLabel(this);
     icon->setPixmap(QIcon(QStringLiteral(":/Throne/Throne.png")).pixmap(64));
     icon->setAlignment(Qt::AlignTop);
 
-    auto *title = new QLabel(QStringLiteral("Throne"), this);
+    auto *title = new QLabel(QStringLiteral("DigiThrone"), this);
     auto titleFont = title->font();
     titleFont.setBold(true);
     if (titleFont.pointSizeF() > 0) {
@@ -49,7 +49,7 @@ DialogAbout::DialogAbout(QWidget *parent) : QDialog(parent) {
     versions->addRow(QStringLiteral("Qt:"), valueLabel(QString::fromLatin1(qVersion())));
     versions->addRow(QStringLiteral("Go:"), goVersion);
 
-    auto *description = new QLabel(tr("Open-source and cross platform Desktop Proxy management utility developed as a successor to Nekoray."), this);
+    auto *description = new QLabel(tr("Desktop proxy client based on the open-source Throne project."), this);
     description->setWordWrap(true);
     description->setMinimumWidth(fontMetrics().averageCharWidth() * 50);
 
@@ -67,7 +67,7 @@ DialogAbout::DialogAbout(QWidget *parent) : QDialog(parent) {
     auto *github = new QPushButton(QStringLiteral("GitHub"), this);
     github->setAutoDefault(false);
     connect(github, &QPushButton::clicked, this, [] {
-        QDesktopServices::openUrl(QUrl(QStringLiteral("https://github.com/throneproj/Throne")));
+        QDesktopServices::openUrl(QUrl(QStringLiteral("https://github.com/Digitalvps-Ir/Digithrone")));
     });
     auto *telegram = new QPushButton(QStringLiteral("Telegram"), this);
     telegram->setAutoDefault(false);

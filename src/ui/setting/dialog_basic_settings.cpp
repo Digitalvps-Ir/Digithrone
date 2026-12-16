@@ -345,7 +345,7 @@ DialogBasicSettings::DialogBasicSettings(QWidget *parent)
     ui->theme->addItems(QStyleFactory::keys());
     ui->theme->addItem("QDarkStyle");
     // Custom stylesheet themes, not QStyleFactory keys.
-    ui->theme->addItems({"FlatGray", "LightBlue", "SoftPink", "BlackSoft"});
+    ui->theme->addItems({"DigiThrone", "FlatGray", "LightBlue", "SoftPink", "BlackSoft"});
     ui->enable_custom_icon->setChecked(snapshot_.use_custom_icons);
     ui->follow_status_in_taskbar->setChecked(snapshot_.follow_status_in_taskbar);
     ui->follow_status_in_taskbar->setEnabled(ui->enable_custom_icon->isChecked());

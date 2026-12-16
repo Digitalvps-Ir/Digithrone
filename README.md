@@ -16,9 +16,12 @@ and other upstream protocols, and can operate in System Proxy or TUN mode. See
 the [upstream documentation](https://throneproj.github.io/) for supported formats
 and settings.
 
-This repository is at the source baseline stage. Its first development priority
-is verifying how Windows traffic is routed in each mode, including Iranian
-domains and IP prefixes, local networks, and DNS in Raw routing profiles.
+The DigiThrone theme uses the DigitalVPS palette and Motion Studio icons.
+The main window exposes System Proxy and TUN as separate controls beside
+the current connection. See the [artwork sources](res/branding/README.md).
+
+Routing validation covers Iranian domains and IP prefixes, local networks,
+and DNS in Raw routing profiles.
 
 ## Get started
 
@@ -26,6 +29,8 @@ domains and IP prefixes, local networks, and DNS in Raw routing profiles.
   [Throne 1.4.6 Releases](https://github.com/throneproj/Throne/releases/tag/1.4.6).
   Check [DigiThrone Releases](https://github.com/Digitalvps-Ir/Digithrone/releases)
   for project packages when they become available.
+- **Preview DigiThrone on Windows x64** — use the artifact from a successful
+  [Windows preview build](https://github.com/Digitalvps-Ir/Digithrone/actions/workflows/windows-preview.yml).
 - **Develop** — clone this repository and follow the [build guide](docs/BUILD.md).
   The imported executable and installer retain the upstream product identity.
   Use the [Windows test plan](docs/WINDOWS-VALIDATION.md) before running test builds.

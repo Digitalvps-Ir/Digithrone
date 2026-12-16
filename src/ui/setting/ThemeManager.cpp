@@ -25,6 +25,7 @@
 #include <cmath>
 
 #include "include/ui/setting/ThemeManager.hpp"
+#include "include/ui/utils/ThemedIcon.hpp"
 
 #include <QGlobalStatic>
 
@@ -124,6 +125,19 @@ static QPalette buildThemePalette(const ThemeColors &c) {
 static const QMap<QString, ThemeColors> &customThemes() {
     static const QMap<QString, ThemeColors> themes = [] {
         QMap<QString, ThemeColors> m;
+
+        m["digithrone"] = {
+            .window = "#0D1016", .windowText = "#F3F5FA",
+            .base = "#10151E", .alternateBase = "#161B25",
+            .text = "#F3F5FA",
+            .button = "#1D2330", .buttonText = "#F3F5FA",
+            .brightText = "#FFFFFF",
+            .highlight = "#512637", .highlightedText = "#FFFFFF",
+            .link = "#FF6079",
+            .tooltipBase = "#232A36", .tooltipText = "#F3F5FA",
+            .placeholder = "#9CA8B9", .disabledText = "#778294",
+            .runningRow = "#302331",
+        };
 
         m["flatgray"] = {
             .window = "#FFFFFF", .windowText = "#57595B",
@@ -447,7 +461,7 @@ void ThemeManager::ApplyTheme(const QString &theme, bool force) {
     }
 
     // Inner radius of the pane's one-pixel border; square themes must also clear old masks.
-    m_paneCornerRadius = macosPane ? 5 : (windows11Tabs || lowerTheme == "qdarkstyle" ? 3 : 0);
+    m_paneCornerRadius = lowerTheme == "digithrone" ? 6 : (macosPane ? 5 : (windows11Tabs || lowerTheme == "qdarkstyle" ? 3 : 0));
 
     // After setStyle(), which reinstalls the style's palette. Setting the sheet last is also
     // what clears the render-rule cache; a bare setPalette() does not.
@@ -481,6 +495,13 @@ void ThemeManager::ApplyTheme(const QString &theme, bool force) {
 
 QIcon ThemeManager::standardIcon(QStyle::StandardPixmap pixmap) {
     auto it = standardIcons.constFind(pixmap);
-    if (it == standardIcons.constEnd()) it = standardIcons.insert(pixmap, QApplication::style()->standardIcon(pixmap));
-    return *it;
+    if (it != standardIcons.constEnd()) return *it;
+    QIcon rendered;
+    if (pixmap == QStyle::SP_MessageBoxCritical)
+        rendered = ThemedIcon(QStringLiteral("alert"), tokens.danger);
+    else if (pixmap == QStyle::SP_MessageBoxWarning)
+        rendered = ThemedIcon(QStringLiteral("alert"), tokens.warning);
+    else
+        rendered = QApplication::style()->standardIcon(pixmap);
+    return *standardIcons.insert(pixmap, rendered);
 }

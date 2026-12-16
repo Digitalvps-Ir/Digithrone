@@ -1,57 +1,49 @@
 <RCC>
     <qresource prefix="/">
+        <file alias="qss/digithrone.css">theme/digithrone.qss</file>
         <file alias="icon/b-internet-web-browser.png">icon/internet-web-browser.png</file>
         <file alias="icon/b-network-server.png">icon/network-server.png</file>
         <file alias="icon/b-dialog-question.png">icon/dialog-question.png</file>
         <file alias="icon/b-system-software-update.png">icon/system-software-update.png</file>
-        <file>icon/material/lock-open-outline.png</file>
-        <file>icon/material/lock-outline.png</file>
-        <file>icon/material/cancel.png</file>
-        <file>icon/material/history.png</file>
-        <file>icon/material/swap-vertical.png</file>
-        <file>icon/material/delete.png</file>
-        <file>icon/material/pencil-outline.png</file>
-        <file>icon/material/qrcode.png</file>
-        <file>icon/material/eye-outline.png</file>
-        <file>icon/material/eye-off-outline.png</file>
-        <file>icon/material/keep.png</file>
-        <file>icon/lucide/arrow-left-right.png</file>
-        <file>icon/lucide/arrow-left-right@2x.png</file>
-        <file>icon/lucide/arrow-left-right@3x.png</file>
-        <file>icon/lucide/copy.png</file>
-        <file>icon/lucide/copy@2x.png</file>
-        <file>icon/lucide/copy@3x.png</file>
-        <file>icon/lucide/folders.png</file>
-        <file>icon/lucide/folders@2x.png</file>
-        <file>icon/lucide/folders@3x.png</file>
-        <file>icon/lucide/funnel.png</file>
-        <file>icon/lucide/funnel@2x.png</file>
-        <file>icon/lucide/funnel@3x.png</file>
-        <file>icon/lucide/menu.png</file>
-        <file>icon/lucide/menu@2x.png</file>
-        <file>icon/lucide/menu@3x.png</file>
-        <file>icon/lucide/route.png</file>
-        <file>icon/lucide/route@2x.png</file>
-        <file>icon/lucide/route@3x.png</file>
-        <file>icon/lucide/settings.png</file>
-        <file>icon/lucide/settings@2x.png</file>
-        <file>icon/lucide/settings@3x.png</file>
-        <file>icon/lucide/sliders-horizontal.png</file>
-        <file>icon/lucide/sliders-horizontal@2x.png</file>
-        <file>icon/lucide/sliders-horizontal@3x.png</file>
-        <file>icon/lucide/trash.png</file>
-        <file>icon/lucide/trash@2x.png</file>
-        <file>icon/lucide/trash@3x.png</file>
-        <file>icon/lucide/wrench.png</file>
-        <file>icon/lucide/wrench@2x.png</file>
-        <file>icon/lucide/wrench@3x.png</file>
+    </qresource>
+    <qresource prefix="/motion">
+        <file alias="alert.png">branding/motion/alert.png</file>
+        <file alias="chev.png">branding/motion/chev.png</file>
+        <file alias="clock.png">branding/motion/clock.png</file>
+        <file alias="close.png">branding/motion/close.png</file>
+        <file alias="collapse.png">branding/motion/collapse.png</file>
+        <file alias="compare.png">branding/motion/compare.png</file>
+        <file alias="copy.png">branding/motion/copy.png</file>
+        <file alias="edit.png">branding/motion/edit.png</file>
+        <file alias="expand.png">branding/motion/expand.png</file>
+        <file alias="eye.png">branding/motion/eye.png</file>
+        <file alias="filter.png">branding/motion/filter.png</file>
+        <file alias="folder.png">branding/motion/folder.png</file>
+        <file alias="globe.png">branding/motion/globe.png</file>
+        <file alias="hide.png">branding/motion/hide.png</file>
+        <file alias="info.png">branding/motion/info.png</file>
+        <file alias="lock.png">branding/motion/lock.png</file>
+        <file alias="menu.png">branding/motion/menu.png</file>
+        <file alias="message.png">branding/motion/message.png</file>
+        <file alias="network.png">branding/motion/network.png</file>
+        <file alias="pin.png">branding/motion/pin.png</file>
+        <file alias="play.png">branding/motion/play.png</file>
+        <file alias="qr.png">branding/motion/qr.png</file>
+        <file alias="refresh.png">branding/motion/refresh.png</file>
+        <file alias="route.png">branding/motion/route.png</file>
+        <file alias="server.png">branding/motion/server.png</file>
+        <file alias="settings.png">branding/motion/settings.png</file>
+        <file alias="stop.png">branding/motion/stop.png</file>
+        <file alias="switch.png">branding/motion/switch.png</file>
+        <file alias="terminal.png">branding/motion/terminal.png</file>
+        <file alias="trash.png">branding/motion/trash.png</file>
     </qresource>
     <qresource prefix="/Throne">
-        <file alias="Throne.png">public/Throne.png</file>
-        <file alias="Off.png">public/Off.png</file>
-        <file alias="Connecting.png">public/Connecting.png</file>
-        <file alias="Proxy.png">public/Proxy.png</file>
-        <file alias="Tun.png">public/Tun.png</file>
+        <file alias="Throne.png">branding/digithrone-mark.png</file>
+        <file alias="Off.png">branding/motion/tray-off.png</file>
+        <file alias="Connecting.png">branding/motion/tray-connecting.png</file>
+        <file alias="Proxy.png">branding/motion/tray-proxy.png</file>
+        <file alias="Tun.png">branding/motion/tray-tun.png</file>
         <file>dashboard-notice.html</file>
         <file>dashboard-bootstrap.html</file>
     </qresource>

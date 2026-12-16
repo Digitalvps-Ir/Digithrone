@@ -64,9 +64,9 @@ void OtpItem::setActionsVisible(const bool visible) const {
 
 void OtpItem::applyIconColors() const {
     const auto color = palette().color(QPalette::ButtonText);
-    ui->edit->setIcon(RecolorOtpItemIcon(":/icon/material/pencil-outline.png", color));
-    ui->share->setIcon(RecolorOtpItemIcon(":/icon/material/qrcode.png", color));
-    ui->remove->setIcon(RecolorOtpItemIcon(":/icon/material/delete.png", color));
+    ui->edit->setIcon(RecolorOtpItemIcon(":/motion/edit.png", color));
+    ui->share->setIcon(RecolorOtpItemIcon(":/motion/qr.png", color));
+    ui->remove->setIcon(RecolorOtpItemIcon(":/motion/trash.png", color));
 }
 
 void OtpItem::changeEvent(QEvent *event) {

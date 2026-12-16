@@ -6,12 +6,12 @@ set(PLATFORM_HEADLESS_SOURCES src/sys/windows/ServiceManager_win.cpp src/sys/win
 include(cmake/windows/generate_product_version.cmake)
 generate_product_version(
         QV2RAY_RC
-        ICON "${CMAKE_SOURCE_DIR}/res/Throne.ico"
-        NAME "Throne"
-        BUNDLE "Throne"
+        ICON "${CMAKE_SOURCE_DIR}/res/branding/digithrone.ico"
+        NAME "DigiThrone"
+        BUNDLE "DigiThrone"
         COMPANY_NAME "Throne"
         COMPANY_COPYRIGHT "Throne"
-        FILE_DESCRIPTION "Throne"
+        FILE_DESCRIPTION "DigiThrone"
         ORIGINAL_FILENAME "Throne.exe"
         VERSION_MAJOR ${NKR_VERSION_MAJOR}
         VERSION_MINOR ${NKR_VERSION_MINOR}

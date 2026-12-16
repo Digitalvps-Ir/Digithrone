@@ -3,9 +3,7 @@
 #include <QConicalGradient>
 #include <QContextMenuEvent>
 #include <QEvent>
-#include <QLinearGradient>
 #include <QPainter>
-#include <QPainterPath>
 #include <QPixmap>
 #include <QPropertyAnimation>
 #include <QRadialGradient>
@@ -13,9 +11,10 @@
 #include <QStyleOptionToolButton>
 
 #include "include/sys/KillSwitch.hpp"
+#include "include/ui/utils/ThemedIcon.hpp"
 
 StartStopButton::StartStopButton(QWidget *parent) : QToolButton(parent) {
-    setFocusPolicy(Qt::NoFocus);
+    setFocusPolicy(Qt::StrongFocus);
     setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
     m_ringColor = idleRingColor();
 
@@ -70,6 +69,7 @@ void StartStopButton::updateToolTip() {
         case State::Running: tip = tr("Stop"); break;
         case State::Disconnecting: tip = tr("Stopping…"); break;
     }
+    setAccessibleName(tip);
     switch (m_lock) {
         case Lock::Hidden: break;
         case Lock::Pending: tip += "\n" + tr("Kill switch: starting…"); break;
@@ -165,7 +165,6 @@ void StartStopButton::changeEvent(QEvent *e) {
         case QEvent::ThemeChange:
             // The cached chrome was rendered through the old style/palette.
             m_chromeCache = QPixmap();
-            m_lockCache = QPixmap();
             break;
         default:
             break;
@@ -190,8 +189,7 @@ QColor StartStopButton::idleRingColor() const {
 }
 
 QColor StartStopButton::glyphColor() const {
-    if (m_state != State::Idle && m_state != State::Disabled) return {0x99, 0x46, 0x46}; // dim, slightly darker red
-    return Qt::darkGreen;
+    return palette().color(QPalette::ButtonText);
 }
 
 QColor StartStopButton::targetRingColor() const {
@@ -320,42 +318,17 @@ void StartStopButton::paintEvent(QPaintEvent *) {
         p.drawEllipse(c, R, R);
     }
 
-    const qreal h = D * 0.136;
-    const qreal t = m_morph;
-    auto lerp = [](const QPointF &a, const QPointF &b, qreal k) { return a + (b - a) * k; };
-    // Offset to the triangle's centroid; a bbox-centred triangle reads as too far left.
-    const qreal triShift = h / 3.0;
-    const QPointF tri[4] = {
-        c + QPointF(-h + triShift, -h),
-        c + QPointF(h + triShift, 0),
-        c + QPointF(h + triShift, 0),
-        c + QPointF(-h + triShift, h),
+    const int glyphSide = qRound(D * .44);
+    const QRect glyphRect(QPoint(qRound(c.x() - glyphSide / 2.0), qRound(c.y() - glyphSide / 2.0)),
+                          QSize(glyphSide, glyphSide));
+    const qreal glyphOpacity = m_dim * (m_state == State::Disconnecting ? .5 : 1.0);
+    const auto paintGlyph = [&](const QString &name, qreal weight) {
+        if (weight <= 0.) return;
+        p.setOpacity(glyphOpacity * weight);
+        ThemedIcon(name, glyphColor()).paint(&p, glyphRect);
     };
-    const QPointF sq[4] = {
-        c + QPointF(-h, -h),
-        c + QPointF(h, -h),
-        c + QPointF(h, h),
-        c + QPointF(-h, h),
-    };
-    QPainterPath path;
-    path.moveTo(lerp(tri[0], sq[0], t));
-    for (int i = 1; i < 4; ++i) path.lineTo(lerp(tri[i], sq[i], t));
-    path.closeSubpath();
-
-    // The glyph's rounded corners come from the round-joined pen, not from the path.
-    QLinearGradient lg(c.x(), c.y() - h, c.x(), c.y() + h);
-    const QColor g1 = glyphColor();
-    lg.setColorAt(0.0, g1.lighter(118));
-    lg.setColorAt(1.0, g1.darker(112));
-    const qreal corner = D * 0.04;
-    QPen gpen(QBrush(lg), corner);
-    gpen.setJoinStyle(Qt::RoundJoin);
-    gpen.setCapStyle(Qt::RoundCap);
-    const qreal glyphAlpha = m_state == State::Disconnecting ? 0.5 : 1.0;
-    p.setOpacity(m_dim * glyphAlpha);
-    p.setPen(gpen);
-    p.setBrush(QBrush(lg));
-    p.drawPath(path);
+    paintGlyph(QStringLiteral("play"), 1.0 - m_morph);
+    paintGlyph(QStringLiteral("stop"), m_morph);
 
     if (m_lock != Lock::Hidden) {
         // Outside the press scale and m_dim: the lock must stay legible on a disabled button.
@@ -395,77 +368,16 @@ qreal StartStopButton::lockOpacity() const {
 
 void StartStopButton::paintLock(QPainter &p, const QRectF &area) {
     const QRectF box = lockBox(area);
-    const qreal L = box.width();
-    const qreal pad = L * 0.34;
-
-    const QColor window = palette().color(QPalette::Window);
-    const bool dark = window.lightness() < 128;
-    const QColor fill = lockColor();
-
-    const qreal dpr = devicePixelRatioF();
-    if (m_lockCache.isNull() || m_lockKeyLock != m_lock || !qFuzzyCompare(m_lockKeySize, L) || !qFuzzyCompare(m_lockKeyDpr, dpr)) {
-        const qreal side = L + 2 * pad;
-        QPixmap pm(QSizeF(side * dpr, side * dpr).toSize());
-        pm.setDevicePixelRatio(dpr);
-        pm.fill(Qt::transparent);
-        QPainter lp(&pm);
-        lp.setRenderHint(QPainter::Antialiasing, true);
-        lp.translate(pad, pad);
-
-        const qreal sw = L * 0.14;
-        const QRectF body(L * 0.11, L * 0.45, L * 0.78, L * 0.55);
-        const qreal r = L * 0.215;
-        const qreal cx = L / 2;
-        QPainterPath shackle;
-        shackle.moveTo(cx - r, body.top() + sw / 2);
-        shackle.lineTo(cx - r, sw / 2 + r);
-        shackle.arcTo(QRectF(cx - r, sw / 2, 2 * r, 2 * r), 180, -180);
-        shackle.lineTo(cx + r, body.top() + sw / 2);
-        QPainterPathStroker stroker;
-        stroker.setWidth(sw);
-        stroker.setCapStyle(Qt::FlatCap);
-        stroker.setJoinStyle(Qt::RoundJoin);
-        QPainterPath bodyPath;
-        bodyPath.addRoundedRect(body, L * 0.12, L * 0.12);
-        const QPainterPath outer = stroker.createStroke(shackle).united(bodyPath);
-
-        QPainterPath mark;
-        mark.setFillRule(Qt::WindingFill);
-        if (m_lock == Lock::Blocking) {
-            const qreal w = L * 0.09;
-            mark.addRoundedRect(QRectF(cx - w / 2, body.top() + body.height() * 0.16, w, body.height() * 0.44), w / 2, w / 2);
-            mark.addEllipse(QPointF(cx, body.top() + body.height() * 0.78), w * 0.62, w * 0.62);
-        } else {
-            const QPointF hole(cx, body.top() + body.height() * 0.40);
-            mark.addEllipse(hole, L * 0.08, L * 0.08);
-            mark.addRect(QRectF(cx - L * 0.035, hole.y(), L * 0.07, body.height() * 0.32));
-        }
-
-        // A cut-out in the window colour keeps the lock apart from the ring and its glow underneath.
-        QColor cutout = window;
-        cutout.setAlpha(255);
-        lp.setPen(QPen(cutout, qMax(1.0, L * 0.08) * 2, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
-        lp.setBrush(cutout);
-        lp.drawPath(outer);
-
-        lp.setPen(Qt::NoPen);
-        lp.setBrush(fill);
-        lp.drawPath(outer.subtracted(mark));
-
-        if (m_lock == Lock::Fault) {
-            lp.setPen(QPen(dark ? QColor(255, 255, 255, 220) : QColor(0x5A, 0x00, 0x00), qMax(1.0, L * 0.06),
-                           Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
-            lp.setBrush(Qt::NoBrush);
-            lp.drawPath(outer);
-        }
-        lp.end();
-
-        m_lockCache = pm;
-        m_lockKeyLock = m_lock;
-        m_lockKeySize = L;
-        m_lockKeyDpr = dpr;
-    }
+    const qreal diameter = box.width();
+    const auto window = palette().color(QPalette::Window);
+    const auto fill = lockColor();
+    const bool warning = m_lock == Lock::Blocking || m_lock == Lock::Fault;
 
     p.setOpacity(lockOpacity());
-    p.drawPixmap(box.topLeft() - QPointF(pad, pad), m_lockCache);
+    p.setBrush(window);
+    p.setPen(QPen(fill, 1));
+    p.drawEllipse(box);
+    const int inset = qRound(diameter * .12);
+    ThemedIcon(warning ? QStringLiteral("alert") : QStringLiteral("lock"), fill)
+        .paint(&p, box.toAlignedRect().adjusted(inset, inset, -inset, -inset));
 }

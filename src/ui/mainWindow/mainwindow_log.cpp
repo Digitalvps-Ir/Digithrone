@@ -200,7 +200,7 @@ void MainWindow::setupLogView() {
     logJumpLatestButton->setToolTip(tr("Scroll to the newest logs and keep following them."));
     connect(logJumpLatestButton, &QToolButton::clicked, this, [this] { releaseHeldLogs(); });
     logFilterButton = new QToolButton(this);
-    logFilterButton->setIcon(ThemedIcon(QStringLiteral("funnel")));
+    logFilterButton->setIcon(ThemedIcon(QStringLiteral("filter")));
     logFilterButton->setCheckable(true);
     connect(logFilterButton, &QToolButton::toggled, this, &MainWindow::setLogFilterVisible);
 

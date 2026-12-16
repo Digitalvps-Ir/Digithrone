@@ -71,7 +71,7 @@ void ProfilesTableVerticalHeader::paintSection(QPainter *painter, const QRect &r
         const int side = fontMetrics().height();
         const QRect iconRect(rect.left() + 3, rect.center().y() - side / 2, side, side);
         // The glyph is drawn dark; recolored like the row number so it shows on every theme.
-        QPixmap pin = QIcon(QStringLiteral(":/icon/material/keep.png")).pixmap(iconRect.size(), devicePixelRatioF());
+        QPixmap pin = QIcon(QStringLiteral(":/motion/pin.png")).pixmap(iconRect.size(), devicePixelRatioF());
         QPainter tint(&pin);
         tint.setCompositionMode(QPainter::CompositionMode_SourceIn);
         tint.fillRect(pin.rect(), marked ? tokens.onRunningMark : tokens.accent);

@@ -99,8 +99,4 @@ private:
     uint m_chromeKeyState = 0;
     uint m_chromeKeySub = 0;
 
-    QPixmap m_lockCache;
-    Lock m_lockKeyLock = Lock::Hidden;
-    qreal m_lockKeySize = 0.0;
-    qreal m_lockKeyDpr = 0.0;
 };

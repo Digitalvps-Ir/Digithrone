@@ -239,6 +239,8 @@ set(PROJECT_SOURCES
         include/ui/mainwindow.ui
         include/ui/widget/StartStopButton.hpp
         src/ui/widget/StartStopButton.cpp
+        include/ui/widget/ConnectionModeControl.hpp
+        src/ui/widget/ConnectionModeControl.cpp
         include/ui/widget/TrayIcon.hpp
         src/ui/widget/TrayIcon.cpp
         include/ui/widget/TrayPopupFrame.hpp

@@ -40,7 +40,6 @@
 #include <QLineEdit>
 #include <QPushButton>
 #include <QMenu>
-#include <QPainter>
 #include <QPixmap>
 #include <QTabWidget>
 #include <QTimer>
@@ -121,41 +120,6 @@ namespace
         const auto profile = Configs::dataManager->profilesRepo->GetProfile(id);
         if (!profile) return QString("#%1").arg(id);
         return profile->name.trimmed().isEmpty() && profile->outbound ? profile->outbound->DisplayTypeAndName() : profile->name;
-    }
-
-    QIcon RecolorIcon(const QString& path, const QColor& color)
-    {
-        QPixmap pixmap(path);
-        if (pixmap.isNull()) return QIcon(path);
-        QPainter painter(&pixmap);
-        painter.setCompositionMode(QPainter::CompositionMode_SourceIn);
-        painter.fillRect(pixmap.rect(), color);
-        painter.end();
-        return QIcon(pixmap);
-    }
-
-    // Two chevrons pointing apart (expand) or together (collapse), rendered per scale so they stay crisp.
-    QIcon FoldIcon(bool expand, const QColor& color)
-    {
-        QIcon icon;
-        for (const qreal scale : {1.0, 2.0, 3.0})
-        {
-            QPixmap pixmap(QSize(16, 16) * scale);
-            pixmap.setDevicePixelRatio(scale);
-            pixmap.fill(Qt::transparent);
-            QPainter painter(&pixmap);
-            painter.setRenderHint(QPainter::Antialiasing);
-            painter.setPen(QPen(color, 1.6, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
-            const auto chevron = [&painter](qreal y, bool up) {
-                const qreal tip = up ? -1.5 : 1.5;
-                painter.drawPolyline(QPolygonF{{4.0, y - tip}, {8.0, y + tip}, {12.0, y - tip}});
-            };
-            chevron(4.0, expand);
-            chevron(12.0, !expand);
-            painter.end();
-            icon.addPixmap(pixmap);
-        }
-        return icon;
     }
 
     int ColumnForSort(Stats::ConnectionSort sort)
@@ -318,7 +282,7 @@ void MainWindow::applyConnectionSort(Stats::ConnectionSort sort)
 void MainWindow::setupConnectionFilter()
 {
     auto* btnFilter = new QToolButton(this);
-    btnFilter->setIcon(ThemedIcon(QStringLiteral("funnel")));
+    btnFilter->setIcon(ThemedIcon(QStringLiteral("filter")));
     btnFilter->setToolTip(tr("Enable Filter"));
     btnFilter->setCheckable(true);
     connect(btnFilter, &QToolButton::toggled, connectionFilterHeader, &ConnectionsFilterHeader::setFiltersVisible);
@@ -454,9 +418,9 @@ void MainWindow::setupConnectionSortMenu()
 void MainWindow::refreshConnectionIcons()
 {
     const QColor color = palette().color(QPalette::ButtonText);
-    connectionCloseIcon = RecolorIcon(":/icon/material/cancel.png", color);
-    connectionExpandIcon = FoldIcon(true, color);
-    connectionCollapseIcon = FoldIcon(false, color);
+    connectionCloseIcon = ThemedIcon(QStringLiteral("close"), color);
+    connectionExpandIcon = ThemedIcon(QStringLiteral("expand"), color);
+    connectionCollapseIcon = ThemedIcon(QStringLiteral("collapse"), color);
     if (connectionCloseAllButton != nullptr) connectionCloseAllButton->setIcon(connectionCloseIcon);
     syncConnectionExpandButton();
 }

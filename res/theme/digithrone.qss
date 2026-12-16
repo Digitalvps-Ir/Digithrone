@@ -1,0 +1,145 @@
+QMainWindow, QDialog {
+    background: #0d1016;
+}
+
+QFrame#connectionStrip {
+    background: #121720;
+    border: 1px solid #29313e;
+    border-radius: 12px;
+}
+
+QToolButton {
+    border: 1px solid transparent;
+    border-radius: 7px;
+    padding: 5px 8px;
+}
+
+QToolButton::menu-indicator {
+    image: url(:/motion/chev.png);
+    width: 10px;
+    height: 10px;
+    subcontrol-origin: padding;
+    subcontrol-position: center right;
+}
+
+QToolButton#toolButton_program, QToolButton#toolButton_preferences,
+QToolButton#toolButton_testing, QToolButton#toolButton_routing,
+QToolButton#toolButton_tools {
+    padding-right: 19px;
+    min-height: 24px;
+}
+
+QToolButton#toolButton_startstop {
+    border: 1px solid #36303a;
+    background: #201820;
+    padding: 0;
+}
+
+QPushButton, QToolButton[checkable="true"]:checked {
+    background: #1d2330;
+    border: 1px solid #343d4b;
+    border-radius: 7px;
+    padding: 5px 11px;
+}
+
+QPushButton:hover, QToolButton:hover, QToolButton#toolButton_startstop:hover {
+    background: #272d3a;
+    border-color: #445063;
+}
+
+QPushButton:pressed, QToolButton:pressed {
+    background: #31202a;
+}
+
+QPushButton:focus, QToolButton:focus, QLineEdit:focus, QAbstractSpinBox:focus {
+    border-color: #ff6079;
+}
+
+QPushButton:disabled, QToolButton:disabled {
+    background: #151922;
+    border-color: #272e3a;
+}
+
+QLineEdit, QAbstractSpinBox {
+    background: #161a23;
+    border: 1px solid #343d4b;
+    border-radius: 6px;
+    padding: 4px 7px;
+}
+
+QTabWidget::pane {
+    background: #10151e;
+    border: 1px solid #29313e;
+    border-radius: 7px;
+    top: -1px;
+}
+
+QTabBar::tab {
+    background: #10151e;
+    color: #b1bccb;
+    border: 1px solid transparent;
+    border-top-left-radius: 6px;
+    border-top-right-radius: 6px;
+    min-height: 24px;
+    padding: 4px 13px;
+}
+
+QTabBar::tab:selected {
+    color: #f3f5fa;
+    background: #251721;
+    border-color: #4a3041;
+    border-bottom: 2px solid #ff6079;
+}
+
+QTabBar::tab:!selected:hover {
+    background: #1d2330;
+}
+
+QTabBar::tab:focus {
+    border-color: #ff6079;
+}
+
+QTableView, QTreeView, QListView, QPlainTextEdit, QTextBrowser {
+    border: 1px solid #29313e;
+}
+
+QTableView {
+    gridline-color: #252c38;
+}
+
+QHeaderView::section {
+    background: #1a202b;
+    border: 0;
+    border-bottom: 1px solid #343d4b;
+    padding: 5px 8px;
+}
+
+QMenu {
+    background: #161a23;
+    border: 1px solid #343d4b;
+    padding: 4px;
+}
+
+QMenu::item {
+    padding: 5px 22px;
+}
+
+QMenu::item:selected {
+    background: #402432;
+    border-radius: 4px;
+}
+
+QMenu::separator {
+    background: #353c48;
+    height: 1px;
+    margin: 4px 7px;
+}
+
+QSplitter::handle {
+    background: #0d1016;
+}
+
+QStatusBar {
+    background: #10151e;
+    border-top: 1px solid #29313e;
+}

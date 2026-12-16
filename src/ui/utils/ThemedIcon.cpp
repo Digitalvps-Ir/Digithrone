@@ -1,7 +1,6 @@
 #include "include/ui/utils/ThemedIcon.hpp"
 
-#include "include/ui/setting/ThemeManager.hpp"
-
+#include <QColor>
 #include <QGuiApplication>
 #include <QIconEngine>
 #include <QPainter>
@@ -11,12 +10,8 @@
 namespace {
     class ThemedIconEngine final : public QIconEngine {
     public:
-        ThemedIconEngine(const QString &name, int hue) : name(name), hue(hue) {
-            const QString base = QStringLiteral(":/icon/lucide/") + name;
-            mask.addFile(base + QStringLiteral(".png"));
-            mask.addFile(base + QStringLiteral("@2x.png"));
-            mask.addFile(base + QStringLiteral("@3x.png"));
-        }
+        explicit ThemedIconEngine(const QString &name, const QColor &color = {})
+            : name(name), color(color), mask(QStringLiteral(":/motion/%1.png").arg(name)) {}
 
         void paint(QPainter *painter, const QRect &rect, QIcon::Mode mode, QIcon::State state) override {
             const qreal scale = painter->device() != nullptr ? painter->device()->devicePixelRatio() : qApp->devicePixelRatio();
@@ -28,13 +23,13 @@ namespace {
         }
 
         QPixmap scaledPixmap(const QSize &size, QIcon::Mode mode, QIcon::State, qreal scale) override {
-            const QColor color = tint(mode, hue);
+            const QColor paintColor = tint(mode);
             const QString key = QStringLiteral("themed-icon/%1/%2x%3/%4/%5")
                                     .arg(name)
                                     .arg(size.width())
                                     .arg(size.height())
                                     .arg(scale)
-                                    .arg(color.rgba());
+                                    .arg(paintColor.rgba());
             QPixmap tinted;
             if (QPixmapCache::find(key, &tinted)) return tinted;
 
@@ -45,7 +40,7 @@ namespace {
             image.setDevicePixelRatio(1);
             QPainter painter(&image);
             painter.setCompositionMode(QPainter::CompositionMode_SourceIn);
-            painter.fillRect(image.rect(), color);
+            painter.fillRect(image.rect(), paintColor);
             painter.end();
             image.setDevicePixelRatio(ratio);
             tinted = QPixmap::fromImage(image);
@@ -70,23 +65,26 @@ namespace {
         }
 
     private:
-        static QColor tint(QIcon::Mode mode, int hue) {
+        QColor tint(QIcon::Mode mode) const {
             const QPalette palette = QGuiApplication::palette();
             switch (mode) {
                 case QIcon::Disabled: return palette.color(QPalette::Disabled, QPalette::ButtonText);
                 case QIcon::Selected: return palette.color(QPalette::Active, QPalette::HighlightedText);
                 default: break;
             }
-            if (hue < 0) return palette.color(QPalette::Active, QPalette::ButtonText);
-            return MutedTint(hue, palette.color(QPalette::Active, QPalette::Window));
+            return color.isValid() ? color : palette.color(QPalette::Active, QPalette::ButtonText);
         }
 
         QString name;
-        int hue;
+        QColor color;
         QIcon mask;
     };
 } // namespace
 
-QIcon ThemedIcon(const QString &name, int hue) {
-    return QIcon(new ThemedIconEngine(name, hue));
+QIcon ThemedIcon(const QString &name) {
+    return QIcon(new ThemedIconEngine(name));
+}
+
+QIcon ThemedIcon(const QString &name, const QColor &color) {
+    return QIcon(new ThemedIconEngine(name, color));
 }

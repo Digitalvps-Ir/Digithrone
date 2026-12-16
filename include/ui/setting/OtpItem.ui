@@ -145,7 +145,7 @@
         </property>
         <property name="icon">
          <iconset resource="../../../res/Throne.qrc">
-          <normaloff>:/icon/material/pencil-outline.png</normaloff>:/icon/material/pencil-outline.png</iconset>
+          <normaloff>:/motion/edit.png</normaloff>:/motion/edit.png</iconset>
         </property>
         <property name="autoRaise">
          <bool>true</bool>
@@ -159,7 +159,7 @@
         </property>
         <property name="icon">
          <iconset resource="../../../res/Throne.qrc">
-          <normaloff>:/icon/material/qrcode.png</normaloff>:/icon/material/qrcode.png</iconset>
+          <normaloff>:/motion/qr.png</normaloff>:/motion/qr.png</iconset>
         </property>
         <property name="autoRaise">
          <bool>true</bool>
@@ -173,7 +173,7 @@
         </property>
         <property name="icon">
          <iconset resource="../../../res/Throne.qrc">
-          <normaloff>:/icon/material/delete.png</normaloff>:/icon/material/delete.png</iconset>
+          <normaloff>:/motion/trash.png</normaloff>:/motion/trash.png</iconset>
         </property>
         <property name="autoRaise">
          <bool>true</bool>

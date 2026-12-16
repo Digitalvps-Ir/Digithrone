@@ -1,0 +1,93 @@
+name: DigiThrone Windows x64 preview
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - name: Check out DigiThrone
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check out the bundled dashboard
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: SagerNet/sing-box-dashboard
+          ref: 192a703c0a0a8608e26bad4bcb8472129520c945
+          path: res/dashboard
+          persist-credentials: false
+      - name: Prepare the upstream Windows toolchain
+        shell: pwsh
+        run: |
+          function Get-VerifiedArchive($Url, $Path, $Sha256) {
+            curl.exe --fail --location --retry 2 --silent --show-error --output $Path $Url
+            if ($LASTEXITCODE -ne 0) { throw "Download failed for $Path" }
+            if ((Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash -ne $Sha256) {
+              throw "SHA-256 mismatch for $Path"
+            }
+          }
+          Get-VerifiedArchive 'https://github.com/throneproj/buildqt/releases/download/Qt_6.12.1/Qt_6.12.1_x64.7z' 'qt.7z' '4db955f70d3df4b44b05ff5773791e443c7386d191c2f92ca91a4b2c908685c0'
+          Get-VerifiedArchive 'https://github.com/throneproj/env_windows_legacy/releases/download/latest/openssl_x64.7z' 'openssl.7z' '0cc10ca8bd88a08f1f4275edf8c3f285c5988803e693d4dc8a12a85a9e544412'
+          Get-VerifiedArchive 'https://github.com/throneproj/Throne/releases/download/1.4.6/Throne-1.4.6-windows64.zip' 'baseline.zip' '407ea506042a562e44e912df2f13b01a6948408a24927d9d6ac294db325676c2'
+          7z x qt.7z -y
+          if ($LASTEXITCODE -ne 0) { throw 'Qt extraction failed' }
+          7z x openssl.7z -y
+          if ($LASTEXITCODE -ne 0) { throw 'OpenSSL extraction failed' }
+          Expand-Archive -LiteralPath baseline.zip -DestinationPath baseline
+          New-Item -ItemType Directory -Path build,preview,out | Out-Null
+          curl.exe --fail --location --retry 2 --silent --show-error --output build/srslist.h 'https://raw.githubusercontent.com/throneproj/routeprofiles/5447b09e7a1de62bffa83f4a9715c8686854036c/srslist.h'
+          if ($LASTEXITCODE -ne 0) { throw 'Rule-set header download failed' }
+      - name: Compile the Windows desktop application
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (-not $vs) { throw 'Visual Studio C++ toolchain is missing' }
+          $vcvars = Join-Path $vs 'VC\Auxiliary\Build\vcvars64.bat'
+          $buildScript = Join-Path $env:RUNNER_TEMP 'build-digithrone.cmd'
+          @"
+          @call "$vcvars"
+          @if errorlevel 1 exit /b 1
+          @cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DINPUT_VERSION=1.4.6-digithrone "-DCMAKE_PREFIX_PATH=%CD%/Qt/lib/cmake" "-DOPENSSL_ROOT_DIR=%CD%/openssl"
+          @if errorlevel 1 exit /b 1
+          @cmake --build build --target Throne --parallel 3
+          "@ | Set-Content -LiteralPath $buildScript -Encoding ascii
+          & $buildScript
+          if ($LASTEXITCODE -ne 0) { throw 'DigiThrone compilation failed' }
+      - name: Verify the preview launches with disposable settings
+        shell: pwsh
+        run: |
+          Copy-Item -LiteralPath build/Throne.exe,baseline/Throne/ThroneCore.exe,baseline/Throne/libcronet.dll,LICENSE -Destination preview
+          if ((Get-Item -LiteralPath preview/Throne.exe).VersionInfo.FileDescription -ne 'DigiThrone') {
+            throw 'DigiThrone executable branding is missing'
+          }
+          $config = Join-Path $env:RUNNER_TEMP 'digithrone-smoke'
+          $app = Start-Process -FilePath (Resolve-Path preview/Throne.exe).Path -ArgumentList "-appdata `"$config`"" -WindowStyle Hidden -PassThru
+          try {
+            Start-Sleep -Seconds 7
+            if ($app.HasExited) { throw "DigiThrone exited during startup with code $($app.ExitCode)" }
+            if (-not (Test-Path -LiteralPath (Join-Path $config 'config/throne.db'))) {
+              throw 'DigiThrone did not initialize the disposable profile database'
+            }
+          } finally {
+            if (-not $app.HasExited) {
+              if ($app.CloseMainWindow()) { $null = $app.WaitForExit(5000) }
+              if (-not $app.HasExited) { Stop-Process -Id $app.Id -ErrorAction SilentlyContinue }
+            }
+          }
+          Compress-Archive -Path preview/* -DestinationPath out/DigiThrone-Windows-x64.zip
+          $hash = (Get-FileHash -LiteralPath out/DigiThrone-Windows-x64.zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  DigiThrone-Windows-x64.zip" | Set-Content -LiteralPath out/SHA256SUMS -Encoding ascii
+      - name: Upload the tested Windows preview
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: DigiThrone-Windows-x64
+          path: out/
+          if-no-files-found: error
+          compression-level: 0

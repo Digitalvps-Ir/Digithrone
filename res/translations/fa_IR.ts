@@ -1045,8 +1045,8 @@ Throne در پس‌زمینه دوباره تلاش می‌کند و راه‌ا
 <context>
     <name>DialogAbout</name>
     <message>
-        <source>About Throne</source>
-        <translation>درباره Throne</translation>
+        <source>About %1</source>
+        <translation>دربارهٔ %1</translation>
     </message>
     <message>
         <source>Version:</source>
@@ -4786,7 +4786,15 @@ Error: %1</source>
     </message>
     <message>
         <source>Tun mode</source>
-        <translation>حالت Tun</translation>
+        <translation>حالت TUN</translation>
+    </message>
+    <message>
+        <source>Set the system proxy for applications that use it.</source>
+        <translation>پروکسی سیستم را برای برنامه‌هایی تنظیم می‌کند که از آن استفاده می‌کنند</translation>
+    </message>
+    <message>
+        <source>Route traffic through a virtual network adapter.</source>
+        <translation>ترافیک را از طریق کارت شبکهٔ مجازی عبور می‌دهد</translation>
     </message>
     <message>
         <source>OTP codes</source>

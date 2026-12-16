@@ -95,7 +95,7 @@ static bool themeUsesDarkLog(const QString &theme) {
     if (lower.contains("vista") || lower.contains("flatgray") || lower.contains("lightblue") || lower.contains("softpink")) {
         return false;
     }
-    if (lower.contains("qdarkstyle") || lower.contains("blacksoft")) {
+    if (lower == "digithrone" || lower.contains("qdarkstyle") || lower.contains("blacksoft")) {
         return true;
     }
     return isDarkMode();
@@ -203,10 +203,11 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
     bool isNum;
     Configs::dataManager->settingsRepo->theme.toInt(&isNum);
     if (isNum) {
-        Configs::dataManager->settingsRepo->theme = "System";
+        Configs::dataManager->settingsRepo->theme = "DigiThrone";
     }
     themeManager()->ApplyTheme(Configs::dataManager->settingsRepo->theme);
     ui->setupUi(this);
+    ui->brandIcon->setPixmap(QIcon(QStringLiteral(":/Throne/Throne.png")).pixmap(QSize(32, 32), devicePixelRatioF()));
     refresh_window_title();
 
     ui->stats_widget->setAutoFillBackground(false);
@@ -238,8 +239,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
     }, LogThread);
 
 #if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
-    connect(qApp->styleHints(), &QStyleHints::colorSchemeChanged, this, [=,this](const Qt::ColorScheme& scheme) {
-        setLogHighlighter(scheme == Qt::ColorScheme::Dark);
+    connect(qApp->styleHints(), &QStyleHints::colorSchemeChanged, this, [this] {
+        setLogHighlighter(themeUsesDarkLog(themeManager()->current_theme));
         // The shown theme, not the stored one: an open settings window may be previewing another.
         themeManager()->ApplyTheme(themeManager()->current_theme, true);
     });
@@ -301,7 +302,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
     connect(ui->tabWidget->tabBar(), &QWidget::customContextMenuRequested, this,
             [this](const QPoint& pos) { show_group_tab_menu(pos); });
     auto btnFilter = new QToolButton(this);
-    btnFilter->setIcon(ThemedIcon(QStringLiteral("funnel")));
+    btnFilter->setIcon(ThemedIcon(QStringLiteral("filter")));
     btnFilter->setToolTip(QString("%1 (%2)").arg(tr("Enable Filter"), QKeySequence(QKeySequence::Find).toString(QKeySequence::NativeText)));
     btnFilter->setShortcut(QKeySequence::Find);
     btnFilter->setCheckable(true);

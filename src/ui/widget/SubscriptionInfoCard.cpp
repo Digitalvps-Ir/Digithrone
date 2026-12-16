@@ -12,7 +12,6 @@
 #include <QLabel>
 #include <QMouseEvent>
 #include <QPainter>
-#include <QPainterPath>
 #include <QPalette>
 #include <QPlainTextEdit>
 #include <QProgressBar>
@@ -31,6 +30,7 @@
 #include "include/database/entities/Group.h"
 #include "include/global/Utils.hpp"
 #include "include/ui/setting/ThemeManager.hpp"
+#include "include/ui/utils/ThemedIcon.hpp"
 #include "include/ui/stats/dialog_endpoint_details.h"
 
 namespace {
@@ -44,108 +44,25 @@ namespace {
         Close,
     };
 
-    // Drawn at 3x on a 12-unit grid; QLabel (scaled contents) and QIcon smooth-scale it to the screen.
     QPixmap renderGlyph(Glyph glyph, const QColor &color, int size, bool dot = false) {
-        constexpr int kScale = 3;
-        QPixmap pix(QSize(size, size) * kScale);
-        pix.setDevicePixelRatio(kScale);
-        pix.fill(Qt::transparent);
-        QPainter p(&pix);
-        p.setRenderHint(QPainter::Antialiasing, true);
-        p.scale(size / 12.0, size / 12.0);
-        const QPen pen(color, 1.25, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
-        p.setPen(pen);
-        p.setBrush(Qt::NoBrush);
+        constexpr qreal scale = 3;
+        static const QString names[] = {QStringLiteral("globe"), QStringLiteral("message"), QStringLiteral("clock"),
+                                       QStringLiteral("alert"), QStringLiteral("info"), QStringLiteral("refresh"),
+                                       QStringLiteral("close")};
+        auto pixmap = ThemedIcon(names[static_cast<int>(glyph)], color).pixmap(QSize(size, size), scale);
+        if (!dot || pixmap.isNull()) return pixmap;
 
-        switch (glyph) {
-        case Glyph::Globe:
-            p.drawEllipse(QRectF(1.0, 1.0, 10.0, 10.0));
-            p.drawLine(QPointF(1.2, 6.0), QPointF(10.8, 6.0));
-            p.drawEllipse(QRectF(3.6, 1.0, 4.8, 10.0));
-            break;
-        case Glyph::Chat: {
-            QPainterPath path;
-            path.addRoundedRect(QRectF(1.0, 1.2, 10.0, 7.2), 1.6, 1.6);
-            path.moveTo(3.0, 8.4);
-            path.lineTo(1.8, 10.8);
-            path.lineTo(5.4, 8.4);
-            p.drawPath(path);
-            p.drawLine(QPointF(3.2, 3.8), QPointF(8.8, 3.8));
-            p.drawLine(QPointF(3.2, 6.0), QPointF(7.2, 6.0));
-            break;
-        }
-        case Glyph::Hourglass: {
-            p.setPen(Qt::NoPen);
-            p.setBrush(color);
-            p.drawRoundedRect(QRectF(1.8, 0.8, 8.4, 1.2), 0.5, 0.5);
-            p.drawRoundedRect(QRectF(1.8, 10.0, 8.4, 1.2), 0.5, 0.5);
-
-            p.setPen(pen);
-            p.setBrush(Qt::NoBrush);
-            QPainterPath glass;
-            glass.moveTo(2.8, 2.0);
-            glass.lineTo(9.2, 2.0);
-            glass.cubicTo(QPointF(8.8, 4.0), QPointF(7.2, 5.0), QPointF(7.0, 6.0));
-            glass.cubicTo(QPointF(7.2, 7.0), QPointF(8.8, 8.0), QPointF(9.2, 10.0));
-            glass.lineTo(2.8, 10.0);
-            glass.cubicTo(QPointF(3.2, 8.0), QPointF(4.8, 7.0), QPointF(5.0, 6.0));
-            glass.cubicTo(QPointF(4.8, 5.0), QPointF(3.2, 4.0), QPointF(2.8, 2.0));
-            p.drawPath(glass);
-
-            p.setPen(Qt::NoPen);
-            p.setBrush(color);
-            QPainterPath sand;
-            sand.moveTo(3.8, 9.5);
-            sand.lineTo(8.2, 9.5);
-            sand.lineTo(7.2, 7.2);
-            sand.lineTo(4.8, 7.2);
-            sand.closeSubpath();
-            p.drawPath(sand);
-
-            p.setPen(pen);
-            p.drawLine(QPointF(6.0, 5.2), QPointF(6.0, 7.2));
-            break;
-        }
-        case Glyph::Warn: {
-            QPolygonF tri;
-            tri << QPointF(6.0, 0.5) << QPointF(11.5, 10.5) << QPointF(0.5, 10.5);
-            p.drawPolygon(tri);
-            p.drawLine(QPointF(6.0, 3.8), QPointF(6.0, 6.8));
-            p.drawPoint(QPointF(6.0, 8.8));
-            break;
-        }
-        case Glyph::Info:
-            p.drawEllipse(QRectF(1.0, 1.0, 10.0, 10.0));
-            p.setPen(Qt::NoPen);
-            p.setBrush(color);
-            p.drawEllipse(QRectF(5.2, 2.8, 1.6, 1.6));
-            p.drawRoundedRect(QRectF(5.3, 5.2, 1.4, 3.4), 0.5, 0.5);
-            break;
-        case Glyph::Sync:
-            p.drawArc(QRectF(1.5, 1.5, 9.0, 9.0), 30 * 16, 270 * 16);
-            p.drawLine(QPointF(8.0, 2.0), QPointF(10.5, 4.0));
-            p.drawLine(QPointF(8.0, 6.0), QPointF(10.5, 4.0));
-            break;
-        case Glyph::Close:
-            p.drawLine(QPointF(3.0, 3.0), QPointF(9.0, 9.0));
-            p.drawLine(QPointF(9.0, 3.0), QPointF(3.0, 9.0));
-            break;
-        }
-
-        if (dot) {
-            // Clears a ring around the dot first, so it stays distinct where it overlaps the outline.
-            const QPointF center(9.8, 2.2);
-            p.setPen(Qt::NoPen);
-            p.setCompositionMode(QPainter::CompositionMode_Clear);
-            p.setBrush(Qt::black);
-            p.drawEllipse(center, 2.9, 2.9);
-            p.setCompositionMode(QPainter::CompositionMode_SourceOver);
-            p.setBrush(color);
-            p.drawEllipse(center, 2.0, 2.0);
-        }
-
-        p.end();
-        return pix;
+        QPainter painter(&pixmap);
+        painter.setRenderHint(QPainter::Antialiasing);
+        const QPointF center(size * .82, size * .18);
+        painter.setPen(Qt::NoPen);
+        painter.setCompositionMode(QPainter::CompositionMode_Clear);
+        painter.setBrush(Qt::black);
+        painter.drawEllipse(center, size * .24, size * .24);
+        painter.setCompositionMode(QPainter::CompositionMode_SourceOver);
+        painter.setBrush(color);
+        painter.drawEllipse(center, size * .16, size * .16);
+        return pixmap;
     }
 
     QUrl linkUrl(const QString &raw, bool allowTg) {

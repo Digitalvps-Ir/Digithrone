@@ -77,8 +77,8 @@ DialogEditOtp::~DialogEditOtp() {
 
 void DialogEditOtp::applyIconColors() const {
     const auto color = palette().color(QPalette::ButtonText);
-    ui->show_secret->setIcon(RecolorIcon(ui->show_secret->isChecked() ? ":/icon/material/eye-off-outline.png"
-                                                                     : ":/icon/material/eye-outline.png",
+    ui->show_secret->setIcon(RecolorIcon(ui->show_secret->isChecked() ? ":/motion/hide.png"
+                                                                     : ":/motion/eye.png",
                                          color));
 }
 

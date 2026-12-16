@@ -17,344 +17,215 @@
    </size>
   </property>
   <property name="windowTitle">
-   <string notr="true">Throne</string>
+   <string notr="true">DigiThrone</string>
   </property>
   <widget class="QWidget" name="centralwidget">
-   <layout class="QVBoxLayout" name="verticalLayout_3" stretch="0,1,0">
+   <layout class="QVBoxLayout" name="verticalLayout_3" stretch="0,0,1,0">
+    <property name="spacing"><number>10</number></property>
     <item>
      <layout class="QHBoxLayout" name="horizontalLayout_2">
+      <property name="spacing"><number>6</number></property>
+      <item>
+       <widget class="QLabel" name="brandIcon">
+        <property name="minimumSize"><size><width>34</width><height>34</height></size></property>
+        <property name="alignment"><set>Qt::AlignmentFlag::AlignCenter</set></property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QLabel" name="brandWordmark">
+        <property name="text"><string notr="true">DigiThrone</string></property>
+        <property name="font"><font><pointsize>14</pointsize><bold>true</bold></font></property>
+       </widget>
+      </item>
+      <item>
+       <spacer name="navigationSpace">
+        <property name="orientation"><enum>Qt::Orientation::Horizontal</enum></property>
+        <property name="sizeHint" stdset="0"><size><width>10</width><height>0</height></size></property>
+       </spacer>
+      </item>
       <item>
        <widget class="QToolButton" name="toolButton_program">
-        <property name="minimumSize">
-         <size>
-          <width>0</width>
-          <height>0</height>
-         </size>
-        </property>
-        <property name="styleSheet">
-         <string notr="true">QToolButton {
-    padding-left: 8px;
-    padding-right: 8px;
-}
-
-/* The indicator shares the bottom row with the label (ToolButtonTextUnderIcon),
-   so the widest button in any language is the tight one -- its text runs closest
-   to the arrow. It fits because the drawn chevron only occupies the middle of
-   its 16px subcontrol box, leaving ~14px clear at the button edge against the
-   label's ~14.5px of slack. Don't pad the buttons to &quot;fix&quot; this: that widens
-   all five for a gap only one of them ever needs (#1665). If a future
-   translation looks cramped here, check that label first. */
-QToolButton::menu-indicator {
-    subcontrol-origin: border;
-    subcontrol-position: bottom right;
-    right: 2px;
-    bottom: 3px;
-}</string>
-        </property>
         <property name="text">
          <string>Program</string>
         </property>
         <property name="iconSize">
          <size>
-          <width>24</width>
-          <height>24</height>
+          <width>18</width>
+          <height>18</height>
          </size>
+        </property>
+        <property name="autoRaise">
+         <bool>true</bool>
         </property>
         <property name="popupMode">
          <enum>QToolButton::ToolButtonPopupMode::InstantPopup</enum>
         </property>
         <property name="toolButtonStyle">
-         <enum>Qt::ToolButtonStyle::ToolButtonTextUnderIcon</enum>
+         <enum>Qt::ToolButtonStyle::ToolButtonTextBesideIcon</enum>
         </property>
        </widget>
       </item>
       <item>
        <widget class="QToolButton" name="toolButton_preferences">
-        <property name="minimumSize">
-         <size>
-          <width>0</width>
-          <height>0</height>
-         </size>
-        </property>
-        <property name="styleSheet">
-         <string notr="true">QToolButton {
-    padding-left: 8px;
-    padding-right: 8px;
-}
-
-/* The indicator shares the bottom row with the label (ToolButtonTextUnderIcon),
-   so the widest button in any language is the tight one -- its text runs closest
-   to the arrow. It fits because the drawn chevron only occupies the middle of
-   its 16px subcontrol box, leaving ~14px clear at the button edge against the
-   label's ~14.5px of slack. Don't pad the buttons to &quot;fix&quot; this: that widens
-   all five for a gap only one of them ever needs (#1665). If a future
-   translation looks cramped here, check that label first. */
-QToolButton::menu-indicator {
-    subcontrol-origin: border;
-    subcontrol-position: bottom right;
-    right: 2px;
-    bottom: 3px;
-}</string>
-        </property>
         <property name="text">
          <string>Settings</string>
         </property>
         <property name="iconSize">
          <size>
-          <width>24</width>
-          <height>24</height>
+          <width>18</width>
+          <height>18</height>
          </size>
+        </property>
+        <property name="autoRaise">
+         <bool>true</bool>
         </property>
         <property name="popupMode">
          <enum>QToolButton::ToolButtonPopupMode::InstantPopup</enum>
         </property>
         <property name="toolButtonStyle">
-         <enum>Qt::ToolButtonStyle::ToolButtonTextUnderIcon</enum>
+         <enum>Qt::ToolButtonStyle::ToolButtonTextBesideIcon</enum>
         </property>
        </widget>
       </item>
       <item>
        <widget class="QToolButton" name="toolButton_testing">
-        <property name="minimumSize">
-         <size>
-          <width>0</width>
-          <height>0</height>
-         </size>
-        </property>
-        <property name="styleSheet">
-         <string notr="true">QToolButton {
-    padding-left: 8px;
-    padding-right: 8px;
-}
-
-/* The indicator shares the bottom row with the label (ToolButtonTextUnderIcon),
-   so the widest button in any language is the tight one -- its text runs closest
-   to the arrow. It fits because the drawn chevron only occupies the middle of
-   its 16px subcontrol box, leaving ~14px clear at the button edge against the
-   label's ~14.5px of slack. Don't pad the buttons to &quot;fix&quot; this: that widens
-   all five for a gap only one of them ever needs (#1665). If a future
-   translation looks cramped here, check that label first. */
-QToolButton::menu-indicator {
-    subcontrol-origin: border;
-    subcontrol-position: bottom right;
-    right: 2px;
-    bottom: 3px;
-}</string>
-        </property>
         <property name="text">
          <string>Groups</string>
         </property>
         <property name="iconSize">
          <size>
-          <width>24</width>
-          <height>24</height>
+          <width>18</width>
+          <height>18</height>
          </size>
+        </property>
+        <property name="autoRaise">
+         <bool>true</bool>
         </property>
         <property name="popupMode">
          <enum>QToolButton::ToolButtonPopupMode::InstantPopup</enum>
         </property>
         <property name="toolButtonStyle">
-         <enum>Qt::ToolButtonStyle::ToolButtonTextUnderIcon</enum>
+         <enum>Qt::ToolButtonStyle::ToolButtonTextBesideIcon</enum>
         </property>
        </widget>
       </item>
       <item>
        <widget class="QToolButton" name="toolButton_routing">
-        <property name="minimumSize">
-         <size>
-          <width>0</width>
-          <height>0</height>
-         </size>
-        </property>
-        <property name="styleSheet">
-         <string notr="true">QToolButton {
-    padding-left: 8px;
-    padding-right: 8px;
-}
-
-/* The indicator shares the bottom row with the label (ToolButtonTextUnderIcon),
-   so the widest button in any language is the tight one -- its text runs closest
-   to the arrow. It fits because the drawn chevron only occupies the middle of
-   its 16px subcontrol box, leaving ~14px clear at the button edge against the
-   label's ~14.5px of slack. Don't pad the buttons to &quot;fix&quot; this: that widens
-   all five for a gap only one of them ever needs (#1665). If a future
-   translation looks cramped here, check that label first. */
-QToolButton::menu-indicator {
-    subcontrol-origin: border;
-    subcontrol-position: bottom right;
-    right: 2px;
-    bottom: 3px;
-}</string>
-        </property>
         <property name="text">
          <string>Routing</string>
         </property>
         <property name="iconSize">
          <size>
-          <width>24</width>
-          <height>24</height>
+          <width>18</width>
+          <height>18</height>
          </size>
+        </property>
+        <property name="autoRaise">
+         <bool>true</bool>
         </property>
         <property name="popupMode">
          <enum>QToolButton::ToolButtonPopupMode::InstantPopup</enum>
         </property>
         <property name="toolButtonStyle">
-         <enum>Qt::ToolButtonStyle::ToolButtonTextUnderIcon</enum>
+         <enum>Qt::ToolButtonStyle::ToolButtonTextBesideIcon</enum>
         </property>
        </widget>
       </item>
       <item>
        <widget class="QToolButton" name="toolButton_tools">
-        <property name="minimumSize">
-         <size>
-          <width>0</width>
-          <height>0</height>
-         </size>
-        </property>
-        <property name="styleSheet">
-         <string notr="true">QToolButton {
-    padding-left: 8px;
-    padding-right: 8px;
-}
-
-/* The indicator shares the bottom row with the label (ToolButtonTextUnderIcon),
-   so the widest button in any language is the tight one -- its text runs closest
-   to the arrow. It fits because the drawn chevron only occupies the middle of
-   its 16px subcontrol box, leaving ~14px clear at the button edge against the
-   label's ~14.5px of slack. Don't pad the buttons to &quot;fix&quot; this: that widens
-   all five for a gap only one of them ever needs (#1665). If a future
-   translation looks cramped here, check that label first. */
-QToolButton::menu-indicator {
-    subcontrol-origin: border;
-    subcontrol-position: bottom right;
-    right: 2px;
-    bottom: 3px;
-}</string>
-        </property>
         <property name="text">
          <string>Tools</string>
         </property>
         <property name="iconSize">
          <size>
-          <width>24</width>
-          <height>24</height>
+          <width>18</width>
+          <height>18</height>
          </size>
+        </property>
+        <property name="autoRaise">
+         <bool>true</bool>
         </property>
         <property name="popupMode">
          <enum>QToolButton::ToolButtonPopupMode::InstantPopup</enum>
         </property>
         <property name="toolButtonStyle">
-         <enum>Qt::ToolButtonStyle::ToolButtonTextUnderIcon</enum>
-        </property>
-       </widget>
-      </item>
-      <item>
-       <widget class="StartStopButton" name="toolButton_startstop">
-        <property name="focusPolicy">
-         <enum>Qt::FocusPolicy::NoFocus</enum>
-        </property>
-        <property name="text">
-         <string/>
-        </property>
-       </widget>
-      </item>
-      <item>
-       <layout class="QVBoxLayout" name="verticalLayout_4">
-        <item>
-         <spacer name="verticalSpacer_modes_top">
-          <property name="orientation">
-           <enum>Qt::Orientation::Vertical</enum>
-          </property>
-          <property name="sizeHint" stdset="0">
-           <size>
-            <width>0</width>
-            <height>0</height>
-           </size>
-          </property>
-         </spacer>
-        </item>
-        <item>
-         <widget class="QCheckBox" name="checkBox_VPN">
-          <property name="sizePolicy">
-           <sizepolicy hsizetype="Minimum" vsizetype="Minimum">
-            <horstretch>0</horstretch>
-            <verstretch>0</verstretch>
-           </sizepolicy>
-          </property>
-          <property name="text">
-           <string>Tun mode</string>
-          </property>
-         </widget>
-        </item>
-        <item>
-         <widget class="QCheckBox" name="checkBox_SystemProxy">
-          <property name="text">
-           <string>System proxy</string>
-          </property>
-         </widget>
-        </item>
-        <item>
-         <spacer name="verticalSpacer_modes_bottom">
-          <property name="orientation">
-           <enum>Qt::Orientation::Vertical</enum>
-          </property>
-          <property name="sizeHint" stdset="0">
-           <size>
-            <width>0</width>
-            <height>0</height>
-           </size>
-          </property>
-         </spacer>
-        </item>
-       </layout>
-      </item>
-      <item>
-       <widget class="QTextBrowser" name="data_view">
-        <property name="enabled">
-         <bool>true</bool>
-        </property>
-        <property name="sizePolicy">
-         <sizepolicy hsizetype="Expanding" vsizetype="Ignored">
-          <horstretch>0</horstretch>
-          <verstretch>0</verstretch>
-         </sizepolicy>
-        </property>
-        <property name="minimumSize">
-         <size>
-          <width>0</width>
-          <height>0</height>
-         </size>
-        </property>
-        <property name="mouseTracking">
-         <bool>false</bool>
-        </property>
-        <property name="focusPolicy">
-         <enum>Qt::FocusPolicy::NoFocus</enum>
-        </property>
-        <property name="contextMenuPolicy">
-         <enum>Qt::ContextMenuPolicy::NoContextMenu</enum>
-        </property>
-        <property name="acceptDrops">
-         <bool>false</bool>
-        </property>
-        <property name="frameShape">
-         <enum>QFrame::Shape::NoFrame</enum>
-        </property>
-        <property name="frameShadow">
-         <enum>QFrame::Shadow::Sunken</enum>
-        </property>
-        <property name="verticalScrollBarPolicy">
-         <enum>Qt::ScrollBarPolicy::ScrollBarAlwaysOff</enum>
-        </property>
-        <property name="horizontalScrollBarPolicy">
-         <enum>Qt::ScrollBarPolicy::ScrollBarAlwaysOff</enum>
-        </property>
-        <property name="textInteractionFlags">
-         <set>Qt::TextInteractionFlag::LinksAccessibleByKeyboard|Qt::TextInteractionFlag::LinksAccessibleByMouse</set>
+         <enum>Qt::ToolButtonStyle::ToolButtonTextBesideIcon</enum>
         </property>
        </widget>
       </item>
      </layout>
+    </item>
+    <item>
+     <widget class="QFrame" name="connectionStrip">
+      <layout class="QHBoxLayout" name="connectionLayout" stretch="0,0,0,1">
+       <property name="spacing"><number>10</number></property>
+       <property name="leftMargin"><number>8</number></property>
+       <property name="topMargin"><number>6</number></property>
+       <property name="rightMargin"><number>10</number></property>
+       <property name="bottomMargin"><number>6</number></property>
+       <item>
+        <widget class="StartStopButton" name="toolButton_startstop"/>
+       </item>
+       <item>
+        <widget class="ConnectionModeControl" name="checkBox_SystemProxy">
+         <property name="text"><string>System proxy</string></property>
+         <property name="toolTip"><string>Set the system proxy for applications that use it.</string></property>
+        </widget>
+       </item>
+       <item>
+        <widget class="ConnectionModeControl" name="checkBox_VPN">
+         <property name="text"><string>Tun mode</string></property>
+         <property name="toolTip"><string>Route traffic through a virtual network adapter.</string></property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QTextBrowser" name="data_view">
+         <property name="enabled">
+          <bool>true</bool>
+         </property>
+         <property name="sizePolicy">
+          <sizepolicy hsizetype="Expanding" vsizetype="Ignored">
+           <horstretch>0</horstretch>
+           <verstretch>0</verstretch>
+          </sizepolicy>
+         </property>
+         <property name="minimumSize">
+          <size>
+           <width>0</width>
+           <height>0</height>
+          </size>
+         </property>
+         <property name="mouseTracking">
+          <bool>false</bool>
+         </property>
+         <property name="focusPolicy">
+          <enum>Qt::FocusPolicy::NoFocus</enum>
+         </property>
+         <property name="contextMenuPolicy">
+          <enum>Qt::ContextMenuPolicy::NoContextMenu</enum>
+         </property>
+         <property name="acceptDrops">
+          <bool>false</bool>
+         </property>
+         <property name="frameShape">
+          <enum>QFrame::Shape::NoFrame</enum>
+         </property>
+         <property name="frameShadow">
+          <enum>QFrame::Shadow::Sunken</enum>
+         </property>
+         <property name="verticalScrollBarPolicy">
+          <enum>Qt::ScrollBarPolicy::ScrollBarAlwaysOff</enum>
+         </property>
+         <property name="horizontalScrollBarPolicy">
+          <enum>Qt::ScrollBarPolicy::ScrollBarAlwaysOff</enum>
+         </property>
+         <property name="textInteractionFlags">
+          <set>Qt::TextInteractionFlag::LinksAccessibleByKeyboard|Qt::TextInteractionFlag::LinksAccessibleByMouse</set>
+         </property>
+        </widget>
+       </item>
+      </layout>
+     </widget>
     </item>
     <item>
      <widget class="QSplitter" name="splitter">
@@ -1390,6 +1261,11 @@ QToolButton::menu-indicator {
    <class>StartStopButton</class>
    <extends>QToolButton</extends>
    <header>include/ui/widget/StartStopButton.hpp</header>
+  </customwidget>
+  <customwidget>
+   <class>ConnectionModeControl</class>
+   <extends>QCheckBox</extends>
+   <header>include/ui/widget/ConnectionModeControl.hpp</header>
   </customwidget>
   <customwidget>
    <class>ElidingLabel</class>

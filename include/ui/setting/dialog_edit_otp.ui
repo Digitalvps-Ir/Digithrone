@@ -59,7 +59,7 @@
          </property>
          <property name="icon">
           <iconset resource="../../../res/Throne.qrc">
-           <normaloff>:/icon/material/eye-outline.png</normaloff>:/icon/material/eye-outline.png</iconset>
+           <normaloff>:/motion/eye.png</normaloff>:/motion/eye.png</iconset>
          </property>
          <property name="autoRaise">
           <bool>true</bool>

@@ -195,12 +195,12 @@ void IpListItem::applyColors() const {
 
 void IpListItem::applyIconColors() const {
     const auto color = palette().color(QPalette::ButtonText);
-    refreshButton->setIcon(RecolorIpListItemIcon(QStringLiteral(":/icon/material/history.png"), color));
+    refreshButton->setIcon(RecolorIpListItemIcon(QStringLiteral(":/motion/refresh.png"), color));
     editButton->setIcon(RecolorIpListItemIcon(list->role == Configs::IpList::Role::User
-                                                  ? QStringLiteral(":/icon/material/pencil-outline.png")
-                                                  : QStringLiteral(":/icon/material/eye-outline.png"),
+                                                  ? QStringLiteral(":/motion/edit.png")
+                                                  : QStringLiteral(":/motion/eye.png"),
                                               color));
-    deleteButton->setIcon(RecolorIpListItemIcon(QStringLiteral(":/icon/material/delete.png"), color));
+    deleteButton->setIcon(RecolorIpListItemIcon(QStringLiteral(":/motion/trash.png"), color));
 }
 
 void IpListItem::changeEvent(QEvent *event) {

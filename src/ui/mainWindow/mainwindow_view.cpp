@@ -291,7 +291,7 @@ void MainWindow::refresh_status(const QString &traffic_update) {
 }
 
 void MainWindow::refresh_window_title() {
-    QString title = software_name;
+    QString title = QStringLiteral("DigiThrone");
     if (const auto version = QStringLiteral(NKR_VERSION); !version.isEmpty()) title += QLatin1Char(' ') + version;
     if (Configs::KnownAdmin().value_or(false)) title += QStringLiteral(" [Admin]");
     setWindowTitle(title);
