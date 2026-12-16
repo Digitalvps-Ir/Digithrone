@@ -21,7 +21,8 @@ The last command checks the separation between the C++ engine and UI. CMake
 For an x64 preview, use **DigiThrone Windows x64 preview** in GitHub Actions.
 It compiles the DigiThrone interface with the pinned Windows toolchain and
 bundles the matching upstream 1.4.6 core. Download the ZIP and SHA‑256 file
-from the successful run. The portable preview is unsigned. Use a disposable
+from the successful run. The portable preview is unsigned and uses a
+desktop build without compiler optimizations. Use a disposable
 Windows VM to try connection modes and routing.
 
 The imported [Throne build matrix](../.github/workflows/build.yml) is the

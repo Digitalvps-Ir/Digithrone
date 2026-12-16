@@ -54,7 +54,7 @@ jobs:
           @"
           @call "$vcvars"
           @if errorlevel 1 exit /b 1
-          @cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DINPUT_VERSION=1.4.6-digithrone "-DCMAKE_PREFIX_PATH=%CD%/Qt/lib/cmake" "-DOPENSSL_ROOT_DIR=%CD%/openssl"
+          @cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DINPUT_VERSION=1.4.6-digithrone "-DCMAKE_CXX_FLAGS_RELEASE=/Od /DNDEBUG" "-DCMAKE_C_FLAGS_RELEASE=/Od /DNDEBUG" "-DCMAKE_PREFIX_PATH=%CD%/Qt/lib/cmake" "-DOPENSSL_ROOT_DIR=%CD%/openssl"
           @if errorlevel 1 exit /b 1
           @cmake --build build --target Throne --parallel 3
           "@ | Set-Content -LiteralPath $buildScript -Encoding ascii
