@@ -160,7 +160,7 @@ func RunCore(attached *elevation.Attached) {
 		}
 	}
 
-	fmt.Println("Core Has Successfully Connected to Throne!")
+	fmt.Println("Core Has Successfully Connected to DigiThrone!")
 	rpc.Serve(conn, debug)
 	sysdns.Release()
 	log.Fatal("IPC connection dropped, exiting")

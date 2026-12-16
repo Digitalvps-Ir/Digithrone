@@ -129,7 +129,7 @@ RawRouteItem::RawRouteItem(QWidget* parent, const std::shared_ptr<Configs::Route
 
     preventCheck = new QCheckBox(tr("Prevent modifications"), this);
     preventCheck->setChecked(chain->preventModifications);
-    preventCheck->setToolTip(tr("Use the route object as written, without Throne's DNS and Xray additions."));
+    preventCheck->setToolTip(tr("Use the route object as written, without DigiThrone's DNS and Xray additions."));
     routeLayout->addWidget(preventCheck);
 
     jsonEdit = new RawRouteEdit(this);

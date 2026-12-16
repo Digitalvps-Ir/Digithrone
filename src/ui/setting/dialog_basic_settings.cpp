@@ -342,10 +342,9 @@ DialogBasicSettings::DialogBasicSettings(QWidget *parent)
     const int logFontSize = snapshot_.log_font_size;
     ui->log_font_size->setCurrentText(Int2String(logFontSize > 0 ? logFontSize : qApp->font().pointSize()));
     CACHE.shownLogFontSize = ui->log_font_size->currentText().toInt();
-    ui->theme->addItems(QStyleFactory::keys());
-    ui->theme->addItem("QDarkStyle");
-    // Custom stylesheet themes, not QStyleFactory keys.
-    ui->theme->addItems({"DigiThrone", "FlatGray", "LightBlue", "SoftPink", "BlackSoft"});
+    // DigiThrone ships with its own locked theme; other Qt styles are not offered.
+    ui->theme->addItem(QStringLiteral("DigiThrone"));
+    ui->theme->setEnabled(false);
     ui->enable_custom_icon->setChecked(snapshot_.use_custom_icons);
     ui->follow_status_in_taskbar->setChecked(snapshot_.follow_status_in_taskbar);
     ui->follow_status_in_taskbar->setEnabled(ui->enable_custom_icon->isChecked());
@@ -374,16 +373,11 @@ DialogBasicSettings::DialogBasicSettings(QWidget *parent)
             }
         }
     });
-    bool ok;
-    auto themeId = snapshot_.theme.toInt(&ok);
-    if (ok) {
-        ui->theme->setCurrentIndex(themeId);
-    } else {
-        ui->theme->setCurrentText(snapshot_.theme);
-    }
+    ui->theme->setCurrentText(QStringLiteral("DigiThrone"));
+    CACHE.theme = QStringLiteral("DigiThrone");
     connect(ui->theme, &QComboBox::currentIndexChanged, this, [=,this](int index) {
-        themeManager()->ApplyTheme(ui->theme->currentText());
-        CACHE.theme = ui->theme->currentText().trimmed();
+        themeManager()->ApplyTheme(QStringLiteral("DigiThrone"));
+        CACHE.theme = QStringLiteral("DigiThrone");
         refreshUrlSchemeStatus();
     });
 
@@ -639,7 +633,7 @@ void DialogBasicSettings::accept() {
     S_SAVE_BOOL(start_minimal)
     proposed.skip_delete_confirmation = ui->skip_delete_confirm->isChecked();
     S_SAVE_BOOL(show_config_security)
-    proposed.theme = CACHE.theme;
+    proposed.theme = QStringLiteral("DigiThrone");
     proposed.font = CACHE.font;
     proposed.font_size = CACHE.font_size;
 
