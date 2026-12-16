@@ -1,5 +1,7 @@
 # DigiThrone
 
+<img src="res/branding/digithrone-mark.png" width="112" height="112" alt="DigiThrone logo">
+
 Windows-focused development of the [Throne](https://github.com/throneproj/Throne)
 desktop proxy client. The initial source baseline is
 [Throne 1.4.6](https://github.com/throneproj/Throne/releases/tag/1.4.6).

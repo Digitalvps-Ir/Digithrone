@@ -2,6 +2,8 @@
 
 # دیجی‌ترون
 
+<img src="../res/branding/digithrone-mark.png" width="112" height="112" alt="نشان دیجی‌ترون">
+
 دیجی‌ترون پروژه‌ای برای توسعهٔ کلاینت دسکتاپ [Throne](https://github.com/throneproj/Throne)
 با تمرکز بر ویندوز است. مخزن با کد کامل نسخهٔ [Throne 1.4.6](https://github.com/throneproj/Throne/releases/tag/1.4.6)
 شروع شده و مجوز [GPL-3.0](../LICENSE) را حفظ می‌کند.
