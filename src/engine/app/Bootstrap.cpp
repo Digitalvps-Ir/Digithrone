@@ -219,7 +219,6 @@ namespace Engine::Bootstrap {
         res.useAppdata = true;
 #endif
         QCoreApplication::setApplicationName("Throne");
-        QCoreApplication::setApplicationDisplayName("DigiThrone");
         if (res.useAppdata) {
             if (!res.appdataDir.isEmpty()) {
                 res.wd.setPath(relativeBase.absoluteFilePath(res.appdataDir));
