@@ -32,6 +32,8 @@ QFrame#connectionStrip {
     border: 1px solid #e4e4e7;
     border-radius: 12px;
 }
+QFrame#connectionStrip[state="running"] { border-color: #e11d48; }
+QFrame#connectionStrip[state="connecting"] { border-color: #d97706; }
 QTextBrowser#data_view {
     background: transparent;
     border: none;

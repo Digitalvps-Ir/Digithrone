@@ -301,6 +301,14 @@ void MainWindow::refresh_status(const QString &traffic_update) {
         ui->headerStatusDot->setToolTip(working ? tr("Connection is changing") : isRunning ? tr("Core is running") : tr("Core is stopped"));
         ui->headerStatusDot->style()->unpolish(ui->headerStatusDot);
         ui->headerStatusDot->style()->polish(ui->headerStatusDot);
+
+        // A subtle state ring on the connection strip mirrors the header dot.
+        const QString stripState = working ? QStringLiteral("connecting") : isRunning ? QStringLiteral("running") : QString();
+        if (ui->connectionStrip->property("state").toString() != stripState) {
+            ui->connectionStrip->setProperty("state", stripState);
+            ui->connectionStrip->style()->unpolish(ui->connectionStrip);
+            ui->connectionStrip->style()->polish(ui->connectionStrip);
+        }
     }
 }
 
