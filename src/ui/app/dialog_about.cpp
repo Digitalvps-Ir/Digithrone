@@ -19,7 +19,7 @@ DialogAbout::DialogAbout(QWidget *parent) : QDialog(parent) {
     setWindowTitle(tr("About %1").arg(QStringLiteral("DigiThrone")));
 
     auto *icon = new QLabel(this);
-    icon->setPixmap(QIcon(QStringLiteral("/DigiThrone/DigiThrone.png")).pixmap(64));
+    icon->setPixmap(QIcon(QStringLiteral(":/DigiThrone/DigiThrone.png")).pixmap(QSize(64, 64), devicePixelRatioF()));
     icon->setAlignment(Qt::AlignTop);
 
     auto *title = new QLabel(QStringLiteral("DigiThrone"), this);
@@ -69,10 +69,10 @@ DialogAbout::DialogAbout(QWidget *parent) : QDialog(parent) {
     connect(github, &QPushButton::clicked, this, [] {
         QDesktopServices::openUrl(QUrl(QStringLiteral("https://github.com/Digitalvps-Ir/Digithrone")));
     });
-    auto *telegram = new QPushButton(QStringLiteral("Telegram"), this);
-    telegram->setAutoDefault(false);
-    connect(telegram, &QPushButton::clicked, this, [] {
-        QDesktopServices::openUrl(QUrl(QStringLiteral("https://github.com/Digitalvps-Ir/Digithrone")));
+    auto *issues = new QPushButton(tr("Report issue"), this);
+    issues->setAutoDefault(false);
+    connect(issues, &QPushButton::clicked, this, [] {
+        QDesktopServices::openUrl(QUrl(QStringLiteral("https://github.com/Digitalvps-Ir/Digithrone/issues/new/choose")));
     });
     auto *support = new QPushButton(tr("DigitalVPS"), this);
     support->setAutoDefault(false);
@@ -83,7 +83,7 @@ DialogAbout::DialogAbout(QWidget *parent) : QDialog(parent) {
     auto *buttons = new QHBoxLayout;
     buttons->addStretch();
     buttons->addWidget(github);
-    buttons->addWidget(telegram);
+    buttons->addWidget(issues);
     buttons->addWidget(support);
     buttons->addStretch();
 

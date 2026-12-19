@@ -206,7 +206,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
     }
     themeManager()->ApplyTheme(Configs::dataManager->settingsRepo->theme);
     ui->setupUi(this);
-    ui->brandIcon->setPixmap(QIcon(QStringLiteral("/DigiThrone/DigiThrone.png")).pixmap(QSize(34, 34), devicePixelRatioF()));
+    ui->brandIcon->setPixmap(QIcon(QStringLiteral(":/DigiThrone/DigiThrone.png")).pixmap(QSize(38, 38), devicePixelRatioF()));
     refresh_window_title();
 
     ui->stats_widget->setAutoFillBackground(false);
@@ -325,6 +325,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
     connect(ui->tabWidget->tabBar(), &QWidget::customContextMenuRequested, this,
             [this](const QPoint& pos) { show_group_tab_menu(pos); });
     auto btnFilter = new QToolButton(this);
+    btnFilter->setObjectName(QStringLiteral("profilesFilterButton"));
     btnFilter->setIcon(ThemedIcon(QStringLiteral("filter")));
     btnFilter->setToolTip(QString("%1 (%2)").arg(tr("Enable Filter"), QKeySequence(QKeySequence::Find).toString(QKeySequence::NativeText)));
     btnFilter->setShortcut(QKeySequence::Find);

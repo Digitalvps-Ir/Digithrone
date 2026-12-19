@@ -313,6 +313,7 @@ void MainWindow::setupConnectionFilter()
     // A tab widget has one top-right corner, so the Logs and Graph tabs' buttons share it.
     auto* logButtons = buttonGroup({logJumpLatestButton, logFilterButton});
     auto* corner = buttonGroup({logButtons, connectionButtons, graphOptionsButton});
+    corner->setObjectName(QStringLiteral("statsCorner"));
     ui->stats_widget->setCornerWidget(corner, Qt::TopRightCorner);
 
     auto syncCorner = [=,this] {

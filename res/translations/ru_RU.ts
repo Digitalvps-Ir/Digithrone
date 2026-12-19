@@ -173,8 +173,12 @@ Outbound: %4</translation>
         <translation>Логи содержат данные о посещённых доменах и адресах серверов.</translation>
     </message>
     <message>
-        <source>Include Throne logs</source>
-        <translation>Добавить логи Throne</translation>
+        <source>Include DigiThrone logs</source>
+        <translation>Добавить логи DigiThrone</translation>
+    </message>
+    <message>
+        <source>Saves the DigiThrone log of this session as one file, including the core output shown in the Logs tab.</source>
+        <translation>Сохраняет лог DigiThrone за текущий сеанс в один файл, включая вывод ядра на вкладке «Логи».</translation>
     </message>
     <message>
         <source>Start</source>
@@ -213,10 +217,6 @@ Outbound: %4</translation>
         <translation>Логи</translation>
     </message>
     <message>
-        <source>Saves the Throne log of this session as one file, including the core output shown in the Logs tab.</source>
-        <translation>Сохраняет лог Throne за текущий сеанс в один файл, включая вывод ядра на вкладке «Логи».</translation>
-    </message>
-    <message>
         <source>There is no log file to save.</source>
         <translation>Нет файла лога для сохранения.</translation>
     </message>
@@ -236,56 +236,28 @@ Outbound: %4</translation>
 <context>
     <name>DialogAbout</name>
     <message>
-        <source>About Throne</source>
-        <translation>О Throne</translation>
+        <source>About %1</source>
+        <translation>О программе %1</translation>
     </message>
     <message>
         <source>Version:</source>
         <translation>Версия:</translation>
     </message>
     <message>
-        <source>Open-source and cross platform Desktop Proxy management utility developed as a successor to Nekoray.</source>
-        <translation>Кроссплатформенная утилита с открытым исходным кодом для управления прокси на компьютере, созданная как преемник Nekoray.</translation>
+        <source>Desktop proxy client by DigitalVPS, built on open-source sing-box and Xray cores.</source>
+        <translation>Настольный прокси-клиент от DigitalVPS на основе открытых ядер sing-box и Xray.</translation>
     </message>
     <message>
-        <source>Support Throne</source>
-        <translation>Поддержать Throne</translation>
+        <source>Report issue</source>
+        <translation>Сообщить о проблеме</translation>
+    </message>
+    <message>
+        <source>DigitalVPS</source>
+        <translation>DigitalVPS</translation>
     </message>
     <message>
         <source>Unknown</source>
         <translation>Неизвестно</translation>
-    </message>
-</context>
-<context>
-    <name>DialogUpdate</name>
-    <message>
-        <source>Update (Pre-release)</source>
-        <translation>Обновление (предварительная версия)</translation>
-    </message>
-    <message>
-        <source>Update</source>
-        <translation>Обновление</translation>
-    </message>
-    <message>
-        <source>Throne %1 is available, you are using %2.</source>
-        <translation>Доступна версия Throne %1, у вас установлена %2.</translation>
-    </message>
-    <message>
-        <source>Release notes are unavailable.</source>
-        <translation>Список изменений недоступен.</translation>
-    </message>
-    <message>
-        <source>Update</source>
-        <comment>button</comment>
-        <translation>Обновить</translation>
-    </message>
-    <message>
-        <source>Open in browser</source>
-        <translation>Открыть в браузере</translation>
-    </message>
-    <message>
-        <source>Close</source>
-        <translation>Закрыть</translation>
     </message>
 </context>
 <context>
@@ -558,14 +530,6 @@ Outbound: %4</translation>
         <translation>Ссылки «throne://» и файлы</translation>
     </message>
     <message>
-        <source>Make Throne the throne:// link handler at every start.</source>
-        <translation>При каждом запуске назначать Throne обработчиком ссылок throne://.</translation>
-    </message>
-    <message>
-        <source>Remove the throne:// handler Throne registered.</source>
-        <translation>Удалить обработчик throne://, зарегистрированный Throne.</translation>
-    </message>
-    <message>
         <source>When imported VLESS profiles use Xray.</source>
         <translation>В каких случаях импортированные профили VLESS используют Xray.</translation>
     </message>
@@ -576,6 +540,30 @@ Outbound: %4</translation>
     <message>
         <source>Settings for sing-box&apos;s built-in NTP client.</source>
         <translation>Настройки встроенного NTP-клиента sing-box.</translation>
+    </message>
+    <message>
+        <source>Send DigiThrone&apos;s own requests through the proxy</source>
+        <translation>Отправлять собственные запросы DigiThrone через прокси</translation>
+    </message>
+    <message>
+        <source>Ignore TLS errors in DigiThrone&apos;s own requests</source>
+        <translation>Игнорировать ошибки TLS в собственных запросах DigiThrone</translation>
+    </message>
+    <message>
+        <source>Make DigiThrone the throne:// link handler at every start.</source>
+        <translation>При каждом запуске назначать DigiThrone обработчиком ссылок throne://.</translation>
+    </message>
+    <message>
+        <source>Remove the throne:// handler DigiThrone registered.</source>
+        <translation>Удалить обработчик throne://, зарегистрированный DigiThrone.</translation>
+    </message>
+    <message>
+        <source>Add DigiThrone to Open with for JSON and YAML config files at every start.</source>
+        <translation>При каждом запуске добавлять DigiThrone в список «Открыть с помощью» для файлов конфигурации JSON и YAML.</translation>
+    </message>
+    <message>
+        <source>Remove the config file associations DigiThrone added.</source>
+        <translation>Удалить ассоциации файлов конфигурации, добавленные DigiThrone.</translation>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;In minutes&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
@@ -610,6 +598,10 @@ Outbound: %4</translation>
         <translation>Загрузить файл geosite.dat прямо сейчас по ссылке слева</translation>
     </message>
     <message>
+        <source>Block all traffic outside DigiThrone while it runs, even with no profile on.</source>
+        <translation>Пока DigiThrone запущен, блокировать весь трафик в обход него, даже если ни один профиль не запущен.</translation>
+    </message>
+    <message>
         <source>Create a portable backup file. Choose which parts to include:</source>
         <translation>Создайте переносимый файл резервной копии. Выберите, какие разделы включить:</translation>
     </message>
@@ -640,10 +632,6 @@ Outbound: %4</translation>
     <message>
         <source>Security</source>
         <translation>Безопасность</translation>
-    </message>
-    <message>
-        <source>Block all traffic outside Throne while it runs, even with no profile on.</source>
-        <translation>Пока Throne запущен, блокировать весь трафик в обход него, даже если ни один профиль не запущен.</translation>
     </message>
     <message>
         <source>Kill switch</source>
@@ -730,20 +718,12 @@ Outbound: %4</translation>
         <translation>Удалить</translation>
     </message>
     <message>
-        <source>Add Throne to Open with for JSON and YAML config files at every start.</source>
-        <translation>При каждом запуске добавлять Throne в список «Открыть с помощью» для файлов конфигурации JSON и YAML.</translation>
-    </message>
-    <message>
         <source>Register config files at startup</source>
         <translation>Регистрировать ассоциации файлов конфигурации при запуске</translation>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Registers the associations now, without waiting for the next start.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Регистрирует ассоциации прямо сейчас, не дожидаясь следующего запуска.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <source>Remove the config file associations Throne added.</source>
-        <translation>Удалить ассоциации файлов конфигурации, добавленные Throne.</translation>
     </message>
     <message>
         <source>sing-box Log level</source>
@@ -977,14 +957,6 @@ Outbound: %4</translation>
         <source>Failed to restore database: %1</source>
         <translation>Не удалось восстановить базу данных: %1</translation>
     </message>
-    <message numerus="yes">
-        <source>Skipped %n routing rule(s) that use conditions this version of Throne does not support.</source>
-        <translation>
-            <numerusform>Пропущено %n правило маршрутизации, которое использует условия, не поддерживаемые данной версией Throne.</numerusform>
-            <numerusform>Пропущено %n правила маршрутизации, которые используют условия, не поддерживаемые данной версией Throne.</numerusform>
-            <numerusform>Пропущено %n правил маршрутизации, которые используют условия, не поддерживаемые данной версией Throne.</numerusform>
-        </translation>
-    </message>
     <message>
         <source>Restore complete</source>
         <translation>Восстановление завершено</translation>
@@ -1006,16 +978,8 @@ Outbound: %4</translation>
         <translation>Пользовательские иконки</translation>
     </message>
     <message>
-        <source>Throne Backup (*.thrbackup)</source>
-        <translation>Резервная копия Throne (*.thrbackup)</translation>
-    </message>
-    <message>
         <source>Select at least one part to include in the backup.</source>
         <translation>Выберите хотя бы один раздел для резервной копии.</translation>
-    </message>
-    <message>
-        <source>Backup restored successfully. Throne will now restart for the changes to take effect.</source>
-        <translation>Резервная копия успешно восстановлена. Throne будет перезапущен для применения изменений.</translation>
     </message>
     <message>
         <source>Backup created on %1.
@@ -1046,6 +1010,10 @@ Select which parts to restore:</source>
     <message>
         <source>Unknown or malformed parameter &quot;%1&quot;. Use hwid=…, os=…, osVersion=…, model=… separated by commas.</source>
         <translation>Неизвестный или некорректный параметр «%1». Используйте hwid=…, os=…, osVersion=…, model=… через запятую.</translation>
+    </message>
+    <message>
+        <source>Not a valid DigiThrone backup file.</source>
+        <translation>Файл не является резервной копией DigiThrone.</translation>
     </message>
     <message>
         <source>Automatic</source>
@@ -1086,6 +1054,10 @@ Select which parts to restore:</source>
     <message>
         <source>Port %1 is already used by: %2. Choose a different port.</source>
         <translation>Порт %1 уже используется: %2. Выберите другой порт.</translation>
+    </message>
+    <message>
+        <source>DigiThrone API</source>
+        <translation>DigiThrone API</translation>
     </message>
     <message>
         <source>NTP server</source>
@@ -1136,6 +1108,10 @@ Select which parts to restore:</source>
         <translation>Профили</translation>
     </message>
     <message>
+        <source>DigiThrone Backup (*.thrbackup)</source>
+        <translation>Резервная копия DigiThrone (*.thrbackup)</translation>
+    </message>
+    <message>
         <source>Backup created successfully:
 %1
 
@@ -1150,10 +1126,6 @@ Included: %2</source>
         <translation>Не удается открыть файл резервной копии: %1</translation>
     </message>
     <message>
-        <source>Not a valid Throne backup file.</source>
-        <translation>Файл не является резервной копией Throne.</translation>
-    </message>
-    <message>
         <source>Unsupported backup format version: %1.
 This backup may have been created with a newer version of the application.</source>
         <translation>Неподдерживаемая версия формата резервной копии: %1.
@@ -1162,12 +1134,6 @@ This backup may have been created with a newer version of the application.</sour
     <message>
         <source>This backup file does not contain any restorable data.</source>
         <translation>Этот файл резервной копии не содержит восстанавливаемых данных.</translation>
-    </message>
-    <message>
-        <source>Each selected part replaces the current data. This cannot be undone.
-Throne will restart to complete the restore.</source>
-        <translation>Каждый выбранный раздел заменит текущие данные. Это действие нельзя отменить.
-Для завершения восстановления Throne перезапустится.</translation>
     </message>
     <message>
         <source>Select at least one part to restore.</source>
@@ -1270,6 +1236,24 @@ Throne will restart to complete the restore.</source>
     <message>
         <source>Created by: %1</source>
         <translation>Создано: %1</translation>
+    </message>
+    <message>
+        <source>Each selected part replaces the current data. This cannot be undone.
+DigiThrone will restart to complete the restore.</source>
+        <translation>Каждый выбранный раздел заменит текущие данные. Это действие нельзя отменить.
+Для завершения восстановления DigiThrone перезапустится.</translation>
+    </message>
+    <message>
+        <source>Backup restored successfully. DigiThrone will now restart for the changes to take effect.</source>
+        <translation>Резервная копия успешно восстановлена. DigiThrone будет перезапущен для применения изменений.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Skipped %n routing rule(s) that use conditions this version of DigiThrone does not support.</source>
+        <translation>
+            <numerusform>Пропущено %n правило маршрутизации, использующее условия, не поддерживаемые этой версией DigiThrone.</numerusform>
+            <numerusform>Пропущено %n правила маршрутизации, использующих условия, не поддерживаемые этой версией DigiThrone.</numerusform>
+            <numerusform>Пропущено %n правил маршрутизации, использующих условия, не поддерживаемые этой версией DigiThrone.</numerusform>
+        </translation>
     </message>
     <message>
         <source>Delete</source>
@@ -1438,10 +1422,6 @@ Throne will restart to complete the restore.</source>
         <translation>Общие</translation>
     </message>
     <message>
-        <source>Ignore TLS errors in Throne&apos;s own requests</source>
-        <translation>Игнорировать ошибки TLS в собственных запросах Throne</translation>
-    </message>
-    <message>
         <source>Latency</source>
         <translation>Задержка</translation>
     </message>
@@ -1486,10 +1466,6 @@ Throne will restart to complete the restore.</source>
         <translation>Перезапускать прокси при выключении системного прокси</translation>
     </message>
     <message>
-        <source>Send Throne&apos;s own requests through the proxy</source>
-        <translation>Отправлять собственные запросы Throne через прокси</translation>
-    </message>
-    <message>
         <source>Speed Test</source>
         <translation>Тест скорости</translation>
     </message>
@@ -1500,10 +1476,6 @@ Throne will restart to complete the restore.</source>
     <message>
         <source>Subscriptions</source>
         <translation>Подписки</translation>
-    </message>
-    <message>
-        <source>Throne API</source>
-        <translation>Throne API</translation>
     </message>
     <message>
         <source>Updates and Downloads</source>
@@ -3025,8 +2997,8 @@ Throne will restart to complete the restore.</source>
         <translation>«%1» также назначено для «%2».</translation>
     </message>
     <message>
-        <source>Scripts connect with thronectl or the Throne API library.</source>
-        <translation>Скрипты подключаются через thronectl или библиотеку Throne API.</translation>
+        <source>Scripts connect with thronectl or the DigiThrone API library.</source>
+        <translation>Скрипты подключаются через thronectl или библиотеку DigiThrone API.</translation>
     </message>
     <message>
         <source>Hide</source>
@@ -3089,12 +3061,12 @@ Throne will restart to complete the restore.</source>
         <translation>Вкл./выкл. режим Tun</translation>
     </message>
     <message>
-        <source>Throne API</source>
-        <translation>Throne API</translation>
+        <source>DigiThrone API</source>
+        <translation>DigiThrone API</translation>
     </message>
     <message>
-        <source>Enable the Throne API</source>
-        <translation>Включить Throne API</translation>
+        <source>Enable the DigiThrone API</source>
+        <translation>Включить DigiThrone API</translation>
     </message>
     <message>
         <source>Listen on</source>
@@ -3153,8 +3125,8 @@ Throne will restart to complete the restore.</source>
         <translation>Статус</translation>
     </message>
     <message>
-        <source>Devices on your network can control Throne with this key. Your firewall may ask to allow Throne.</source>
-        <translation>Устройства в вашей сети смогут управлять Throne с помощью этого ключа. Брандмауэр может запросить разрешение для Throne.</translation>
+        <source>Devices on your network can control DigiThrone with this key. Your firewall may ask to allow DigiThrone.</source>
+        <translation>Устройства в вашей сети смогут управлять DigiThrone с помощью этого ключа. Брандмауэр может запросить разрешение для DigiThrone.</translation>
     </message>
     <message>
         <source>Shortcuts</source>
@@ -3842,10 +3814,6 @@ A domain listed with only one address family is answered NXDOMAIN for the other,
         <translation>Обновить выбранные</translation>
     </message>
     <message>
-        <source>Paste a Throne route link, a remoteRoute link, a base64 blob, or a JSON rule array</source>
-        <translation>Вставьте ссылку маршрута Throne, ссылку remoteRoute, base64 или массив правил JSON</translation>
-    </message>
-    <message>
         <source>Add remote routing profiles</source>
         <translation>Добавить удалённые профили маршрутизации</translation>
     </message>
@@ -3900,6 +3868,10 @@ A domain listed with only one address family is answered NXDOMAIN for the other,
     <message>
         <source>Required while WARP is on: click Generate WARP config, or fill it in.</source>
         <translation>Обязательно, пока включен WARP: нажмите «Сгенерировать конфигурацию WARP» или заполните поле вручную.</translation>
+    </message>
+    <message>
+        <source>Paste a DigiThrone route link, a remoteRoute link, a base64 blob, or a JSON rule array</source>
+        <translation>Вставьте ссылку маршрута DigiThrone, ссылку remoteRoute, base64 или массив правил JSON</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -4423,6 +4395,349 @@ A domain listed with only one address family is answered NXDOMAIN for the other,
     </message>
 </context>
 <context>
+    <name>DialogRuleTester</name>
+    <message numerus="yes">
+        <source>%n endpoint rule(s) were skipped: they need a running profile.</source>
+        <translation>
+            <numerusform>%n правило для конечной точки пропущено: ему нужен запущенный профиль.</numerusform>
+            <numerusform>%n правила для конечных точек пропущены: им нужен запущенный профиль.</numerusform>
+            <numerusform>%n правил для конечных точек пропущено: им нужен запущенный профиль.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>1.1.1.1 or 2606:4700::1111</source>
+        <translation>1.1.1.1 или 2606:4700::1111</translation>
+    </message>
+    <message>
+        <source>Action</source>
+        <translation>Действие</translation>
+    </message>
+    <message>
+        <source>AdBlock</source>
+        <translation>AdBlock</translation>
+    </message>
+    <message>
+        <source>Addresses: %1</source>
+        <translation>Адреса: %1</translation>
+    </message>
+    <message>
+        <source>Auto (by port)</source>
+        <translation>Авто (по порту)</translation>
+    </message>
+    <message>
+        <source>Block</source>
+        <translation>Блокировать</translation>
+    </message>
+    <message>
+        <source>Built with %1</source>
+        <translation>Собрано с профилем %1</translation>
+    </message>
+    <message>
+        <source>Bypass</source>
+        <translation>Обход</translation>
+    </message>
+    <message>
+        <source>Bypass to %1</source>
+        <translation>Обход: %1</translation>
+    </message>
+    <message>
+        <source>Choose from running programs and the ones seen connecting, or browse for a file.</source>
+        <translation>Выбрать из запущенных программ и тех, что уже подключались, или указать файл.</translation>
+    </message>
+    <message>
+        <source>Could not build the configuration: %1</source>
+        <translation>Не удалось собрать конфигурацию: %1</translation>
+    </message>
+    <message>
+        <source>Destination: %1</source>
+        <translation>Пункт назначения: %1</translation>
+    </message>
+    <message>
+        <source>Details</source>
+        <translation>Подробности</translation>
+    </message>
+    <message>
+        <source>Direct</source>
+        <translation>Напрямую</translation>
+    </message>
+    <message>
+        <source>Direct (L3 bridge)</source>
+        <translation>Напрямую (L3-мост)</translation>
+    </message>
+    <message>
+        <source>Domain</source>
+        <translation>Домен</translation>
+    </message>
+    <message>
+        <source>Domain: %1</source>
+        <translation>Домен: %1</translation>
+    </message>
+    <message>
+        <source>Endpoint: %1</source>
+        <translation>Конечная точка: %1</translation>
+    </message>
+    <message>
+        <source>Enter a process, a domain or an IP address.</source>
+        <translation>Введите процесс, домен или IP-адрес.</translation>
+    </message>
+    <message>
+        <source>Error: %1</source>
+        <translation>Ошибка: %1</translation>
+    </message>
+    <message>
+        <source>Found %1, domain %2</source>
+        <translation>Найден %1, домен %2</translation>
+    </message>
+    <message>
+        <source>Found %1, no domain</source>
+        <translation>Найден %1, без домена</translation>
+    </message>
+    <message>
+        <source>Found nothing</source>
+        <translation>Ничего не найдено</translation>
+    </message>
+    <message>
+        <source>Handled as DNS</source>
+        <translation>Обработано как DNS</translation>
+    </message>
+    <message>
+        <source>Handled as DNS by %1</source>
+        <translation>Обработано как DNS: %1</translation>
+    </message>
+    <message>
+        <source>Hijack DNS</source>
+        <translation>Перехват DNS</translation>
+    </message>
+    <message>
+        <source>IP address</source>
+        <translation>IP-адрес</translation>
+    </message>
+    <message>
+        <source>Inbound: %1</source>
+        <translation>Inbound: %1</translation>
+    </message>
+    <message>
+        <source>L3 bridge copy of %1</source>
+        <translation>Копия для L3-моста: %1</translation>
+    </message>
+    <message>
+        <source>Matched %1</source>
+        <translation>Совпадение: %1</translation>
+    </message>
+    <message>
+        <source>Network</source>
+        <translation>Сеть</translation>
+    </message>
+    <message>
+        <source>No rule matched: the default outbound applies.</source>
+        <translation>Ни одно правило не совпало: применяется outbound по умолчанию.</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <translation>Нет</translation>
+    </message>
+    <message>
+        <source>Nothing is running, so the test builds the configuration this routing profile would start with. Outbounds are not dialed, endpoint rules are skipped and domains resolve with the system resolver.</source>
+        <translation>Ничего не запущено, поэтому для проверки собирается конфигурация, с которой запустился бы этот профиль маршрутизации. Подключения к outbound не устанавливаются, правила для конечных точек пропускаются, а домены разрешаются системным резолвером.</translation>
+    </message>
+    <message>
+        <source>Pick</source>
+        <translation>Выбрать</translation>
+    </message>
+    <message>
+        <source>Port</source>
+        <translation>Порт</translation>
+    </message>
+    <message>
+        <source>Process</source>
+        <translation>Процесс</translation>
+    </message>
+    <message>
+        <source>Raw rule %1</source>
+        <translation>Raw-правило %1</translation>
+    </message>
+    <message>
+        <source>Reject</source>
+        <translation>Отклонить</translation>
+    </message>
+    <message>
+        <source>Rejected</source>
+        <translation>Отклонено</translation>
+    </message>
+    <message>
+        <source>Rejected by %1</source>
+        <translation>Отклонено: %1</translation>
+    </message>
+    <message>
+        <source>Xray bridge (DigiThrone)</source>
+        <translation>Мост Xray (DigiThrone)</translation>
+    </message>
+    <message>
+        <source>Extra Core goes direct (DigiThrone)</source>
+        <translation>Доп. ядро напрямую (DigiThrone)</translation>
+    </message>
+    <message>
+        <source>System DNS (DigiThrone)</source>
+        <translation>Системный DNS (DigiThrone)</translation>
+    </message>
+    <message>
+        <source>Sniff (DigiThrone)</source>
+        <translation>Сниффинг (DigiThrone)</translation>
+    </message>
+    <message>
+        <source>Domain resolve (DigiThrone)</source>
+        <translation>Разрешение доменов (DigiThrone)</translation>
+    </message>
+    <message>
+        <source>DNS hijack (DigiThrone)</source>
+        <translation>Перехват DNS (DigiThrone)</translation>
+    </message>
+    <message>
+        <source>DNS inbound guard (DigiThrone)</source>
+        <translation>Защита DNS inbound (DigiThrone)</translation>
+    </message>
+    <message>
+        <source>L3 bridge direct (DigiThrone)</source>
+        <translation>L3-мост напрямую (DigiThrone)</translation>
+    </message>
+    <message>
+        <source>Tunnel gate (DigiThrone)</source>
+        <translation>Фильтр туннеля (DigiThrone)</translation>
+    </message>
+    <message>
+        <source>Block the rest (DigiThrone)</source>
+        <translation>Блокировать остальное (DigiThrone)</translation>
+    </message>
+    <message>
+        <source>Resolve</source>
+        <translation>Разрешение домена</translation>
+    </message>
+    <message>
+        <source>Resolved to %1</source>
+        <translation>Разрешено в %1</translation>
+    </message>
+    <message>
+        <source>Route</source>
+        <translation>Маршрут</translation>
+    </message>
+    <message>
+        <source>Route options</source>
+        <translation>Параметры маршрута</translation>
+    </message>
+    <message>
+        <source>Route to %1</source>
+        <translation>Маршрут: %1</translation>
+    </message>
+    <message>
+        <source>Routing profile</source>
+        <translation>Профиль маршрутизации</translation>
+    </message>
+    <message>
+        <source>Rule</source>
+        <translation>Правило</translation>
+    </message>
+    <message>
+        <source>Rule %1</source>
+        <translation>Правило %1</translation>
+    </message>
+    <message>
+        <source>Select a routing profile to test.</source>
+        <translation>Выберите профиль маршрутизации для проверки.</translation>
+    </message>
+    <message>
+        <source>Sniff</source>
+        <translation>Сниффинг</translation>
+    </message>
+    <message>
+        <source>Sniffed protocol</source>
+        <translation>Распознанный протокол</translation>
+    </message>
+    <message>
+        <source>Test</source>
+        <translation>Проверить</translation>
+    </message>
+    <message>
+        <source>Testing the running configuration, routing profile “%1”.</source>
+        <translation>Проверяется текущая конфигурация, профиль маршрутизации «%1».</translation>
+    </message>
+    <message>
+        <source>Testing the running configuration.</source>
+        <translation>Проверяется текущая конфигурация.</translation>
+    </message>
+    <message>
+        <source>Testing the running configuration. It is a custom configuration, so rules are shown as sing-box describes them.</source>
+        <translation>Проверяется текущая конфигурация. Это пользовательская конфигурация, поэтому правила показаны так, как их описывает sing-box.</translation>
+    </message>
+    <message>
+        <source>Testing…</source>
+        <translation>Проверка…</translation>
+    </message>
+    <message>
+        <source>The connection would be closed: %1</source>
+        <translation>Соединение было бы закрыто: %1</translation>
+    </message>
+    <message>
+        <source>The test failed: %1</source>
+        <translation>Проверка не удалась: %1</translation>
+    </message>
+    <message>
+        <source>Unknown outbound</source>
+        <translation>Неизвестный outbound</translation>
+    </message>
+    <message>
+        <source>What a sniff rule finds in the connection&apos;s first packets.</source>
+        <translation>Что правило сниффинга находит в первых пакетах соединения.</translation>
+    </message>
+    <message>
+        <source>a protocol</source>
+        <translation>протокол</translation>
+    </message>
+    <message>
+        <source>chrome.exe or full path</source>
+        <translation>chrome.exe или полный путь</translation>
+    </message>
+    <message>
+        <source>example.com</source>
+        <translation>example.com</translation>
+    </message>
+    <message>
+        <source>raw rule %1</source>
+        <translation>raw-правило %1</translation>
+    </message>
+    <message>
+        <source>rule %1</source>
+        <translation>правило %1</translation>
+    </message>
+    <message>
+        <source>the core did not answer</source>
+        <translation>ядро не ответило</translation>
+    </message>
+    <message>
+        <source>unknown error</source>
+        <translation>неизвестная ошибка</translation>
+    </message>
+    <message>
+        <source>“%1”</source>
+        <translation>«%1»</translation>
+    </message>
+    <message>
+        <source>“%1” is an IP address: enter it under IP address.</source>
+        <translation>«%1» — это IP-адрес: введите его в поле «IP-адрес».</translation>
+    </message>
+    <message>
+        <source>“%1” is not a valid domain.</source>
+        <translation>«%1» — недопустимый домен.</translation>
+    </message>
+    <message>
+        <source>“%1” is not an IP address.</source>
+        <translation>«%1» — не IP-адрес.</translation>
+    </message>
+    <message>
+        <source>Route Lookup</source>
+        <translation>Поиск маршрута</translation>
+    </message>
+</context>
+<context>
     <name>DialogScanInstance</name>
     <message>
         <source>Base IP list</source>
@@ -4735,6 +5050,38 @@ Close without saving?</source>
     </message>
 </context>
 <context>
+    <name>DialogUpdate</name>
+    <message>
+        <source>Update (Pre-release)</source>
+        <translation>Обновление (предварительная версия)</translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <translation>Обновление</translation>
+    </message>
+    <message>
+        <source>DigiThrone %1 is available, you are using %2.</source>
+        <translation>Доступна версия DigiThrone %1, у вас установлена %2.</translation>
+    </message>
+    <message>
+        <source>Release notes are unavailable.</source>
+        <translation>Список изменений недоступен.</translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <comment>button</comment>
+        <translation>Обновить</translation>
+    </message>
+    <message>
+        <source>Open in browser</source>
+        <translation>Открыть в браузере</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Закрыть</translation>
+    </message>
+</context>
+<context>
     <name>DialogVPNSettings</name>
     <message>
         <source>Tun Settings</source>
@@ -4848,8 +5195,8 @@ Close without saving?</source>
         <translation>Открыть в браузере</translation>
     </message>
     <message>
-        <source>This server requires single sign-on in a browser, which Throne does not support yet. Cancel here and use a profile with direct credentials, or supply an authentication cookie in the profile&apos;s advanced settings.</source>
-        <translation>Этот сервер требует единого входа (SSO) через браузер, а Throne его пока не поддерживает. Отмените запрос и используйте профиль с обычными учетными данными или укажите cookie аутентификации в доп. настройках профиля.</translation>
+        <source>This server requires single sign-on in a browser, which DigiThrone does not support yet. Cancel here and use a profile with direct credentials, or supply an authentication cookie in the profile&apos;s advanced settings.</source>
+        <translation>Этот сервер требует единого входа (SSO) через браузер, а DigiThrone его пока не поддерживает. Отмените запрос и используйте профиль с обычными учетными данными или укажите cookie аутентификации в доп. настройках профиля.</translation>
     </message>
     <message>
         <source>Unsupported authentication request: %1</source>
@@ -5885,8 +6232,8 @@ Close without saving?</source>
         <translation>Xray Outbound JSON — пожалуйста, прочтите документацию Xray.</translation>
     </message>
     <message>
-        <source>Xray full config (Throne adds a socks inbound and uses sing-box for tun/routing).</source>
-        <translation>Полная конфигурация Xray (Throne добавляет socks inbound и использует sing-box для tun / маршрутизации).</translation>
+        <source>Xray full config (DigiThrone adds a socks inbound and uses sing-box for tun/routing).</source>
+        <translation>Полная конфигурация Xray (DigiThrone добавляет socks inbound и использует sing-box для tun / маршрутизации).</translation>
     </message>
     <message>
         <source>Please fill the complete config.</source>
@@ -6721,8 +7068,8 @@ Close without saving?</source>
         <translation>Локальное имя хоста</translation>
     </message>
     <message>
-        <source>Token the core generates itself; bind Throne OTP entries in the main editor.</source>
-        <translation>Токен, который генерирует само ядро; записи OTP из Throne привязывайте в основном редакторе.</translation>
+        <source>Token the core generates itself; bind DigiThrone OTP entries in the main editor.</source>
+        <translation>Токен, который генерирует само ядро; записи OTP из DigiThrone привязывайте в основном редакторе.</translation>
     </message>
     <message>
         <source>Software Token</source>
@@ -7995,10 +8342,37 @@ Close without saving?</source>
     </message>
 </context>
 <context>
+    <name>EndpointRulePanel</name>
+    <message>
+        <source>The Endpoints tab adds and removes this rule. Here you can only move it, to choose which rules run before it.</source>
+        <translation>Это правило добавляется и удаляется на вкладке «Конечные точки». Здесь его можно только перемещать, чтобы выбрать, какие правила проверяются раньше него.</translation>
+    </message>
+    <message>
+        <source>Then</source>
+        <translation>Действие</translation>
+    </message>
+    <message>
+        <source>Open the Endpoints tab</source>
+        <translation>Открыть вкладку «Конечные точки»</translation>
+    </message>
+    <message>
+        <source>%1 endpoint, from the Endpoints tab</source>
+        <translation>Конечная точка %1 с вкладки «Конечные точки»</translation>
+    </message>
+    <message>
+        <source>Traffic to the networks this endpoint advertises goes into its tunnel.</source>
+        <translation>Трафик в сети, которые объявляет эта конечная точка, идет в ее туннель.</translation>
+    </message>
+    <message>
+        <source>An inner hop of %1.</source>
+        <translation>Внутреннее звено конечной точки «%1».</translation>
+    </message>
+</context>
+<context>
     <name>Engine::ConnectionManager</name>
     <message>
-        <source>A background Throne (PID %1) owns Tun on this computer; stop it or use thronectl.</source>
-        <translation>Tun на этом компьютере занят фоновым Throne (PID %1); остановите его или используйте thronectl.</translation>
+        <source>A background DigiThrone (PID %1) owns Tun on this computer; stop it or use thronectl.</source>
+        <translation>Tun на этом компьютере занят фоновым DigiThrone (PID %1); остановите его или используйте thronectl.</translation>
     </message>
 </context>
 <context>
@@ -8101,12 +8475,12 @@ Close without saving?</source>
 <context>
     <name>GuiStartup</name>
     <message>
-        <source>Throne is running in the background</source>
-        <translation>Throne работает в фоновом режиме</translation>
+        <source>A background DigiThrone (PID %1) is running on this computer (data directory: %2). Tun mode is unavailable here while it runs; stop it or use thronectl.</source>
+        <translation>На этом компьютере работает фоновый DigiThrone (PID %1, каталог данных: %2). Пока он работает, режим Tun здесь недоступен; остановите его или используйте thronectl.</translation>
     </message>
     <message>
-        <source>A background Throne (PID %1) is running on this computer (data directory: %2). Tun mode is unavailable here while it runs; stop it or use thronectl.</source>
-        <translation>На этом компьютере работает фоновый Throne (PID %1, каталог данных: %2). Пока он работает, режим Tun здесь недоступен; остановите его или используйте thronectl.</translation>
+        <source>DigiThrone is running in the background</source>
+        <translation>DigiThrone работает в фоновом режиме</translation>
     </message>
 </context>
 <context>
@@ -8425,6 +8799,34 @@ Close without saving?</source>
         <translation>Очистка</translation>
     </message>
     <message>
+        <source>DigitalVPS secure routing</source>
+        <translation>Безопасная маршрутизация DigitalVPS</translation>
+    </message>
+    <message>
+        <source>System Proxy</source>
+        <translation>Системный прокси</translation>
+    </message>
+    <message>
+        <source>Set the system proxy for applications that use it.</source>
+        <translation>Настроить системный прокси для приложений, которые его используют.</translation>
+    </message>
+    <message>
+        <source>TUN Mode</source>
+        <translation>Режим Tun</translation>
+    </message>
+    <message>
+        <source>Route traffic through a virtual network adapter.</source>
+        <translation>Направлять трафик через виртуальный сетевой адаптер.</translation>
+    </message>
+    <message>
+        <source>Connection activity</source>
+        <translation>Активность подключения</translation>
+    </message>
+    <message>
+        <source>Diagnostics, tests and restart notices appear here.</source>
+        <translation>Здесь отображаются диагностика, тесты и уведомления о перезапуске.</translation>
+    </message>
+    <message>
         <source>Filter logs</source>
         <translation>Фильтр логов</translation>
     </message>
@@ -8435,6 +8837,18 @@ Close without saving?</source>
     <message>
         <source>Regular expression</source>
         <translation>Регулярное выражение</translation>
+    </message>
+    <message>
+        <source>Active profile</source>
+        <translation>Активный профиль</translation>
+    </message>
+    <message>
+        <source>Local inbound</source>
+        <translation>Локальный входящий</translation>
+    </message>
+    <message>
+        <source>Live traffic</source>
+        <translation>Трафик в реальном времени</translation>
     </message>
     <message>
         <source>Remove duplicates</source>
@@ -8709,6 +9123,18 @@ URL: %2</translation>
     <message>
         <source>Double-click or press Enter to pick a profile; Esc to cancel.</source>
         <translation>Дважды кликните или нажмите Enter для выбора профиля; Esc для отмены.</translation>
+    </message>
+    <message>
+        <source>Connection is changing</source>
+        <translation>Подключение изменяется</translation>
+    </message>
+    <message>
+        <source>Core is running</source>
+        <translation>Ядро запущено</translation>
+    </message>
+    <message>
+        <source>Core is stopped</source>
+        <translation>Ядро остановлено</translation>
     </message>
     <message>
         <source>Kill switch: not active</source>
@@ -9075,16 +9501,36 @@ Error: %1</source>
         <translation>Логи</translation>
     </message>
     <message>
-        <source>Restart as administrator was cancelled, Throne keeps running</source>
-        <translation>Перезапуск от имени администратора отменен, Throne продолжает работу</translation>
-    </message>
-    <message>
         <source>This installation cannot grant the core privileges by itself.</source>
         <translation>Эта установка не может самостоятельно выдать ядру необходимые права.</translation>
     </message>
     <message>
         <source>Please give the core root privileges</source>
         <translation>Пожалуйста, предоставьте ядру права root.</translation>
+    </message>
+    <message>
+        <source>The core did not get administrator rights, although they were granted. The log shows why.
+
+Restart DigiThrone as administrator to use Tun mode and the kill switch.</source>
+        <translation>Ядро не получило права администратора, хотя они были предоставлены. Причина указана в журнале.
+
+Перезапустите DigiThrone от имени администратора, чтобы использовать режим Tun и kill switch.</translation>
+    </message>
+    <message>
+        <source>Tun mode and the kill switch need the core to run with administrator rights.
+
+Grant them once with a Windows confirmation; DigiThrone itself keeps running as a standard user.</source>
+        <translation>Для режима Tun и kill switch ядру нужны права администратора.
+
+Предоставьте их один раз с подтверждением Windows; сам DigiThrone продолжит работать как обычный пользователь.</translation>
+    </message>
+    <message>
+        <source>DigiThrone can restart as administrator instead.</source>
+        <translation>Вместо этого DigiThrone можно перезапустить от имени администратора.</translation>
+    </message>
+    <message>
+        <source>Please run DigiThrone as admin</source>
+        <translation>Пожалуйста, запустите DigiThrone от имени администратора</translation>
     </message>
     <message>
         <source>Requesting permission</source>
@@ -9117,10 +9563,6 @@ Error: %1</source>
     <message>
         <source>Disable kill switch</source>
         <translation>Отключение kill switch</translation>
-    </message>
-    <message>
-        <source>Turn off the kill switch? Traffic that does not go through Throne will no longer be blocked.</source>
-        <translation>Отключить kill switch? Трафик, идущий не через Throne, больше не будет блокироваться.</translation>
     </message>
     <message>
         <source>[Kill switch] Restarting the core so that its own traffic passes the kill switch...</source>
@@ -9215,6 +9657,18 @@ Please try again.</source>
         <translation>Скопировано</translation>
     </message>
     <message>
+        <source>Restart as administrator was cancelled, DigiThrone keeps running</source>
+        <translation>Перезапуск от имени администратора отменен, DigiThrone продолжает работу</translation>
+    </message>
+    <message>
+        <source>The update was cancelled, DigiThrone keeps running</source>
+        <translation>Обновление отменено, DigiThrone продолжает работу</translation>
+    </message>
+    <message>
+        <source>Turn off the kill switch? Traffic that does not go through DigiThrone will no longer be blocked.</source>
+        <translation>Отключить kill switch? Трафик, идущий не через DigiThrone, больше не будет блокироваться.</translation>
+    </message>
+    <message>
         <source>Cannot start</source>
         <translation>Невозможно запустить</translation>
     </message>
@@ -9229,6 +9683,10 @@ Please try again.</source>
     <message>
         <source>Failed to install the dashboard</source>
         <translation>Не удалось установить веб-панель</translation>
+    </message>
+    <message>
+        <source>Update is unavailable while a background DigiThrone (PID %1) runs from this installation; stop it first.</source>
+        <translation>Обновление недоступно, пока из этой установки работает фоновый DigiThrone (PID %1); сначала остановите его.</translation>
     </message>
     <message>
         <source>Last download request has not finished yet</source>
@@ -9269,10 +9727,6 @@ Please try again.</source>
     <message>
         <source>Unable to capture screen</source>
         <translation>Не удалось сделать снимок экрана</translation>
-    </message>
-    <message>
-        <source>Please run Throne as admin</source>
-        <translation>Пожалуйста, запустите Throne от имени администратора</translation>
     </message>
     <message>
         <source>Import from file</source>
@@ -9591,10 +10045,6 @@ Name: %1</source>
         <translation>Файлы геоданных уже загружаются.</translation>
     </message>
     <message>
-        <source>Update is unavailable while a background Throne (PID %1) runs from this installation; stop it first.</source>
-        <translation>Обновление недоступно, пока из этой установки работает фоновый Throne (PID %1); сначала остановите его.</translation>
-    </message>
-    <message>
         <source>Kill switch is blocking traffic</source>
         <translation>Kill switch блокирует трафик</translation>
     </message>
@@ -9635,18 +10085,6 @@ Name: %1</source>
         <translation>Ядро не ответило на проверку</translation>
     </message>
     <message>
-        <source>Tun mode and the kill switch need the core to run with administrator rights.
-
-Grant them once with a Windows confirmation; Throne itself keeps running as a standard user.</source>
-        <translation>Для режима Tun и kill switch ядру нужны права администратора.
-
-Предоставьте их один раз с подтверждением Windows; сам Throne продолжит работать как обычный пользователь.</translation>
-    </message>
-    <message>
-        <source>The update was cancelled, Throne keeps running</source>
-        <translation>Обновление отменено, Throne продолжает работу</translation>
-    </message>
-    <message>
         <source>Service check</source>
         <translation>Проверка сервисов</translation>
     </message>
@@ -9669,18 +10107,6 @@ Grant them once with a Windows confirmation; Throne itself keeps running as a st
     <message>
         <source>Service check failed: %1</source>
         <translation>Не удалось проверить сервисы: %1</translation>
-    </message>
-    <message>
-        <source>The core did not get administrator rights, although they were granted. The log shows why.
-
-Restart Throne as administrator to use Tun mode and the kill switch.</source>
-        <translation>Ядро не получило права администратора, хотя они были предоставлены. Причина указана в журнале.
-
-Перезапустите Throne от имени администратора, чтобы использовать режим Tun и kill switch.</translation>
-    </message>
-    <message>
-        <source>Throne can restart as administrator instead.</source>
-        <translation>Вместо этого Throne можно перезапустить от имени администратора.</translation>
     </message>
     <message>
         <source>Pin to top</source>
@@ -9980,6 +10406,65 @@ Error: %2</source>
     </message>
 </context>
 <context>
+    <name>MuxSettingsWidget</name>
+    <message>
+        <source>Cap streams per connection, or the number of connections.</source>
+        <translation>Ограничить число потоков на соединение или число соединений.</translation>
+    </message>
+    <message>
+        <source>Use TCP Brutal at the speeds below; the server must support it.</source>
+        <translation>Использовать TCP Brutal с указанными ниже скоростями; сервер должен его поддерживать.</translation>
+    </message>
+    <message>
+        <source>Custom Multiplex</source>
+        <translation>Настройка мультиплексирования</translation>
+    </message>
+    <message>
+        <source>Download (Mb/s)</source>
+        <translation>Приём (Мбит/с)</translation>
+    </message>
+    <message>
+        <source>Max Connections</source>
+        <translation>Макс. соединений</translation>
+    </message>
+    <message>
+        <source>Max Streams</source>
+        <translation>Макс. потоков</translation>
+    </message>
+    <message>
+        <source>Min Streams</source>
+        <translation>Мин. потоков</translation>
+    </message>
+    <message>
+        <source>Mode</source>
+        <translation>Режим</translation>
+    </message>
+    <message>
+        <source>Padding</source>
+        <translation>Дополнение (Padding)</translation>
+    </message>
+    <message>
+        <source>Protocol</source>
+        <translation>Протокол</translation>
+    </message>
+    <message>
+        <source>TCP Brutal</source>
+        <translation>TCP Brutal</translation>
+    </message>
+    <message>
+        <source>Upload (Mb/s)</source>
+        <translation>Отдача (Мбит/с)</translation>
+    </message>
+    <message>
+        <source>Max connections</source>
+        <translation>Макс. соединений</translation>
+    </message>
+    <message>
+        <source>Max streams</source>
+        <translation>Макс. потоков</translation>
+    </message>
+</context>
+<context>
     <name>OtpItem</name>
     <message>
         <source>Edit</source>
@@ -10000,6 +10485,217 @@ Error: %2</source>
     <message>
         <source>%1s</source>
         <translation>%1 сек.</translation>
+    </message>
+</context>
+<context>
+    <name>ProcessPicker</name>
+    <message>
+        <source>%1 holds many other programs, and the rule catches all of them.</source>
+        <translation>%1 содержит много других программ, и правило охватит их все.</translation>
+    </message>
+    <message>
+        <source>%1 is a script: what connects is the interpreter that runs it, which other scripts share.</source>
+        <translation>%1 — это скрипт: подключается интерпретатор, который его запускает, а им пользуются и другие скрипты.</translation>
+    </message>
+    <message>
+        <source>%1 runs many unrelated programs, so the rule catches all of them.</source>
+        <translation>%1 запускает много не связанных между собой программ, поэтому правило охватит их все.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n d ago</source>
+        <translation>
+            <numerusform>%n дн. назад</numerusform>
+            <numerusform>%n дн. назад</numerusform>
+            <numerusform>%n дн. назад</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n h ago</source>
+        <translation>
+            <numerusform>%n ч. назад</numerusform>
+            <numerusform>%n ч. назад</numerusform>
+            <numerusform>%n ч. назад</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n min ago</source>
+        <translation>
+            <numerusform>%n мин. назад</numerusform>
+            <numerusform>%n мин. назад</numerusform>
+            <numerusform>%n мин. назад</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Activity</source>
+        <translation>Активность</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>Добавить</translation>
+    </message>
+    <message>
+        <source>Add Programs</source>
+        <translation>Добавление программ</translation>
+    </message>
+    <message>
+        <source>Adds: %1</source>
+        <translation>Будут добавлены: %1</translation>
+    </message>
+    <message>
+        <source>App folder</source>
+        <translation>Папка приложения</translation>
+    </message>
+    <message>
+        <source>Applications (*.app);;All files (*)</source>
+        <translation>Приложения (*.app);;Все файлы (*)</translation>
+    </message>
+    <message>
+        <source>Apps like %1 often connect from helper programs inside the bundle; match by app folder to catch them too.</source>
+        <translation>Приложения вроде %1 часто подключаются через вспомогательные программы внутри пакета; чтобы охватить и их, выберите сопоставление по папке приложения.</translation>
+    </message>
+    <message>
+        <source>Browse</source>
+        <translation>Обзор</translation>
+    </message>
+    <message>
+        <source>Choose</source>
+        <translation>Выбрать</translation>
+    </message>
+    <message>
+        <source>Choose a Program</source>
+        <translation>Выбор программы</translation>
+    </message>
+    <message>
+        <source>Chosen file</source>
+        <translation>Выбранный файл</translation>
+    </message>
+    <message>
+        <source>Connected now</source>
+        <translation>Подключено сейчас</translation>
+    </message>
+    <message>
+        <source>Everything, with services and system programs</source>
+        <translation>Все, включая службы и системные программы</translation>
+    </message>
+    <message>
+        <source>Exact path</source>
+        <translation>Точный путь</translation>
+    </message>
+    <message>
+        <source>Looking for programs…</source>
+        <translation>Поиск программ…</translation>
+    </message>
+    <message>
+        <source>Match by:</source>
+        <translation>Сопоставлять по:</translation>
+    </message>
+    <message>
+        <source>Matches every program in the app&apos;s folder (process_path_regex).</source>
+        <translation>Охватывает все программы в папке приложения (process_path_regex).</translation>
+    </message>
+    <message>
+        <source>Matches only this file (process_path).</source>
+        <translation>Охватывает только этот файл (process_path).</translation>
+    </message>
+    <message>
+        <source>Matches the program wherever it is installed (process_name).</source>
+        <translation>Охватывает программу, где бы она ни была установлена (process_name).</translation>
+    </message>
+    <message>
+        <source>More warnings for the other selected programs.</source>
+        <translation>Есть и другие предупреждения для остальных выбранных программ.</translation>
+    </message>
+    <message>
+        <source>Path</source>
+        <translation>Путь</translation>
+    </message>
+    <message>
+        <source>Program</source>
+        <translation>Программа</translation>
+    </message>
+    <message>
+        <source>Program name</source>
+        <translation>Имя программы</translation>
+    </message>
+    <message>
+        <source>Programs</source>
+        <translation>Программы</translation>
+    </message>
+    <message>
+        <source>Programs (*.exe);;All files (*)</source>
+        <translation>Программы (*.exe);;Все файлы (*)</translation>
+    </message>
+    <message>
+        <source>Refresh</source>
+        <translation>Обновить</translation>
+    </message>
+    <message>
+        <source>Running</source>
+        <translation>Выполняется</translation>
+    </message>
+    <message>
+        <source>Running (%1)</source>
+        <translation>Выполняется (%1)</translation>
+    </message>
+    <message>
+        <source>Search by name or path</source>
+        <translation>Поиск по имени или пути</translation>
+    </message>
+    <message>
+        <source>Seen %1</source>
+        <translation>Замечено %1</translation>
+    </message>
+    <message>
+        <source>Select a program, or browse for one.</source>
+        <translation>Выберите программу или укажите файл.</translation>
+    </message>
+    <message>
+        <source>Select one or more programs, or browse for one.</source>
+        <translation>Выберите одну или несколько программ или укажите файл.</translation>
+    </message>
+    <message>
+        <source>Service: %1</source>
+        <translation>Служба: %1</translation>
+    </message>
+    <message>
+        <source>Some programs could not be listed: %1</source>
+        <translation>Не удалось получить список некоторых программ: %1</translation>
+    </message>
+    <message>
+        <source>The core could not read where %1 is, so it can only be matched by name.</source>
+        <translation>Ядру не удалось определить расположение %1, поэтому сопоставление возможно только по имени.</translation>
+    </message>
+    <message>
+        <source>The core could not read where this program is.</source>
+        <translation>Ядру не удалось определить расположение этой программы.</translation>
+    </message>
+    <message>
+        <source>The core did not answer, so running programs are not listed.</source>
+        <translation>Ядро не ответило, поэтому запущенные программы не показаны.</translation>
+    </message>
+    <message>
+        <source>The core is not connected, so running programs are not listed.</source>
+        <translation>Ядро не подключено, поэтому запущенные программы не показаны.</translation>
+    </message>
+    <message>
+        <source>The path of %1 has a version number in it, so the rule stops matching after an update.</source>
+        <translation>Путь к %1 содержит номер версии, поэтому после обновления правило перестанет срабатывать.</translation>
+    </message>
+    <message numerus="yes">
+        <source>and %n more</source>
+        <translation>
+            <numerusform>и еще %n</numerusform>
+            <numerusform>и еще %n</numerusform>
+            <numerusform>и еще %n</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>just now</source>
+        <translation>только что</translation>
+    </message>
+    <message>
+        <source>Choose a program</source>
+        <translation>Выбор программы</translation>
     </message>
 </context>
 <context>
@@ -10069,6 +10765,25 @@ Error: %2</source>
     </message>
 </context>
 <context>
+    <name>ProfilesTableView</name>
+    <message>
+        <source>No profiles match this filter</source>
+        <translation>Нет профилей, соответствующих этому фильтру</translation>
+    </message>
+    <message>
+        <source>No profiles yet</source>
+        <translation>Профилей пока нет</translation>
+    </message>
+    <message>
+        <source>Clear or change the filter to see the hidden profiles.</source>
+        <translation>Сбросьте или измените фильтр, чтобы увидеть скрытые профили.</translation>
+    </message>
+    <message>
+        <source>Import a subscription or add a profile from the Program menu to get started.</source>
+        <translation>Импортируйте подписку или добавьте профиль через меню «Программа», чтобы начать.</translation>
+    </message>
+</context>
+<context>
     <name>ProxyItem</name>
     <message>
         <source>Confirmation</source>
@@ -10080,10 +10795,90 @@ Error: %2</source>
     </message>
 </context>
 <context>
+    <name>QAbstractSpinBox</name>
+    <message>
+        <source>&amp;Select All</source>
+        <translation>&amp;Выделить всё</translation>
+    </message>
+    <message>
+        <source>&amp;Step up</source>
+        <translation>Увеличить &amp;на шаг</translation>
+    </message>
+    <message>
+        <source>Step &amp;down</source>
+        <translation>Уменьшить на &amp;шаг</translation>
+    </message>
+</context>
+<context>
+    <name>QGnomeTheme</name>
+    <message>
+        <source>&amp;OK</source>
+        <translation>&amp;ОК</translation>
+    </message>
+    <message>
+        <source>&amp;Save</source>
+        <translation>&amp;Сохранить</translation>
+    </message>
+    <message>
+        <source>&amp;Cancel</source>
+        <translation>&amp;Отмена</translation>
+    </message>
+    <message>
+        <source>&amp;Close</source>
+        <translation>&amp;Закрыть</translation>
+    </message>
+    <message>
+        <source>Close without Saving</source>
+        <translation>Закрыть без сохранения</translation>
+    </message>
+</context>
+<context>
     <name>QGuiApplication</name>
     <message>
         <source>QT_LAYOUT_DIRECTION</source>
         <translation>QT_LAYOUT_DIRECTION</translation>
+    </message>
+</context>
+<context>
+    <name>QKeySequenceEdit</name>
+    <message>
+        <source>Press shortcut</source>
+        <translation>Нажмите сочетание клавиш</translation>
+    </message>
+    <message>
+        <source>%1, ...</source>
+        <translation>%1, ...</translation>
+    </message>
+</context>
+<context>
+    <name>QLineEdit</name>
+    <message>
+        <source>&amp;Undo</source>
+        <translation>&amp;Отменить</translation>
+    </message>
+    <message>
+        <source>&amp;Redo</source>
+        <translation>&amp;Повторить</translation>
+    </message>
+    <message>
+        <source>Cu&amp;t</source>
+        <translation>&amp;Вырезать</translation>
+    </message>
+    <message>
+        <source>&amp;Copy</source>
+        <translation>&amp;Копировать</translation>
+    </message>
+    <message>
+        <source>&amp;Paste</source>
+        <translation>&amp;Вставить</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Удалить</translation>
+    </message>
+    <message>
+        <source>Select All</source>
+        <translation>Выделить всё</translation>
     </message>
 </context>
 <context>
@@ -10581,20 +11376,20 @@ Throne продолжает попытки в фоне; перезапуск Thr
         <translation>Слабый шифр</translation>
     </message>
     <message>
-        <source>Throne is running in the background (PID %1). Stop the service or use thronectl.</source>
-        <translation>Throne работает в фоновом режиме (PID %1). Остановите службу или используйте thronectl.</translation>
+        <source>DigiThrone is running in the background (PID %1). Stop the service or use thronectl.</source>
+        <translation>DigiThrone работает в фоновом режиме (PID %1). Остановите службу или используйте thronectl.</translation>
     </message>
     <message>
-        <source>Throne is running in the background. Stop the service or use thronectl.</source>
-        <translation>Throne работает в фоновом режиме. Остановите службу или используйте thronectl.</translation>
+        <source>DigiThrone is running in the background. Stop the service or use thronectl.</source>
+        <translation>DigiThrone работает в фоновом режиме. Остановите службу или используйте thronectl.</translation>
     </message>
     <message>
-        <source>Another Throne instance (PID %1)</source>
-        <translation>Другой экземпляр Throne (PID %1)</translation>
+        <source>Another DigiThrone instance (PID %1)</source>
+        <translation>Другой экземпляр DigiThrone (PID %1)</translation>
     </message>
     <message>
-        <source>Another Throne instance</source>
-        <translation>Другой экземпляр Throne</translation>
+        <source>Another DigiThrone instance</source>
+        <translation>Другой экземпляр DigiThrone</translation>
     </message>
     <message>
         <source>%1 is using this data directory:
@@ -10603,8 +11398,8 @@ Throne продолжает попытки в фоне; перезапуск Thr
 %2</translation>
     </message>
     <message>
-        <source>[Warn] Throne did not shut down cleanly last time. Diagnostics were saved to: %1</source>
-        <translation>[Предупреждение] В прошлый раз Throne не завершил работу корректно. Результаты диагностики сохранены в: %1</translation>
+        <source>[Warn] DigiThrone did not shut down cleanly last time. Diagnostics were saved to: %1</source>
+        <translation>[Предупреждение] В прошлый раз DigiThrone не завершил работу корректно. Результаты диагностики сохранены в: %1</translation>
     </message>
     <message>
         <source>a profile that no longer exists</source>
@@ -11295,6 +12090,12 @@ Throne продолжает попытки в фоне; перезапуск Thr
         <translation>Настройки</translation>
     </message>
     <message>
+        <source>Proxy: —
+Direct: —</source>
+        <translation>Прокси: —
+Напрямую: —</translation>
+    </message>
+    <message>
         <source> · %1 found</source>
         <translation> · найдено: %1</translation>
     </message>
@@ -11747,8 +12548,8 @@ Throne продолжает попытки в фоне; перезапуск Thr
         <translation>Два из этих параметров используют один и тот же порт. Выберите другой порт и повторите попытку.</translation>
     </message>
     <message>
-        <source>Throne is shutting down, so the settings were not saved.</source>
-        <translation>Throne завершает работу, поэтому настройки не сохранены.</translation>
+        <source>DigiThrone is shutting down, so the settings were not saved.</source>
+        <translation>DigiThrone завершает работу, поэтому настройки не сохранены.</translation>
     </message>
     <message>
         <source>the routing profiles are open for editing</source>
@@ -11915,6 +12716,210 @@ Throne продолжает попытки в фоне; перезапуск Thr
     </message>
 </context>
 <context>
+    <name>QScrollBar</name>
+    <message>
+        <source>Scroll here</source>
+        <translation>Прокрутить сюда</translation>
+    </message>
+    <message>
+        <source>Left edge</source>
+        <translation>К левому краю</translation>
+    </message>
+    <message>
+        <source>Top</source>
+        <translation>В начало</translation>
+    </message>
+    <message>
+        <source>Right edge</source>
+        <translation>К правому краю</translation>
+    </message>
+    <message>
+        <source>Bottom</source>
+        <translation>В конец</translation>
+    </message>
+    <message>
+        <source>Page left</source>
+        <translation>Страница влево</translation>
+    </message>
+    <message>
+        <source>Page up</source>
+        <translation>Страница вверх</translation>
+    </message>
+    <message>
+        <source>Page right</source>
+        <translation>Страница вправо</translation>
+    </message>
+    <message>
+        <source>Page down</source>
+        <translation>Страница вниз</translation>
+    </message>
+    <message>
+        <source>Scroll left</source>
+        <translation>Прокрутить влево</translation>
+    </message>
+    <message>
+        <source>Scroll up</source>
+        <translation>Прокрутить вверх</translation>
+    </message>
+    <message>
+        <source>Scroll right</source>
+        <translation>Прокрутить вправо</translation>
+    </message>
+    <message>
+        <source>Scroll down</source>
+        <translation>Прокрутить вниз</translation>
+    </message>
+</context>
+<context>
+    <name>QWidgetTextControl</name>
+    <message>
+        <source>&amp;Undo</source>
+        <translation>&amp;Отменить</translation>
+    </message>
+    <message>
+        <source>&amp;Redo</source>
+        <translation>&amp;Повторить</translation>
+    </message>
+    <message>
+        <source>Cu&amp;t</source>
+        <translation>&amp;Вырезать</translation>
+    </message>
+    <message>
+        <source>&amp;Copy</source>
+        <translation>&amp;Копировать</translation>
+    </message>
+    <message>
+        <source>Copy &amp;Link Location</source>
+        <translation>Копировать &amp;адрес ссылки</translation>
+    </message>
+    <message>
+        <source>&amp;Paste</source>
+        <translation>&amp;Вставить</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Удалить</translation>
+    </message>
+    <message>
+        <source>Select All</source>
+        <translation>Выделить всё</translation>
+    </message>
+</context>
+<context>
+    <name>QuickListEditor</name>
+    <message>
+        <source>Off: kept in the profile but left out of the config.</source>
+        <translation>Выключено: остается в профиле, но не попадает в конфигурацию.</translation>
+    </message>
+    <message>
+        <source>example.com, 10.0.0.0/8, app.exe or ruleset:name</source>
+        <translation>example.com, 10.0.0.0/8, app.exe или ruleset:имя</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>Добавить</translation>
+    </message>
+    <message>
+        <source>%1 list</source>
+        <translation>Список «%1»</translation>
+    </message>
+    <message>
+        <source>The %1 list also has rows at %2.</source>
+        <translation>У списка «%1» есть и другие строки: %2.</translation>
+    </message>
+    <message>
+        <source>Edit as text</source>
+        <translation>Редактировать как текст</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Готово</translation>
+    </message>
+    <message>
+        <source>One entry per line</source>
+        <translation>По одной записи в строке</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Копировать</translation>
+    </message>
+    <message>
+        <source>Copy all</source>
+        <translation>Копировать все</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Удалить</translation>
+    </message>
+</context>
+<context>
+    <name>QuickLists</name>
+    <message>
+        <source>Already in this list.</source>
+        <translation>Уже есть в этом списке.</translation>
+    </message>
+    <message>
+        <source>Add a prefix such as keyword: or processName: to say what this is.</source>
+        <translation>Добавьте префикс, например keyword: или processName:, чтобы указать, что это.</translation>
+    </message>
+    <message>
+        <source>domain</source>
+        <translation>домен</translation>
+    </message>
+    <message>
+        <source>suffix</source>
+        <translation>суффикс</translation>
+    </message>
+    <message>
+        <source>keyword</source>
+        <translation>ключевое слово</translation>
+    </message>
+    <message>
+        <source>regex</source>
+        <translation>regex</translation>
+    </message>
+    <message>
+        <source>rule-set</source>
+        <translation>набор правил</translation>
+    </message>
+    <message>
+        <source>ip</source>
+        <translation>IP</translation>
+    </message>
+    <message>
+        <source>process</source>
+        <translation>процесс</translation>
+    </message>
+    <message>
+        <source>path</source>
+        <translation>путь</translation>
+    </message>
+    <message>
+        <source>Empty, left out of the config</source>
+        <translation>Пусто, не попадает в конфигурацию</translation>
+    </message>
+    <message>
+        <source>1 entry</source>
+        <translation>Записей: 1</translation>
+    </message>
+    <message>
+        <source>%1 entries</source>
+        <translation>Записей: %1</translation>
+    </message>
+    <message>
+        <source>1 error</source>
+        <translation>Ошибок: 1</translation>
+    </message>
+    <message>
+        <source>%1 errors</source>
+        <translation>Ошибок: %1</translation>
+    </message>
+    <message>
+        <source>Like Proxy, but skips WARP while it is on.</source>
+        <translation>Как «Прокси», но в обход WARP, пока он включен.</translation>
+    </message>
+</context>
+<context>
     <name>Qv2ray::ui::widgets::AutoCompleteTextEdit</name>
     <message>
         <source>You can not input space characters here.</source>
@@ -11932,16 +12937,16 @@ Throne продолжает попытки в фоне; перезапуск Thr
         <translation>Название</translation>
     </message>
     <message>
-        <source>Use the route object as written, without Throne&apos;s DNS and Xray additions.</source>
-        <translation>Использовать объект route как есть, без добавлений Throne для DNS и Xray.</translation>
-    </message>
-    <message>
         <source>Format JSON</source>
         <translation>Форматировать JSON</translation>
     </message>
     <message>
         <source>Raw Routing Profile</source>
         <translation>Raw-профиль маршрутизации</translation>
+    </message>
+    <message>
+        <source>Use the route object as written, without DigiThrone&apos;s DNS and Xray additions.</source>
+        <translation>Использовать объект route как есть, без добавлений DigiThrone для DNS и Xray.</translation>
     </message>
     <message>
         <source>The route must be a valid JSON object</source>
@@ -12097,8 +13102,8 @@ Throne продолжает попытки в фоне; перезапуск Thr
         <translation>Закрыто подключение от %1: %2</translation>
     </message>
     <message>
-        <source>Throne is shutting down</source>
-        <translation>Throne завершает работу</translation>
+        <source>DigiThrone is shutting down</source>
+        <translation>DigiThrone завершает работу</translation>
     </message>
 </context>
 <context>
@@ -12146,6 +13151,331 @@ Throne продолжает попытки в фоне; перезапуск Thr
     <message>
         <source>This IP list no longer exists, so it adds no resolvers.</source>
         <translation>Этот список IP больше не существует, поэтому резолверы из него не добавляются.</translation>
+    </message>
+</context>
+<context>
+    <name>RouteDnsEditor</name>
+    <message>
+        <source>DNS servers, e.g. tls://8.8.8.8, https://domain/path or localhost.</source>
+        <translation>DNS-серверы, например tls://8.8.8.8, https://domain/path или localhost.</translation>
+    </message>
+    <message>
+        <source>Answer AAAA queries sent to this server with an empty result.</source>
+        <translation>Отвечать на запросы AAAA, отправленные на этот сервер, пустым результатом.</translation>
+    </message>
+    <message>
+        <source>Default DNS server</source>
+        <translation>DNS-сервер по умолчанию</translation>
+    </message>
+    <message>
+        <source>Direct DNS</source>
+        <translation>DNS для прямых запросов</translation>
+    </message>
+    <message>
+        <source>Disable IPv6</source>
+        <translation>Отключить IPv6</translation>
+    </message>
+    <message>
+        <source>Domains this profile sends direct are resolved with the direct DNS too.</source>
+        <translation>Домены, которые этот профиль направляет напрямую, также разрешаются через DNS для прямых запросов.</translation>
+    </message>
+    <message>
+        <source>Enable DNS routing</source>
+        <translation>Включить DNS-маршрутизацию</translation>
+    </message>
+    <message>
+        <source>Enable FakeIP</source>
+        <translation>Включить FakeIP</translation>
+    </message>
+    <message>
+        <source>Disable IPv6 for FakeIP</source>
+        <translation>Отключить IPv6 для FakeIP</translation>
+    </message>
+    <message>
+        <source>Hand out no fake IPv6 addresses; AAAA queries are answered empty.</source>
+        <translation>Не выдавать FakeIP-адреса IPv6; на запросы AAAA даются пустые ответы.</translation>
+    </message>
+    <message>
+        <source>The resolver for DNS server names, the hosts file, predefined answers and the advanced DNS settings always come from Routing Settings &gt; DNS.</source>
+        <translation>Резолвер имен DNS-серверов, файл hosts, предопределенные ответы и дополнительные настройки DNS всегда берутся из «Настройки маршрутизации → DNS».</translation>
+    </message>
+    <message>
+        <source>Remote DNS</source>
+        <translation>Удалённый DNS</translation>
+    </message>
+    <message>
+        <source>Routing Settings use a custom DNS object, so that object applies instead of the values below.</source>
+        <translation>В «Настройках маршрутизации» используется собственный объект DNS, поэтому он применяется вместо значений ниже.</translation>
+    </message>
+    <message>
+        <source>The servers set in Routing Settings &gt; DNS.</source>
+        <translation>Серверы, указанные в «Настройки маршрутизации → DNS».</translation>
+    </message>
+    <message>
+        <source>These servers replace the global ones while this routing profile is in use.</source>
+        <translation>Эти серверы заменяют глобальные, пока используется данный профиль маршрутизации.</translation>
+    </message>
+    <message>
+        <source>Use custom DNS settings</source>
+        <translation>Использовать собственные настройки DNS</translation>
+    </message>
+    <message>
+        <source>Use the global DNS settings</source>
+        <translation>Использовать глобальные настройки DNS</translation>
+    </message>
+</context>
+<context>
+    <name>RouteEditor</name>
+    <message>
+        <source>Protocol</source>
+        <translation>Протокол</translation>
+    </message>
+    <message>
+        <source>Proxy</source>
+        <translation>Прокси</translation>
+    </message>
+    <message>
+        <source>Direct</source>
+        <translation>Напрямую</translation>
+    </message>
+    <message>
+        <source>Bypass WARP</source>
+        <translation>В обход WARP</translation>
+    </message>
+    <message>
+        <source>Block</source>
+        <translation>Блокировать</translation>
+    </message>
+    <message>
+        <source>Hijack DNS</source>
+        <translation>Перехват DNS</translation>
+    </message>
+    <message>
+        <source>Sniff</source>
+        <translation>Сниффинг</translation>
+    </message>
+    <message>
+        <source>Resolve</source>
+        <translation>Разрешение домена</translation>
+    </message>
+    <message>
+        <source>Set route options</source>
+        <translation>Задать параметры маршрута</translation>
+    </message>
+    <message>
+        <source>Bypass</source>
+        <translation>Обход</translation>
+    </message>
+    <message>
+        <source>Profile</source>
+        <translation>Профиль</translation>
+    </message>
+    <message>
+        <source>Other action</source>
+        <translation>Другое действие</translation>
+    </message>
+    <message>
+        <source>Missing profile (id %1)</source>
+        <translation>Отсутствующий профиль (id %1)</translation>
+    </message>
+    <message>
+        <source>Destination</source>
+        <translation>Назначение</translation>
+    </message>
+    <message>
+        <source>Destination port</source>
+        <translation>Порт назначения</translation>
+    </message>
+    <message>
+        <source>Source</source>
+        <translation>Источник</translation>
+    </message>
+    <message>
+        <source>Source port</source>
+        <translation>Порт источника</translation>
+    </message>
+    <message>
+        <source>IP version</source>
+        <translation>Версия IP</translation>
+    </message>
+    <message>
+        <source>Network</source>
+        <translation>Сеть</translation>
+    </message>
+    <message>
+        <source>Protocol (sniffed)</source>
+        <translation>Протокол (по сниффингу)</translation>
+    </message>
+    <message>
+        <source>Inbound</source>
+        <translation>Inbound</translation>
+    </message>
+    <message>
+        <source>Domain</source>
+        <translation>Домен</translation>
+    </message>
+    <message>
+        <source>Domain suffix</source>
+        <translation>Суффикс домена</translation>
+    </message>
+    <message>
+        <source>Domain keyword</source>
+        <translation>Ключевое слово домена</translation>
+    </message>
+    <message>
+        <source>Domain regex</source>
+        <translation>Регулярное выражение домена</translation>
+    </message>
+    <message>
+        <source>Source IP range</source>
+        <translation>Диапазон IP источника</translation>
+    </message>
+    <message>
+        <source>Source private IP</source>
+        <translation>Частный IP источника</translation>
+    </message>
+    <message>
+        <source>IP range</source>
+        <translation>Диапазон IP</translation>
+    </message>
+    <message>
+        <source>Private IP</source>
+        <translation>Частный IP</translation>
+    </message>
+    <message>
+        <source>Source port range</source>
+        <translation>Диапазон портов источника</translation>
+    </message>
+    <message>
+        <source>Port</source>
+        <translation>Порт</translation>
+    </message>
+    <message>
+        <source>Port range</source>
+        <translation>Диапазон портов</translation>
+    </message>
+    <message>
+        <source>Process name</source>
+        <translation>Имя процесса</translation>
+    </message>
+    <message>
+        <source>Process path</source>
+        <translation>Путь процесса</translation>
+    </message>
+    <message>
+        <source>Process path regex</source>
+        <translation>Регулярное выражение пути процесса</translation>
+    </message>
+    <message>
+        <source>Package name</source>
+        <translation>Имя пакета</translation>
+    </message>
+    <message>
+        <source>Wi-Fi name (SSID)</source>
+        <translation>Имя Wi-Fi (SSID)</translation>
+    </message>
+    <message>
+        <source>Wi-Fi BSSID</source>
+        <translation>Wi-Fi BSSID</translation>
+    </message>
+    <message>
+        <source>Rule-set</source>
+        <translation>Набор правил</translation>
+    </message>
+    <message>
+        <source>Invert</source>
+        <translation>Инвертировать</translation>
+    </message>
+    <message>
+        <source>Action</source>
+        <translation>Действие</translation>
+    </message>
+    <message>
+        <source>Outbound</source>
+        <translation>Outbound</translation>
+    </message>
+    <message>
+        <source>Override address</source>
+        <translation>Заменить адрес</translation>
+    </message>
+    <message>
+        <source>Override port</source>
+        <translation>Заменить порт</translation>
+    </message>
+    <message>
+        <source>Fallback delay</source>
+        <translation>Задержка перед откатом</translation>
+    </message>
+    <message>
+        <source>Spoof SNI</source>
+        <translation>Подмена SNI</translation>
+    </message>
+    <message>
+        <source>Spoof method</source>
+        <translation>Способ подмены</translation>
+    </message>
+    <message>
+        <source>Reject with</source>
+        <translation>Способ отклонения</translation>
+    </message>
+    <message>
+        <source>Never switch to drop</source>
+        <translation>Никогда не переходить на drop</translation>
+    </message>
+    <message>
+        <source>Use the sniffed domain as the destination</source>
+        <translation>Использовать найденный домен как назначение</translation>
+    </message>
+    <message>
+        <source>Strategy</source>
+        <translation>Стратегия</translation>
+    </message>
+    <message>
+        <source>Ports</source>
+        <translation>Порты</translation>
+    </message>
+    <message>
+        <source>App</source>
+        <translation>Приложение</translation>
+    </message>
+    <message>
+        <source>Connection</source>
+        <translation>Подключение</translation>
+    </message>
+    <message>
+        <source>Wi-Fi</source>
+        <translation>Wi-Fi</translation>
+    </message>
+    <message>
+        <source>any private address</source>
+        <translation>любой частный адрес</translation>
+    </message>
+    <message>
+        <source>%1 and %2 more</source>
+        <translation>%1 и еще %2</translation>
+    </message>
+    <message>
+        <source>All traffic</source>
+        <translation>Весь трафик</translation>
+    </message>
+    <message>
+        <source>Not: %1</source>
+        <translation>Кроме: %1</translation>
+    </message>
+    <message>
+        <source>This rule has no conditions, so it would catch all traffic. Add a condition, or turn the rule off.</source>
+        <translation>У этого правила нет условий, поэтому оно перехватит весь трафик. Добавьте условие или отключите правило.</translation>
+    </message>
+    <message>
+        <source>Fragment TLS</source>
+        <translation>Фрагментация TLS</translation>
+    </message>
+</context>
+<context>
+    <name>RouteEditor::ValueChip</name>
+    <message>
+        <source>Remove</source>
+        <translation>Удалить</translation>
     </message>
 </context>
 <context>
@@ -12348,6 +13678,334 @@ Remove that endpoint from this routing profile as well?</source>
     </message>
 </context>
 <context>
+    <name>RouteRuleEditor</name>
+    <message>
+        <source>Rule name</source>
+        <translation>Название правила</translation>
+    </message>
+    <message>
+        <source>AND</source>
+        <translation>И</translation>
+    </message>
+    <message>
+        <source>OR</source>
+        <translation>ИЛИ</translation>
+    </message>
+    <message>
+        <source>+ Add condition</source>
+        <translation>+ Добавить условие</translation>
+    </message>
+    <message>
+        <source>Invert: match only what this rule would not match</source>
+        <translation>Инвертировать: срабатывать только на то, что не подходит под условия</translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <translation>По умолчанию</translation>
+    </message>
+    <message>
+        <source>Drop</source>
+        <translation>Отбросить</translation>
+    </message>
+    <message>
+        <source>Reply</source>
+        <translation>Ответить</translation>
+    </message>
+    <message>
+        <source>Otherwise sing-box drops instead after 50 rejects in 30 s.</source>
+        <translation>Иначе после 50 отклонений за 30 с sing-box начинает отбрасывать пакеты.</translation>
+    </message>
+    <message>
+        <source>IPv4 only</source>
+        <translation>Только IPv4</translation>
+    </message>
+    <message>
+        <source>IPv6 only</source>
+        <translation>Только IPv6</translation>
+    </message>
+    <message>
+        <source>Prefer IPv4</source>
+        <translation>Предпочитать IPv4</translation>
+    </message>
+    <message>
+        <source>Prefer IPv6</source>
+        <translation>Предпочитать IPv6</translation>
+    </message>
+    <message>
+        <source>Connection options</source>
+        <translation>Параметры подключения</translation>
+    </message>
+    <message>
+        <source>Override, TLS fragment, TLS spoof</source>
+        <translation>Замена адреса, фрагментация TLS, подмена TLS</translation>
+    </message>
+    <message>
+        <source>Keep the original</source>
+        <translation>Оставить исходный</translation>
+    </message>
+    <message>
+        <source>Fallback delay, such as 500ms</source>
+        <translation>Задержка перед откатом, например 500ms</translation>
+    </message>
+    <message>
+        <source>Server name to send</source>
+        <translation>Отправляемое имя сервера</translation>
+    </message>
+    <message>
+        <source>Default method</source>
+        <translation>Способ по умолчанию</translation>
+    </message>
+    <message>
+        <source>sing-box JSON</source>
+        <translation>sing-box JSON</translation>
+    </message>
+    <message>
+        <source>Add a value</source>
+        <translation>Добавить значение</translation>
+    </message>
+    <message>
+        <source>Choose app</source>
+        <translation>Выбрать приложение</translation>
+    </message>
+    <message>
+        <source>Pick a running program, or one that has used the network</source>
+        <translation>Выберите запущенную программу или ту, что уже обращалась к сети</translation>
+    </message>
+    <message>
+        <source>This rule&apos;s profile no longer exists. Pick another one to see the JSON.</source>
+        <translation>Профиль этого правила больше не существует. Выберите другой, чтобы увидеть JSON.</translation>
+    </message>
+    <message>
+        <source>Handshake</source>
+        <translation>Рукопожатие</translation>
+    </message>
+    <message>
+        <source>Handshake + Records</source>
+        <translation>Рукопожатие + записи</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation>Выкл.</translation>
+    </message>
+    <message>
+        <source>Records</source>
+        <translation>Записи</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Готово</translation>
+    </message>
+    <message>
+        <source>%1 applies, Esc reverts</source>
+        <translation>%1 — применить, Esc — отменить</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n more</source>
+        <translation>
+            <numerusform>ещё %n</numerusform>
+            <numerusform>ещё %n</numerusform>
+            <numerusform>ещё %n</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Show all values</source>
+        <translation>Показать все значения</translation>
+    </message>
+    <message>
+        <source>Edit as text</source>
+        <translation>Редактировать как текст</translation>
+    </message>
+    <message>
+        <source>Type or paste values</source>
+        <translation>Введите или вставьте значения</translation>
+    </message>
+    <message>
+        <source>Copy &quot;%1&quot;</source>
+        <translation>Копировать «%1»</translation>
+    </message>
+    <message>
+        <source>Copy all values</source>
+        <translation>Копировать все значения</translation>
+    </message>
+</context>
+<context>
+    <name>RouteRuleList</name>
+    <message>
+        <source>Inner hop of %1, from the Endpoints tab</source>
+        <translation>Внутреннее звено «%1», с вкладки «Конечные точки»</translation>
+    </message>
+    <message>
+        <source>From the Endpoints tab</source>
+        <translation>С вкладки «Конечные точки»</translation>
+    </message>
+    <message>
+        <source>%1 endpoint, from the Endpoints tab</source>
+        <translation>Конечная точка %1 с вкладки «Конечные точки»</translation>
+    </message>
+    <message>
+        <source>Everything else</source>
+        <translation>Остальной трафик</translation>
+    </message>
+    <message>
+        <source>The default route. Always last, set above the list.</source>
+        <translation>Маршрут по умолчанию. Всегда последний, задается над списком.</translation>
+    </message>
+    <message>
+        <source>Quick list</source>
+        <translation>Быстрый список</translation>
+    </message>
+    <message>
+        <source>empty</source>
+        <translation>пусто</translation>
+    </message>
+    <message>
+        <source>Off · %1</source>
+        <translation>Выкл. · %1</translation>
+    </message>
+    <message>
+        <source>Entry &quot;%1&quot;: %2</source>
+        <translation>Запись «%1»: %2</translation>
+    </message>
+    <message>
+        <source>Endpoint</source>
+        <translation>Конечная точка</translation>
+    </message>
+    <message>
+        <source>Rules</source>
+        <translation>Правила</translation>
+    </message>
+</context>
+<context>
+    <name>RouteRulesPage</name>
+    <message>
+        <source>New rule</source>
+        <translation>Новое правило</translation>
+    </message>
+    <message>
+        <source>Duplicate</source>
+        <translation>Дублировать</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Удалить</translation>
+    </message>
+    <message>
+        <source>Filter rules</source>
+        <translation>Фильтр правил</translation>
+    </message>
+    <message>
+        <source>Filter by name, domain or app</source>
+        <translation>Фильтр по имени, домену или приложению</translation>
+    </message>
+    <message>
+        <source>Select a rule to edit it.</source>
+        <translation>Выберите правило, чтобы изменить его.</translation>
+    </message>
+    <message>
+        <source>Rule %1 &quot;%2&quot;</source>
+        <translation>Правило %1 «%2»</translation>
+    </message>
+    <message>
+        <source>Then</source>
+        <translation>Действие</translation>
+    </message>
+    <message>
+        <source>%1 list</source>
+        <translation>Список «%1»</translation>
+    </message>
+    <message>
+        <source>Entry %1 (&quot;%2&quot;): %3</source>
+        <translation>Запись %1 («%2»): %3</translation>
+    </message>
+    <message>
+        <source>Remove all entries</source>
+        <translation>Удалить все записи</translation>
+    </message>
+    <message>
+        <source>Remove endpoint</source>
+        <translation>Удалить конечную точку</translation>
+    </message>
+    <message>
+        <source>Rule %1</source>
+        <translation>Правило %1</translation>
+    </message>
+    <message>
+        <source>%1 copy</source>
+        <translation>%1 (копия)</translation>
+    </message>
+    <message>
+        <source>Delete rule</source>
+        <translation>Удаление правила</translation>
+    </message>
+    <message>
+        <source>Delete the rule &quot;%1&quot;?</source>
+        <translation>Удалить правило «%1»?</translation>
+    </message>
+    <message numerus="yes">
+        <source>Remove all %n entries from the %1 list?</source>
+        <translation>
+            <numerusform>Удалить %n запись из списка «%1»?</numerusform>
+            <numerusform>Удалить все %n записи из списка «%1»?</numerusform>
+            <numerusform>Удалить все %n записей из списка «%1»?</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Move to top</source>
+        <translation>Переместить в начало</translation>
+    </message>
+    <message>
+        <source>Move to bottom</source>
+        <translation>Переместить в конец</translation>
+    </message>
+    <message>
+        <source>Enable</source>
+        <translation>Включить</translation>
+    </message>
+    <message>
+        <source>Disable</source>
+        <translation>Отключить</translation>
+    </message>
+</context>
+<context>
+    <name>RouteThenPicker</name>
+    <message>
+        <source>Search profiles</source>
+        <translation>Поиск профилей</translation>
+    </message>
+    <message>
+        <source>Current choice</source>
+        <translation>Текущий выбор</translation>
+    </message>
+    <message>
+        <source>Send through</source>
+        <translation>Отправить через</translation>
+    </message>
+    <message>
+        <source>Stop it</source>
+        <translation>Остановить</translation>
+    </message>
+    <message>
+        <source>Other actions</source>
+        <translation>Другие действия</translation>
+    </message>
+    <message>
+        <source>A specific profile</source>
+        <translation>Определенный профиль</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n more profiles: type to find them.</source>
+        <translation>
+            <numerusform>Еще %n профиль: начните вводить имя для поиска.</numerusform>
+            <numerusform>Еще %n профиля: начните вводить имя для поиска.</numerusform>
+            <numerusform>Еще %n профилей: начните вводить имя для поиска.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Nothing matches.</source>
+        <translation>Ничего не найдено.</translation>
+    </message>
+</context>
+<context>
     <name>RuntimeStatsWidget</name>
     <message>
         <source>Routing</source>
@@ -12500,89 +14158,6 @@ Remove that endpoint from this routing profile as well?</source>
     <message>
         <source>Checked %1 ago</source>
         <translation>Проверено %1 назад</translation>
-    </message>
-</context>
-<context>
-    <name>ScannerUi</name>
-    <message>
-        <source>%1 / %2 (%3%)</source>
-        <translation>%1 / %2 (%3%)</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n found</source>
-        <translation>
-            <numerusform>найден %n</numerusform>
-            <numerusform>найдено %n</numerusform>
-            <numerusform>найдено %n</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%n removed</source>
-        <translation>
-            <numerusform>удален %n</numerusform>
-            <numerusform>удалено %n</numerusform>
-            <numerusform>удалено %n</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Completed</source>
-        <translation>Завершено</translation>
-    </message>
-    <message>
-        <source>Failed</source>
-        <translation>Ошибка</translation>
-    </message>
-    <message>
-        <source>Failed to store the scan.</source>
-        <translation>Не удалось сохранить сканирование.</translation>
-    </message>
-    <message>
-        <source>Idle</source>
-        <translation>Не запускалось</translation>
-    </message>
-    <message>
-        <source>Only a saved DNSTT, MasterDNS or XDNS profile can be used to find resolvers; save the profile first.</source>
-        <translation>Искать резолверы можно только для сохраненного профиля DNSTT, MasterDNS или XDNS; сначала сохраните профиль.</translation>
-    </message>
-    <message>
-        <source>Paused</source>
-        <translation>Приостановлено</translation>
-    </message>
-    <message>
-        <source>Pausing…</source>
-        <translation>Приостановка…</translation>
-    </message>
-    <message>
-        <source>Resolvers for %1</source>
-        <translation>Резолверы для %1</translation>
-    </message>
-    <message>
-        <source>Running</source>
-        <translation>Выполняется</translation>
-    </message>
-    <message numerus="yes">
-        <source>Starting over keeps the %n current result(s) until the first new one replaces them. Continue?</source>
-        <translation>
-            <numerusform>Перезапуск с начала сохранит %n текущий результат, пока его не заменит первый новый. Продолжить?</numerusform>
-            <numerusform>Перезапуск с начала сохранит %n текущих результата, пока их не заменит первый новый. Продолжить?</numerusform>
-            <numerusform>Перезапуск с начала сохранит %n текущих результатов, пока их не заменит первый новый. Продолжить?</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>The scan could not be started.</source>
-        <translation>Не удалось запустить сканирование.</translation>
-    </message>
-    <message>
-        <source>The targets changed since this scan was paused, so it cannot resume. Start over from the beginning?</source>
-        <translation>Цели изменились после приостановки сканирования, поэтому продолжить его нельзя. Начать заново?</translation>
-    </message>
-    <message>
-        <source>This scan stopped partway. Starting over discards its progress. Continue?</source>
-        <translation>Сканирование остановилось на полпути. Если начать заново, его прогресс будет потерян. Продолжить?</translation>
-    </message>
-    <message>
-        <source>Find resolvers</source>
-        <translation>Найти резолверы</translation>
     </message>
 </context>
 <context>
@@ -13048,6 +14623,124 @@ Remove that endpoint from this routing profile as well?</source>
     </message>
 </context>
 <context>
+    <name>ScannerUi</name>
+    <message>
+        <source>%1 / %2 (%3%)</source>
+        <translation>%1 / %2 (%3%)</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n found</source>
+        <translation>
+            <numerusform>найден %n</numerusform>
+            <numerusform>найдено %n</numerusform>
+            <numerusform>найдено %n</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n removed</source>
+        <translation>
+            <numerusform>удален %n</numerusform>
+            <numerusform>удалено %n</numerusform>
+            <numerusform>удалено %n</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Completed</source>
+        <translation>Завершено</translation>
+    </message>
+    <message>
+        <source>Failed</source>
+        <translation>Ошибка</translation>
+    </message>
+    <message>
+        <source>Failed to store the scan.</source>
+        <translation>Не удалось сохранить сканирование.</translation>
+    </message>
+    <message>
+        <source>Idle</source>
+        <translation>Не запускалось</translation>
+    </message>
+    <message>
+        <source>Only a saved DNSTT, MasterDNS or XDNS profile can be used to find resolvers; save the profile first.</source>
+        <translation>Искать резолверы можно только для сохраненного профиля DNSTT, MasterDNS или XDNS; сначала сохраните профиль.</translation>
+    </message>
+    <message>
+        <source>Paused</source>
+        <translation>Приостановлено</translation>
+    </message>
+    <message>
+        <source>Pausing…</source>
+        <translation>Приостановка…</translation>
+    </message>
+    <message>
+        <source>Resolvers for %1</source>
+        <translation>Резолверы для %1</translation>
+    </message>
+    <message>
+        <source>Running</source>
+        <translation>Выполняется</translation>
+    </message>
+    <message numerus="yes">
+        <source>Starting over keeps the %n current result(s) until the first new one replaces them. Continue?</source>
+        <translation>
+            <numerusform>Перезапуск с начала сохранит %n текущий результат, пока его не заменит первый новый. Продолжить?</numerusform>
+            <numerusform>Перезапуск с начала сохранит %n текущих результата, пока их не заменит первый новый. Продолжить?</numerusform>
+            <numerusform>Перезапуск с начала сохранит %n текущих результатов, пока их не заменит первый новый. Продолжить?</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The scan could not be started.</source>
+        <translation>Не удалось запустить сканирование.</translation>
+    </message>
+    <message>
+        <source>The targets changed since this scan was paused, so it cannot resume. Start over from the beginning?</source>
+        <translation>Цели изменились после приостановки сканирования, поэтому продолжить его нельзя. Начать заново?</translation>
+    </message>
+    <message>
+        <source>This scan stopped partway. Starting over discards its progress. Continue?</source>
+        <translation>Сканирование остановилось на полпути. Если начать заново, его прогресс будет потерян. Продолжить?</translation>
+    </message>
+    <message>
+        <source>Find resolvers</source>
+        <translation>Найти резолверы</translation>
+    </message>
+</context>
+<context>
+    <name>ServiceCheckSelector</name>
+    <message>
+        <source>Loading services</source>
+        <translation>Загрузка сервисов</translation>
+    </message>
+    <message>
+        <source>Cannot load services: %1</source>
+        <translation>Не удалось загрузить сервисы: %1</translation>
+    </message>
+    <message>
+        <source>No services available</source>
+        <translation>Нет доступных сервисов</translation>
+    </message>
+    <message>
+        <source>AI</source>
+        <translation>ИИ</translation>
+    </message>
+    <message>
+        <source>Streaming</source>
+        <translation>Стриминг</translation>
+    </message>
+    <message>
+        <source>Social</source>
+        <translation>Соцсети</translation>
+    </message>
+    <message>
+        <source>IP reputation</source>
+        <translation>Репутация IP</translation>
+    </message>
+    <message>
+        <source>Other</source>
+        <translation>Другое</translation>
+    </message>
+</context>
+<context>
     <name>StartStopButton</name>
     <message>
         <source>Select a profile to start</source>
@@ -13250,6 +14943,49 @@ Remove that endpoint from this routing profile as well?</source>
     <message>
         <source>Show in folder</source>
         <translation>Показать в папке</translation>
+    </message>
+</context>
+<context>
+    <name>Sys::CoreElevation</name>
+    <message>
+        <source>The Windows administrator prompt was declined or could not be shown.</source>
+        <translation>Запрос администратора Windows был отклонён или не может быть показан.</translation>
+    </message>
+    <message>
+        <source>Done.</source>
+        <translation>Готово.</translation>
+    </message>
+    <message>
+        <source>The helper did not receive administrator rights.</source>
+        <translation>Вспомогательный процесс не получил права администратора.</translation>
+    </message>
+    <message>
+        <source>Windows asked for a different administrator account; the grant must come from your own account.</source>
+        <translation>Windows запросил другую учётную запись администратора; права должны быть предоставлены из вашей собственной учётной записи.</translation>
+    </message>
+    <message>
+        <source>The helper was started with invalid arguments.</source>
+        <translation>Вспомогательный процесс запущен с неверными аргументами.</translation>
+    </message>
+    <message>
+        <source>Could not copy ThroneCore into its protected folder.</source>
+        <translation>Не удалось скопировать ThroneCore в защищённую папку.</translation>
+    </message>
+    <message>
+        <source>Could not register the scheduled task that starts ThroneCore as administrator.</source>
+        <translation>Не удалось зарегистрировать задачу планировщика, запускающую ThroneCore от имени администратора.</translation>
+    </message>
+    <message>
+        <source>Could not remove the scheduled task or the protected copy of ThroneCore.</source>
+        <translation>Не удалось удалить задачу планировщика или защищённую копию ThroneCore.</translation>
+    </message>
+    <message>
+        <source>Could not prepare or start the updater.</source>
+        <translation>Не удалось подготовить или запустить программу обновления.</translation>
+    </message>
+    <message>
+        <source>The helper failed with exit code 0x%1.</source>
+        <translation>Вспомогательный процесс завершился с кодом 0x%1.</translation>
     </message>
 </context>
 <context>
@@ -15743,179 +17479,6 @@ Remove that endpoint from this routing profile as well?</source>
     </message>
 </context>
 <context>
-    <name>Sys::CoreElevation</name>
-    <message>
-        <source>The Windows administrator prompt was declined or could not be shown.</source>
-        <translation>Запрос администратора Windows был отклонён или не может быть показан.</translation>
-    </message>
-    <message>
-        <source>Done.</source>
-        <translation>Готово.</translation>
-    </message>
-    <message>
-        <source>The helper did not receive administrator rights.</source>
-        <translation>Вспомогательный процесс не получил права администратора.</translation>
-    </message>
-    <message>
-        <source>Windows asked for a different administrator account; the grant must come from your own account.</source>
-        <translation>Windows запросил другую учётную запись администратора; права должны быть предоставлены из вашей собственной учётной записи.</translation>
-    </message>
-    <message>
-        <source>The helper was started with invalid arguments.</source>
-        <translation>Вспомогательный процесс запущен с неверными аргументами.</translation>
-    </message>
-    <message>
-        <source>Could not copy ThroneCore into its protected folder.</source>
-        <translation>Не удалось скопировать ThroneCore в защищённую папку.</translation>
-    </message>
-    <message>
-        <source>Could not register the scheduled task that starts ThroneCore as administrator.</source>
-        <translation>Не удалось зарегистрировать задачу планировщика, запускающую ThroneCore от имени администратора.</translation>
-    </message>
-    <message>
-        <source>Could not remove the scheduled task or the protected copy of ThroneCore.</source>
-        <translation>Не удалось удалить задачу планировщика или защищённую копию ThroneCore.</translation>
-    </message>
-    <message>
-        <source>Could not prepare or start the updater.</source>
-        <translation>Не удалось подготовить или запустить программу обновления.</translation>
-    </message>
-    <message>
-        <source>The helper failed with exit code 0x%1.</source>
-        <translation>Вспомогательный процесс завершился с кодом 0x%1.</translation>
-    </message>
-</context>
-<context>
-    <name>MuxSettingsWidget</name>
-    <message>
-        <source>Cap streams per connection, or the number of connections.</source>
-        <translation>Ограничить число потоков на соединение или число соединений.</translation>
-    </message>
-    <message>
-        <source>Use TCP Brutal at the speeds below; the server must support it.</source>
-        <translation>Использовать TCP Brutal с указанными ниже скоростями; сервер должен его поддерживать.</translation>
-    </message>
-    <message>
-        <source>Custom Multiplex</source>
-        <translation>Настройка мультиплексирования</translation>
-    </message>
-    <message>
-        <source>Download (Mb/s)</source>
-        <translation>Приём (Мбит/с)</translation>
-    </message>
-    <message>
-        <source>Max Connections</source>
-        <translation>Макс. соединений</translation>
-    </message>
-    <message>
-        <source>Max Streams</source>
-        <translation>Макс. потоков</translation>
-    </message>
-    <message>
-        <source>Min Streams</source>
-        <translation>Мин. потоков</translation>
-    </message>
-    <message>
-        <source>Mode</source>
-        <translation>Режим</translation>
-    </message>
-    <message>
-        <source>Padding</source>
-        <translation>Дополнение (Padding)</translation>
-    </message>
-    <message>
-        <source>Protocol</source>
-        <translation>Протокол</translation>
-    </message>
-    <message>
-        <source>TCP Brutal</source>
-        <translation>TCP Brutal</translation>
-    </message>
-    <message>
-        <source>Upload (Mb/s)</source>
-        <translation>Отдача (Мбит/с)</translation>
-    </message>
-    <message>
-        <source>Max connections</source>
-        <translation>Макс. соединений</translation>
-    </message>
-    <message>
-        <source>Max streams</source>
-        <translation>Макс. потоков</translation>
-    </message>
-</context>
-<context>
-    <name>RouteDnsEditor</name>
-    <message>
-        <source>DNS servers, e.g. tls://8.8.8.8, https://domain/path or localhost.</source>
-        <translation>DNS-серверы, например tls://8.8.8.8, https://domain/path или localhost.</translation>
-    </message>
-    <message>
-        <source>Answer AAAA queries sent to this server with an empty result.</source>
-        <translation>Отвечать на запросы AAAA, отправленные на этот сервер, пустым результатом.</translation>
-    </message>
-    <message>
-        <source>Default DNS server</source>
-        <translation>DNS-сервер по умолчанию</translation>
-    </message>
-    <message>
-        <source>Direct DNS</source>
-        <translation>DNS для прямых запросов</translation>
-    </message>
-    <message>
-        <source>Disable IPv6</source>
-        <translation>Отключить IPv6</translation>
-    </message>
-    <message>
-        <source>Domains this profile sends direct are resolved with the direct DNS too.</source>
-        <translation>Домены, которые этот профиль направляет напрямую, также разрешаются через DNS для прямых запросов.</translation>
-    </message>
-    <message>
-        <source>Enable DNS routing</source>
-        <translation>Включить DNS-маршрутизацию</translation>
-    </message>
-    <message>
-        <source>Enable FakeIP</source>
-        <translation>Включить FakeIP</translation>
-    </message>
-    <message>
-        <source>Disable IPv6 for FakeIP</source>
-        <translation>Отключить IPv6 для FakeIP</translation>
-    </message>
-    <message>
-        <source>Hand out no fake IPv6 addresses; AAAA queries are answered empty.</source>
-        <translation>Не выдавать FakeIP-адреса IPv6; на запросы AAAA даются пустые ответы.</translation>
-    </message>
-    <message>
-        <source>The resolver for DNS server names, the hosts file, predefined answers and the advanced DNS settings always come from Routing Settings &gt; DNS.</source>
-        <translation>Резолвер имен DNS-серверов, файл hosts, предопределенные ответы и дополнительные настройки DNS всегда берутся из «Настройки маршрутизации → DNS».</translation>
-    </message>
-    <message>
-        <source>Remote DNS</source>
-        <translation>Удалённый DNS</translation>
-    </message>
-    <message>
-        <source>Routing Settings use a custom DNS object, so that object applies instead of the values below.</source>
-        <translation>В «Настройках маршрутизации» используется собственный объект DNS, поэтому он применяется вместо значений ниже.</translation>
-    </message>
-    <message>
-        <source>The servers set in Routing Settings &gt; DNS.</source>
-        <translation>Серверы, указанные в «Настройки маршрутизации → DNS».</translation>
-    </message>
-    <message>
-        <source>These servers replace the global ones while this routing profile is in use.</source>
-        <translation>Эти серверы заменяют глобальные, пока используется данный профиль маршрутизации.</translation>
-    </message>
-    <message>
-        <source>Use custom DNS settings</source>
-        <translation>Использовать собственные настройки DNS</translation>
-    </message>
-    <message>
-        <source>Use the global DNS settings</source>
-        <translation>Использовать глобальные настройки DNS</translation>
-    </message>
-</context>
-<context>
     <name>XrayMuxSettingsWidget</name>
     <message>
         <source>Most connections for TCP and for XUDP each. Empty: no limit.</source>
@@ -15968,1488 +17531,6 @@ Remove that endpoint from this routing profile as well?</source>
     <message>
         <source>XUDP Concurrency</source>
         <translation>Кол-во потоков XUDP</translation>
-    </message>
-</context>
-<context>
-    <name>QGnomeTheme</name>
-    <message>
-        <source>&amp;OK</source>
-        <translation>&amp;ОК</translation>
-    </message>
-    <message>
-        <source>&amp;Save</source>
-        <translation>&amp;Сохранить</translation>
-    </message>
-    <message>
-        <source>&amp;Cancel</source>
-        <translation>&amp;Отмена</translation>
-    </message>
-    <message>
-        <source>&amp;Close</source>
-        <translation>&amp;Закрыть</translation>
-    </message>
-    <message>
-        <source>Close without Saving</source>
-        <translation>Закрыть без сохранения</translation>
-    </message>
-</context>
-<context>
-    <name>QLineEdit</name>
-    <message>
-        <source>&amp;Undo</source>
-        <translation>&amp;Отменить</translation>
-    </message>
-    <message>
-        <source>&amp;Redo</source>
-        <translation>&amp;Повторить</translation>
-    </message>
-    <message>
-        <source>Cu&amp;t</source>
-        <translation>&amp;Вырезать</translation>
-    </message>
-    <message>
-        <source>&amp;Copy</source>
-        <translation>&amp;Копировать</translation>
-    </message>
-    <message>
-        <source>&amp;Paste</source>
-        <translation>&amp;Вставить</translation>
-    </message>
-    <message>
-        <source>Delete</source>
-        <translation>Удалить</translation>
-    </message>
-    <message>
-        <source>Select All</source>
-        <translation>Выделить всё</translation>
-    </message>
-</context>
-<context>
-    <name>QWidgetTextControl</name>
-    <message>
-        <source>&amp;Undo</source>
-        <translation>&amp;Отменить</translation>
-    </message>
-    <message>
-        <source>&amp;Redo</source>
-        <translation>&amp;Повторить</translation>
-    </message>
-    <message>
-        <source>Cu&amp;t</source>
-        <translation>&amp;Вырезать</translation>
-    </message>
-    <message>
-        <source>&amp;Copy</source>
-        <translation>&amp;Копировать</translation>
-    </message>
-    <message>
-        <source>Copy &amp;Link Location</source>
-        <translation>Копировать &amp;адрес ссылки</translation>
-    </message>
-    <message>
-        <source>&amp;Paste</source>
-        <translation>&amp;Вставить</translation>
-    </message>
-    <message>
-        <source>Delete</source>
-        <translation>Удалить</translation>
-    </message>
-    <message>
-        <source>Select All</source>
-        <translation>Выделить всё</translation>
-    </message>
-</context>
-<context>
-    <name>QKeySequenceEdit</name>
-    <message>
-        <source>Press shortcut</source>
-        <translation>Нажмите сочетание клавиш</translation>
-    </message>
-    <message>
-        <source>%1, ...</source>
-        <translation>%1, ...</translation>
-    </message>
-</context>
-<context>
-    <name>QAbstractSpinBox</name>
-    <message>
-        <source>&amp;Select All</source>
-        <translation>&amp;Выделить всё</translation>
-    </message>
-    <message>
-        <source>&amp;Step up</source>
-        <translation>Увеличить &amp;на шаг</translation>
-    </message>
-    <message>
-        <source>Step &amp;down</source>
-        <translation>Уменьшить на &amp;шаг</translation>
-    </message>
-</context>
-<context>
-    <name>QScrollBar</name>
-    <message>
-        <source>Scroll here</source>
-        <translation>Прокрутить сюда</translation>
-    </message>
-    <message>
-        <source>Left edge</source>
-        <translation>К левому краю</translation>
-    </message>
-    <message>
-        <source>Top</source>
-        <translation>В начало</translation>
-    </message>
-    <message>
-        <source>Right edge</source>
-        <translation>К правому краю</translation>
-    </message>
-    <message>
-        <source>Bottom</source>
-        <translation>В конец</translation>
-    </message>
-    <message>
-        <source>Page left</source>
-        <translation>Страница влево</translation>
-    </message>
-    <message>
-        <source>Page up</source>
-        <translation>Страница вверх</translation>
-    </message>
-    <message>
-        <source>Page right</source>
-        <translation>Страница вправо</translation>
-    </message>
-    <message>
-        <source>Page down</source>
-        <translation>Страница вниз</translation>
-    </message>
-    <message>
-        <source>Scroll left</source>
-        <translation>Прокрутить влево</translation>
-    </message>
-    <message>
-        <source>Scroll up</source>
-        <translation>Прокрутить вверх</translation>
-    </message>
-    <message>
-        <source>Scroll right</source>
-        <translation>Прокрутить вправо</translation>
-    </message>
-    <message>
-        <source>Scroll down</source>
-        <translation>Прокрутить вниз</translation>
-    </message>
-</context>
-<context>
-    <name>DialogRuleTester</name>
-    <message numerus="yes">
-        <source>%n endpoint rule(s) were skipped: they need a running profile.</source>
-        <translation>
-            <numerusform>%n правило для конечной точки пропущено: ему нужен запущенный профиль.</numerusform>
-            <numerusform>%n правила для конечных точек пропущены: им нужен запущенный профиль.</numerusform>
-            <numerusform>%n правил для конечных точек пропущено: им нужен запущенный профиль.</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>1.1.1.1 or 2606:4700::1111</source>
-        <translation>1.1.1.1 или 2606:4700::1111</translation>
-    </message>
-    <message>
-        <source>Action</source>
-        <translation>Действие</translation>
-    </message>
-    <message>
-        <source>AdBlock</source>
-        <translation>AdBlock</translation>
-    </message>
-    <message>
-        <source>Addresses: %1</source>
-        <translation>Адреса: %1</translation>
-    </message>
-    <message>
-        <source>Auto (by port)</source>
-        <translation>Авто (по порту)</translation>
-    </message>
-    <message>
-        <source>Block</source>
-        <translation>Блокировать</translation>
-    </message>
-    <message>
-        <source>Block the rest (Throne)</source>
-        <translation>Блокировать остальное (Throne)</translation>
-    </message>
-    <message>
-        <source>Built with %1</source>
-        <translation>Собрано с профилем %1</translation>
-    </message>
-    <message>
-        <source>Bypass</source>
-        <translation>Обход</translation>
-    </message>
-    <message>
-        <source>Bypass to %1</source>
-        <translation>Обход: %1</translation>
-    </message>
-    <message>
-        <source>Choose from running programs and the ones seen connecting, or browse for a file.</source>
-        <translation>Выбрать из запущенных программ и тех, что уже подключались, или указать файл.</translation>
-    </message>
-    <message>
-        <source>Could not build the configuration: %1</source>
-        <translation>Не удалось собрать конфигурацию: %1</translation>
-    </message>
-    <message>
-        <source>DNS hijack (Throne)</source>
-        <translation>Перехват DNS (Throne)</translation>
-    </message>
-    <message>
-        <source>DNS inbound guard (Throne)</source>
-        <translation>Защита DNS inbound (Throne)</translation>
-    </message>
-    <message>
-        <source>Destination: %1</source>
-        <translation>Пункт назначения: %1</translation>
-    </message>
-    <message>
-        <source>Details</source>
-        <translation>Подробности</translation>
-    </message>
-    <message>
-        <source>Direct</source>
-        <translation>Напрямую</translation>
-    </message>
-    <message>
-        <source>Direct (L3 bridge)</source>
-        <translation>Напрямую (L3-мост)</translation>
-    </message>
-    <message>
-        <source>Domain</source>
-        <translation>Домен</translation>
-    </message>
-    <message>
-        <source>Domain resolve (Throne)</source>
-        <translation>Разрешение доменов (Throne)</translation>
-    </message>
-    <message>
-        <source>Domain: %1</source>
-        <translation>Домен: %1</translation>
-    </message>
-    <message>
-        <source>Endpoint: %1</source>
-        <translation>Конечная точка: %1</translation>
-    </message>
-    <message>
-        <source>Enter a process, a domain or an IP address.</source>
-        <translation>Введите процесс, домен или IP-адрес.</translation>
-    </message>
-    <message>
-        <source>Error: %1</source>
-        <translation>Ошибка: %1</translation>
-    </message>
-    <message>
-        <source>Extra Core goes direct (Throne)</source>
-        <translation>Доп. ядро напрямую (Throne)</translation>
-    </message>
-    <message>
-        <source>Found %1, domain %2</source>
-        <translation>Найден %1, домен %2</translation>
-    </message>
-    <message>
-        <source>Found %1, no domain</source>
-        <translation>Найден %1, без домена</translation>
-    </message>
-    <message>
-        <source>Found nothing</source>
-        <translation>Ничего не найдено</translation>
-    </message>
-    <message>
-        <source>Handled as DNS</source>
-        <translation>Обработано как DNS</translation>
-    </message>
-    <message>
-        <source>Handled as DNS by %1</source>
-        <translation>Обработано как DNS: %1</translation>
-    </message>
-    <message>
-        <source>Hijack DNS</source>
-        <translation>Перехват DNS</translation>
-    </message>
-    <message>
-        <source>IP address</source>
-        <translation>IP-адрес</translation>
-    </message>
-    <message>
-        <source>Inbound: %1</source>
-        <translation>Inbound: %1</translation>
-    </message>
-    <message>
-        <source>L3 bridge copy of %1</source>
-        <translation>Копия для L3-моста: %1</translation>
-    </message>
-    <message>
-        <source>L3 bridge direct (Throne)</source>
-        <translation>L3-мост напрямую (Throne)</translation>
-    </message>
-    <message>
-        <source>Matched %1</source>
-        <translation>Совпадение: %1</translation>
-    </message>
-    <message>
-        <source>Network</source>
-        <translation>Сеть</translation>
-    </message>
-    <message>
-        <source>No rule matched: the default outbound applies.</source>
-        <translation>Ни одно правило не совпало: применяется outbound по умолчанию.</translation>
-    </message>
-    <message>
-        <source>None</source>
-        <translation>Нет</translation>
-    </message>
-    <message>
-        <source>Nothing is running, so the test builds the configuration this routing profile would start with. Outbounds are not dialed, endpoint rules are skipped and domains resolve with the system resolver.</source>
-        <translation>Ничего не запущено, поэтому для проверки собирается конфигурация, с которой запустился бы этот профиль маршрутизации. Подключения к outbound не устанавливаются, правила для конечных точек пропускаются, а домены разрешаются системным резолвером.</translation>
-    </message>
-    <message>
-        <source>Pick</source>
-        <translation>Выбрать</translation>
-    </message>
-    <message>
-        <source>Port</source>
-        <translation>Порт</translation>
-    </message>
-    <message>
-        <source>Process</source>
-        <translation>Процесс</translation>
-    </message>
-    <message>
-        <source>Raw rule %1</source>
-        <translation>Raw-правило %1</translation>
-    </message>
-    <message>
-        <source>Reject</source>
-        <translation>Отклонить</translation>
-    </message>
-    <message>
-        <source>Rejected</source>
-        <translation>Отклонено</translation>
-    </message>
-    <message>
-        <source>Rejected by %1</source>
-        <translation>Отклонено: %1</translation>
-    </message>
-    <message>
-        <source>Resolve</source>
-        <translation>Разрешение домена</translation>
-    </message>
-    <message>
-        <source>Resolved to %1</source>
-        <translation>Разрешено в %1</translation>
-    </message>
-    <message>
-        <source>Route</source>
-        <translation>Маршрут</translation>
-    </message>
-    <message>
-        <source>Route options</source>
-        <translation>Параметры маршрута</translation>
-    </message>
-    <message>
-        <source>Route to %1</source>
-        <translation>Маршрут: %1</translation>
-    </message>
-    <message>
-        <source>Routing profile</source>
-        <translation>Профиль маршрутизации</translation>
-    </message>
-    <message>
-        <source>Rule</source>
-        <translation>Правило</translation>
-    </message>
-    <message>
-        <source>Rule %1</source>
-        <translation>Правило %1</translation>
-    </message>
-    <message>
-        <source>Select a routing profile to test.</source>
-        <translation>Выберите профиль маршрутизации для проверки.</translation>
-    </message>
-    <message>
-        <source>Sniff</source>
-        <translation>Сниффинг</translation>
-    </message>
-    <message>
-        <source>Sniff (Throne)</source>
-        <translation>Сниффинг (Throne)</translation>
-    </message>
-    <message>
-        <source>Sniffed protocol</source>
-        <translation>Распознанный протокол</translation>
-    </message>
-    <message>
-        <source>System DNS (Throne)</source>
-        <translation>Системный DNS (Throne)</translation>
-    </message>
-    <message>
-        <source>Test</source>
-        <translation>Проверить</translation>
-    </message>
-    <message>
-        <source>Testing the running configuration, routing profile “%1”.</source>
-        <translation>Проверяется текущая конфигурация, профиль маршрутизации «%1».</translation>
-    </message>
-    <message>
-        <source>Testing the running configuration.</source>
-        <translation>Проверяется текущая конфигурация.</translation>
-    </message>
-    <message>
-        <source>Testing the running configuration. It is a custom configuration, so rules are shown as sing-box describes them.</source>
-        <translation>Проверяется текущая конфигурация. Это пользовательская конфигурация, поэтому правила показаны так, как их описывает sing-box.</translation>
-    </message>
-    <message>
-        <source>Testing…</source>
-        <translation>Проверка…</translation>
-    </message>
-    <message>
-        <source>The connection would be closed: %1</source>
-        <translation>Соединение было бы закрыто: %1</translation>
-    </message>
-    <message>
-        <source>The test failed: %1</source>
-        <translation>Проверка не удалась: %1</translation>
-    </message>
-    <message>
-        <source>Tunnel gate (Throne)</source>
-        <translation>Фильтр туннеля (Throne)</translation>
-    </message>
-    <message>
-        <source>Unknown outbound</source>
-        <translation>Неизвестный outbound</translation>
-    </message>
-    <message>
-        <source>What a sniff rule finds in the connection&apos;s first packets.</source>
-        <translation>Что правило сниффинга находит в первых пакетах соединения.</translation>
-    </message>
-    <message>
-        <source>Xray bridge (Throne)</source>
-        <translation>Мост Xray (Throne)</translation>
-    </message>
-    <message>
-        <source>a protocol</source>
-        <translation>протокол</translation>
-    </message>
-    <message>
-        <source>chrome.exe or full path</source>
-        <translation>chrome.exe или полный путь</translation>
-    </message>
-    <message>
-        <source>example.com</source>
-        <translation>example.com</translation>
-    </message>
-    <message>
-        <source>raw rule %1</source>
-        <translation>raw-правило %1</translation>
-    </message>
-    <message>
-        <source>rule %1</source>
-        <translation>правило %1</translation>
-    </message>
-    <message>
-        <source>the core did not answer</source>
-        <translation>ядро не ответило</translation>
-    </message>
-    <message>
-        <source>unknown error</source>
-        <translation>неизвестная ошибка</translation>
-    </message>
-    <message>
-        <source>“%1”</source>
-        <translation>«%1»</translation>
-    </message>
-    <message>
-        <source>“%1” is an IP address: enter it under IP address.</source>
-        <translation>«%1» — это IP-адрес: введите его в поле «IP-адрес».</translation>
-    </message>
-    <message>
-        <source>“%1” is not a valid domain.</source>
-        <translation>«%1» — недопустимый домен.</translation>
-    </message>
-    <message>
-        <source>“%1” is not an IP address.</source>
-        <translation>«%1» — не IP-адрес.</translation>
-    </message>
-    <message>
-        <source>Route Lookup</source>
-        <translation>Поиск маршрута</translation>
-    </message>
-</context>
-<context>
-    <name>ProcessPicker</name>
-    <message>
-        <source>%1 holds many other programs, and the rule catches all of them.</source>
-        <translation>%1 содержит много других программ, и правило охватит их все.</translation>
-    </message>
-    <message>
-        <source>%1 is a script: what connects is the interpreter that runs it, which other scripts share.</source>
-        <translation>%1 — это скрипт: подключается интерпретатор, который его запускает, а им пользуются и другие скрипты.</translation>
-    </message>
-    <message>
-        <source>%1 runs many unrelated programs, so the rule catches all of them.</source>
-        <translation>%1 запускает много не связанных между собой программ, поэтому правило охватит их все.</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n d ago</source>
-        <translation>
-            <numerusform>%n дн. назад</numerusform>
-            <numerusform>%n дн. назад</numerusform>
-            <numerusform>%n дн. назад</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%n h ago</source>
-        <translation>
-            <numerusform>%n ч. назад</numerusform>
-            <numerusform>%n ч. назад</numerusform>
-            <numerusform>%n ч. назад</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%n min ago</source>
-        <translation>
-            <numerusform>%n мин. назад</numerusform>
-            <numerusform>%n мин. назад</numerusform>
-            <numerusform>%n мин. назад</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Activity</source>
-        <translation>Активность</translation>
-    </message>
-    <message>
-        <source>Add</source>
-        <translation>Добавить</translation>
-    </message>
-    <message>
-        <source>Add Programs</source>
-        <translation>Добавление программ</translation>
-    </message>
-    <message>
-        <source>Adds: %1</source>
-        <translation>Будут добавлены: %1</translation>
-    </message>
-    <message>
-        <source>App folder</source>
-        <translation>Папка приложения</translation>
-    </message>
-    <message>
-        <source>Applications (*.app);;All files (*)</source>
-        <translation>Приложения (*.app);;Все файлы (*)</translation>
-    </message>
-    <message>
-        <source>Apps like %1 often connect from helper programs inside the bundle; match by app folder to catch them too.</source>
-        <translation>Приложения вроде %1 часто подключаются через вспомогательные программы внутри пакета; чтобы охватить и их, выберите сопоставление по папке приложения.</translation>
-    </message>
-    <message>
-        <source>Browse</source>
-        <translation>Обзор</translation>
-    </message>
-    <message>
-        <source>Choose</source>
-        <translation>Выбрать</translation>
-    </message>
-    <message>
-        <source>Choose a Program</source>
-        <translation>Выбор программы</translation>
-    </message>
-    <message>
-        <source>Chosen file</source>
-        <translation>Выбранный файл</translation>
-    </message>
-    <message>
-        <source>Connected now</source>
-        <translation>Подключено сейчас</translation>
-    </message>
-    <message>
-        <source>Everything, with services and system programs</source>
-        <translation>Все, включая службы и системные программы</translation>
-    </message>
-    <message>
-        <source>Exact path</source>
-        <translation>Точный путь</translation>
-    </message>
-    <message>
-        <source>Looking for programs…</source>
-        <translation>Поиск программ…</translation>
-    </message>
-    <message>
-        <source>Match by:</source>
-        <translation>Сопоставлять по:</translation>
-    </message>
-    <message>
-        <source>Matches every program in the app&apos;s folder (process_path_regex).</source>
-        <translation>Охватывает все программы в папке приложения (process_path_regex).</translation>
-    </message>
-    <message>
-        <source>Matches only this file (process_path).</source>
-        <translation>Охватывает только этот файл (process_path).</translation>
-    </message>
-    <message>
-        <source>Matches the program wherever it is installed (process_name).</source>
-        <translation>Охватывает программу, где бы она ни была установлена (process_name).</translation>
-    </message>
-    <message>
-        <source>More warnings for the other selected programs.</source>
-        <translation>Есть и другие предупреждения для остальных выбранных программ.</translation>
-    </message>
-    <message>
-        <source>Path</source>
-        <translation>Путь</translation>
-    </message>
-    <message>
-        <source>Program</source>
-        <translation>Программа</translation>
-    </message>
-    <message>
-        <source>Program name</source>
-        <translation>Имя программы</translation>
-    </message>
-    <message>
-        <source>Programs</source>
-        <translation>Программы</translation>
-    </message>
-    <message>
-        <source>Programs (*.exe);;All files (*)</source>
-        <translation>Программы (*.exe);;Все файлы (*)</translation>
-    </message>
-    <message>
-        <source>Refresh</source>
-        <translation>Обновить</translation>
-    </message>
-    <message>
-        <source>Running</source>
-        <translation>Выполняется</translation>
-    </message>
-    <message>
-        <source>Running (%1)</source>
-        <translation>Выполняется (%1)</translation>
-    </message>
-    <message>
-        <source>Search by name or path</source>
-        <translation>Поиск по имени или пути</translation>
-    </message>
-    <message>
-        <source>Seen %1</source>
-        <translation>Замечено %1</translation>
-    </message>
-    <message>
-        <source>Select a program, or browse for one.</source>
-        <translation>Выберите программу или укажите файл.</translation>
-    </message>
-    <message>
-        <source>Select one or more programs, or browse for one.</source>
-        <translation>Выберите одну или несколько программ или укажите файл.</translation>
-    </message>
-    <message>
-        <source>Service: %1</source>
-        <translation>Служба: %1</translation>
-    </message>
-    <message>
-        <source>Some programs could not be listed: %1</source>
-        <translation>Не удалось получить список некоторых программ: %1</translation>
-    </message>
-    <message>
-        <source>The core could not read where %1 is, so it can only be matched by name.</source>
-        <translation>Ядру не удалось определить расположение %1, поэтому сопоставление возможно только по имени.</translation>
-    </message>
-    <message>
-        <source>The core could not read where this program is.</source>
-        <translation>Ядру не удалось определить расположение этой программы.</translation>
-    </message>
-    <message>
-        <source>The core did not answer, so running programs are not listed.</source>
-        <translation>Ядро не ответило, поэтому запущенные программы не показаны.</translation>
-    </message>
-    <message>
-        <source>The core is not connected, so running programs are not listed.</source>
-        <translation>Ядро не подключено, поэтому запущенные программы не показаны.</translation>
-    </message>
-    <message>
-        <source>The path of %1 has a version number in it, so the rule stops matching after an update.</source>
-        <translation>Путь к %1 содержит номер версии, поэтому после обновления правило перестанет срабатывать.</translation>
-    </message>
-    <message numerus="yes">
-        <source>and %n more</source>
-        <translation>
-            <numerusform>и еще %n</numerusform>
-            <numerusform>и еще %n</numerusform>
-            <numerusform>и еще %n</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>just now</source>
-        <translation>только что</translation>
-    </message>
-    <message>
-        <source>Choose a program</source>
-        <translation>Выбор программы</translation>
-    </message>
-</context>
-<context>
-    <name>ServiceCheckSelector</name>
-    <message>
-        <source>Loading services</source>
-        <translation>Загрузка сервисов</translation>
-    </message>
-    <message>
-        <source>Cannot load services: %1</source>
-        <translation>Не удалось загрузить сервисы: %1</translation>
-    </message>
-    <message>
-        <source>No services available</source>
-        <translation>Нет доступных сервисов</translation>
-    </message>
-    <message>
-        <source>AI</source>
-        <translation>ИИ</translation>
-    </message>
-    <message>
-        <source>Streaming</source>
-        <translation>Стриминг</translation>
-    </message>
-    <message>
-        <source>Social</source>
-        <translation>Соцсети</translation>
-    </message>
-    <message>
-        <source>IP reputation</source>
-        <translation>Репутация IP</translation>
-    </message>
-    <message>
-        <source>Other</source>
-        <translation>Другое</translation>
-    </message>
-</context>
-<context>
-    <name>RouteEditor</name>
-    <message>
-        <source>Protocol</source>
-        <translation>Протокол</translation>
-    </message>
-    <message>
-        <source>Proxy</source>
-        <translation>Прокси</translation>
-    </message>
-    <message>
-        <source>Direct</source>
-        <translation>Напрямую</translation>
-    </message>
-    <message>
-        <source>Bypass WARP</source>
-        <translation>В обход WARP</translation>
-    </message>
-    <message>
-        <source>Block</source>
-        <translation>Блокировать</translation>
-    </message>
-    <message>
-        <source>Hijack DNS</source>
-        <translation>Перехват DNS</translation>
-    </message>
-    <message>
-        <source>Sniff</source>
-        <translation>Сниффинг</translation>
-    </message>
-    <message>
-        <source>Resolve</source>
-        <translation>Разрешение домена</translation>
-    </message>
-    <message>
-        <source>Set route options</source>
-        <translation>Задать параметры маршрута</translation>
-    </message>
-    <message>
-        <source>Bypass</source>
-        <translation>Обход</translation>
-    </message>
-    <message>
-        <source>Profile</source>
-        <translation>Профиль</translation>
-    </message>
-    <message>
-        <source>Other action</source>
-        <translation>Другое действие</translation>
-    </message>
-    <message>
-        <source>Missing profile (id %1)</source>
-        <translation>Отсутствующий профиль (id %1)</translation>
-    </message>
-    <message>
-        <source>Destination</source>
-        <translation>Назначение</translation>
-    </message>
-    <message>
-        <source>Destination port</source>
-        <translation>Порт назначения</translation>
-    </message>
-    <message>
-        <source>Source</source>
-        <translation>Источник</translation>
-    </message>
-    <message>
-        <source>Source port</source>
-        <translation>Порт источника</translation>
-    </message>
-    <message>
-        <source>IP version</source>
-        <translation>Версия IP</translation>
-    </message>
-    <message>
-        <source>Network</source>
-        <translation>Сеть</translation>
-    </message>
-    <message>
-        <source>Protocol (sniffed)</source>
-        <translation>Протокол (по сниффингу)</translation>
-    </message>
-    <message>
-        <source>Inbound</source>
-        <translation>Inbound</translation>
-    </message>
-    <message>
-        <source>Domain</source>
-        <translation>Домен</translation>
-    </message>
-    <message>
-        <source>Domain suffix</source>
-        <translation>Суффикс домена</translation>
-    </message>
-    <message>
-        <source>Domain keyword</source>
-        <translation>Ключевое слово домена</translation>
-    </message>
-    <message>
-        <source>Domain regex</source>
-        <translation>Регулярное выражение домена</translation>
-    </message>
-    <message>
-        <source>Source IP range</source>
-        <translation>Диапазон IP источника</translation>
-    </message>
-    <message>
-        <source>Source private IP</source>
-        <translation>Частный IP источника</translation>
-    </message>
-    <message>
-        <source>IP range</source>
-        <translation>Диапазон IP</translation>
-    </message>
-    <message>
-        <source>Private IP</source>
-        <translation>Частный IP</translation>
-    </message>
-    <message>
-        <source>Source port range</source>
-        <translation>Диапазон портов источника</translation>
-    </message>
-    <message>
-        <source>Port</source>
-        <translation>Порт</translation>
-    </message>
-    <message>
-        <source>Port range</source>
-        <translation>Диапазон портов</translation>
-    </message>
-    <message>
-        <source>Process name</source>
-        <translation>Имя процесса</translation>
-    </message>
-    <message>
-        <source>Process path</source>
-        <translation>Путь процесса</translation>
-    </message>
-    <message>
-        <source>Process path regex</source>
-        <translation>Регулярное выражение пути процесса</translation>
-    </message>
-    <message>
-        <source>Package name</source>
-        <translation>Имя пакета</translation>
-    </message>
-    <message>
-        <source>Wi-Fi name (SSID)</source>
-        <translation>Имя Wi-Fi (SSID)</translation>
-    </message>
-    <message>
-        <source>Wi-Fi BSSID</source>
-        <translation>Wi-Fi BSSID</translation>
-    </message>
-    <message>
-        <source>Rule-set</source>
-        <translation>Набор правил</translation>
-    </message>
-    <message>
-        <source>Invert</source>
-        <translation>Инвертировать</translation>
-    </message>
-    <message>
-        <source>Action</source>
-        <translation>Действие</translation>
-    </message>
-    <message>
-        <source>Outbound</source>
-        <translation>Outbound</translation>
-    </message>
-    <message>
-        <source>Override address</source>
-        <translation>Заменить адрес</translation>
-    </message>
-    <message>
-        <source>Override port</source>
-        <translation>Заменить порт</translation>
-    </message>
-    <message>
-        <source>Fallback delay</source>
-        <translation>Задержка перед откатом</translation>
-    </message>
-    <message>
-        <source>Spoof SNI</source>
-        <translation>Подмена SNI</translation>
-    </message>
-    <message>
-        <source>Spoof method</source>
-        <translation>Способ подмены</translation>
-    </message>
-    <message>
-        <source>Reject with</source>
-        <translation>Способ отклонения</translation>
-    </message>
-    <message>
-        <source>Never switch to drop</source>
-        <translation>Никогда не переходить на drop</translation>
-    </message>
-    <message>
-        <source>Use the sniffed domain as the destination</source>
-        <translation>Использовать найденный домен как назначение</translation>
-    </message>
-    <message>
-        <source>Strategy</source>
-        <translation>Стратегия</translation>
-    </message>
-    <message>
-        <source>Ports</source>
-        <translation>Порты</translation>
-    </message>
-    <message>
-        <source>App</source>
-        <translation>Приложение</translation>
-    </message>
-    <message>
-        <source>Connection</source>
-        <translation>Подключение</translation>
-    </message>
-    <message>
-        <source>Wi-Fi</source>
-        <translation>Wi-Fi</translation>
-    </message>
-    <message>
-        <source>any private address</source>
-        <translation>любой частный адрес</translation>
-    </message>
-    <message>
-        <source>%1 and %2 more</source>
-        <translation>%1 и еще %2</translation>
-    </message>
-    <message>
-        <source>All traffic</source>
-        <translation>Весь трафик</translation>
-    </message>
-    <message>
-        <source>Not: %1</source>
-        <translation>Кроме: %1</translation>
-    </message>
-    <message>
-        <source>This rule has no conditions, so it would catch all traffic. Add a condition, or turn the rule off.</source>
-        <translation>У этого правила нет условий, поэтому оно перехватит весь трафик. Добавьте условие или отключите правило.</translation>
-    </message>
-    <message>
-        <source>Fragment TLS</source>
-        <translation>Фрагментация TLS</translation>
-    </message>
-</context>
-<context>
-    <name>RouteEditor::ValueChip</name>
-    <message>
-        <source>Remove</source>
-        <translation>Удалить</translation>
-    </message>
-</context>
-<context>
-    <name>QuickLists</name>
-    <message>
-        <source>Already in this list.</source>
-        <translation>Уже есть в этом списке.</translation>
-    </message>
-    <message>
-        <source>Add a prefix such as keyword: or processName: to say what this is.</source>
-        <translation>Добавьте префикс, например keyword: или processName:, чтобы указать, что это.</translation>
-    </message>
-    <message>
-        <source>domain</source>
-        <translation>домен</translation>
-    </message>
-    <message>
-        <source>suffix</source>
-        <translation>суффикс</translation>
-    </message>
-    <message>
-        <source>keyword</source>
-        <translation>ключевое слово</translation>
-    </message>
-    <message>
-        <source>regex</source>
-        <translation>regex</translation>
-    </message>
-    <message>
-        <source>rule-set</source>
-        <translation>набор правил</translation>
-    </message>
-    <message>
-        <source>ip</source>
-        <translation>IP</translation>
-    </message>
-    <message>
-        <source>process</source>
-        <translation>процесс</translation>
-    </message>
-    <message>
-        <source>path</source>
-        <translation>путь</translation>
-    </message>
-    <message>
-        <source>Empty, left out of the config</source>
-        <translation>Пусто, не попадает в конфигурацию</translation>
-    </message>
-    <message>
-        <source>1 entry</source>
-        <translation>Записей: 1</translation>
-    </message>
-    <message>
-        <source>%1 entries</source>
-        <translation>Записей: %1</translation>
-    </message>
-    <message>
-        <source>1 error</source>
-        <translation>Ошибок: 1</translation>
-    </message>
-    <message>
-        <source>%1 errors</source>
-        <translation>Ошибок: %1</translation>
-    </message>
-    <message>
-        <source>Like Proxy, but skips WARP while it is on.</source>
-        <translation>Как «Прокси», но в обход WARP, пока он включен.</translation>
-    </message>
-</context>
-<context>
-    <name>QuickListEditor</name>
-    <message>
-        <source>Off: kept in the profile but left out of the config.</source>
-        <translation>Выключено: остается в профиле, но не попадает в конфигурацию.</translation>
-    </message>
-    <message>
-        <source>example.com, 10.0.0.0/8, app.exe or ruleset:name</source>
-        <translation>example.com, 10.0.0.0/8, app.exe или ruleset:имя</translation>
-    </message>
-    <message>
-        <source>Add</source>
-        <translation>Добавить</translation>
-    </message>
-    <message>
-        <source>%1 list</source>
-        <translation>Список «%1»</translation>
-    </message>
-    <message>
-        <source>The %1 list also has rows at %2.</source>
-        <translation>У списка «%1» есть и другие строки: %2.</translation>
-    </message>
-    <message>
-        <source>Edit as text</source>
-        <translation>Редактировать как текст</translation>
-    </message>
-    <message>
-        <source>Done</source>
-        <translation>Готово</translation>
-    </message>
-    <message>
-        <source>One entry per line</source>
-        <translation>По одной записи в строке</translation>
-    </message>
-    <message>
-        <source>Copy</source>
-        <translation>Копировать</translation>
-    </message>
-    <message>
-        <source>Copy all</source>
-        <translation>Копировать все</translation>
-    </message>
-    <message>
-        <source>Remove</source>
-        <translation>Удалить</translation>
-    </message>
-</context>
-<context>
-    <name>EndpointRulePanel</name>
-    <message>
-        <source>The Endpoints tab adds and removes this rule. Here you can only move it, to choose which rules run before it.</source>
-        <translation>Это правило добавляется и удаляется на вкладке «Конечные точки». Здесь его можно только перемещать, чтобы выбрать, какие правила проверяются раньше него.</translation>
-    </message>
-    <message>
-        <source>Then</source>
-        <translation>Действие</translation>
-    </message>
-    <message>
-        <source>Open the Endpoints tab</source>
-        <translation>Открыть вкладку «Конечные точки»</translation>
-    </message>
-    <message>
-        <source>%1 endpoint, from the Endpoints tab</source>
-        <translation>Конечная точка %1 с вкладки «Конечные точки»</translation>
-    </message>
-    <message>
-        <source>Traffic to the networks this endpoint advertises goes into its tunnel.</source>
-        <translation>Трафик в сети, которые объявляет эта конечная точка, идет в ее туннель.</translation>
-    </message>
-    <message>
-        <source>An inner hop of %1.</source>
-        <translation>Внутреннее звено конечной точки «%1».</translation>
-    </message>
-</context>
-<context>
-    <name>RouteThenPicker</name>
-    <message>
-        <source>Search profiles</source>
-        <translation>Поиск профилей</translation>
-    </message>
-    <message>
-        <source>Current choice</source>
-        <translation>Текущий выбор</translation>
-    </message>
-    <message>
-        <source>Send through</source>
-        <translation>Отправить через</translation>
-    </message>
-    <message>
-        <source>Stop it</source>
-        <translation>Остановить</translation>
-    </message>
-    <message>
-        <source>Other actions</source>
-        <translation>Другие действия</translation>
-    </message>
-    <message>
-        <source>A specific profile</source>
-        <translation>Определенный профиль</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n more profiles: type to find them.</source>
-        <translation>
-            <numerusform>Еще %n профиль: начните вводить имя для поиска.</numerusform>
-            <numerusform>Еще %n профиля: начните вводить имя для поиска.</numerusform>
-            <numerusform>Еще %n профилей: начните вводить имя для поиска.</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Nothing matches.</source>
-        <translation>Ничего не найдено.</translation>
-    </message>
-</context>
-<context>
-    <name>RouteRuleList</name>
-    <message>
-        <source>Inner hop of %1, from the Endpoints tab</source>
-        <translation>Внутреннее звено «%1», с вкладки «Конечные точки»</translation>
-    </message>
-    <message>
-        <source>From the Endpoints tab</source>
-        <translation>С вкладки «Конечные точки»</translation>
-    </message>
-    <message>
-        <source>%1 endpoint, from the Endpoints tab</source>
-        <translation>Конечная точка %1 с вкладки «Конечные точки»</translation>
-    </message>
-    <message>
-        <source>Everything else</source>
-        <translation>Остальной трафик</translation>
-    </message>
-    <message>
-        <source>The default route. Always last, set above the list.</source>
-        <translation>Маршрут по умолчанию. Всегда последний, задается над списком.</translation>
-    </message>
-    <message>
-        <source>Quick list</source>
-        <translation>Быстрый список</translation>
-    </message>
-    <message>
-        <source>empty</source>
-        <translation>пусто</translation>
-    </message>
-    <message>
-        <source>Off · %1</source>
-        <translation>Выкл. · %1</translation>
-    </message>
-    <message>
-        <source>Entry &quot;%1&quot;: %2</source>
-        <translation>Запись «%1»: %2</translation>
-    </message>
-    <message>
-        <source>Endpoint</source>
-        <translation>Конечная точка</translation>
-    </message>
-    <message>
-        <source>Rules</source>
-        <translation>Правила</translation>
-    </message>
-</context>
-<context>
-    <name>RouteRuleEditor</name>
-    <message>
-        <source>Rule name</source>
-        <translation>Название правила</translation>
-    </message>
-    <message>
-        <source>AND</source>
-        <translation>И</translation>
-    </message>
-    <message>
-        <source>OR</source>
-        <translation>ИЛИ</translation>
-    </message>
-    <message>
-        <source>+ Add condition</source>
-        <translation>+ Добавить условие</translation>
-    </message>
-    <message>
-        <source>Invert: match only what this rule would not match</source>
-        <translation>Инвертировать: срабатывать только на то, что не подходит под условия</translation>
-    </message>
-    <message>
-        <source>Default</source>
-        <translation>По умолчанию</translation>
-    </message>
-    <message>
-        <source>Drop</source>
-        <translation>Отбросить</translation>
-    </message>
-    <message>
-        <source>Reply</source>
-        <translation>Ответить</translation>
-    </message>
-    <message>
-        <source>Otherwise sing-box drops instead after 50 rejects in 30 s.</source>
-        <translation>Иначе после 50 отклонений за 30 с sing-box начинает отбрасывать пакеты.</translation>
-    </message>
-    <message>
-        <source>IPv4 only</source>
-        <translation>Только IPv4</translation>
-    </message>
-    <message>
-        <source>IPv6 only</source>
-        <translation>Только IPv6</translation>
-    </message>
-    <message>
-        <source>Prefer IPv4</source>
-        <translation>Предпочитать IPv4</translation>
-    </message>
-    <message>
-        <source>Prefer IPv6</source>
-        <translation>Предпочитать IPv6</translation>
-    </message>
-    <message>
-        <source>Connection options</source>
-        <translation>Параметры подключения</translation>
-    </message>
-    <message>
-        <source>Override, TLS fragment, TLS spoof</source>
-        <translation>Замена адреса, фрагментация TLS, подмена TLS</translation>
-    </message>
-    <message>
-        <source>Keep the original</source>
-        <translation>Оставить исходный</translation>
-    </message>
-    <message>
-        <source>Fallback delay, such as 500ms</source>
-        <translation>Задержка перед откатом, например 500ms</translation>
-    </message>
-    <message>
-        <source>Server name to send</source>
-        <translation>Отправляемое имя сервера</translation>
-    </message>
-    <message>
-        <source>Default method</source>
-        <translation>Способ по умолчанию</translation>
-    </message>
-    <message>
-        <source>sing-box JSON</source>
-        <translation>sing-box JSON</translation>
-    </message>
-    <message>
-        <source>Add a value</source>
-        <translation>Добавить значение</translation>
-    </message>
-    <message>
-        <source>Choose app</source>
-        <translation>Выбрать приложение</translation>
-    </message>
-    <message>
-        <source>Pick a running program, or one that has used the network</source>
-        <translation>Выберите запущенную программу или ту, что уже обращалась к сети</translation>
-    </message>
-    <message>
-        <source>This rule&apos;s profile no longer exists. Pick another one to see the JSON.</source>
-        <translation>Профиль этого правила больше не существует. Выберите другой, чтобы увидеть JSON.</translation>
-    </message>
-    <message>
-        <source>Handshake</source>
-        <translation>Рукопожатие</translation>
-    </message>
-    <message>
-        <source>Handshake + Records</source>
-        <translation>Рукопожатие + записи</translation>
-    </message>
-    <message>
-        <source>Off</source>
-        <translation>Выкл.</translation>
-    </message>
-    <message>
-        <source>Records</source>
-        <translation>Записи</translation>
-    </message>
-    <message>
-        <source>Done</source>
-        <translation>Готово</translation>
-    </message>
-    <message>
-        <source>%1 applies, Esc reverts</source>
-        <translation>%1 — применить, Esc — отменить</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n more</source>
-        <translation>
-            <numerusform>ещё %n</numerusform>
-            <numerusform>ещё %n</numerusform>
-            <numerusform>ещё %n</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Show all values</source>
-        <translation>Показать все значения</translation>
-    </message>
-    <message>
-        <source>Edit as text</source>
-        <translation>Редактировать как текст</translation>
-    </message>
-    <message>
-        <source>Type or paste values</source>
-        <translation>Введите или вставьте значения</translation>
-    </message>
-    <message>
-        <source>Copy &quot;%1&quot;</source>
-        <translation>Копировать «%1»</translation>
-    </message>
-    <message>
-        <source>Copy all values</source>
-        <translation>Копировать все значения</translation>
-    </message>
-</context>
-<context>
-    <name>RouteRulesPage</name>
-    <message>
-        <source>New rule</source>
-        <translation>Новое правило</translation>
-    </message>
-    <message>
-        <source>Duplicate</source>
-        <translation>Дублировать</translation>
-    </message>
-    <message>
-        <source>Delete</source>
-        <translation>Удалить</translation>
-    </message>
-    <message>
-        <source>Filter rules</source>
-        <translation>Фильтр правил</translation>
-    </message>
-    <message>
-        <source>Filter by name, domain or app</source>
-        <translation>Фильтр по имени, домену или приложению</translation>
-    </message>
-    <message>
-        <source>Select a rule to edit it.</source>
-        <translation>Выберите правило, чтобы изменить его.</translation>
-    </message>
-    <message>
-        <source>Rule %1 &quot;%2&quot;</source>
-        <translation>Правило %1 «%2»</translation>
-    </message>
-    <message>
-        <source>Then</source>
-        <translation>Действие</translation>
-    </message>
-    <message>
-        <source>%1 list</source>
-        <translation>Список «%1»</translation>
-    </message>
-    <message>
-        <source>Entry %1 (&quot;%2&quot;): %3</source>
-        <translation>Запись %1 («%2»): %3</translation>
-    </message>
-    <message>
-        <source>Remove all entries</source>
-        <translation>Удалить все записи</translation>
-    </message>
-    <message>
-        <source>Remove endpoint</source>
-        <translation>Удалить конечную точку</translation>
-    </message>
-    <message>
-        <source>Rule %1</source>
-        <translation>Правило %1</translation>
-    </message>
-    <message>
-        <source>%1 copy</source>
-        <translation>%1 (копия)</translation>
-    </message>
-    <message>
-        <source>Delete rule</source>
-        <translation>Удаление правила</translation>
-    </message>
-    <message>
-        <source>Delete the rule &quot;%1&quot;?</source>
-        <translation>Удалить правило «%1»?</translation>
-    </message>
-    <message numerus="yes">
-        <source>Remove all %n entries from the %1 list?</source>
-        <translation>
-            <numerusform>Удалить %n запись из списка «%1»?</numerusform>
-            <numerusform>Удалить все %n записи из списка «%1»?</numerusform>
-            <numerusform>Удалить все %n записей из списка «%1»?</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Move to top</source>
-        <translation>Переместить в начало</translation>
-    </message>
-    <message>
-        <source>Move to bottom</source>
-        <translation>Переместить в конец</translation>
-    </message>
-    <message>
-        <source>Enable</source>
-        <translation>Включить</translation>
-    </message>
-    <message>
-        <source>Disable</source>
-        <translation>Отключить</translation>
     </message>
 </context>
 </TS>

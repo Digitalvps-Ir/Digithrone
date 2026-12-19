@@ -7,6 +7,7 @@
 #include "include/ui/utils/ItemViewFit.h"
 #include "include/ui/setting/ThemeManager.hpp"
 #include <QApplication>
+#include <QBrush>
 #include <QDragMoveEvent>
 #include <QHeaderView>
 #include <QHelpEvent>
@@ -190,6 +191,59 @@ void ProfilesTableView::updatePinnedIndicator() {
         horizontalHeader()->updateGeometry();
         viewport()->update();
     }
+}
+
+void ProfilesTableView::paintEvent(QPaintEvent *event) {
+    QTableView::paintEvent(event);
+    if (model() == nullptr || model()->rowCount() > 0) return;
+
+    const bool filtered = m_filterProxy != nullptr && m_filterProxy->hasActiveFilter()
+                          && m_filterProxy->profilesModel() != nullptr
+                          && m_filterProxy->profilesModel()->rowCount() > 0;
+    const ThemeTokens &tokens = themeManager()->tokens;
+
+    QPainter painter(viewport());
+    painter.setRenderHint(QPainter::Antialiasing);
+    painter.setRenderHint(QPainter::TextAntialiasing);
+
+    QFont titleFont = font();
+    titleFont.setBold(true);
+    if (titleFont.pointSizeF() > 0) titleFont.setPointSizeF(titleFont.pointSizeF() * 1.25);
+    else titleFont.setPixelSize(qMax(12, titleFont.pixelSize() * 5 / 4));
+
+    const QString title = filtered ? tr("No profiles match this filter") : tr("No profiles yet");
+    const QString hint = filtered ? tr("Clear or change the filter to see the hidden profiles.")
+                                  : tr("Import a subscription or add a profile from the Program menu to get started.");
+
+    constexpr int kPadding = 22;
+    const int maxWidth = qMin(540, viewport()->width() - 2 * kPadding);
+    if (maxWidth < 160) return;
+    const QFontMetrics titleMetrics(titleFont);
+    const QFontMetrics hintMetrics(font());
+    const QRect hintBounds = hintMetrics.boundingRect(QRect(0, 0, maxWidth - 16, 1000),
+                                                      Qt::AlignHCenter | Qt::TextWordWrap, hint);
+    const int cardWidth = qMin(maxWidth, qMax(titleMetrics.horizontalAdvance(title), hintBounds.width()) + 2 * kPadding + 16);
+    const int cardHeight = kPadding + titleMetrics.height() + 8 + hintBounds.height() + kPadding;
+    QRect card(0, 0, cardWidth, cardHeight);
+    card.moveCenter(viewport()->rect().center());
+
+    QColor fill = tokens.onSurface;
+    fill.setAlpha(10);
+    QColor border = tokens.muted;
+    border.setAlpha(110);
+    painter.setBrush(fill);
+    painter.setPen(QPen(QBrush(border), 1, Qt::DashLine));
+    painter.drawRoundedRect(QRectF(card).adjusted(0.5, 0.5, -0.5, -0.5), 14, 14);
+
+    const QRect titleRect(card.left() + kPadding, card.top() + kPadding, card.width() - 2 * kPadding, titleMetrics.height());
+    painter.setFont(titleFont);
+    painter.setPen(tokens.onSurface);
+    painter.drawText(titleRect, Qt::AlignHCenter | Qt::AlignVCenter, title);
+
+    const QRect hintRect(card.left() + kPadding + 8, titleRect.bottom() + 8, card.width() - 2 * kPadding - 16, hintBounds.height());
+    painter.setFont(font());
+    painter.setPen(tokens.muted);
+    painter.drawText(hintRect, Qt::AlignHCenter | Qt::AlignTop | Qt::TextWordWrap, hint);
 }
 
 int ProfilesTableView::firstVisibleRow() {

@@ -462,7 +462,8 @@ void ThemeManager::ApplyTheme(const QString &theme, bool force) {
     }
 
     // Inner radius of the pane's one-pixel border; square themes must also clear old masks.
-    m_paneCornerRadius = lowerTheme == "digithrone" ? 6 : (macosPane ? 5 : (windows11Tabs || lowerTheme == "qdarkstyle" ? 3 : 0));
+    // 14px pane frame in digithrone.qss; the mask clips one pixel inside it so the border survives.
+    m_paneCornerRadius = lowerTheme == "digithrone" ? 13 : (macosPane ? 5 : (windows11Tabs || lowerTheme == "qdarkstyle" ? 3 : 0));
 
     // After setStyle(), which reinstalls the style's palette. Setting the sheet last is also
     // what clears the render-rule cache; a bare setPalette() does not.
