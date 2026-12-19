@@ -1,7 +1,7 @@
 {
   "studio": {
     "repository": "https://github.com/Digitalvps-Ir/Digitalvps-Motion-Studio",
-    "revision": "645121237ae49656fade0e95cbdf05fe3cd40b6a",
+    "revision": "0d5e75d6edf69bba179a391b8eed8e7f2a6354b1",
     "family": "DV Precision"
   },
   "supplement": [
@@ -69,8 +69,14 @@
     "menu": {
       "body": "<path d=\"M4 6h16M4 12h16M4 18h16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
     },
+    "menu-dots": {
+      "body": "<path class=\"dv-glyph\" d=\"M5 12h.1 M12 12h.1 M19 12h.1\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+    },
     "message": {
       "body": "<path class=\"dv-glyph\" d=\"M3 4h18v13H9l-6 4z M7 9h10 M7 13h6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+    },
+    "moon": {
+      "body": "<path class=\"dv-glyph\" d=\"M20 15a9 9 0 0 1-11-11 9 9 0 1 0 11 11z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
     },
     "network": {
       "body": "<path class=\"dv-glyph\" d=\"M12 3v5 M5 16v-4h14v4 M12 8v4 M3 16h4v5H3z M10 3h4v5h-4z M17 16h4v5h-4z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
@@ -98,6 +104,9 @@
     },
     "stop": {
       "body": "<path class=\"dv-glyph\" d=\"M5 5h14v14H5z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+    },
+    "sun": {
+      "body": "<path class=\"dv-glyph\" d=\"M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8 M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
     },
     "switch": {
       "body": "<path class=\"dv-glyph\" d=\"M3 6h18v12H3z M6 9h3v3H6z M11 9h3v3h-3z M16 9h2v3h-2z M6 15h12\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"

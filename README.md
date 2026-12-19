@@ -18,7 +18,8 @@ and settings.
 
 The DigiThrone interface uses a Shadcn-inspired design system with zinc
 surfaces and a rose accent in dark and light variants, switchable from the
-header together with a Persian/English language toggle. The main window exposes
+header together with a Persian/English language toggle that retranslates and
+mirrors the window in place, without restarting. The main window exposes
 System Proxy and TUN as separate controls beside the current connection. See
 the [artwork sources](res/branding/README.md).
 
