@@ -480,10 +480,17 @@ void ThemeManager::ApplyTheme(const QString &theme, bool force) {
 
     // Set the requested family before installing the sheet. Calling setFont() here used to
     // deliver synchronous FontChange events into a MainWindow that was still being built.
-    if (lowerTheme == "digithrone" && QFontDatabase::hasFamily(QStringLiteral("Vazir"))) {
+    if (lowerTheme == "digithrone" && (QFontDatabase::hasFamily(QStringLiteral("Vazir")) ||
+                                       QFontDatabase::hasFamily(QStringLiteral("Vazirmatn")))) {
         QFont font = qApp->font();
-        font.setFamily(QStringLiteral("Vazir"));
-        font.setFamilies({QStringLiteral("Vazir"), QStringLiteral("Vazirmatn")});
+        // Latin text uses the bundled Inter face; Persian glyphs fall back to Vazirmatn.
+        // Existing user-selected family/size settings are applied later by MainWindow and
+        // only replace the primary family, so this chain stays the fallback for their text too.
+        const QStringList families = QFontDatabase::hasFamily(QStringLiteral("Inter"))
+                                         ? QStringList{QStringLiteral("Inter"), QStringLiteral("Vazirmatn"), QStringLiteral("Vazir")}
+                                         : QStringList{QStringLiteral("Vazirmatn"), QStringLiteral("Vazir")};
+        font.setFamily(families.constFirst());
+        font.setFamilies(families);
         qApp->setFont(font);
     }
     qApp->setStyleSheet(sheet);

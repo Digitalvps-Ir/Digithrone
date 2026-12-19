@@ -21,7 +21,7 @@
   </property>
   <widget class="QWidget" name="centralwidget">
    <layout class="QVBoxLayout" name="verticalLayout_3" stretch="0,0,1,0">
-    <property name="spacing"><number>10</number></property>
+    <property name="spacing"><number>8</number></property>
     <property name="leftMargin"><number>14</number></property>
     <property name="topMargin"><number>10</number></property>
     <property name="rightMargin"><number>14</number></property>
@@ -29,15 +29,15 @@
     <item>
      <widget class="QWidget" name="headerBar">
       <layout class="QHBoxLayout" name="horizontalLayout_2">
-      <property name="spacing"><number>10</number></property>
-      <property name="leftMargin"><number>12</number></property>
-      <property name="topMargin"><number>8</number></property>
-      <property name="rightMargin"><number>12</number></property>
-      <property name="bottomMargin"><number>8</number></property>
+      <property name="spacing"><number>8</number></property>
+      <property name="leftMargin"><number>10</number></property>
+      <property name="topMargin"><number>6</number></property>
+      <property name="rightMargin"><number>10</number></property>
+      <property name="bottomMargin"><number>6</number></property>
       <item>
        <widget class="QLabel" name="brandIcon">
-        <property name="minimumSize"><size><width>46</width><height>46</height></size></property>
-        <property name="maximumSize"><size><width>46</width><height>46</height></size></property>
+        <property name="minimumSize"><size><width>38</width><height>38</height></size></property>
+        <property name="maximumSize"><size><width>38</width><height>38</height></size></property>
         <property name="alignment"><set>Qt::AlignmentFlag::AlignCenter</set></property>
        </widget>
       </item>
@@ -51,7 +51,7 @@
         <item>
          <widget class="QLabel" name="brandWordmark">
           <property name="text"><string notr="true">DigiThrone</string></property>
-          <property name="font"><font><pointsize>17</pointsize><bold>true</bold></font></property>
+          <property name="font"><font><pointsize>15</pointsize><bold>true</bold></font></property>
          </widget>
         </item>
         <item>
@@ -189,23 +189,23 @@
     <item>
      <widget class="QFrame" name="connectionStrip">
       <layout class="QHBoxLayout" name="connectionLayout" stretch="0,0,0,1">
-       <property name="spacing"><number>14</number></property>
-       <property name="leftMargin"><number>14</number></property>
-       <property name="topMargin"><number>12</number></property>
-       <property name="rightMargin"><number>16</number></property>
-       <property name="bottomMargin"><number>12</number></property>
+       <property name="spacing"><number>12</number></property>
+       <property name="leftMargin"><number>12</number></property>
+       <property name="topMargin"><number>10</number></property>
+       <property name="rightMargin"><number>14</number></property>
+       <property name="bottomMargin"><number>10</number></property>
        <item>
         <widget class="StartStopButton" name="toolButton_startstop"/>
        </item>
        <item>
         <widget class="ConnectionModeControl" name="checkBox_SystemProxy">
-         <property name="text"><string>System proxy</string></property>
+           <property name="text"><string>System Proxy</string></property>
          <property name="toolTip"><string>Set the system proxy for applications that use it.</string></property>
         </widget>
        </item>
        <item>
         <widget class="ConnectionModeControl" name="checkBox_VPN">
-         <property name="text"><string>Tun mode</string></property>
+           <property name="text"><string>TUN Mode</string></property>
          <property name="toolTip"><string>Route traffic through a virtual network adapter.</string></property>
         </widget>
        </item>
@@ -343,7 +343,7 @@
             <bool>false</bool>
            </attribute>
            <attribute name="verticalHeaderDefaultSectionSize">
-            <number>34</number>
+            <number>30</number>
            </attribute>
           </widget>
          </item>

@@ -38,7 +38,7 @@ StartStopButton::StartStopButton(QWidget *parent) : QToolButton(parent) {
 }
 
 QSize StartStopButton::sizeHint() const {
-    return {78, 78};
+    return {40, 40};
 }
 
 void StartStopButton::setState(State s) {
@@ -260,7 +260,7 @@ void StartStopButton::paintEvent(QPaintEvent *) {
     p.scale(scale, scale);
     p.translate(-c);
 
-    const qreal penW = qMax(1.6, D * 0.063);
+    const qreal penW = qMax(1.1, D * 0.045);
     const qreal R = D * 0.34;
     const QRectF rr(c.x() - R, c.y() - R, 2 * R, 2 * R);
 
@@ -269,7 +269,7 @@ void StartStopButton::paintEvent(QPaintEvent *) {
     if (m_state == State::Connecting || m_state == State::Disconnecting) {
         p.setBrush(Qt::NoBrush);
         QColor track = m_ringColor;
-        track.setAlphaF(0.20);
+        track.setAlphaF(0.16);
         QPen trackPen(track, penW);
         p.setPen(trackPen);
         p.drawEllipse(c, R, R);
@@ -278,15 +278,15 @@ void StartStopButton::paintEvent(QPaintEvent *) {
         arcPen.setCapStyle(Qt::RoundCap);
         p.setPen(arcPen);
         const int startAngle = static_cast<int>(-m_spin * 16); // Qt: 1/16 deg
-        const int spanAngle = -110 * 16;                       // sweep clockwise
+        const int spanAngle = -96 * 16;                        // sweep clockwise
         p.drawArc(rr, startAngle, spanAngle);
     } else if (m_state == State::Running) {
-        constexpr qreal kSteadyGlow = 0.5;
+        constexpr qreal kSteadyGlow = 0.18;
 
-        const qreal glowR = R + penW * 2.4;
+        const qreal glowR = R + penW * 1.35;
         const qreal ringStop = R / glowR;
         QColor gPeak = m_ringColor;
-        gPeak.setAlphaF(0.20 + 0.40 * kSteadyGlow);
+        gPeak.setAlphaF(0.10 + 0.22 * kSteadyGlow);
         QColor gEdge = m_ringColor;
         gEdge.setAlphaF(0.0);
         // Transparent up to the ring stop, so the halo spreads outward only.
@@ -300,12 +300,12 @@ void StartStopButton::paintEvent(QPaintEvent *) {
         p.drawEllipse(c, glowR, glowR);
 
         p.setBrush(Qt::NoBrush);
-        QColor base = m_ringColor.lighter(static_cast<int>(101 + 9 * kSteadyGlow));
+        QColor base = m_ringColor.lighter(static_cast<int>(102 + 4 * kSteadyGlow));
         base.setAlphaF(0.95);
         QConicalGradient cg(c, 90.0);
-        cg.setColorAt(0.0, base.lighter(116));
+        cg.setColorAt(0.0, base.lighter(108));
         cg.setColorAt(0.5, base);
-        cg.setColorAt(1.0, base.lighter(116));
+        cg.setColorAt(1.0, base.lighter(108));
         QPen ringPen(QBrush(cg), penW);
         ringPen.setCapStyle(Qt::RoundCap);
         p.setPen(ringPen);
@@ -318,7 +318,7 @@ void StartStopButton::paintEvent(QPaintEvent *) {
         p.drawEllipse(c, R, R);
     }
 
-    const int glyphSide = qRound(D * .44);
+    const int glyphSide = qRound(D * .42);
     const QRect glyphRect(QPoint(qRound(c.x() - glyphSide / 2.0), qRound(c.y() - glyphSide / 2.0)),
                           QSize(glyphSide, glyphSide));
     const qreal glyphOpacity = m_dim * (m_state == State::Disconnecting ? .5 : 1.0);

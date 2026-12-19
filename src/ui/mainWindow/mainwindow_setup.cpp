@@ -206,7 +206,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
     }
     themeManager()->ApplyTheme(Configs::dataManager->settingsRepo->theme);
     ui->setupUi(this);
-    ui->brandIcon->setPixmap(QIcon(QStringLiteral("/DigiThrone/DigiThrone.png")).pixmap(QSize(40, 40), devicePixelRatioF()));
+    ui->brandIcon->setPixmap(QIcon(QStringLiteral("/DigiThrone/DigiThrone.png")).pixmap(QSize(34, 34), devicePixelRatioF()));
     refresh_window_title();
 
     ui->stats_widget->setAutoFillBackground(false);
@@ -274,9 +274,18 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
         UpdateDataView(!show);
     });
 
+    // A saved primary family remains authoritative. Rebuild its fallback chain so a
+    // Latin choice still falls back to Persian and vice versa, instead of losing coverage.
     if (!Configs::dataManager->settingsRepo->font.isEmpty()) {
         auto font = qApp->font();
-        font.setFamily(Configs::dataManager->settingsRepo->font);
+        const QString savedFamily = Configs::dataManager->settingsRepo->font;
+        QStringList families{savedFamily};
+        const QStringList fallbacks{QStringLiteral("Inter"), QStringLiteral("Vazirmatn"), QStringLiteral("Vazir")};
+        for (const QString &fallback : fallbacks) {
+            if (!families.contains(fallback) && QFontDatabase::hasFamily(fallback)) families << fallback;
+        }
+        font.setFamily(savedFamily);
+        font.setFamilies(families);
         qApp->setFont(font);
     }
     if (Configs::dataManager->settingsRepo->font_size != 0) {

@@ -162,10 +162,21 @@ namespace GuiStartup {
     void LoadEmojiFont() {
         const int vazirRegularId = QFontDatabase::addApplicationFont(QStringLiteral(":/font/Vazir-Regular.ttf"));
         const int vazirBoldId = QFontDatabase::addApplicationFont(QStringLiteral(":/font/Vazir-Bold.ttf"));
-        if ((vazirRegularId >= 0 || vazirBoldId >= 0) && QFontDatabase::hasFamily(QStringLiteral("Vazir"))) {
+        const int interRegularId = QFontDatabase::addApplicationFont(QStringLiteral(":/font/Inter-Regular.ttf"));
+        const int interSemiBoldId = QFontDatabase::addApplicationFont(QStringLiteral(":/font/Inter-SemiBold.ttf"));
+        const int interBoldId = QFontDatabase::addApplicationFont(QStringLiteral(":/font/Inter-Bold.ttf"));
+        const bool hasPersian = QFontDatabase::hasFamily(QStringLiteral("Vazir")) ||
+                                QFontDatabase::hasFamily(QStringLiteral("Vazirmatn"));
+        const bool hasLatin = QFontDatabase::hasFamily(QStringLiteral("Inter"));
+        if ((vazirRegularId >= 0 || vazirBoldId >= 0 || interRegularId >= 0 || interSemiBoldId >= 0 || interBoldId >= 0) && (hasPersian || hasLatin)) {
             QFont font = qApp->font();
-            font.setFamily(QStringLiteral("Vazir"));
-            font.setFamilies({QStringLiteral("Vazir"), QStringLiteral("Vazirmatn")});
+            // Inter renders Latin UI text crisply; Vazirmatn covers Persian glyphs that
+            // Inter does not contain. Bundled Vazir files remain a compatibility fallback.
+            const QStringList families = hasLatin
+                                             ? QStringList{QStringLiteral("Inter"), QStringLiteral("Vazirmatn"), QStringLiteral("Vazir")}
+                                             : QStringList{QStringLiteral("Vazirmatn"), QStringLiteral("Vazir")};
+            font.setFamily(families.constFirst());
+            font.setFamilies(families);
             qApp->setFont(font);
         }
 #if !defined(Q_OS_MACOS) && (QT_VERSION >= QT_VERSION_CHECK(6,9,0))

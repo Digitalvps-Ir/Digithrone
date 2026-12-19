@@ -4,12 +4,12 @@
 #include <QStyleOptionButton>
 
 namespace {
-    constexpr int inset = 16;
-    constexpr int gap = 12;
-    constexpr int glyphWidth = 22;
-    constexpr int trackWidth = 48;
-    constexpr int trackHeight = 26;
-    constexpr int thumbSize = 20;
+    constexpr int inset = 12;
+    constexpr int gap = 9;
+    constexpr int glyphWidth = 16;
+    constexpr int trackWidth = 36;
+    constexpr int trackHeight = 20;
+    constexpr int thumbSize = 14;
 
     QColor shade(QColor foreground, const QColor &background, int opacity) {
         return QColor::fromRgb(
@@ -31,7 +31,7 @@ ConnectionModeControl::ConnectionModeControl(QWidget *parent) : QCheckBox(parent
 
 QSize ConnectionModeControl::sizeHint() const {
     const int labelWidth = fontMetrics().size(Qt::TextShowMnemonic, text()).width();
-    return {2 * inset + glyphWidth + 2 * gap + labelWidth + trackWidth, qMax(64, fontMetrics().height() + 30)};
+    return {2 * inset + glyphWidth + 2 * gap + labelWidth + trackWidth, qMax(40, fontMetrics().height() + 20)};
 }
 
 QSize ConnectionModeControl::minimumSizeHint() const {
@@ -58,7 +58,7 @@ void ConnectionModeControl::paintEvent(QPaintEvent *) {
     painter.setBrush(fill);
     const QColor outline = hasFocus() ? accent : checked ? accent : shade(textColor, surface, 24);
     painter.setPen(QPen(outline, hasFocus() ? 2 : 1));
-    painter.drawRoundedRect(QRectF(rect()).adjusted(1, 1, -1, -1), 12, 12);
+    painter.drawRoundedRect(QRectF(rect()).adjusted(1, 1, -1, -1), 9, 9);
 
     const auto visual = [&](const QRect &logical) { return QStyle::visualRect(layoutDirection(), rect(), logical); };
     const int centerY = height() / 2;
