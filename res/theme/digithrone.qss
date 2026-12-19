@@ -17,7 +17,7 @@ QWidget#headerBar {
     border-radius: 16px;
 }
 QLabel#brandIcon { background: transparent; border: none; padding: 0; }
-QLabel#brandWordmark { font-size: 15pt; font-weight: 700; color: #ffffff; }
+QLabel#brandWordmark { font-size: 16pt; font-weight: 700; color: #ffffff; }
 QLabel#brandTagline { font-size: 8.5pt; color: #8d99b2; }
 QLabel#headerStatusDot {
     min-width: 10px; max-width: 10px;
@@ -42,8 +42,8 @@ QTextBrowser#data_view {
     selection-background-color: #7a223d;
     selection-color: #ffffff;
 }
-QLabel#connectionHint { color: #7f8ba3; font-size: 8.5pt; }
-QLabel#connectionHintTitle { color: #c3cee2; font-size: 9.5pt; font-weight: 700; }
+QLabel#connectionHint { color: #7f8ba3; font-size: 9pt; }
+QLabel#connectionHintTitle { color: #c3cee2; font-size: 10pt; font-weight: 700; }
 
 /* ---------- Tool buttons ---------- */
 QToolButton {
@@ -58,8 +58,9 @@ QToolButton:pressed { background: #1d1522; }
 QToolButton:focus { border-color: #ff6079; }
 QToolButton:disabled { color: #5f6980; }
 QToolButton::menu-indicator {
-    image: url(:/motion/chev.png);
-    width: 10px; height: 10px;
+    /* Three dots: a quieter, modern menu affordance than the old down chevron. */
+    image: url(:/motion/menu-dots.png);
+    width: 14px; height: 14px;
     subcontrol-origin: padding;
     subcontrol-position: center right;
 }
@@ -70,7 +71,7 @@ QToolButton#toolButton_tools {
     background: #101623;
     border: 1px solid #232f47;
     border-radius: 11px;
-    padding: 7px 24px 7px 12px;
+    padding: 7px 27px 7px 12px;
     min-height: 26px;
     font-weight: 600;
 }
@@ -173,7 +174,7 @@ QLineEdit, QAbstractSpinBox, QComboBox {
 QLineEdit:focus, QAbstractSpinBox:focus, QComboBox:focus { border-color: #ff6079; }
 QLineEdit:disabled, QAbstractSpinBox:disabled, QComboBox:disabled { color: #626b80; border-color: #1d263a; }
 QComboBox::drop-down { border: none; width: 24px; }
-QComboBox::down-arrow { image: url(:/motion/chev.png); width: 11px; height: 11px; }
+QComboBox::down-arrow { image: url(:/motion/chev.png); width: 12px; height: 12px; }
 QComboBox QAbstractItemView {
     background: #121826;
     border: 1px solid #2d3852;
@@ -269,6 +270,7 @@ QHeaderView::section {
     border: none;
     border-bottom: 1px solid #22304a;
     padding: 7px 9px;
+    font-size: 9.5pt;
     font-weight: 600;
 }
 QHeaderView::section:hover { background: #182238; color: #ffffff; }
@@ -285,10 +287,12 @@ QTextBrowser#masterLogBrowser {
     background: transparent;
     border: none;
     border-radius: 0;
+    padding: 8px 10px;
     color: #c7d2e6;
     selection-background-color: #6d1f36;
     selection-color: #ffffff;
 }
+QLabel#connectionsEmptyHint { background: transparent; border: none; }
 QScrollArea { background: transparent; border: none; }
 
 /* ---------- Group boxes ---------- */
@@ -397,8 +401,8 @@ QWidget#runningCard, QWidget#inboundCard, QWidget#speedCard {
 }
 QWidget#footerStatusBar QLabel {
     color: #8491ab;
-    font-size: 8pt;
-    font-weight: 700;
+    font-size: 8.5pt;
+    font-weight: 600;
 }
 QWidget#footerStatusBar QLabel#label_running,
 QWidget#footerStatusBar QLabel#label_inbound,
@@ -414,7 +418,8 @@ QLabel#label_inbound {
     font-weight: 700;
 }
 QLabel#label_speed {
-    color: #b9c6de;
-    font-size: 9pt;
+    color: #c4d0e4;
+    font-size: 9.5pt;
 }
 QLabel#label_running:hover, QLabel#label_inbound:hover { color: #ffffff; }
+QWidget#logToolbar { background: transparent; }

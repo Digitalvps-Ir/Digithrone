@@ -602,11 +602,12 @@ void LiveChart::Impl::refreshFonts() {
     fontSmall = fontBase;
     fontLabel = fontBase;
     if (fontBase.pointSizeF() > 0) {
-        fontSmall.setPointSizeF(std::max(7.0, fontBase.pointSizeF() - 1));
-        fontLabel.setPointSizeF(std::max(6.5, fontBase.pointSizeF() - 1.5));
+        // Keep chart labels legible: they carry axis values and legend names, not fine print.
+        fontSmall.setPointSizeF(std::max(8.5, fontBase.pointSizeF() - 0.5));
+        fontLabel.setPointSizeF(std::max(8.0, fontBase.pointSizeF() - 1.0));
     } else if (fontBase.pixelSize() > 0) {
-        fontSmall.setPixelSize(std::max(9, fontBase.pixelSize() - 1));
-        fontLabel.setPixelSize(std::max(8, fontBase.pixelSize() - 2));
+        fontSmall.setPixelSize(std::max(11, fontBase.pixelSize() - 1));
+        fontLabel.setPixelSize(std::max(10, fontBase.pixelSize() - 2));
     }
     fontMedium = fontBase;
     fontMedium.setWeight(QFont::Medium);

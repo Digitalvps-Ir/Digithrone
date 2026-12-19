@@ -162,21 +162,31 @@ namespace GuiStartup {
     void LoadEmojiFont() {
         const int vazirRegularId = QFontDatabase::addApplicationFont(QStringLiteral(":/font/Vazir-Regular.ttf"));
         const int vazirBoldId = QFontDatabase::addApplicationFont(QStringLiteral(":/font/Vazir-Bold.ttf"));
+        const int vazirmatnRegularId = QFontDatabase::addApplicationFont(QStringLiteral(":/font/Vazirmatn-Regular.ttf"));
+        const int vazirmatnMediumId = QFontDatabase::addApplicationFont(QStringLiteral(":/font/Vazirmatn-Medium.ttf"));
+        const int vazirmatnSemiBoldId = QFontDatabase::addApplicationFont(QStringLiteral(":/font/Vazirmatn-SemiBold.ttf"));
+        const int vazirmatnBoldId = QFontDatabase::addApplicationFont(QStringLiteral(":/font/Vazirmatn-Bold.ttf"));
         const int interRegularId = QFontDatabase::addApplicationFont(QStringLiteral(":/font/Inter-Regular.ttf"));
         const int interSemiBoldId = QFontDatabase::addApplicationFont(QStringLiteral(":/font/Inter-SemiBold.ttf"));
         const int interBoldId = QFontDatabase::addApplicationFont(QStringLiteral(":/font/Inter-Bold.ttf"));
-        const bool hasPersian = QFontDatabase::hasFamily(QStringLiteral("Vazir")) ||
-                                QFontDatabase::hasFamily(QStringLiteral("Vazirmatn"));
+        const bool hasPersian = QFontDatabase::hasFamily(QStringLiteral("Vazirmatn")) ||
+                                QFontDatabase::hasFamily(QStringLiteral("Vazir"));
         const bool hasLatin = QFontDatabase::hasFamily(QStringLiteral("Inter"));
-        if ((vazirRegularId >= 0 || vazirBoldId >= 0 || interRegularId >= 0 || interSemiBoldId >= 0 || interBoldId >= 0) && (hasPersian || hasLatin)) {
+        if ((vazirRegularId >= 0 || vazirBoldId >= 0 || vazirmatnRegularId >= 0 || vazirmatnMediumId >= 0 ||
+             vazirmatnSemiBoldId >= 0 || vazirmatnBoldId >= 0 || interRegularId >= 0 || interSemiBoldId >= 0 || interBoldId >= 0) &&
+            (hasPersian || hasLatin)) {
             QFont font = qApp->font();
-            // Inter renders Latin UI text crisply; Vazirmatn covers Persian glyphs that
-            // Inter does not contain. Bundled Vazir files remain a compatibility fallback.
+            // Inter renders Latin UI text crisply; Vazirmatn (four weights) covers Persian glyphs
+            // that Inter does not contain. Bundled Vazir files remain a compatibility fallback.
             const QStringList families = hasLatin
                                              ? QStringList{QStringLiteral("Inter"), QStringLiteral("Vazirmatn"), QStringLiteral("Vazir")}
                                              : QStringList{QStringLiteral("Vazirmatn"), QStringLiteral("Vazir")};
             font.setFamily(families.constFirst());
             font.setFamilies(families);
+            // The Windows default UI face is 9pt; 10pt reads noticeably better with Inter at 1080p
+            // and stays well inside the existing layouts. A larger system setting is preserved.
+            if (font.pointSizeF() > 0 && font.pointSizeF() < 10.0) font.setPointSizeF(10.0);
+            font.setKerning(true);
             qApp->setFont(font);
         }
 #if !defined(Q_OS_MACOS) && (QT_VERSION >= QT_VERSION_CHECK(6,9,0))

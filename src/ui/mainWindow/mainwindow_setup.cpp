@@ -231,18 +231,17 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
     const QByteArray splitterState = DecodeB64IfValid(Configs::dataManager->settingsRepo->splitter_state);
     if (!splitterState.isEmpty()) {
         ui->splitter->restoreState(splitterState);
-        // Splitter order is stats first, profiles second. If the inherited
-        // layout left the raw log pane larger, give profiles the primary
-        // surface once; later splitter positions are still saved normally.
+        // The first pane is the profile list and the second holds logs/stats. An inherited
+        // layout that left the stats pane larger gets profiles restored as the primary surface once.
         const QList<int> sizes = ui->splitter->sizes();
-        if (sizes.size() == 2 && sizes[1] > 0 && sizes[0] > sizes[1]) {
+        if (sizes.size() == 2 && sizes[1] > 0 && sizes[0] < sizes[1]) {
             const int total = sizes[0] + sizes[1];
-            ui->splitter->setSizes({total * 38 / 100, total * 62 / 100});
+            ui->splitter->setSizes({total * 58 / 100, total * 42 / 100});
         }
     } else {
         // Fresh DigiThrone layout: profiles are the working surface, logs stay below.
         const int available = qMax(320, ui->splitter->height());
-        ui->splitter->setSizes({available * 38 / 100, available * 62 / 100});
+        ui->splitter->setSizes({available * 58 / 100, available * 42 / 100});
     }
     setLogHighlighter(themeUsesDarkLog(Configs::dataManager->settingsRepo->theme));
     setupLogView();

@@ -262,7 +262,7 @@ bool MainWindow::eventFilter(QObject *obj, QEvent *event) {
     } else if (type == QEvent::MouseButtonDblClick) {
         if (obj == ui->splitter) {
             const auto size = ui->splitter->size();
-            ui->splitter->setSizes({size.height() * 38 / 100, size.height() * 62 / 100});
+            ui->splitter->setSizes({size.height() * 58 / 100, size.height() * 42 / 100});
         }
     }
     return QMainWindow::eventFilter(obj, event);

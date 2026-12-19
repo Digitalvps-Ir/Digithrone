@@ -5,19 +5,19 @@
     <name>CommandPalette</name>
     <message>
         <source>Search Settings</source>
-        <translation type="unfinished"></translation>
+        <translation>جست‌وجوی تنظیمات</translation>
     </message>
     <message>
         <source>Search settings</source>
-        <translation type="unfinished"></translation>
+        <translation>جست‌وجوی تنظیمات</translation>
     </message>
     <message>
         <source>↑↓ move · Enter run · Esc close · &gt; commands only · @ settings only</source>
-        <translation type="unfinished"></translation>
+        <translation>↑↓ حرکت · Enter اجرا · Esc بستن · &gt; فقط فرمان‌ها · @ فقط تنظیمات</translation>
     </message>
     <message>
         <source>Commands</source>
-        <translation type="unfinished"></translation>
+        <translation>فرمان‌ها</translation>
     </message>
     <message>
         <source>Settings</source>
@@ -25,15 +25,15 @@
     </message>
     <message>
         <source>Nothing found</source>
-        <translation type="unfinished"></translation>
+        <translation>چیزی پیدا نشد</translation>
     </message>
     <message>
         <source> (on)</source>
-        <translation type="unfinished"></translation>
+        <translation> (روشن)</translation>
     </message>
     <message>
         <source> (off)</source>
-        <translation type="unfinished"></translation>
+        <translation> (خاموش)</translation>
     </message>
 </context>
 <context>
@@ -55,7 +55,7 @@
     <name>ConnectionsTreeModel</name>
     <message>
         <source>Source</source>
-        <translation type="unfinished">منبع</translation>
+        <translation>منبع</translation>
     </message>
     <message>
         <source>Protocol</source>
@@ -71,11 +71,11 @@
     </message>
     <message>
         <source>Speed</source>
-        <translation type="unfinished">سرعت</translation>
+        <translation>سرعت</translation>
     </message>
     <message>
         <source>Click To Sort By Source</source>
-        <translation type="unfinished"></translation>
+        <translation>برای مرتب‌سازی بر اساس منبع کلیک کنید</translation>
     </message>
     <message>
         <source>Click To Sort By Process</source>
@@ -87,7 +87,7 @@
     </message>
     <message>
         <source>System</source>
-        <translation type="unfinished"></translation>
+        <translation>سیستم</translation>
     </message>
     <message>
         <source>Process: %1
@@ -115,50 +115,50 @@ Outbound: %4</source>
     </message>
     <message>
         <source>Process / Destination</source>
-        <translation type="unfinished"></translation>
+        <translation>پردازه / مقصد</translation>
     </message>
     <message>
         <source>Click To Sort By Protocol</source>
-        <translation type="unfinished"></translation>
+        <translation>برای مرتب‌سازی بر اساس پروتکل کلیک کنید</translation>
     </message>
     <message>
         <source>Click To Sort By Outbound</source>
-        <translation type="unfinished"></translation>
+        <translation>برای مرتب‌سازی بر اساس خروجی کلیک کنید</translation>
     </message>
     <message>
         <source>Click to sort by traffic; right-click to choose total/down/up</source>
-        <translation type="unfinished"></translation>
+        <translation>برای مرتب‌سازی بر اساس ترافیک کلیک کنید؛ برای انتخاب کل/دانلود/آپلود کلیک راست کنید</translation>
     </message>
     <message>
         <source>Click to sort by speed; right-click to choose total/down/up</source>
-        <translation type="unfinished"></translation>
+        <translation>برای مرتب‌سازی بر اساس سرعت کلیک کنید؛ برای انتخاب کل/دانلود/آپلود کلیک راست کنید</translation>
     </message>
 </context>
 <context>
     <name>DiagnosticsTab</name>
     <message>
         <source>Performance Profile</source>
-        <translation type="unfinished"></translation>
+        <translation>نمایهٔ کارایی</translation>
     </message>
     <message>
         <source>Profiles the Core using pprof. The profile itself does not contain any information about your configs, but if you include the logs too, there will be information about your configs in them.</source>
-        <translation type="unfinished"></translation>
+        <translation>هسته را با pprof پروفایل می‌کند. خود پروفایل حاوی اطلاعاتی از پیکربندی‌های شما نیست، اما اگر لاگ‌ها را هم شامل کنید، اطلاعاتی از پیکربندی‌ها در آن‌ها خواهد بود.</translation>
     </message>
     <message>
         <source>Records where goroutines wait on locks and channels.</source>
-        <translation type="unfinished"></translation>
+        <translation>ثبت می‌کند که گوروتین‌ها کجا منتظر قفل‌ها و کانال‌ها می‌مانند.</translation>
     </message>
     <message>
         <source>Lock contention</source>
-        <translation type="unfinished"></translation>
+        <translation>رقابت قفل</translation>
     </message>
     <message>
         <source>Execution trace (larger file)</source>
-        <translation type="unfinished"></translation>
+        <translation>رد اجرا (فایل بزرگ‌تر)</translation>
     </message>
     <message>
         <source>Logs contain visited domains and server addresses.</source>
-        <translation type="unfinished"></translation>
+        <translation>گزارش‌ها شامل دامنه‌های بازدیدشده و نشانی‌های سرور هستند.</translation>
     </message>
     <message>
         <source>Include DigiThrone logs</source>
@@ -166,23 +166,23 @@ Outbound: %4</source>
     </message>
     <message>
         <source>Start</source>
-        <translation type="unfinished"></translation>
+        <translation>شروع</translation>
     </message>
     <message>
         <source>Stop</source>
-        <translation type="unfinished"></translation>
+        <translation>توقف</translation>
     </message>
     <message>
         <source>Show in folder</source>
-        <translation type="unfinished"></translation>
+        <translation>نمایش در پوشه</translation>
     </message>
     <message>
         <source>Open folder</source>
-        <translation type="unfinished"></translation>
+        <translation>باز کردن پوشه</translation>
     </message>
     <message>
         <source>Logs</source>
-        <translation type="unfinished"></translation>
+        <translation>گزارش‌ها</translation>
     </message>
     <message>
         <source>Saves the DigiThrone log of this session as one file, including the core output shown in the Logs tab.</source>
@@ -190,35 +190,35 @@ Outbound: %4</source>
     </message>
     <message>
         <source>Save logs</source>
-        <translation type="unfinished"></translation>
+        <translation>ذخیرهٔ گزارش‌ها</translation>
     </message>
     <message>
         <source>Saved %1 (%2)</source>
-        <translation type="unfinished"></translation>
+        <translation>ذخیره شد: %1 (%2)</translation>
     </message>
     <message>
         <source>The core is not running.</source>
-        <translation type="unfinished"></translation>
+        <translation>هسته در حال اجرا نیست.</translation>
     </message>
     <message>
         <source>Finishing…</source>
-        <translation type="unfinished"></translation>
+        <translation>در حال پایان…</translation>
     </message>
     <message>
         <source>Recording… %1 left</source>
-        <translation type="unfinished"></translation>
+        <translation>در حال ضبط… %1 باقی مانده</translation>
     </message>
     <message>
         <source>There is no log file to save.</source>
-        <translation type="unfinished"></translation>
+        <translation>فایل گزارشی برای ذخیره وجود ندارد.</translation>
     </message>
     <message>
         <source>Log files (*.log);;All files (*)</source>
-        <translation type="unfinished"></translation>
+        <translation>فایل‌های گزارش (*.log);;همهٔ فایل‌ها (*)</translation>
     </message>
     <message>
         <source>Cannot write to: %1</source>
-        <translation type="unfinished">نوشتن در این مسیر ممکن نیست: %1</translation>
+        <translation>نوشتن در این مسیر ممکن نیست: %1</translation>
     </message>
 </context>
 <context>
@@ -474,11 +474,11 @@ Outbound: %4</source>
     </message>
     <message>
         <source>Skip confirmation when deleting profiles</source>
-        <translation type="unfinished"></translation>
+        <translation>رد کردن تأیید هنگام حذف نمایه‌ها</translation>
     </message>
     <message>
         <source>Send subscription updates and downloads through the proxy.</source>
-        <translation type="unfinished"></translation>
+        <translation>ارسال به‌روزرسانی‌ها و دانلودهای اشتراک از طریق پروکسی.</translation>
     </message>
     <message>
         <source>Send DigiThrone&apos;s own requests through the proxy</source>
@@ -490,7 +490,7 @@ Outbound: %4</source>
     </message>
     <message>
         <source>Links and Files</source>
-        <translation type="unfinished"></translation>
+        <translation>پیوندها و فایل‌ها</translation>
     </message>
     <message>
         <source>Make DigiThrone the throne:// link handler at every start.</source>
@@ -498,7 +498,7 @@ Outbound: %4</source>
     </message>
     <message>
         <source>Register throne:// links at startup</source>
-        <translation type="unfinished"></translation>
+        <translation>ثبت پیوندهای throne:// هنگام راه‌اندازی</translation>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Registers the handler now, without waiting for the next start.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
@@ -506,7 +506,7 @@ Outbound: %4</source>
     </message>
     <message>
         <source>Install</source>
-        <translation type="unfinished"></translation>
+        <translation>نصب</translation>
     </message>
     <message>
         <source>Remove the throne:// handler DigiThrone registered.</source>
@@ -514,7 +514,7 @@ Outbound: %4</source>
     </message>
     <message>
         <source>Uninstall</source>
-        <translation type="unfinished"></translation>
+        <translation>حذف نصب</translation>
     </message>
     <message>
         <source>Add DigiThrone to Open with for JSON and YAML config files at every start.</source>
@@ -522,7 +522,7 @@ Outbound: %4</source>
     </message>
     <message>
         <source>Register config files at startup</source>
-        <translation type="unfinished"></translation>
+        <translation>ثبت فایل‌های پیکربندی هنگام راه‌اندازی</translation>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Registers the associations now, without waiting for the next start.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
@@ -534,7 +534,7 @@ Outbound: %4</source>
     </message>
     <message>
         <source>Enable custom icons</source>
-        <translation type="unfinished"></translation>
+        <translation>فعال‌سازی آیکون‌های سفارشی</translation>
     </message>
     <message>
         <source>Show the connection status icon in the dock or taskbar.</source>
@@ -542,7 +542,7 @@ Outbound: %4</source>
     </message>
     <message>
         <source>Follow status icon in taskbar</source>
-        <translation type="unfinished"></translation>
+        <translation>دنبال کردن آیکون وضعیت در نوار وظیفه</translation>
     </message>
     <message>
         <source>Show each profile&apos;s security next to its type, e.g. Trojan (WebSocket+TLS).</source>
@@ -550,31 +550,31 @@ Outbound: %4</source>
     </message>
     <message>
         <source>Show profile security</source>
-        <translation type="unfinished"></translation>
+        <translation>نمایش امنیت نمایه</translation>
     </message>
     <message>
         <source>Disable mixed inbound</source>
-        <translation type="unfinished"></translation>
+        <translation>غیرفعال‌سازی ورودی Mixed</translation>
     </message>
     <message>
         <source>Enable authorization</source>
-        <translation type="unfinished"></translation>
+        <translation>فعال‌سازی احراز هویت</translation>
     </message>
     <message>
         <source>Inbound Username</source>
-        <translation type="unfinished"></translation>
+        <translation>نام کاربری ورودی</translation>
     </message>
     <message>
         <source>Inbound Password</source>
-        <translation type="unfinished"></translation>
+        <translation>گذرواژهٔ ورودی</translation>
     </message>
     <message>
         <source>Port of the local DNS server.</source>
-        <translation type="unfinished"></translation>
+        <translation>درگاه سرور DNS محلی.</translation>
     </message>
     <message>
         <source>URL test timeout in ms; multiplexed profiles need more time.</source>
-        <translation type="unfinished"></translation>
+        <translation>مهلت آزمون URL بر حسب میلی‌ثانیه؛ نمایه‌های چندگانه زمان بیشتری نیاز دارند.</translation>
     </message>
     <message>
         <source>Fetched without proxy to check internet access. Empty: OS network state.</source>
@@ -582,7 +582,7 @@ Outbound: %4</source>
     </message>
     <message>
         <source>Direct Test URL</source>
-        <translation type="unfinished"></translation>
+        <translation>نشانی آزمون مستقیم</translation>
     </message>
     <message>
         <source>optional — use the OS network state</source>
@@ -598,11 +598,11 @@ Outbound: %4</source>
     </message>
     <message>
         <source>Look up exit country</source>
-        <translation type="unfinished"></translation>
+        <translation>تشخیص کشور خروجی</translation>
     </message>
     <message>
         <source>Lookup service</source>
-        <translation type="unfinished"></translation>
+        <translation>سرویس تشخیص</translation>
     </message>
     <message>
         <source>Interval (minute, invalid if less than 30)</source>
@@ -614,7 +614,7 @@ Outbound: %4</source>
     </message>
     <message>
         <source>Use the update interval sent by the server</source>
-        <translation type="unfinished"></translation>
+        <translation>استفاده از بازهٔ به‌روزرسانی ارسالی سرور</translation>
     </message>
     <message>
         <source>List the added, updated and deleted profiles after a manual update.</source>
@@ -630,7 +630,7 @@ Outbound: %4</source>
     </message>
     <message>
         <source>Allow stopping the active profile</source>
-        <translation type="unfinished"></translation>
+        <translation>اجازهٔ توقف نمایهٔ فعال</translation>
     </message>
     <message>
         <source>TLS versions offered when fetching; TLS 1.2 often gets past blocks.</source>
@@ -638,11 +638,11 @@ Outbound: %4</source>
     </message>
     <message>
         <source>TLS Version</source>
-        <translation type="unfinished"></translation>
+        <translation>نسخهٔ TLS</translation>
     </message>
     <message>
         <source>Auto</source>
-        <translation type="unfinished"></translation>
+        <translation>خودکار</translation>
     </message>
     <message>
         <source>TLS 1.2</source>
@@ -658,7 +658,7 @@ Outbound: %4</source>
     </message>
     <message>
         <source>HTTP Version</source>
-        <translation type="unfinished"></translation>
+        <translation>نسخهٔ HTTP</translation>
     </message>
     <message>
         <source>HTTP/1.1</source>
@@ -670,7 +670,7 @@ Outbound: %4</source>
     </message>
     <message>
         <source>Custom System Parameters (optional)</source>
-        <translation type="unfinished"></translation>
+        <translation>پارامترهای سفارشی سیستم (اختیاری)</translation>
     </message>
     <message>
         <source>hwid=custom_value,os=custom_os,osVersion=custom_version,model=custom_model</source>
@@ -682,7 +682,7 @@ Outbound: %4</source>
     </message>
     <message>
         <source>Disable traffic statistics</source>
-        <translation type="unfinished"></translation>
+        <translation>غیرفعال‌سازی آمار ترافیک</translation>
     </message>
     <message>
         <source>Settings for sing-box&apos;s built-in NTP client.</source>
@@ -706,7 +706,7 @@ Outbound: %4</source>
     </message>
     <message>
         <source>Create Backup</source>
-        <translation type="unfinished"></translation>
+        <translation>ایجاد پشتیبان</translation>
     </message>
     <message>
         <source>Create a portable backup file. Choose which parts to include:</source>
@@ -714,31 +714,31 @@ Outbound: %4</source>
     </message>
     <message>
         <source>Profiles (groups and proxies)</source>
-        <translation type="unfinished"></translation>
+        <translation>نمایه‌ها (گروه‌ها و پروکسی‌ها)</translation>
     </message>
     <message>
         <source>Routing profiles</source>
-        <translation type="unfinished"></translation>
+        <translation>نمایه‌های مسیریابی</translation>
     </message>
     <message>
         <source>OTP entries</source>
-        <translation type="unfinished"></translation>
+        <translation>ورودی‌های OTP</translation>
     </message>
     <message>
         <source>IP lists and scans</source>
-        <translation type="unfinished"></translation>
+        <translation>فهرست‌های IP و پویش‌ها</translation>
     </message>
     <message>
         <source>Custom icons</source>
-        <translation type="unfinished"></translation>
+        <translation>آیکون‌های سفارشی</translation>
     </message>
     <message>
         <source>Create backup</source>
-        <translation type="unfinished"></translation>
+        <translation>ایجاد پشتیبان</translation>
     </message>
     <message>
         <source>Restore Backup</source>
-        <translation type="unfinished"></translation>
+        <translation>بازیابی پشتیبان</translation>
     </message>
     <message>
         <source>Restore from a backup file. You can choose which parts to restore; each selected part replaces the current data. The application restarts after restore.</source>
@@ -746,7 +746,7 @@ Outbound: %4</source>
     </message>
     <message>
         <source>Restore from backup</source>
-        <translation type="unfinished"></translation>
+        <translation>بازیابی از پشتیبان</translation>
     </message>
     <message>
         <source>WebDAV</source>
@@ -758,15 +758,15 @@ Outbound: %4</source>
     </message>
     <message>
         <source>WebDAV Settings</source>
-        <translation type="unfinished"></translation>
+        <translation>تنظیمات WebDAV</translation>
     </message>
     <message>
         <source>Upload to WebDAV</source>
-        <translation type="unfinished"></translation>
+        <translation>بارگذاری در WebDAV</translation>
     </message>
     <message>
         <source>Restore from WebDAV</source>
-        <translation type="unfinished"></translation>
+        <translation>بازیابی از WebDAV</translation>
     </message>
     <message>
         <source>Listen Port</source>
@@ -822,7 +822,7 @@ Outbound: %4</source>
     </message>
     <message>
         <source>Xray Core</source>
-        <translation type="unfinished"></translation>
+        <translation>هستهٔ Xray</translation>
     </message>
     <message>
         <source>When imported VLESS profiles use Xray.</source>
@@ -830,7 +830,7 @@ Outbound: %4</source>
     </message>
     <message>
         <source>Xray VLESS Preference</source>
-        <translation type="unfinished"></translation>
+        <translation>ترجیح VLESS در Xray</translation>
     </message>
     <message>
         <source>Where to get geoip.dat for Xray configs with geoip: rules.</source>
@@ -838,7 +838,7 @@ Outbound: %4</source>
     </message>
     <message>
         <source>GeoIP Asset URL</source>
-        <translation type="unfinished"></translation>
+        <translation>نشانی دارایی GeoIP</translation>
     </message>
     <message>
         <source>Download geoip.dat now from the URL on the left</source>
@@ -846,7 +846,7 @@ Outbound: %4</source>
     </message>
     <message>
         <source>Download</source>
-        <translation type="unfinished"></translation>
+        <translation>دانلود</translation>
     </message>
     <message>
         <source>Where to get geosite.dat for Xray configs with geosite: rules.</source>
@@ -854,7 +854,7 @@ Outbound: %4</source>
     </message>
     <message>
         <source>GeoSite Asset URL</source>
-        <translation type="unfinished"></translation>
+        <translation>نشانی دارایی GeoSite</translation>
     </message>
     <message>
         <source>Download geosite.dat now from the URL on the left</source>
@@ -866,19 +866,19 @@ Outbound: %4</source>
     </message>
     <message>
         <source>Font size</source>
-        <translation type="unfinished"></translation>
+        <translation>اندازهٔ قلم</translation>
     </message>
     <message>
         <source>sing-box Log level</source>
-        <translation type="unfinished"></translation>
+        <translation>سطح لاگ sing-box</translation>
     </message>
     <message>
         <source>Xray Log level</source>
-        <translation type="unfinished"></translation>
+        <translation>سطح لاگ Xray</translation>
     </message>
     <message>
         <source>Log Filtering</source>
-        <translation type="unfinished"></translation>
+        <translation>فیلتر گزارش‌ها</translation>
     </message>
     <message>
         <source>Block all traffic outside DigiThrone while it runs, even with no profile on.</source>
@@ -886,11 +886,11 @@ Outbound: %4</source>
     </message>
     <message>
         <source>Kill switch</source>
-        <translation type="unfinished"></translation>
+        <translation>کلید قطع اضطراری</translation>
     </message>
     <message>
         <source>Use Mozilla certificate store</source>
-        <translation type="unfinished"></translation>
+        <translation>استفاده از مخزن گواهی Mozilla</translation>
     </message>
     <message>
         <source>Disable privilege request</source>
@@ -918,19 +918,19 @@ Outbound: %4</source>
     </message>
     <message>
         <source>Random port</source>
-        <translation type="unfinished"></translation>
+        <translation>درگاه تصادفی</translation>
     </message>
     <message>
         <source>Allow updating to beta versions</source>
-        <translation type="unfinished"></translation>
+        <translation>اجازهٔ به‌روزرسانی به نسخه‌های بتا</translation>
     </message>
     <message>
         <source>Timeout</source>
-        <translation type="unfinished"></translation>
+        <translation>مهلت</translation>
     </message>
     <message>
         <source>Select</source>
-        <translation type="unfinished">انتخاب</translation>
+        <translation>انتخاب</translation>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;HWID=%1&lt;/p&gt;&lt;p&gt;OS=%2&lt;/p&gt;&lt;p&gt;OS Version=%3&lt;/p&gt;&lt;p&gt;Model=%4&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
@@ -938,35 +938,35 @@ Outbound: %4</source>
     </message>
     <message>
         <source>Enable sending HWID, device model, and OS version when updating subscription</source>
-        <translation type="unfinished"></translation>
+        <translation>ارسال HWID، مدل دستگاه و نسخهٔ سیستم‌عامل هنگام به‌روزرسانی اشتراک</translation>
     </message>
     <message>
         <source>Select png icons</source>
-        <translation type="unfinished"></translation>
+        <translation>انتخاب آیکون‌های PNG</translation>
     </message>
     <message>
         <source>Image Files (*.png)</source>
-        <translation type="unfinished"></translation>
+        <translation>فایل‌های تصویری (*.png)</translation>
     </message>
     <message>
         <source>Diagnostics</source>
-        <translation type="unfinished"></translation>
+        <translation>عیب‌یابی</translation>
     </message>
     <message>
         <source>Speed test timeout</source>
-        <translation type="unfinished"></translation>
+        <translation>مهلت آزمون سرعت</translation>
     </message>
     <message>
         <source>URL test timeout</source>
-        <translation type="unfinished"></translation>
+        <translation>مهلت آزمون URL</translation>
     </message>
     <message>
         <source>Mixed inbound</source>
-        <translation type="unfinished">ورودی Mixed</translation>
+        <translation>ورودی Mixed</translation>
     </message>
     <message>
         <source>DNS server</source>
-        <translation type="unfinished">سرور DNS</translation>
+        <translation>سرور DNS</translation>
     </message>
     <message>
         <source>Port %1 is already used by: %2. Choose a different port.</source>
@@ -974,11 +974,11 @@ Outbound: %4</source>
     </message>
     <message>
         <source>Clash API</source>
-        <translation type="unfinished">Clash API</translation>
+        <translation>API کلش</translation>
     </message>
     <message>
         <source>sing-box API</source>
-        <translation type="unfinished">API sing-box</translation>
+        <translation>API سینگ‌باکس</translation>
     </message>
     <message>
         <source>DigiThrone API</source>
@@ -986,23 +986,23 @@ Outbound: %4</source>
     </message>
     <message>
         <source>NTP server</source>
-        <translation type="unfinished"></translation>
+        <translation>سرور NTP</translation>
     </message>
     <message>
         <source>NTP port</source>
-        <translation type="unfinished"></translation>
+        <translation>درگاه NTP</translation>
     </message>
     <message>
         <source>Not available for this installation</source>
-        <translation type="unfinished"></translation>
+        <translation>برای این نصب در دسترس نیست</translation>
     </message>
     <message>
         <source>Installed</source>
-        <translation type="unfinished"></translation>
+        <translation>نصب‌شده</translation>
     </message>
     <message>
         <source>Not installed</source>
-        <translation type="unfinished"></translation>
+        <translation>نصب نشده</translation>
     </message>
     <message>
         <source>Download geo asset</source>
@@ -1083,11 +1083,11 @@ This backup may have been created with a newer version of the application.</sour
     </message>
     <message>
         <source>Profiles</source>
-        <translation type="unfinished">نمایه‌ها</translation>
+        <translation>نمایه‌ها</translation>
     </message>
     <message>
         <source>Automatic</source>
-        <translation type="unfinished"></translation>
+        <translation>خودکار</translation>
     </message>
     <message>
         <source>Could not register the handler for throne:// links.</source>
@@ -1103,7 +1103,7 @@ This backup may have been created with a newer version of the application.</sour
     </message>
     <message>
         <source>Select at least one part to include in the backup.</source>
-        <translation type="unfinished"></translation>
+        <translation>دست‌کم یک بخش را برای قرار گرفتن در پشتیبان انتخاب کنید.</translation>
     </message>
     <message>
         <source>DigiThrone Backup (*.thrbackup)</source>
@@ -1111,11 +1111,11 @@ This backup may have been created with a newer version of the application.</sour
     </message>
     <message>
         <source>Backup failed</source>
-        <translation type="unfinished"></translation>
+        <translation>پشتیبان‌گیری ناموفق بود</translation>
     </message>
     <message>
         <source>Backup created</source>
-        <translation type="unfinished"></translation>
+        <translation>پشتیبان ساخته شد</translation>
     </message>
     <message>
         <source>The backup&apos;s database is damaged: %1</source>
@@ -1265,7 +1265,7 @@ Included: %2</source>
     </message>
     <message>
         <source>Restore failed</source>
-        <translation type="unfinished"></translation>
+        <translation>بازیابی ناموفق بود</translation>
     </message>
     <message>
         <source>Created by: %1</source>
@@ -1288,11 +1288,11 @@ DigiThrone برای تکمیل بازیابی دوباره راه‌اندازی
     </message>
     <message>
         <source>Restore</source>
-        <translation type="unfinished"></translation>
+        <translation>بازیابی</translation>
     </message>
     <message>
         <source>Select at least one part to restore.</source>
-        <translation type="unfinished"></translation>
+        <translation>دست‌کم یک بخش را برای بازیابی انتخاب کنید.</translation>
     </message>
     <message>
         <source>Backup restored successfully. DigiThrone will now restart for the changes to take effect.</source>
@@ -1306,43 +1306,43 @@ DigiThrone برای تکمیل بازیابی دوباره راه‌اندازی
     </message>
     <message>
         <source>Restore complete</source>
-        <translation type="unfinished"></translation>
+        <translation>بازیابی کامل شد</translation>
     </message>
     <message>
         <source>Enter your WebDAV server in WebDAV Settings first.</source>
-        <translation type="unfinished"></translation>
+        <translation>ابتدا سرور WebDAV خود را در تنظیمات WebDAV وارد کنید.</translation>
     </message>
     <message>
         <source>Server URL</source>
-        <translation type="unfinished"></translation>
+        <translation>نشانی سرور</translation>
     </message>
     <message>
         <source>Username</source>
-        <translation type="unfinished">نام کاربری</translation>
+        <translation>نام کاربری</translation>
     </message>
     <message>
         <source>Password</source>
-        <translation type="unfinished">کلمه عبور</translation>
+        <translation>گذرواژه</translation>
     </message>
     <message>
         <source>Folder</source>
-        <translation type="unfinished">پوشه</translation>
+        <translation>پوشه</translation>
     </message>
     <message>
         <source>Device name</source>
-        <translation type="unfinished"></translation>
+        <translation>نام دستگاه</translation>
     </message>
     <message>
         <source>Connect through the proxy</source>
-        <translation type="unfinished"></translation>
+        <translation>اتصال از طریق پروکسی</translation>
     </message>
     <message>
         <source>Testing the connection...</source>
-        <translation type="unfinished"></translation>
+        <translation>در حال آزمون اتصال...</translation>
     </message>
     <message>
         <source>Connected. The backup folder is ready.</source>
-        <translation type="unfinished"></translation>
+        <translation>متصل شد. پوشهٔ پشتیبان آماده است.</translation>
     </message>
     <message>
         <source>Connection failed:
@@ -1351,11 +1351,11 @@ DigiThrone برای تکمیل بازیابی دوباره راه‌اندازی
     </message>
     <message>
         <source>The server URL must start with http:// or https://.</source>
-        <translation type="unfinished"></translation>
+        <translation>نشانی سرور باید با http:// یا https:// شروع شود.</translation>
     </message>
     <message>
         <source>Uploading the backup...</source>
-        <translation type="unfinished"></translation>
+        <translation>در حال بارگذاری پشتیبان...</translation>
     </message>
     <message>
         <source>Upload failed:
@@ -1373,7 +1373,7 @@ DigiThrone برای تکمیل بازیابی دوباره راه‌اندازی
     </message>
     <message>
         <source>Loading the backup list...</source>
-        <translation type="unfinished"></translation>
+        <translation>در حال بارگذاری فهرست پشتیبان‌ها...</translation>
     </message>
     <message>
         <source>Could not list the backups:
@@ -1386,39 +1386,39 @@ DigiThrone برای تکمیل بازیابی دوباره راه‌اندازی
     </message>
     <message>
         <source>There are no backups in the WebDAV folder yet.</source>
-        <translation type="unfinished"></translation>
+        <translation>هنوز پشتیبانی در پوشهٔ WebDAV وجود ندارد.</translation>
     </message>
     <message>
         <source>Created</source>
-        <translation type="unfinished"></translation>
+        <translation>تاریخ ایجاد</translation>
     </message>
     <message>
         <source>Device</source>
-        <translation type="unfinished"></translation>
+        <translation>دستگاه</translation>
     </message>
     <message>
         <source>Platform</source>
-        <translation type="unfinished"></translation>
+        <translation>سکو</translation>
     </message>
     <message>
         <source>Version</source>
-        <translation type="unfinished">نسخه</translation>
+        <translation>نسخه</translation>
     </message>
     <message>
         <source>Parts</source>
-        <translation type="unfinished"></translation>
+        <translation>بخش‌ها</translation>
     </message>
     <message>
         <source>Size</source>
-        <translation type="unfinished"></translation>
+        <translation>اندازه</translation>
     </message>
     <message>
         <source>Delete</source>
-        <translation type="unfinished"></translation>
+        <translation>حذف</translation>
     </message>
     <message>
         <source>Unknown device</source>
-        <translation type="unfinished"></translation>
+        <translation>دستگاه نامشخص</translation>
     </message>
     <message>
         <source>%1 (this device)</source>
@@ -1426,7 +1426,7 @@ DigiThrone برای تکمیل بازیابی دوباره راه‌اندازی
     </message>
     <message>
         <source>Unknown</source>
-        <translation type="unfinished">نامشخص</translation>
+        <translation>نامشخص</translation>
     </message>
     <message>
         <source>Downloading the backup...</source>
@@ -1451,7 +1451,7 @@ DigiThrone برای تکمیل بازیابی دوباره راه‌اندازی
     </message>
     <message>
         <source>Deleting the backup...</source>
-        <translation type="unfinished"></translation>
+        <translation>در حال حذف پشتیبان...</translation>
     </message>
     <message>
         <source>Could not delete the backup:
@@ -2872,71 +2872,71 @@ DigiThrone برای تکمیل بازیابی دوباره راه‌اندازی
     <name>DialogEndpointDetails</name>
     <message>
         <source>Endpoint Details</source>
-        <translation type="unfinished"></translation>
+        <translation>جزئیات نقطهٔ پایانی</translation>
     </message>
     <message>
         <source>Endpoint — %1</source>
-        <translation type="unfinished"></translation>
+        <translation>نقطهٔ پایانی — %1</translation>
     </message>
     <message>
         <source>State</source>
-        <translation type="unfinished"></translation>
+        <translation>وضعیت</translation>
     </message>
     <message>
         <source>Error</source>
-        <translation type="unfinished">خطا</translation>
+        <translation>خطا</translation>
     </message>
     <message>
         <source>Server</source>
-        <translation type="unfinished"></translation>
+        <translation>سرور</translation>
     </message>
     <message>
         <source>Transport</source>
-        <translation type="unfinished"></translation>
+        <translation>حمل‌ونقل</translation>
     </message>
     <message>
         <source>Cipher</source>
-        <translation type="unfinished"></translation>
+        <translation>رمزنگاری</translation>
     </message>
     <message>
         <source>MTU</source>
-        <translation type="unfinished">MTU</translation>
+        <translation>MTU</translation>
     </message>
     <message>
         <source>Connected for</source>
-        <translation type="unfinished"></translation>
+        <translation>مدت اتصال</translation>
     </message>
     <message>
         <source>IPv4 address</source>
-        <translation type="unfinished"></translation>
+        <translation>نشانی IPv4</translation>
     </message>
     <message>
         <source>IPv6 address</source>
-        <translation type="unfinished"></translation>
+        <translation>نشانی IPv6</translation>
     </message>
     <message>
         <source>All domains — every DNS query goes through this tunnel</source>
-        <translation type="unfinished"></translation>
+        <translation>همهٔ دامنه‌ها — همهٔ درخواست‌های DNS از این تونل عبور می‌کنند</translation>
     </message>
     <message>
         <source>Routes through this tunnel</source>
-        <translation type="unfinished"></translation>
+        <translation>مسیرهای عبوری از این تونل</translation>
     </message>
     <message>
         <source>Kept outside this tunnel</source>
-        <translation type="unfinished"></translation>
+        <translation>مسیرهای بیرون از این تونل</translation>
     </message>
     <message>
         <source>DNS servers pushed by the server</source>
-        <translation type="unfinished"></translation>
+        <translation>سرورهای DNS ارسالی از سوی سرور</translation>
     </message>
     <message>
         <source>Domains routed to this tunnel</source>
-        <translation type="unfinished"></translation>
+        <translation>دامنه‌های مسیریابی‌شده به این تونل</translation>
     </message>
     <message>
         <source>No longer running</source>
-        <translation type="unfinished"></translation>
+        <translation>دیگر در حال اجرا نیست</translation>
     </message>
 </context>
 <context>
@@ -2955,11 +2955,11 @@ DigiThrone برای تکمیل بازیابی دوباره راه‌اندازی
     </message>
     <message>
         <source>Integration Settings</source>
-        <translation type="unfinished"></translation>
+        <translation>تنظیمات یکپارچه‌سازی</translation>
     </message>
     <message>
         <source>Global Hotkeys</source>
-        <translation type="unfinished"></translation>
+        <translation>کلیدهای میانبر سراسری</translation>
     </message>
     <message>
         <source>Trigger main window</source>
@@ -2975,15 +2975,15 @@ DigiThrone برای تکمیل بازیابی دوباره راه‌اندازی
     </message>
     <message>
         <source>Start/Stop Profile</source>
-        <translation type="unfinished"></translation>
+        <translation>شروع/توقف نمایه</translation>
     </message>
     <message>
         <source>Toggle Tun mode</source>
-        <translation type="unfinished"></translation>
+        <translation>تغییر وضعیت حالت Tun</translation>
     </message>
     <message>
         <source>Shortcuts</source>
-        <translation type="unfinished"></translation>
+        <translation>میان‌برها</translation>
     </message>
     <message>
         <source>DigiThrone API</source>
@@ -2995,23 +2995,23 @@ DigiThrone برای تکمیل بازیابی دوباره راه‌اندازی
     </message>
     <message>
         <source>Listen on</source>
-        <translation type="unfinished"></translation>
+        <translation>گوش دادن روی</translation>
     </message>
     <message>
         <source>This computer only</source>
-        <translation type="unfinished"></translation>
+        <translation>فقط این رایانه</translation>
     </message>
     <message>
         <source>Local network</source>
-        <translation type="unfinished"></translation>
+        <translation>شبکهٔ محلی</translation>
     </message>
     <message>
         <source>Port</source>
-        <translation type="unfinished">پورت</translation>
+        <translation>درگاه</translation>
     </message>
     <message>
         <source>Allowed addresses</source>
-        <translation type="unfinished"></translation>
+        <translation>نشانی‌های مجاز</translation>
     </message>
     <message>
         <source>Any address, or e.g. 192.168.1.0/24, 10.0.0.5</source>
@@ -3027,27 +3027,27 @@ DigiThrone برای تکمیل بازیابی دوباره راه‌اندازی
     </message>
     <message>
         <source>Key</source>
-        <translation type="unfinished">کلید</translation>
+        <translation>کلید</translation>
     </message>
     <message>
         <source>Show</source>
-        <translation type="unfinished"></translation>
+        <translation>نمایش</translation>
     </message>
     <message>
         <source>Copy</source>
-        <translation type="unfinished">کپی</translation>
+        <translation>کپی</translation>
     </message>
     <message>
         <source>Regenerate</source>
-        <translation type="unfinished"></translation>
+        <translation>تولید مجدد</translation>
     </message>
     <message>
         <source>Copy for scripts</source>
-        <translation type="unfinished"></translation>
+        <translation>کپی برای اسکریپت‌ها</translation>
     </message>
     <message>
         <source>Status</source>
-        <translation type="unfinished"></translation>
+        <translation>وضعیت</translation>
     </message>
     <message>
         <source>Devices on your network can control DigiThrone with this key. Your firewall may ask to allow DigiThrone.</source>
@@ -3083,7 +3083,7 @@ DigiThrone برای تکمیل بازیابی دوباره راه‌اندازی
     </message>
     <message>
         <source>Global hotkeys can only be a single key combination.</source>
-        <translation type="unfinished"></translation>
+        <translation>میانبر سراسری فقط می‌تواند یک ترکیب کلید باشد.</translation>
     </message>
     <message>
         <source>&quot;%1&quot; needs Ctrl, Alt or Meta, otherwise it would block typing in other applications.</source>
@@ -3091,7 +3091,7 @@ DigiThrone برای تکمیل بازیابی دوباره راه‌اندازی
     </message>
     <message>
         <source>Enter an IP address or a range such as 192.168.1.0/24 or fd00::/8.</source>
-        <translation type="unfinished"></translation>
+        <translation>یک نشانی IP یا محدوده‌ای مانند 192.168.1.0/24 یا fd00::/8 وارد کنید.</translation>
     </message>
     <message>
         <source>&quot;%1&quot; is also assigned to &quot;%2&quot;.</source>
@@ -3103,19 +3103,19 @@ DigiThrone برای تکمیل بازیابی دوباره راه‌اندازی
     </message>
     <message>
         <source>Hide</source>
-        <translation type="unfinished"></translation>
+        <translation>پنهان کردن</translation>
     </message>
     <message>
         <source>Regenerate key</source>
-        <translation type="unfinished"></translation>
+        <translation>تولید مجدد کلید</translation>
     </message>
     <message>
         <source>Generate a new key?</source>
-        <translation type="unfinished"></translation>
+        <translation>کلید جدیدی تولید شود؟</translation>
     </message>
     <message>
         <source>Scripts using the current key will stop working.</source>
-        <translation type="unfinished"></translation>
+        <translation>اسکریپت‌هایی که از کلید فعلی استفاده می‌کنند از کار می‌افتند.</translation>
     </message>
     <message>
         <source>Mixed inbound</source>
@@ -3127,7 +3127,7 @@ DigiThrone برای تکمیل بازیابی دوباره راه‌اندازی
     </message>
     <message>
         <source>These global hotkeys could not be registered:</source>
-        <translation type="unfinished"></translation>
+        <translation>این میانبرهای سراسری ثبت نشدند:</translation>
     </message>
     <message>
         <source>Regenerate secret</source>
@@ -8614,11 +8614,11 @@ Close without saving?</source>
     </message>
     <message>
         <source>Type</source>
-        <translation type="unfinished">نوع</translation>
+        <translation>نوع</translation>
     </message>
     <message>
         <source>Security</source>
-        <translation type="unfinished">امنیت</translation>
+        <translation>امنیت</translation>
     </message>
     <message>
         <source>Could not update the autostart entry:</source>
@@ -8634,19 +8634,19 @@ Close without saving?</source>
     </message>
     <message>
         <source>All files (*)</source>
-        <translation type="unfinished"></translation>
+        <translation>همهٔ فایل‌ها (*)</translation>
     </message>
     <message>
         <source>Config files (*.json *.conf *.txt *.yaml *.yml *.ini *.ovpn *.xml)</source>
-        <translation type="unfinished"></translation>
+        <translation>فایل‌های پیکربندی (*.json *.conf *.txt *.yaml *.yml *.ini *.ovpn *.xml)</translation>
     </message>
     <message>
         <source>QR code images (*.png *.jpg *.jpeg *.bmp *.gif *.webp)</source>
-        <translation type="unfinished"></translation>
+        <translation>تصاویر کد QR (*.png *.jpg *.jpeg *.bmp *.gif *.webp)</translation>
     </message>
     <message>
         <source>Select profile files</source>
-        <translation type="unfinished"></translation>
+        <translation>انتخاب فایل‌های نمایه</translation>
     </message>
     <message>
         <source>Connect</source>
@@ -8738,7 +8738,7 @@ Close without saving?</source>
     </message>
     <message>
         <source>Tools</source>
-        <translation type="unfinished"></translation>
+        <translation>ابزارها</translation>
     </message>
     <message>
         <source>System Proxy</source>
@@ -8758,19 +8758,19 @@ Close without saving?</source>
     </message>
     <message>
         <source>Filter logs</source>
-        <translation type="unfinished"></translation>
+        <translation>فیلتر گزارش‌ها</translation>
     </message>
     <message>
         <source>Match case</source>
-        <translation type="unfinished"></translation>
+        <translation>تطبیق حروف بزرگ و کوچک</translation>
     </message>
     <message>
         <source>Regular expression</source>
-        <translation type="unfinished"></translation>
+        <translation>عبارت منظم</translation>
     </message>
     <message>
         <source>Runtime Stats</source>
-        <translation type="unfinished"></translation>
+        <translation>آمار زنده</translation>
     </message>
     <message>
         <source>Active profile</source>
@@ -8806,7 +8806,7 @@ Close without saving?</source>
     </message>
     <message>
         <source>Integration Settings</source>
-        <translation type="unfinished"></translation>
+        <translation>تنظیمات یکپارچه‌سازی</translation>
     </message>
     <message>
         <source>Select all</source>
@@ -8830,15 +8830,15 @@ Close without saving?</source>
     </message>
     <message>
         <source>Preset Settings</source>
-        <translation type="unfinished"></translation>
+        <translation>تنظیمات پیش‌فرض</translation>
     </message>
     <message>
         <source>OTP Manager</source>
-        <translation type="unfinished"></translation>
+        <translation>مدیریت OTP</translation>
     </message>
     <message>
         <source>Open web dashboard</source>
-        <translation type="unfinished"></translation>
+        <translation>باز کردن داشبورد وب</translation>
     </message>
     <message>
         <source>Resolve domain</source>
@@ -8862,15 +8862,15 @@ Close without saving?</source>
     </message>
     <message>
         <source>Provider: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>ارائه‌دهنده: %1</translation>
     </message>
     <message>
         <source>Type: Subscription</source>
-        <translation type="unfinished"></translation>
+        <translation>نوع: اشتراک</translation>
     </message>
     <message>
         <source>Last updated</source>
-        <translation type="unfinished">آخرین به‌روزرسانی</translation>
+        <translation>آخرین به‌روزرسانی</translation>
     </message>
     <message>
         <source>Auto-update: every %1</source>
@@ -8878,27 +8878,27 @@ Close without saving?</source>
     </message>
     <message>
         <source>Used</source>
-        <translation type="unfinished"></translation>
+        <translation>مصرف‌شده</translation>
     </message>
     <message>
         <source>Remaining</source>
-        <translation type="unfinished"></translation>
+        <translation>باقی‌مانده</translation>
     </message>
     <message>
         <source>Expires</source>
-        <translation type="unfinished">انقضا</translation>
+        <translation>انقضا</translation>
     </message>
     <message>
         <source>Support</source>
-        <translation type="unfinished">پشتیبانی</translation>
+        <translation>پشتیبانی</translation>
     </message>
     <message>
         <source>Portal</source>
-        <translation type="unfinished">پورتال</translation>
+        <translation>درگاه کاربری</translation>
     </message>
     <message>
         <source>Announcement</source>
-        <translation type="unfinished">اطلاعیه</translation>
+        <translation>اطلاعیه</translation>
     </message>
     <message>
         <source>Error</source>
@@ -8926,7 +8926,7 @@ Close without saving?</source>
     </message>
     <message>
         <source>Group</source>
-        <translation type="unfinished">گروه</translation>
+        <translation>گروه</translation>
     </message>
     <message>
         <source>Not Running</source>
@@ -8942,7 +8942,7 @@ Close without saving?</source>
     </message>
     <message>
         <source>Double-click or press Enter to pick a profile; Esc to cancel.</source>
-        <translation type="unfinished"></translation>
+        <translation>برای انتخاب نمایه دوبار کلیک کنید یا Enter بزنید؛ Esc برای لغو.</translation>
     </message>
     <message>
         <source>Connection is changing</source>
@@ -9214,7 +9214,7 @@ Grant them once with a Windows confirmation; DigiThrone itself keeps running as 
     </message>
     <message>
         <source>a tested profile</source>
-        <translation type="unfinished"></translation>
+        <translation>یک نمایهٔ آزمایش‌شده</translation>
     </message>
     <message>
         <source>Failed to build test config for batch: </source>
@@ -9286,15 +9286,15 @@ Grant them once with a Windows confirmation; DigiThrone itself keeps running as 
     </message>
     <message>
         <source>Start a profile first; the dashboard is served by the running core.</source>
-        <translation type="unfinished"></translation>
+        <translation>ابتدا یک نمایه را اجرا کنید؛ داشبورد توسط هستهٔ در حال اجرا ارائه می‌شود.</translation>
     </message>
     <message>
         <source>Web dashboard</source>
-        <translation type="unfinished"></translation>
+        <translation>داشبورد وب</translation>
     </message>
     <message>
         <source>The dashboard is not installed yet. Download it now?</source>
-        <translation type="unfinished"></translation>
+        <translation>داشبورد هنوز نصب نشده است. اکنون دانلود شود؟</translation>
     </message>
     <message>
         <source>Cannot start</source>
@@ -9302,15 +9302,15 @@ Grant them once with a Windows confirmation; DigiThrone itself keeps running as 
     </message>
     <message>
         <source>A dashboard download is already running</source>
-        <translation type="unfinished"></translation>
+        <translation>دانلود داشبورد از قبل در حال اجراست</translation>
     </message>
     <message>
         <source>The core did not answer.</source>
-        <translation type="unfinished"></translation>
+        <translation>هسته پاسخ نداد.</translation>
     </message>
     <message>
         <source>Failed to install the dashboard</source>
-        <translation type="unfinished"></translation>
+        <translation>نصب داشبورد ناموفق بود</translation>
     </message>
     <message>
         <source>Update is unavailable while a background DigiThrone (PID %1) runs from this installation; stop it first.</source>
@@ -9354,7 +9354,7 @@ Grant them once with a Windows confirmation; DigiThrone itself keeps running as 
     </message>
     <message>
         <source>System proxy: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>پروکسی سیستم: %1</translation>
     </message>
     <message>
         <source>Unable to capture screen</source>
@@ -9362,7 +9362,7 @@ Grant them once with a Windows confirmation; DigiThrone itself keeps running as 
     </message>
     <message>
         <source>Hide window</source>
-        <translation type="unfinished"></translation>
+        <translation>پنهان کردن پنجره</translation>
     </message>
     <message>
         <source>Import from file</source>
@@ -9373,56 +9373,64 @@ Grant them once with a Windows confirmation; DigiThrone itself keeps running as 
         <translation>استخراج پیکربندی</translation>
     </message>
     <message>
+        <source>No active connections</source>
+        <translation>هیچ اتصال فعالی وجود ندارد</translation>
+    </message>
+    <message>
+        <source>Live connections appear here while a profile is running.</source>
+        <translation>اتصال‌های زنده هنگام اجرای یک نمایه اینجا نمایش داده می‌شوند.</translation>
+    </message>
+    <message>
         <source>Enable Filter</source>
-        <translation type="unfinished"></translation>
+        <translation>فعال‌سازی فیلتر</translation>
     </message>
     <message>
         <source>Close every connection listed below</source>
-        <translation type="unfinished"></translation>
+        <translation>بستن همهٔ اتصال‌های فهرست‌شده در زیر</translation>
     </message>
     <message>
         <source>Total</source>
-        <translation type="unfinished">مجموع</translation>
+        <translation>جمع کل</translation>
     </message>
     <message>
         <source>Downloaded</source>
-        <translation type="unfinished"></translation>
+        <translation>دانلودشده</translation>
     </message>
     <message>
         <source>Uploaded</source>
-        <translation type="unfinished"></translation>
+        <translation>آپلودشده</translation>
     </message>
     <message>
         <source>Download speed</source>
-        <translation type="unfinished"></translation>
+        <translation>سرعت دانلود</translation>
     </message>
     <message>
         <source>Upload speed</source>
-        <translation type="unfinished"></translation>
+        <translation>سرعت آپلود</translation>
     </message>
     <message>
         <source>Sort by:</source>
-        <translation type="unfinished"></translation>
+        <translation>مرتب‌سازی بر اساس:</translation>
     </message>
     <message>
         <source>Collapse all</source>
-        <translation type="unfinished"></translation>
+        <translation>جمع کردن همه</translation>
     </message>
     <message>
         <source>Expand all</source>
-        <translation type="unfinished"></translation>
+        <translation>باز کردن همه</translation>
     </message>
     <message>
         <source>No active routing profile found.</source>
-        <translation type="unfinished"></translation>
+        <translation>هیچ نمایهٔ مسیریابی فعالی یافت نشد.</translation>
     </message>
     <message>
         <source>The current routing profile is locked against modifications.</source>
-        <translation type="unfinished"></translation>
+        <translation>نمایهٔ مسیریابی فعلی در برابر تغییرات قفل شده است.</translation>
     </message>
     <message>
         <source>The current routing profile is raw JSON.</source>
-        <translation type="unfinished"></translation>
+        <translation>نمایهٔ مسیریابی فعلی JSON خام است.</translation>
     </message>
     <message>
         <source>The current routing profile auto-updates from a URL.</source>
@@ -9458,19 +9466,19 @@ Grant them once with a Windows confirmation; DigiThrone itself keeps running as 
     </message>
     <message>
         <source>Modify rules</source>
-        <translation type="unfinished"></translation>
+        <translation>ویرایش قواعد</translation>
     </message>
     <message>
         <source>Specific profile</source>
-        <translation type="unfinished"></translation>
+        <translation>نمایهٔ مشخص</translation>
     </message>
     <message>
         <source>Route through another profile</source>
-        <translation type="unfinished"></translation>
+        <translation>مسیریابی از طریق نمایه‌ای دیگر</translation>
     </message>
     <message>
         <source>There are no profiles to route to.</source>
-        <translation type="unfinished"></translation>
+        <translation>هیچ نمایه‌ای برای مسیریابی وجود ندارد.</translation>
     </message>
     <message>
         <source>%1 Rules</source>
@@ -9595,7 +9603,7 @@ Grant them once with a Windows confirmation; DigiThrone itself keeps running as 
     </message>
     <message>
         <source>Downloaded Xray geo asset files.</source>
-        <translation type="unfinished"></translation>
+        <translation>فایل‌های دارایی جغرافیایی Xray دانلود شد.</translation>
     </message>
     <message>
         <source>Geo asset files are already being downloaded.</source>
@@ -9707,7 +9715,7 @@ Grant them once with a Windows confirmation; DigiThrone itself keeps running as 
     </message>
     <message>
         <source>Kill switch is not active</source>
-        <translation type="unfinished"></translation>
+        <translation>کلید قطع اضطراری فعال نیست</translation>
     </message>
     <message>
         <source>Grant privileges</source>
@@ -9715,15 +9723,15 @@ Grant them once with a Windows confirmation; DigiThrone itself keeps running as 
     </message>
     <message>
         <source>Retry</source>
-        <translation type="unfinished">تلاش دوباره</translation>
+        <translation>تلاش دوباره</translation>
     </message>
     <message>
         <source>Disable kill switch</source>
-        <translation type="unfinished"></translation>
+        <translation>خاموش کردن کلید قطع اضطراری</translation>
     </message>
     <message>
         <source>Kill switch</source>
-        <translation type="unfinished"></translation>
+        <translation>کلید قطع اضطراری</translation>
     </message>
     <message>
         <source>The kill switch could not be updated to allow this profile&apos;s extra core, so the profile was not started. See the log for details.</source>
@@ -9801,7 +9809,7 @@ Grant them once with a Windows confirmation; DigiThrone itself keeps running as 
     </message>
     <message>
         <source>Import routing profile</source>
-        <translation type="unfinished"></translation>
+        <translation>وارد کردن نمایهٔ مسیریابی</translation>
     </message>
     <message>
         <source>The link could not be parsed:
@@ -9810,7 +9818,7 @@ Grant them once with a Windows confirmation; DigiThrone itself keeps running as 
     </message>
     <message>
         <source>Imported profile</source>
-        <translation type="unfinished"></translation>
+        <translation>نمایه وارد شد</translation>
     </message>
     <message>
         <source>Add this routing profile?
@@ -9822,7 +9830,7 @@ Name: %1</source>
     </message>
     <message>
         <source>Note:</source>
-        <translation type="unfinished"></translation>
+        <translation>توجه:</translation>
     </message>
     <message>
         <source>Add remote routing profiles</source>
@@ -9838,7 +9846,7 @@ Name: %1</source>
     </message>
     <message>
         <source>Auto update</source>
-        <translation type="unfinished">به‌روزرسانی خودکار</translation>
+        <translation>به‌روزرسانی خودکار</translation>
     </message>
     <message>
         <source>The link did not contain a subscription URL.</source>
@@ -9968,11 +9976,11 @@ Error: %1</source>
     </message>
     <message>
         <source>Scroll to the newest logs and keep following them.</source>
-        <translation type="unfinished"></translation>
+        <translation>رفتن به جدیدترین گزارش‌ها و دنبال کردن آن‌ها.</translation>
     </message>
     <message>
         <source>Disable Filter</source>
-        <translation type="unfinished"></translation>
+        <translation>غیرفعال‌سازی فیلتر</translation>
     </message>
     <message>
         <source>Info %1</source>
@@ -9980,11 +9988,11 @@ Error: %1</source>
     </message>
     <message>
         <source>Jump to latest</source>
-        <translation type="unfinished"></translation>
+        <translation>رفتن به آخرین مورد</translation>
     </message>
     <message>
         <source>Jump to latest (%1 new)</source>
-        <translation type="unfinished"></translation>
+        <translation>رفتن به آخرین مورد (%1 مورد جدید)</translation>
     </message>
     <message>
         <source>Debug %1</source>
@@ -10008,15 +10016,15 @@ Error: %1</source>
     </message>
     <message>
         <source>Update all subscriptions</source>
-        <translation type="unfinished">به روز رسانی تمام اشتراک ها</translation>
+        <translation>به‌روزرسانی همهٔ اشتراک‌ها</translation>
     </message>
     <message>
         <source>Auto Selector Stats</source>
-        <translation type="unfinished"></translation>
+        <translation>آمار انتخابگر خودکار</translation>
     </message>
     <message>
         <source>Traffic Statistics</source>
-        <translation type="unfinished"></translation>
+        <translation>آمار ترافیک</translation>
     </message>
     <message>
         <source>Route lookup</source>
@@ -10629,23 +10637,23 @@ Error: %2</source>
     <name>ProfilesTableModel</name>
     <message>
         <source>Certificate checks off: &quot;Skip TLS certificate authentication&quot; is set.</source>
-        <translation type="unfinished"></translation>
+        <translation>بررسی گواهی غیرفعال است: گزینهٔ «نادیده گرفتن احراز هویت گواهی TLS» تنظیم شده است.</translation>
     </message>
     <message>
         <source>This config&apos;s traffic is not properly protected.</source>
-        <translation type="unfinished"></translation>
+        <translation>ترافیک این پیکربندی به‌درستی محافظت نمی‌شود.</translation>
     </message>
     <message>
         <source>Type</source>
-        <translation type="unfinished">نوع</translation>
+        <translation>نوع</translation>
     </message>
     <message>
         <source>Address</source>
-        <translation type="unfinished">آدرس</translation>
+        <translation>نشانی</translation>
     </message>
     <message>
         <source>Name</source>
-        <translation type="unfinished"></translation>
+        <translation>نام</translation>
     </message>
     <message>
         <source>Latency</source>
@@ -10661,7 +10669,7 @@ Error: %2</source>
     </message>
     <message>
         <source>Traffic</source>
-        <translation type="unfinished">ترافیک</translation>
+        <translation>ترافیک</translation>
     </message>
     <message>
         <source>The network was down during the test, so it says nothing about this profile.</source>
@@ -13904,11 +13912,11 @@ Remove that endpoint from this routing profile as well?</source>
     </message>
     <message>
         <source>CPU</source>
-        <translation type="unfinished"></translation>
+        <translation>CPU</translation>
     </message>
     <message>
         <source>RAM</source>
-        <translation type="unfinished"></translation>
+        <translation>RAM</translation>
     </message>
     <message>
         <source>Checked just now</source>
@@ -13924,39 +13932,39 @@ Remove that endpoint from this routing profile as well?</source>
     </message>
     <message>
         <source>Core</source>
-        <translation type="unfinished">هسته</translation>
+        <translation>هسته</translation>
     </message>
     <message>
         <source>Running Config</source>
-        <translation type="unfinished"></translation>
+        <translation>پیکربندی در حال اجرا</translation>
     </message>
     <message>
         <source>Country</source>
-        <translation type="unfinished"></translation>
+        <translation>کشور</translation>
     </message>
     <message>
         <source>Config</source>
-        <translation type="unfinished">پیکربندی</translation>
+        <translation>پیکربندی</translation>
     </message>
     <message>
         <source>Ping</source>
-        <translation type="unfinished"></translation>
+        <translation>پینگ</translation>
     </message>
     <message>
         <source>Endpoint</source>
-        <translation type="unfinished">نقطهٔ پایانی</translation>
+        <translation>نقطهٔ پایانی</translation>
     </message>
     <message>
         <source>State</source>
-        <translation type="unfinished"></translation>
+        <translation>وضعیت</translation>
     </message>
     <message>
         <source>Network</source>
-        <translation type="unfinished">شبکه</translation>
+        <translation>شبکه</translation>
     </message>
     <message>
         <source>Connections</source>
-        <translation type="unfinished">اتصال‌ها</translation>
+        <translation>اتصال‌ها</translation>
     </message>
     <message>
         <source>Proxy</source>
@@ -13964,27 +13972,27 @@ Remove that endpoint from this routing profile as well?</source>
     </message>
     <message>
         <source>Direct</source>
-        <translation type="unfinished">مستقیم</translation>
+        <translation>مستقیم</translation>
     </message>
     <message>
         <source>System</source>
-        <translation type="unfinished"></translation>
+        <translation>سیستم</translation>
     </message>
     <message>
         <source>Databases</source>
-        <translation type="unfinished"></translation>
+        <translation>پایگاه‌های داده</translation>
     </message>
     <message>
         <source>Uptime</source>
-        <translation type="unfinished"></translation>
+        <translation>مدت اجرا</translation>
     </message>
     <message>
         <source>Next sub update</source>
-        <translation type="unfinished"></translation>
+        <translation>به‌روزرسانی بعدی اشتراک</translation>
     </message>
     <message>
         <source>Next remote routing profile update</source>
-        <translation type="unfinished"></translation>
+        <translation>به‌روزرسانی بعدی نمایهٔ مسیریابی راه دور</translation>
     </message>
     <message>
         <source>Exit IP</source>
@@ -14000,27 +14008,27 @@ Remove that endpoint from this routing profile as well?</source>
     </message>
     <message>
         <source>Disabled</source>
-        <translation type="unfinished">غیرفعال</translation>
+        <translation>غیرفعال</translation>
     </message>
     <message>
         <source>Due now</source>
-        <translation type="unfinished"></translation>
+        <translation>اکنون موعد آن است</translation>
     </message>
     <message>
         <source>in %1</source>
-        <translation type="unfinished"></translation>
+        <translation>تا %1 دیگر</translation>
     </message>
     <message>
         <source>Off</source>
-        <translation type="unfinished">خاموش</translation>
+        <translation>خاموش</translation>
     </message>
     <message>
         <source>No active config</source>
-        <translation type="unfinished"></translation>
+        <translation>پیکربندی فعالی وجود ندارد</translation>
     </message>
     <message>
         <source>%1 active   ·   %2 TCP   ·   %3 UDP</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 فعال   ·   %2 TCP   ·   %3 UDP</translation>
     </message>
     <message>
         <source>Unknown</source>
@@ -14028,11 +14036,11 @@ Remove that endpoint from this routing profile as well?</source>
     </message>
     <message>
         <source>Unavailable</source>
-        <translation type="unfinished"></translation>
+        <translation>در دسترس نیست</translation>
     </message>
     <message>
         <source>N/A</source>
-        <translation type="unfinished"></translation>
+        <translation>نامشخص</translation>
     </message>
 </context>
 <context>
@@ -14583,11 +14591,11 @@ Remove that endpoint from this routing profile as well?</source>
     <name>StartStopButton</name>
     <message>
         <source>Select a profile to start</source>
-        <translation type="unfinished"></translation>
+        <translation>برای شروع یک نمایه انتخاب کنید</translation>
     </message>
     <message>
         <source>Start</source>
-        <translation type="unfinished"></translation>
+        <translation>شروع</translation>
     </message>
     <message>
         <source>Connecting… click to stop</source>
@@ -14595,23 +14603,23 @@ Remove that endpoint from this routing profile as well?</source>
     </message>
     <message>
         <source>Stop</source>
-        <translation type="unfinished"></translation>
+        <translation>توقف</translation>
     </message>
     <message>
         <source>Stopping…</source>
-        <translation type="unfinished"></translation>
+        <translation>در حال توقف…</translation>
     </message>
     <message>
         <source>Kill switch: starting…</source>
-        <translation type="unfinished"></translation>
+        <translation>کلید قطع اضطراری: در حال شروع…</translation>
     </message>
     <message>
         <source>Kill switch: most traffic blocked while Tun is off</source>
-        <translation type="unfinished"></translation>
+        <translation>کلید قطع اضطراری: بیشتر ترافیک تا روشن شدن Tun مسدود است</translation>
     </message>
     <message>
         <source>Kill switch: on</source>
-        <translation type="unfinished"></translation>
+        <translation>کلید قطع اضطراری: روشن</translation>
     </message>
     <message>
         <source>Kill switch is blocking traffic</source>
@@ -14619,7 +14627,7 @@ Remove that endpoint from this routing profile as well?</source>
     </message>
     <message>
         <source>Kill switch is not active</source>
-        <translation type="unfinished"></translation>
+        <translation>کلید قطع اضطراری فعال نیست</translation>
     </message>
 </context>
 <context>
@@ -14969,19 +14977,19 @@ Remove that endpoint from this routing profile as well?</source>
     <name>TrayProfileSelector</name>
     <message>
         <source>Back to groups</source>
-        <translation type="unfinished"></translation>
+        <translation>بازگشت به گروه‌ها</translation>
     </message>
     <message>
         <source>Select routing</source>
-        <translation type="unfinished"></translation>
+        <translation>انتخاب مسیریابی</translation>
     </message>
     <message>
         <source>No matches</source>
-        <translation type="unfinished"></translation>
+        <translation>موردی پیدا نشد</translation>
     </message>
     <message>
         <source>No routing profiles</source>
-        <translation type="unfinished"></translation>
+        <translation>نمایهٔ مسیریابی وجود ندارد</translation>
     </message>
     <message>
         <source>Select profile</source>
@@ -14989,15 +14997,15 @@ Remove that endpoint from this routing profile as well?</source>
     </message>
     <message>
         <source>Stop: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>توقف: %1</translation>
     </message>
     <message>
         <source>No profiles</source>
-        <translation type="unfinished"></translation>
+        <translation>نمایه‌ای وجود ندارد</translation>
     </message>
     <message>
         <source>Page %1/%2</source>
-        <translation type="unfinished"></translation>
+        <translation>صفحهٔ %1/%2</translation>
     </message>
 </context>
 <context>

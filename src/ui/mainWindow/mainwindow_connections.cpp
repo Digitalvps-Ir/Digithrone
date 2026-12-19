@@ -14,6 +14,7 @@
 #include "include/global/LocalNetwork.hpp"
 #include "include/global/RunningProfiles.hpp"
 #include "include/global/Utils.hpp"
+#include "include/ui/setting/ThemeManager.hpp"
 #include "include/ui/utils/ConnectionsFilterHeader.h"
 #include "include/ui/utils/ConnectionsTreeFilterProxyModel.h"
 #include "include/ui/utils/ConnectionsTreeModel.h"
@@ -22,6 +23,8 @@
 #include <algorithm>
 #include <array>
 
+#include <QAbstractItemModel>
+#include <QEvent>
 #include <QHostAddress>
 
 #include <QAbstractItemView>
@@ -122,6 +125,54 @@ namespace
         return profile->name.trimmed().isEmpty() && profile->outbound ? profile->outbound->DisplayTypeAndName() : profile->name;
     }
 
+    // Centered hint over the empty connections tree, mirroring the profile table's empty state.
+    class ConnectionsEmptyState : public QObject
+    {
+    public:
+        ConnectionsEmptyState(QTreeView *view, QAbstractItemModel *model, QLabel *label)
+            : QObject(view), view(view), model(model), label(label)
+        {
+            label->setObjectName(QStringLiteral("connectionsEmptyHint"));
+            label->setAttribute(Qt::WA_TransparentForMouseEvents);
+            label->setTextFormat(Qt::RichText);
+            label->setAlignment(Qt::AlignCenter);
+            label->setWordWrap(true);
+            view->viewport()->installEventFilter(this);
+            connect(model, &QAbstractItemModel::modelReset, this, &ConnectionsEmptyState::sync);
+            connect(model, &QAbstractItemModel::rowsInserted, this, &ConnectionsEmptyState::sync);
+            connect(model, &QAbstractItemModel::rowsRemoved, this, &ConnectionsEmptyState::sync);
+            connect(model, &QAbstractItemModel::layoutChanged, this, &ConnectionsEmptyState::sync);
+            sync();
+        }
+
+        void sync()
+        {
+            const bool empty = model == nullptr || model->rowCount() == 0;
+            label->setVisible(empty);
+            if (!empty) return;
+            const ThemeTokens &tokens = themeManager()->tokens;
+            label->setText(QStringLiteral("<div style=\"font-size:11pt; font-weight:600; color:%1;\">%2</div>"
+                                          "<div style=\"font-size:9pt; color:%3;\"><br>%4</div>")
+                               .arg(tokens.onSurface.name(),
+                                    MainWindow::tr("No active connections").toHtmlEscaped(),
+                                    tokens.muted.name(),
+                                    MainWindow::tr("Live connections appear here while a profile is running.").toHtmlEscaped()));
+            label->setGeometry(view->viewport()->rect());
+        }
+
+    protected:
+        bool eventFilter(QObject *watched, QEvent *event) override
+        {
+            if (watched == view->viewport() && (event->type() == QEvent::Resize || event->type() == QEvent::Show)) sync();
+            return QObject::eventFilter(watched, event);
+        }
+
+    private:
+        QTreeView *view;
+        QAbstractItemModel *model;
+        QLabel *label;
+    };
+
     int ColumnForSort(Stats::ConnectionSort sort)
     {
         switch (sort)
@@ -178,6 +229,7 @@ void MainWindow::setupConnectionList()
     connectionsFilterModel = new ConnectionsTreeFilterProxyModel(this);
     connectionsFilterModel->setSourceModel(connectionsModel);
     ui->connections->setModel(connectionsFilterModel);
+    new ConnectionsEmptyState(ui->connections, connectionsFilterModel, new QLabel(ui->connections->viewport()));
 
     // Order matters: setModel() after this would re-init the sections and drop the resize modes below.
     connectionFilterHeader = new ConnectionsFilterHeader(ui->connections);

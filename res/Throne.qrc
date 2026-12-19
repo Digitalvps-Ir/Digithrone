@@ -3,6 +3,10 @@
         <file alias="qss/digithrone.css">theme/digithrone.qss</file>
         <file alias="font/Vazir-Regular.ttf">font/Vazir-Regular.ttf</file>
         <file alias="font/Vazir-Bold.ttf">font/Vazir-Bold.ttf</file>
+        <file alias="font/Vazirmatn-Regular.ttf">font/Vazirmatn-Regular.ttf</file>
+        <file alias="font/Vazirmatn-Medium.ttf">font/Vazirmatn-Medium.ttf</file>
+        <file alias="font/Vazirmatn-SemiBold.ttf">font/Vazirmatn-SemiBold.ttf</file>
+        <file alias="font/Vazirmatn-Bold.ttf">font/Vazirmatn-Bold.ttf</file>
         <file alias="font/Inter-Regular.ttf">font/Inter-Regular.ttf</file>
         <file alias="font/Inter-SemiBold.ttf">font/Inter-SemiBold.ttf</file>
         <file alias="font/Inter-Bold.ttf">font/Inter-Bold.ttf</file>
@@ -28,6 +32,7 @@
         <file alias="hide.png">branding/motion/hide.png</file>
         <file alias="info.png">branding/motion/info.png</file>
         <file alias="lock.png">branding/motion/lock.png</file>
+        <file alias="menu-dots.png">branding/motion/menu-dots.png</file>
         <file alias="menu.png">branding/motion/menu.png</file>
         <file alias="message.png">branding/motion/message.png</file>
         <file alias="network.png">branding/motion/network.png</file>

@@ -9949,6 +9949,14 @@ Name: %1</source>
         <translation>Добавлено %1 в правила %2 профиля «%3»</translation>
     </message>
     <message>
+        <source>No active connections</source>
+        <translation>Нет активных подключений</translation>
+    </message>
+    <message>
+        <source>Live connections appear here while a profile is running.</source>
+        <translation>Активные подключения отображаются здесь, пока запущен профиль.</translation>
+    </message>
+    <message>
         <source>Direct</source>
         <translation>Напрямую</translation>
     </message>

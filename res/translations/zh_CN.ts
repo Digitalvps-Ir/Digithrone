@@ -9151,6 +9151,14 @@ Close without saving?</source>
         <translation>追加 %1 到 &quot;%3&quot; 的 %2 条规则</translation>
     </message>
     <message>
+        <source>No active connections</source>
+        <translation>没有活动连接</translation>
+    </message>
+    <message>
+        <source>Live connections appear here while a profile is running.</source>
+        <translation>配置档运行期间，实时连接会显示在这里。</translation>
+    </message>
+    <message>
         <source>Direct</source>
         <translation>直连</translation>
     </message>
