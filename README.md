@@ -16,9 +16,11 @@ and other upstream protocols, and can operate in System Proxy or TUN mode. See
 the [upstream documentation](https://throneproj.github.io/) for supported formats
 and settings.
 
-The DigiThrone theme uses the DigitalVPS palette and Motion Studio icons.
-The main window exposes System Proxy and TUN as separate controls beside
-the current connection. See the [artwork sources](res/branding/README.md).
+The DigiThrone interface uses a Shadcn-inspired design system with zinc
+surfaces and a rose accent in dark and light variants, switchable from the
+header together with a Persian/English language toggle. The main window exposes
+System Proxy and TUN as separate controls beside the current connection. See
+the [artwork sources](res/branding/README.md).
 
 Routing validation covers Iranian domains and IP prefixes, local networks,
 and DNS in Raw routing profiles.
