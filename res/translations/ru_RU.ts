@@ -9693,6 +9693,26 @@ Please try again.</source>
         <translation>Предыдущая загрузка ещё не завершилась</translation>
     </message>
     <message>
+        <source>Could not read the downloaded update files.</source>
+        <translation>Не удалось прочитать загруженные файлы обновления.</translation>
+    </message>
+    <message>
+        <source>Update checksum verification failed.</source>
+        <translation>Ошибка проверки контрольной суммы обновления.</translation>
+    </message>
+    <message>
+        <source>Update downloaded and verified. Install now? DigiThrone will close to finish.</source>
+        <translation>Обновление загружено и проверено. Установить сейчас? DigiThrone закроется для завершения.</translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <translation>Обновление</translation>
+    </message>
+    <message>
+        <source>Could not start the installer.</source>
+        <translation>Не удалось запустить установщик.</translation>
+    </message>
+    <message>
         <source>Traffic Graph</source>
         <translation>График</translation>
     </message>
@@ -11118,20 +11138,12 @@ Throne продолжает попытки в фоне; перезапуск Thr
         <translation>Обновление</translation>
     </message>
     <message>
-        <source>Not official support platform</source>
-        <translation>Платформа официально не поддерживается</translation>
-    </message>
-    <message>
         <source>Requesting update error: %1</source>
         <translation>Ошибка запроса обновления: %1</translation>
     </message>
     <message>
         <source>No update</source>
         <translation>Обновлений нет</translation>
-    </message>
-    <message>
-        <source>Update is ready, restart to install?</source>
-        <translation>Обновление готово, перезапустить программу для установки?</translation>
     </message>
     <message>
         <source>Select</source>
@@ -14976,16 +14988,16 @@ Remove that endpoint from this routing profile as well?</source>
         <translation>Вспомогательный процесс запущен с неверными аргументами.</translation>
     </message>
     <message>
-        <source>Could not copy ThroneCore into its protected folder.</source>
-        <translation>Не удалось скопировать ThroneCore в защищённую папку.</translation>
+        <source>Could not copy DigiThroneCore into its protected folder.</source>
+        <translation>Не удалось скопировать DigiThroneCore в защищённую папку.</translation>
     </message>
     <message>
-        <source>Could not register the scheduled task that starts ThroneCore as administrator.</source>
-        <translation>Не удалось зарегистрировать задачу планировщика, запускающую ThroneCore от имени администратора.</translation>
+        <source>Could not register the scheduled task that starts DigiThroneCore as administrator.</source>
+        <translation>Не удалось зарегистрировать задачу планировщика, запускающую DigiThroneCore от имени администратора.</translation>
     </message>
     <message>
-        <source>Could not remove the scheduled task or the protected copy of ThroneCore.</source>
-        <translation>Не удалось удалить задачу планировщика или защищённую копию ThroneCore.</translation>
+        <source>Could not remove the scheduled task or the protected copy of DigiThroneCore.</source>
+        <translation>Не удалось удалить задачу планировщика или защищённую копию DigiThroneCore.</translation>
     </message>
     <message>
         <source>Could not prepare or start the updater.</source>

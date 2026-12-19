@@ -9799,8 +9799,28 @@ Grant them once with a Windows confirmation; DigiThrone itself keeps running as 
         <translation>上次的下载请求尚未完成</translation>
     </message>
     <message>
+        <source>Could not read the downloaded update files.</source>
+        <translation>无法读取下载的更新文件。</translation>
+    </message>
+    <message>
+        <source>Update checksum verification failed.</source>
+        <translation>更新校验和验证失败。</translation>
+    </message>
+    <message>
         <source>Failed to download update assets</source>
         <translation>下载更新资源失败</translation>
+    </message>
+    <message>
+        <source>Update downloaded and verified. Install now? DigiThrone will close to finish.</source>
+        <translation>更新已下载并验证。现在安装吗？DigiThrone 将关闭以完成安装。</translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <translation>更新</translation>
+    </message>
+    <message>
+        <source>Could not start the installer.</source>
+        <translation>无法启动安装程序。</translation>
     </message>
     <message>
         <source>Group</source>
@@ -11768,20 +11788,12 @@ How to update?</source>
         <translation>更新</translation>
     </message>
     <message>
-        <source>Not official support platform</source>
-        <translation>非官方支持平台</translation>
-    </message>
-    <message>
         <source>Requesting update error: %1</source>
         <translation>请求更新时出错：%1</translation>
     </message>
     <message>
         <source>No update</source>
         <translation>无更新</translation>
-    </message>
-    <message>
-        <source>Update is ready, restart to install?</source>
-        <translation>更新已准备好，重启进行安装吗？</translation>
     </message>
     <message>
         <source>a profile that no longer exists</source>
@@ -14848,16 +14860,16 @@ Remove that endpoint from this routing profile as well?</source>
         <translation>该辅助程序是用无效参数启动的。</translation>
     </message>
     <message>
-        <source>Could not copy ThroneCore into its protected folder.</source>
-        <translation>无法复制 ThroneCore 到其保护的文件夹中。</translation>
+        <source>Could not copy DigiThroneCore into its protected folder.</source>
+        <translation>无法将 DigiThroneCore 复制到其受保护的文件夹中。</translation>
     </message>
     <message>
-        <source>Could not register the scheduled task that starts ThroneCore as administrator.</source>
-        <translation>无法注册以管理员权限启动 ThroneCore 的计划任务。</translation>
+        <source>Could not register the scheduled task that starts DigiThroneCore as administrator.</source>
+        <translation>无法注册以管理员身份启动 DigiThroneCore 的计划任务。</translation>
     </message>
     <message>
-        <source>Could not remove the scheduled task or the protected copy of ThroneCore.</source>
-        <translation>无法删除计划任务或 ThroneCore 的受保护副本。</translation>
+        <source>Could not remove the scheduled task or the protected copy of DigiThroneCore.</source>
+        <translation>无法删除计划任务或 DigiThroneCore 的受保护副本。</translation>
     </message>
     <message>
         <source>Could not prepare or start the updater.</source>

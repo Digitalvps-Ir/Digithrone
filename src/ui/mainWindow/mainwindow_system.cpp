@@ -515,7 +515,7 @@ void MainWindow::CheckUpdate() {
                     }
                 }
                 mu_download_update.unlock();
-                runOnUiThread([=, this, errors, path] {
+                runOnUiThread([=, this] {
                     if (!errors.isEmpty()) {
                         MessageBoxWarning(tr("Failed to download update assets"), errors);
                         return;
