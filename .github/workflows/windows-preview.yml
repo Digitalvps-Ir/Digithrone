@@ -40,7 +40,7 @@ jobs:
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
       - name: Build the DigiThrone core for Windows x64
         shell: bash
-        run: GOOS=windows GOARCH=amd64 ./script/build_go.sh
+        run: GOOS=windows GOARCH=amd64 bash ./script/build_go.sh
       - name: Upload the core artifact
         uses: actions/upload-artifact@v7.0.2
         with:
