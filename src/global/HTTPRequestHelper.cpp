@@ -90,6 +90,9 @@ namespace Configs_network {
         QString proxyError;
         if (RequestUsesMixedInbound(options.useProxy, &proxyError)) accessManager.setProxy(MixedInboundProxy());
         else if (!proxyError.isEmpty()) return HTTPResponse{proxyError};
+        // Direct requests must not inherit a stale Windows system proxy: that proxy may be for another tool
+        // (or its local port may be dead), which only makes every subscription and asset request time out.
+        else accessManager.setProxy(QNetworkProxy(QNetworkProxy::NoProxy));
         request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
         request.setAttribute(QNetworkRequest::Http2AllowedAttribute, options.http2);
         request.setHeader(QNetworkRequest::KnownHeaders::UserAgentHeader,
@@ -156,6 +159,7 @@ namespace Configs_network {
         QString proxyError;
         if (RequestUsesMixedInbound(useProxy, &proxyError)) accessManager.setProxy(MixedInboundProxy());
         else if (!proxyError.isEmpty()) return proxyError;
+        else accessManager.setProxy(QNetworkProxy(QNetworkProxy::NoProxy));
         request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
         const bool insecure = Configs::dataManager->settingsRepo->net_insecure && !strictTls;
         if (insecure) {

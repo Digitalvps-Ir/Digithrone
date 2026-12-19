@@ -2,6 +2,9 @@ name: DigiThrone Windows x64 preview
 
 on:
   workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
 
 permissions:
   contents: write
@@ -9,7 +12,6 @@ permissions:
 env:
   GO_VERSION: "1.27.4"
   PROTOC_VERSION: "36.2"
-  APP_VERSION: "1.4.6-digithrone"
 
 jobs:
   windows:
@@ -20,6 +22,28 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Resolve version and release target
+        shell: pwsh
+        run: |
+          if ("$env:GITHUB_REF_TYPE" -eq "tag" -and $env:GITHUB_REF_NAME -match '^v\d+\.\d+\.\d+$') {
+            $version = $env:GITHUB_REF_NAME.Substring(1)
+            $tag = $env:GITHUB_REF_NAME
+            $pre = 'false'
+            $title = "DigiThrone $tag"
+            $notes = "Stable DigiThrone $tag Windows x64 release. Built and tested in CI with the DigiThrone-Setup-x64.exe installer and portable DigiThrone-Windows-x64.zip archive."
+          } else {
+            $version = '1.4.6-digithrone'
+            $tag = 'preview-windows-x64'
+            $pre = 'true'
+            $title = 'DigiThrone Windows x64 preview'
+            $notes = 'Rolling Windows x64 preview built from main and verified to launch in CI. Includes the DigiThrone-Setup-x64.exe installer and the portable DigiThrone-Windows-x64.zip archive.'
+          }
+          "APP_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "RELEASE_TAG=$tag" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "RELEASE_PRERELEASE=$pre" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "RELEASE_TITLE=$title" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "RELEASE_NOTES=$notes" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          Write-Host "Building version $version for $tag (prerelease=$pre)"
       - name: Check out the bundled dashboard
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -99,7 +123,7 @@ jobs:
           @"
           @call "$vcvars"
           @if errorlevel 1 exit /b 1
-          @cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DINPUT_VERSION=1.4.6-digithrone "-DCMAKE_CXX_FLAGS_RELEASE=/Od /DNDEBUG" "-DCMAKE_C_FLAGS_RELEASE=/Od /DNDEBUG" "-DCMAKE_PREFIX_PATH=%CD%/Qt/lib/cmake" "-DOPENSSL_ROOT_DIR=%CD%/openssl"
+          @cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DINPUT_VERSION=$env:APP_VERSION "-DCMAKE_CXX_FLAGS_RELEASE=/Od /DNDEBUG" "-DCMAKE_C_FLAGS_RELEASE=/Od /DNDEBUG" "-DCMAKE_PREFIX_PATH=%CD%/Qt/lib/cmake" "-DOPENSSL_ROOT_DIR=%CD%/openssl"
           @if errorlevel 1 exit /b 1
           @cmake --build build --target Throne --parallel 3
           "@ | Set-Content -LiteralPath $buildScript -Encoding ascii
@@ -143,7 +167,7 @@ jobs:
           }
           New-Item -ItemType Directory -Force -Path deployment/windows-amd64 | Out-Null
           Copy-Item -Path preview/* -Destination deployment/windows-amd64 -Recurse -Force
-          $version = '1.4.6-digithrone'
+          $version = $env:APP_VERSION
           $numbers = ($version -split '-')[0] -split '\.'
           & $iscc "/DAppVersion=$version" "/DAppVersionMajor=$($numbers[0])" "/DAppVersionMinor=$($numbers[1])" "/DAppVersionPatch=$($numbers[2])" "/DAppVersionBuild=0" script/windows_installer.iss
           if ($LASTEXITCODE -ne 0) { throw 'Inno Setup compilation failed' }
@@ -192,16 +216,25 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          $tag = 'preview-windows-x64'
-          $title = 'DigiThrone Windows x64 preview'
-          $notes = 'Rolling Windows x64 preview built from main and verified to launch in CI. Includes the DigiThrone-Setup-x64.exe installer and the portable DigiThrone-Windows-x64.zip archive.'
+          $tag = $env:RELEASE_TAG
+          $title = $env:RELEASE_TITLE
+          $notes = $env:RELEASE_NOTES
+          $pre = $env:RELEASE_PRERELEASE -eq 'true'
           gh release view $tag --repo $env:GITHUB_REPOSITORY *> $null
           if ($LASTEXITCODE -eq 0) {
             gh release upload $tag out/DigiThrone-Windows-x64.zip out/DigiThrone-Setup-x64.exe out/SHA256SUMS --repo $env:GITHUB_REPOSITORY --clobber
-            if ($LASTEXITCODE -ne 0) { throw 'Preview release asset upload failed' }
-            gh release edit $tag --repo $env:GITHUB_REPOSITORY --title $title --notes $notes --prerelease
-            if ($LASTEXITCODE -ne 0) { throw 'Preview release notes update failed' }
+            if ($LASTEXITCODE -ne 0) { throw 'Release asset upload failed' }
+            if ($pre) {
+              gh release edit $tag --repo $env:GITHUB_REPOSITORY --title $title --notes $notes --prerelease
+            } else {
+              gh release edit $tag --repo $env:GITHUB_REPOSITORY --title $title --notes $notes --latest
+            }
+            if ($LASTEXITCODE -ne 0) { throw 'Release notes update failed' }
           } else {
-            gh release create $tag out/DigiThrone-Windows-x64.zip out/DigiThrone-Setup-x64.exe out/SHA256SUMS --repo $env:GITHUB_REPOSITORY --title $title --notes $notes --prerelease
-            if ($LASTEXITCODE -ne 0) { throw 'Preview release creation failed' }
+            if ($pre) {
+              gh release create $tag out/DigiThrone-Windows-x64.zip out/DigiThrone-Setup-x64.exe out/SHA256SUMS --repo $env:GITHUB_REPOSITORY --title $title --notes $notes --target $env:GITHUB_SHA --prerelease
+            } else {
+              gh release create $tag out/DigiThrone-Windows-x64.zip out/DigiThrone-Setup-x64.exe out/SHA256SUMS --repo $env:GITHUB_REPOSITORY --title $title --notes $notes --target $env:GITHUB_SHA --latest
+            }
+            if ($LASTEXITCODE -ne 0) { throw 'Release creation failed' }
           }
