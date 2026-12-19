@@ -1,6 +1,7 @@
 <RCC>
     <qresource prefix="/">
         <file alias="qss/digithrone.css">theme/digithrone.qss</file>
+        <file alias="qss/digithrone-light.css">theme/digithrone-light.qss</file>
         <file alias="font/Vazir-Regular.ttf">font/Vazir-Regular.ttf</file>
         <file alias="font/Vazir-Bold.ttf">font/Vazir-Bold.ttf</file>
         <file alias="font/Vazirmatn-Regular.ttf">font/Vazirmatn-Regular.ttf</file>
@@ -34,6 +35,8 @@
         <file alias="lock.png">branding/motion/lock.png</file>
         <file alias="menu-dots.png">branding/motion/menu-dots.png</file>
         <file alias="menu.png">branding/motion/menu.png</file>
+        <file alias="moon.png">branding/motion/moon.png</file>
+        <file alias="sun.png">branding/motion/sun.png</file>
         <file alias="message.png">branding/motion/message.png</file>
         <file alias="network.png">branding/motion/network.png</file>
         <file alias="pin.png">branding/motion/pin.png</file>

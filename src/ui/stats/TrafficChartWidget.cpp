@@ -12,8 +12,8 @@
 
 namespace {
     // Prefixed: the unity build merges anonymous-namespace symbols from batched translation units.
-    const QColor kChartDownColor(0x4F, 0x8A, 0xF7); // blue
-    const QColor kChartUpColor(0x34, 0xC9, 0x8A);   // green
+    const QColor kChartDownColor(0x3B, 0x82, 0xF6); // shadcn blue-500
+    const QColor kChartUpColor(0x22, 0xC5, 0x5E);   // shadcn green-500
     constexpr int kChartMarginLeft = 66;
     constexpr int kChartMarginRight = 14;
     constexpr int kChartMarginTop = 24;

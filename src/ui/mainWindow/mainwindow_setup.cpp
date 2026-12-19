@@ -95,6 +95,9 @@ static bool themeUsesDarkLog(const QString &theme) {
     if (lower.contains("vista") || lower.contains("flatgray") || lower.contains("lightblue") || lower.contains("softpink")) {
         return false;
     }
+    if (lower == "digithrone light") {
+        return false;
+    }
     if (lower == "digithrone" || lower.contains("qdarkstyle") || lower.contains("blacksoft")) {
         return true;
     }
@@ -200,9 +203,14 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
 
     UrlScheme_RegisterIfNeeded();
 
-    if (Configs::dataManager->settingsRepo->theme != QStringLiteral("DigiThrone")) {
-        Configs::dataManager->settingsRepo->theme = QStringLiteral("DigiThrone");
-        Configs::dataManager->settingsRepo->Save();
+    {
+        const QString &storedTheme = Configs::dataManager->settingsRepo->theme;
+        const bool known = storedTheme.compare(QStringLiteral("DigiThrone"), Qt::CaseInsensitive) == 0 ||
+                           storedTheme.compare(QStringLiteral("DigiThrone Light"), Qt::CaseInsensitive) == 0;
+        if (!known) {
+            Configs::dataManager->settingsRepo->theme = QStringLiteral("DigiThrone");
+            Configs::dataManager->settingsRepo->Save();
+        }
     }
     themeManager()->ApplyTheme(Configs::dataManager->settingsRepo->theme);
     ui->setupUi(this);
@@ -261,6 +269,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
     connect(themeManager(), &ThemeManager::themeChanged, this, [=,this](const QString& theme){
         setLogHighlighter(themeUsesDarkLog(theme));
         applyLogBrowserFont();
+        updateHeaderControls();
+        if (ui->profilesTableView != nullptr) ui->profilesTableView->viewport()->update();
         scheduleProxyListRefresh();
     });
     SetUserLogSink([=,this](const QString &log) {

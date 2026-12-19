@@ -1107,6 +1107,14 @@ This backup may have been created with a newer version of the application.</sour
         <translation>自动</translation>
     </message>
     <message>
+        <source>DigiThrone Dark</source>
+        <translation>DigiThrone 深色</translation>
+    </message>
+    <message>
+        <source>DigiThrone Light</source>
+        <translation>DigiThrone 浅色</translation>
+    </message>
+    <message>
         <source>Speed test timeout</source>
         <translation>速度测试超时</translation>
     </message>
@@ -10367,6 +10375,22 @@ Error: %2</source>
         <translation>
             <numerusform>%n 个配置档因网络不可用而未能测试。</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Switch to dark mode</source>
+        <translation>切换到深色模式</translation>
+    </message>
+    <message>
+        <source>Switch to light mode</source>
+        <translation>切换到浅色模式</translation>
+    </message>
+    <message>
+        <source>Switch to English</source>
+        <translation>切换到英文</translation>
+    </message>
+    <message>
+        <source>Switch to Persian</source>
+        <translation>切换到波斯语</translation>
     </message>
 </context>
 <context>

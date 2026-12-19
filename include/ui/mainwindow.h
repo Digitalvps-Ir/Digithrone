@@ -367,6 +367,14 @@ private:
 
     void setupThemedIcons();
 
+    void setupHeaderControls();
+
+    void updateHeaderControls();
+
+    void toggleThemeMode();
+
+    void toggleLanguage();
+
     void pushLogLine(QString &&text);
 
     [[nodiscard]] bool logLineVisible(const LogLine &line) const;

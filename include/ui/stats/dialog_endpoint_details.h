@@ -15,10 +15,10 @@ namespace Ui {
 QT_END_NAMESPACE
 
 namespace Stats {
-    // DigitalVPS palette: the same accent and healthy green used by the main window and start button.
-    inline const QColor kStatsAccentColor(0xFF, 0x60, 0x79);
-    inline const QColor kStatsHealthyColor(0x3D, 0xDC, 0x84);
-    inline const QColor kStatsProblemColor(0xF0, 0x52, 0x52);
+    // Shadcn palette: rose-500 primary, green-500 healthy, red-500 problem, matching the theme tokens.
+    inline const QColor kStatsAccentColor(0xF4, 0x3F, 0x5E);
+    inline const QColor kStatsHealthyColor(0x22, 0xC5, 0x5E);
+    inline const QColor kStatsProblemColor(0xEF, 0x44, 0x44);
 
     QColor VpnStateColor(const QString &state);
 } // namespace Stats

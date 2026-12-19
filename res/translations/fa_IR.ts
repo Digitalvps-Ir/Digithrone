@@ -1111,6 +1111,14 @@ This backup may have been created with a newer version of the application.</sour
         <translation>ثبت انجمن فایل‌های پیکربندی ممکن نشد.</translation>
     </message>
     <message>
+        <source>DigiThrone Dark</source>
+        <translation>DigiThrone تیره</translation>
+    </message>
+    <message>
+        <source>DigiThrone Light</source>
+        <translation>DigiThrone روشن</translation>
+    </message>
+    <message>
         <source>Downloading Xray geo asset: %1</source>
         <translation>در حال دانلود دارایی جغرافیایی Xray: %1</translation>
     </message>
@@ -3878,7 +3886,9 @@ DigiThrone برای تکمیل بازیابی دوباره راه‌اندازی
     </message>
     <message numerus="yes">
         <source>%n profile(s) were updated with warnings; see the details.</source>
-        <translation><numerusform>%n نمایه با هشدار به‌روزرسانی شد؛ جزئیات را ببینید.</numerusform></translation>
+        <translation>
+            <numerusform>%n نمایه با هشدار به‌روزرسانی شد؛ جزئیات را ببینید.</numerusform>
+        </translation>
     </message>
     <message>
         <source>Update cancelled</source>
@@ -5758,7 +5768,9 @@ Close without saving?</source>
     </message>
     <message numerus="yes">
         <source>%n tracked group(s) no longer exist and are ignored; saving removes them.</source>
-        <translation><numerusform>%n گروه پیگیری‌شده دیگر وجود ندارد و نادیده گرفته شد؛ ذخیره آن‌ها را حذف می‌کند.</numerusform></translation>
+        <translation>
+            <numerusform>%n گروه پیگیری‌شده دیگر وجود ندارد و نادیده گرفته شد؛ ذخیره آن‌ها را حذف می‌کند.</numerusform>
+        </translation>
     </message>
     <message>
         <source>%1 %2</source>
@@ -6125,7 +6137,9 @@ Close without saving?</source>
     </message>
     <message numerus="yes">
         <source>%n hop(s) no longer exist or cannot be hops, so they were left out; saving removes them.</source>
-        <translation><numerusform>%n هاپ دیگر وجود ندارد یا نمی‌تواند هاپ باشد، بنابراین حذف شد؛ ذخیره آن‌ها را پاک می‌کند.</numerusform></translation>
+        <translation>
+            <numerusform>%n هاپ دیگر وجود ندارد یا نمی‌تواند هاپ باشد، بنابراین حذف شد؛ ذخیره آن‌ها را پاک می‌کند.</numerusform>
+        </translation>
     </message>
     <message>
         <source>Hop %1 no longer exists; replace or remove it.</source>
@@ -6774,7 +6788,7 @@ Close without saving?</source>
     </message>
     <message>
         <source>Headers sent to the proxy server, e.g. X-Username=&quot;user&quot; X-Password=&quot;pass&quot;</source>
-        <translation>سرآیندهای ارسالی به سرور پروکسی، مثلاً X-Username="user" X-Password="pass"</translation>
+        <translation>سرآیندهای ارسالی به سرور پروکسی، مثلاً X-Username=&quot;user&quot; X-Password=&quot;pass&quot;</translation>
     </message>
     <message>
         <source>Insecure Concurrency</source>
@@ -8617,7 +8631,9 @@ Close without saving?</source>
     </message>
     <message numerus="yes">
         <source>%n remote rule-set(s) refreshed</source>
-        <translation><numerusform>%n مجموعه‌قاعدهٔ راه دور تازه‌سازی شد</numerusform></translation>
+        <translation>
+            <numerusform>%n مجموعه‌قاعدهٔ راه دور تازه‌سازی شد</numerusform>
+        </translation>
     </message>
     <message>
         <source>Test exit IP</source>
@@ -10360,6 +10376,22 @@ Error: %2</source>
     <message>
         <source>close &quot;%1&quot; first</source>
         <translation>ابتدا «%1» را ببندید</translation>
+    </message>
+    <message>
+        <source>Switch to dark mode</source>
+        <translation>رفتن به حالت تیره</translation>
+    </message>
+    <message>
+        <source>Switch to light mode</source>
+        <translation>رفتن به حالت روشن</translation>
+    </message>
+    <message>
+        <source>Switch to English</source>
+        <translation>تغییر زبان به انگلیسی</translation>
+    </message>
+    <message>
+        <source>Switch to Persian</source>
+        <translation>تغییر زبان به فارسی</translation>
     </message>
 </context>
 <context>
@@ -12174,7 +12206,7 @@ Deleted %5 Profiles:
     </message>
     <message>
         <source>Generating a WARP identity registers a new device with Cloudflare.&lt;br&gt;&lt;br&gt;Do you accept the &lt;a href=&quot;%1&quot;&gt;Cloudflare WARP terms of service&lt;/a&gt;?</source>
-        <translation>تولید هویت WARP یک دستگاه جدید در Cloudflare ثبت می‌کند.&lt;br&gt;&lt;br&gt;آیا &lt;a href="%1"&gt;شرایط استفاده از سرویس WARP کلادفلر&lt;/a&gt; را می‌پذیرید؟</translation>
+        <translation>تولید هویت WARP یک دستگاه جدید در Cloudflare ثبت می‌کند.&lt;br&gt;&lt;br&gt;آیا &lt;a href=&quot;%1&quot;&gt;شرایط استفاده از سرویس WARP کلادفلر&lt;/a&gt; را می‌پذیرید؟</translation>
     </message>
     <message>
         <source>Database error</source>
@@ -12422,11 +12454,15 @@ Deleted %5 Profiles:
     </message>
     <message numerus="yes">
         <source>%n problem(s)</source>
-        <translation><numerusform>%n مشکل</numerusform></translation>
+        <translation>
+            <numerusform>%n مشکل</numerusform>
+        </translation>
     </message>
     <message numerus="yes">
         <source>%n warning(s)</source>
-        <translation><numerusform>%n هشدار</numerusform></translation>
+        <translation>
+            <numerusform>%n هشدار</numerusform>
+        </translation>
     </message>
     <message>
         <source>Valid JSON</source>
@@ -12907,7 +12943,9 @@ Deleted %5 Profiles:
     </message>
     <message numerus="yes">
         <source>The route has %n schema problem(s), and the core will likely refuse to start with it. Save anyway?</source>
-        <translation><numerusform>مسیر %n مشکل طرح‌واره دارد و هسته احتمالاً با آن اجرا نمی‌شود. باز هم ذخیره شود؟</numerusform></translation>
+        <translation>
+            <numerusform>مسیر %n مشکل طرح‌واره دارد و هسته احتمالاً با آن اجرا نمی‌شود. باز هم ذخیره شود؟</numerusform>
+        </translation>
     </message>
 </context>
 <context>
@@ -12949,7 +12987,9 @@ Deleted %5 Profiles:
     </message>
     <message numerus="yes">
         <source>[API] Testing %n profile(s) to find the lowest latency</source>
-        <translation><numerusform>[API] آزمون %n نمایه برای یافتن کمترین تأخیر</numerusform></translation>
+        <translation>
+            <numerusform>[API] آزمون %n نمایه برای یافتن کمترین تأخیر</numerusform>
+        </translation>
     </message>
     <message>
         <source>[API] Lowest latency: %1 (%2 ms)</source>
@@ -15148,15 +15188,15 @@ Remove that endpoint from this routing profile as well?</source>
     </message>
     <message>
         <source>The download leg must use XHTTP too: write &quot;network&quot;: &quot;xhttp&quot;.</source>
-        <translation>مسیر دانلود نیز باید از XHTTP استفاده کند: «"network": "xhttp"» را بنویسید.</translation>
+        <translation>مسیر دانلود نیز باید از XHTTP استفاده کند: «&quot;network&quot;: &quot;xhttp&quot;» را بنویسید.</translation>
     </message>
     <message>
         <source>Add the download server&apos;s address, for example &quot;address&quot;: &quot;dl.example.com&quot;.</source>
-        <translation>نشانی سرور دانلود را اضافه کنید، مثلاً "address": "dl.example.com".</translation>
+        <translation>نشانی سرور دانلود را اضافه کنید، مثلاً &quot;address&quot;: &quot;dl.example.com&quot;.</translation>
     </message>
     <message>
         <source>Must be a port number from 1 to 65535, written without quotes, for example &quot;port&quot;: 443.</source>
-        <translation>باید عدد درگاه از ۱ تا ۶۵۵۳۵ و بدون گیومه باشد، مثلاً "port": 443.</translation>
+        <translation>باید عدد درگاه از ۱ تا ۶۵۵۳۵ و بدون گیومه باشد، مثلاً &quot;port&quot;: 443.</translation>
     </message>
     <message>
         <source>The extra value is not a valid JSON object, so it was ignored.</source>
@@ -15224,7 +15264,7 @@ Remove that endpoint from this routing profile as well?</source>
     </message>
     <message>
         <source>Write Name=value pairs separated by spaces, quoting values that contain spaces, for example User-Agent=&quot;Mozilla/5.0&quot; X-Token=abc.</source>
-        <translation>جفت‌های Name=value را جداشده با فاصله بنویسید و مقادیر دارای فاصله را در گیومه بگذارید، مثلاً User-Agent="Mozilla/5.0" X-Token=abc.</translation>
+        <translation>جفت‌های Name=value را جداشده با فاصله بنویسید و مقادیر دارای فاصله را در گیومه بگذارید، مثلاً User-Agent=&quot;Mozilla/5.0&quot; X-Token=abc.</translation>
     </message>
     <message>
         <source>Enter only the domain name, without a port.</source>
@@ -15332,7 +15372,7 @@ Remove that endpoint from this routing profile as well?</source>
     </message>
     <message>
         <source>The key prefix must be relative, without empty, &quot;.&quot; or &quot;..&quot; parts, backslashes or control characters.</source>
-        <translation>پیشوند کلید باید نسبی باشد و بخش خالی، "." یا ".."، بک‌اسلش یا نویسهٔ کنترلی نداشته باشد.</translation>
+        <translation>پیشوند کلید باید نسبی باشد و بخش خالی، &quot;.&quot; یا &quot;..&quot;، بک‌اسلش یا نویسهٔ کنترلی نداشته باشد.</translation>
     </message>
     <message>
         <source>Enter the directory both ends share.</source>
@@ -15380,7 +15420,7 @@ Remove that endpoint from this routing profile as well?</source>
     </message>
     <message>
         <source>The bucket name cannot be &quot;.&quot; or &quot;..&quot;, nor contain slashes, backslashes or control characters.</source>
-        <translation>نام سطل نمی‌تواند "." یا ".." باشد یا اسلش، بک‌اسلش یا نویسهٔ کنترلی داشته باشد.</translation>
+        <translation>نام سطل نمی‌تواند &quot;.&quot; یا &quot;..&quot; باشد یا اسلش، بک‌اسلش یا نویسهٔ کنترلی داشته باشد.</translation>
     </message>
     <message>
         <source>Virtual-hosted addressing needs a DNS-compatible bucket name: lowercase letters, digits, dots and hyphens.</source>
@@ -15684,19 +15724,27 @@ Remove that endpoint from this routing profile as well?</source>
     </message>
     <message numerus="yes">
         <source>The link lists %n more server address(es); only the first one was imported.</source>
-        <translation><numerusform>پیوند %n نشانی سرور دیگر فهرست کرده؛ فقط اولی وارد شد.</numerusform></translation>
+        <translation>
+            <numerusform>پیوند %n نشانی سرور دیگر فهرست کرده؛ فقط اولی وارد شد.</numerusform>
+        </translation>
     </message>
     <message numerus="yes">
         <source>Imported %n profile(s).</source>
-        <translation><numerusform>%n نمایه وارد شد.</numerusform></translation>
+        <translation>
+            <numerusform>%n نمایه وارد شد.</numerusform>
+        </translation>
     </message>
     <message numerus="yes">
         <source>%n could not be imported.</source>
-        <translation><numerusform>%n وارد نشد.</numerusform></translation>
+        <translation>
+            <numerusform>%n وارد نشد.</numerusform>
+        </translation>
     </message>
     <message numerus="yes">
         <source>%n imported with warnings.</source>
-        <translation><numerusform>%n با هشدار وارد شد.</numerusform></translation>
+        <translation>
+            <numerusform>%n با هشدار وارد شد.</numerusform>
+        </translation>
     </message>
     <message>
         <source>%1 (%2×, e.g. %3)</source>
@@ -16004,7 +16052,7 @@ Remove that endpoint from this routing profile as well?</source>
     </message>
     <message>
         <source>A domain has no port or &apos;:&apos; in it, so this never matches; match ports and IP addresses with conditions of their own.</source>
-        <translation>دامنه درگاه یا ':' ندارد، بنابراین این هرگز مطابقت نمی‌کند؛ درگاه‌ها و نشانی‌های IP را با شرط‌های خودشان تطبیق دهید.</translation>
+        <translation>دامنه درگاه یا &apos;:&apos; ندارد، بنابراین این هرگز مطابقت نمی‌کند؛ درگاه‌ها و نشانی‌های IP را با شرط‌های خودشان تطبیق دهید.</translation>
     </message>
     <message>
         <source>The core compares lowercase host names, so this never matches; write it in lowercase.</source>
@@ -16412,15 +16460,15 @@ Remove that endpoint from this routing profile as well?</source>
     </message>
     <message>
         <source>Add the outbound type, for example &quot;type&quot;: &quot;socks&quot;.</source>
-        <translation>نوع خروجی را اضافه کنید، مثلاً "type": "socks".</translation>
+        <translation>نوع خروجی را اضافه کنید، مثلاً &quot;type&quot;: &quot;socks&quot;.</translation>
     </message>
     <message>
         <source>Add the protocol, for example &quot;protocol&quot;: &quot;vless&quot;.</source>
-        <translation>پروتکل را اضافه کنید، مثلاً "protocol": "vless".</translation>
+        <translation>پروتکل را اضافه کنید، مثلاً &quot;protocol&quot;: &quot;vless&quot;.</translation>
     </message>
     <message>
         <source>&quot;outbounds&quot; must be a list, for example &quot;outbounds&quot;: [].</source>
-        <translation>"outbounds" باید فهرست باشد، مثلاً "outbounds": [].</translation>
+        <translation>&quot;outbounds&quot; باید فهرست باشد، مثلاً &quot;outbounds&quot;: [].</translation>
     </message>
     <message>
         <source>Must not contain spaces.</source>
@@ -16532,7 +16580,7 @@ Remove that endpoint from this routing profile as well?</source>
     </message>
     <message>
         <source>Write each header as Name=&quot;value&quot;, for example X-Username=&quot;user&quot; X-Password=&quot;pass&quot;.</source>
-        <translation>هر سرآیند را به‌صورت Name="value" بنویسید، مثلاً X-Username="user" X-Password="pass".</translation>
+        <translation>هر سرآیند را به‌صورت Name=&quot;value&quot; بنویسید، مثلاً X-Username=&quot;user&quot; X-Password=&quot;pass&quot;.</translation>
     </message>
     <message>
         <source>Header name &quot;%1&quot;: %2</source>
@@ -17028,7 +17076,9 @@ Remove that endpoint from this routing profile as well?</source>
     </message>
     <message numerus="yes">
         <source>%n profile(s) could not be saved to the database.</source>
-        <translation><numerusform>%n نمایه در پایگاه داده ذخیره نشد.</numerusform></translation>
+        <translation>
+            <numerusform>%n نمایه در پایگاه داده ذخیره نشد.</numerusform>
+        </translation>
     </message>
     <message>
         <source>No profiles were found.</source>

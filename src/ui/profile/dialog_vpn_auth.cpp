@@ -24,7 +24,7 @@
 #include "include/ui/utils/NoWheelComboBox.h"
 
 namespace {
-    const QColor kVpnAuthErrorColor(0xE0, 0x5A, 0x5A);
+    const QColor kVpnAuthErrorColor(0xEF, 0x44, 0x44); // shadcn red-500
 
     QString vpnAuthRemainingText(qint64 seconds) {
         if (seconds < 0) seconds = 0;

@@ -342,9 +342,10 @@ DialogBasicSettings::DialogBasicSettings(QWidget *parent)
     const int logFontSize = snapshot_.log_font_size;
     ui->log_font_size->setCurrentText(Int2String(logFontSize > 0 ? logFontSize : qApp->font().pointSize()));
     CACHE.shownLogFontSize = ui->log_font_size->currentText().toInt();
-    // DigiThrone ships with its own locked theme; other Qt styles are not offered.
-    ui->theme->addItem(QStringLiteral("DigiThrone"));
-    ui->theme->setEnabled(false);
+    // DigiThrone ships with its own locked design system; dark and light variants are offered.
+    ui->theme->addItem(tr("DigiThrone Dark"), QStringLiteral("DigiThrone"));
+    ui->theme->addItem(tr("DigiThrone Light"), QStringLiteral("DigiThrone Light"));
+    ui->theme->setEnabled(true);
     ui->enable_custom_icon->setChecked(snapshot_.use_custom_icons);
     ui->follow_status_in_taskbar->setChecked(snapshot_.follow_status_in_taskbar);
     ui->follow_status_in_taskbar->setEnabled(ui->enable_custom_icon->isChecked());
@@ -373,11 +374,15 @@ DialogBasicSettings::DialogBasicSettings(QWidget *parent)
             }
         }
     });
-    ui->theme->setCurrentText(QStringLiteral("DigiThrone"));
-    CACHE.theme = QStringLiteral("DigiThrone");
+    const int currentThemeIndex = ui->theme->findData(
+        snapshot_.theme.compare(QStringLiteral("DigiThrone Light"), Qt::CaseInsensitive) == 0
+            ? QStringLiteral("DigiThrone Light") : QStringLiteral("DigiThrone"));
+    ui->theme->setCurrentIndex(qMax(0, currentThemeIndex));
+    CACHE.theme = ui->theme->currentData().toString();
     connect(ui->theme, &QComboBox::currentIndexChanged, this, [=,this](int index) {
-        themeManager()->ApplyTheme(QStringLiteral("DigiThrone"));
-        CACHE.theme = QStringLiteral("DigiThrone");
+        const QString theme = ui->theme->itemData(index).toString();
+        themeManager()->ApplyTheme(theme);
+        CACHE.theme = theme;
         refreshUrlSchemeStatus();
     });
 
@@ -633,7 +638,7 @@ void DialogBasicSettings::accept() {
     S_SAVE_BOOL(start_minimal)
     proposed.skip_delete_confirmation = ui->skip_delete_confirm->isChecked();
     S_SAVE_BOOL(show_config_security)
-    proposed.theme = QStringLiteral("DigiThrone");
+    proposed.theme = ui->theme->currentData().toString();
     proposed.font = CACHE.font;
     proposed.font_size = CACHE.font_size;
 

@@ -1028,6 +1028,14 @@ Select which parts to restore:</source>
         <translation>Не удалось зарегистрировать ассоциации файлов конфигурации.</translation>
     </message>
     <message>
+        <source>DigiThrone Dark</source>
+        <translation>DigiThrone Тёмная</translation>
+    </message>
+    <message>
+        <source>DigiThrone Light</source>
+        <translation>DigiThrone Светлая</translation>
+    </message>
+    <message>
         <source>Diagnostics</source>
         <translation>Диагностика</translation>
     </message>
@@ -10431,6 +10439,22 @@ Error: %2</source>
             <numerusform>%n профиля не удалось протестировать: сеть была недоступна.</numerusform>
             <numerusform>%n профилей не удалось протестировать: сеть была недоступна.</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Switch to dark mode</source>
+        <translation>Переключить на тёмную тему</translation>
+    </message>
+    <message>
+        <source>Switch to light mode</source>
+        <translation>Переключить на светлую тему</translation>
+    </message>
+    <message>
+        <source>Switch to English</source>
+        <translation>Переключить на английский</translation>
+    </message>
+    <message>
+        <source>Switch to Persian</source>
+        <translation>Переключить на персидский</translation>
     </message>
 </context>
 <context>

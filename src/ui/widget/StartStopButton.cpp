@@ -174,9 +174,9 @@ void StartStopButton::changeEvent(QEvent *e) {
 
 QColor StartStopButton::modeColor(Mode m) const {
     switch (m) {
-        case Mode::Core: return {0x3DDC84};                  // success green
-        case Mode::SystemProxy: return {0xFF8FA3};           // DigitalVPS accent
-        case Mode::Tun: return {0xFF6079};                   // DigitalVPS accent
+        case Mode::Core: return {0x22C55E};                  // green-500
+        case Mode::SystemProxy: return {0xFB7185};           // rose-400
+        case Mode::Tun: return {0xF43F5E};                   // rose-500 primary
         case Mode::Off:
         default: return idleRingColor();
     }
@@ -352,9 +352,9 @@ QColor StartStopButton::lockColor() const {
             neutral.setAlpha(255);
             return neutral;
         }
-        case Lock::Blocking: return dark ? QColor(0xFF, 0xC1, 0x3B) : QColor(0xC7, 0x84, 0x00);
-        case Lock::Fault: return dark ? QColor(0xFF, 0x5C, 0x5C) : QColor(0xD3, 0x2F, 0x2F);
-        default: return dark ? QColor(0x4A, 0xD6, 0x7E) : QColor(0x1E, 0x8E, 0x45);
+        case Lock::Blocking: return dark ? QColor(0xF5, 0x9E, 0x0B) : QColor(0xB4, 0x53, 0x09);
+        case Lock::Fault: return dark ? QColor(0xEF, 0x44, 0x44) : QColor(0xB9, 0x1C, 0x1C);
+        default: return dark ? QColor(0x22, 0xC5, 0x5E) : QColor(0x15, 0x80, 0x3D);
     }
 }
 

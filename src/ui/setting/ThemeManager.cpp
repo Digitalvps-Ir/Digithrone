@@ -103,6 +103,10 @@ static QPalette buildThemePalette(const ThemeColors &c) {
     setAll(QPalette::HighlightedText, c.highlightedText);
     setAll(QPalette::Link,            c.link);
     setAll(QPalette::LinkVisited,     c.link);
+#if QT_VERSION >= QT_VERSION_CHECK(6, 6, 0)
+    // Shadcn-style primary: custom-painted controls resolve their accent from this role.
+    setAll(QPalette::Accent,          c.link);
+#endif
     setAll(QPalette::PlaceholderText, c.placeholder);
 
     // Frames and bevels the stylesheet doesn't cover fall back to Qt's light defaults otherwise.
@@ -127,17 +131,32 @@ static const QMap<QString, ThemeColors> &customThemes() {
     static const QMap<QString, ThemeColors> themes = [] {
         QMap<QString, ThemeColors> m;
 
+        // Shadcn dark: zinc surfaces with a rose primary.
         m["digithrone"] = {
-            .window = "#07090F", .windowText = "#EEF1F7",
-            .base = "#0A0E15", .alternateBase = "#0E131E",
-            .text = "#EEF1F7",
-            .button = "#141A27", .buttonText = "#EEF1F7",
+            .window = "#09090B", .windowText = "#FAFAFA",
+            .base = "#0F0F12", .alternateBase = "#121215",
+            .text = "#FAFAFA",
+            .button = "#18181B", .buttonText = "#FAFAFA",
             .brightText = "#FFFFFF",
-            .highlight = "#431A2E", .highlightedText = "#FFFFFF",
-            .link = "#FF6079",
-            .tooltipBase = "#171E2D", .tooltipText = "#F3F5FA",
-            .placeholder = "#8B94A7", .disabledText = "#626B80",
-            .runningRow = "#2A1520",
+            .highlight = "#27272A", .highlightedText = "#FAFAFA",
+            .link = "#F43F5E",
+            .tooltipBase = "#18181B", .tooltipText = "#F4F4F5",
+            .placeholder = "#71717A", .disabledText = "#52525B",
+            .runningRow = "#2B101B",
+        };
+
+        // Shadcn light: white/zinc surfaces with a rose-600 primary.
+        m["digithrone light"] = {
+            .window = "#FFFFFF", .windowText = "#09090B",
+            .base = "#FFFFFF", .alternateBase = "#FAFAFA",
+            .text = "#09090B",
+            .button = "#F4F4F5", .buttonText = "#09090B",
+            .brightText = "#000000",
+            .highlight = "#F4F4F5", .highlightedText = "#09090B",
+            .link = "#E11D48",
+            .tooltipBase = "#18181B", .tooltipText = "#FAFAFA",
+            .placeholder = "#A1A1AA", .disabledText = "#A1A1AA",
+            .runningRow = "#FFE4E6",
         };
 
         m["flatgray"] = {
@@ -278,16 +297,17 @@ static ThemeTokens resolveTokens(const QPalette &pal) {
 
     t.accent  = separate(paletteAccent(pal), t.surface, 3.0);
     t.muted   = separate(blendToward(t.onSurface, t.surface, 0.62), t.surface, 4.0);
-    t.tag     = separate(QColor(0xFB, 0x72, 0x99), t.surface, 4.0);
-    t.danger  = separate(QColor(0xC6, 0x28, 0x28), t.surface, 4.5);
+    // Shadcn palette roles: rose, red, amber, green and blue 500s.
+    t.tag     = separate(QColor(0xFB, 0x71, 0x85), t.surface, 4.0);
+    t.danger  = separate(QColor(0xEF, 0x44, 0x44), t.surface, 4.5);
     // 4.5 would darken it to brown on a light surface; 3.0 keeps it reading as yellow.
-    t.warning = separate(QColor(0xE0, 0x9B, 0x1A), t.surface, 3.0);
-    t.success = separate(QColor(0x2E, 0x7D, 0x32), t.surface, 4.5);
-    t.info    = separate(QColor(0x32, 0x99, 0xFF), t.surface, 4.0);
-    const std::array<QColor, 5> series{QColor(0x2A, 0x78, 0xD6), QColor(0xEB, 0x68, 0x34), QColor(0x1B, 0xAF, 0x7A),
-                                       QColor(0xE0, 0x69, 0x9A), QColor(0x5B, 0x4B, 0xC4)};
+    t.warning = separate(QColor(0xF5, 0x9E, 0x0B), t.surface, 3.0);
+    t.success = separate(QColor(0x22, 0xC5, 0x5E), t.surface, 4.5);
+    t.info    = separate(QColor(0x3B, 0x82, 0xF6), t.surface, 4.0);
+    const std::array<QColor, 5> series{QColor(0x3B, 0x82, 0xF6), QColor(0xF9, 0x73, 0x16), QColor(0x10, 0xB9, 0x81),
+                                       QColor(0xEC, 0x48, 0x99), QColor(0x8B, 0x5C, 0xF6)};
     for (size_t i = 0; i < series.size(); ++i) t.chartSeries[i] = separate(series[i], t.surface, 3.0);
-    t.chartContext = separate(QColor(0x7D, 0x87, 0x96), t.surface, 3.0);
+    t.chartContext = separate(QColor(0x71, 0x71, 0x7A), t.surface, 3.0);
     return t;
 }
 
@@ -438,7 +458,8 @@ void ThemeManager::ApplyTheme(const QString &theme, bool force) {
         requestColorScheme(colors.windowText.lightness() > colors.window.lightness() ? Qt::ColorScheme::Dark : Qt::ColorScheme::Light);
 #endif
         themeSheet = lowerTheme == "qdarkstyle" ? ReadFileText(":/qdarkstyle/dark/darkstyle.qss")
-                                                : ReadFileText(":/qss/" + lowerTheme + ".css");
+                    : lowerTheme == "digithrone light" ? ReadFileText(":/qss/digithrone-light.css")
+                                                      : ReadFileText(":/qss/" + lowerTheme + ".css");
     } else {
 #if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
         // Before restyling: a style takes its palette from the platform theme, which honours the requested scheme.
@@ -462,8 +483,9 @@ void ThemeManager::ApplyTheme(const QString &theme, bool force) {
     }
 
     // Inner radius of the pane's one-pixel border; square themes must also clear old masks.
-    // 14px pane frame in digithrone.qss; the mask clips one pixel inside it so the border survives.
-    m_paneCornerRadius = lowerTheme == "digithrone" ? 13 : (macosPane ? 5 : (windows11Tabs || lowerTheme == "qdarkstyle" ? 3 : 0));
+    // 10px pane frame in the DigiThrone sheets; the mask clips one pixel inside it so the border survives.
+    m_paneCornerRadius = (lowerTheme == "digithrone" || lowerTheme == "digithrone light")
+                             ? 9 : (macosPane ? 5 : (windows11Tabs || lowerTheme == "qdarkstyle" ? 3 : 0));
 
     // After setStyle(), which reinstalls the style's palette. Setting the sheet last is also
     // what clears the render-rule cache; a bare setPalette() does not.
@@ -481,8 +503,8 @@ void ThemeManager::ApplyTheme(const QString &theme, bool force) {
 
     // Set the requested family before installing the sheet. Calling setFont() here used to
     // deliver synchronous FontChange events into a MainWindow that was still being built.
-    if (lowerTheme == "digithrone" && (QFontDatabase::hasFamily(QStringLiteral("Vazir")) ||
-                                       QFontDatabase::hasFamily(QStringLiteral("Vazirmatn")))) {
+    if ((lowerTheme == "digithrone" || lowerTheme == "digithrone light") &&
+        (QFontDatabase::hasFamily(QStringLiteral("Vazir")) || QFontDatabase::hasFamily(QStringLiteral("Vazirmatn")))) {
         QFont font = qApp->font();
         // Latin text uses the bundled Inter face; Persian glyphs fall back to Vazirmatn.
         // Existing user-selected family/size settings are applied later by MainWindow and
