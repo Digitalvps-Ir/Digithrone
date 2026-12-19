@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QDialog>
+#include <QHash>
 #include <QIcon>
 #include <QStringList>
 
@@ -42,13 +43,15 @@ private:
     QPushButton *addAllAppsButton = nullptr;
     QPushButton *removeButton = nullptr;
     QPushButton *saveButton = nullptr;
+    // Lowercase process name -> installed executable path, used for list icons.
+    QHash<QString, QString> m_iconPaths;
 
     void addApps(const QStringList &values);
     void removeSelected();
     void refreshState();
     void setNotice(const QString &text, bool warning);
     [[nodiscard]] QStringList currentApps() const;
-    [[nodiscard]] static QIcon appIcon(const QString &value);
+    [[nodiscard]] QIcon appIcon(const QString &value) const;
     [[nodiscard]] static QString displayName(const QString &value);
     // Installed-app picker: returns process names (or browsed exe paths) to add to the list.
     [[nodiscard]] static QStringList pickInstalledApps(QWidget *parent);

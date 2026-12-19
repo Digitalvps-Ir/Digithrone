@@ -38,16 +38,23 @@ namespace {
         return text;
     }
 
+    bool isIgnoredExe(const QString &fileLower) {
+        // Shortcuts to shell applets, uninstallers and DigiThrone's own binaries are not useful split-tunnel targets.
+        static const QSet<QString> ignored = {
+            QStringLiteral("explorer.exe"), QStringLiteral("control.exe"), QStringLiteral("mmc.exe"),
+            QStringLiteral("rundll32.exe"), QStringLiteral("wscript.exe"), QStringLiteral("cscript.exe"),
+            QStringLiteral("mshta.exe"), QStringLiteral("cmd.exe"), QStringLiteral("throne.exe"),
+            QStringLiteral("thronecore.exe"), QStringLiteral("digitthrone.exe"), QStringLiteral("digitthronecore.exe"),
+        };
+        return ignored.contains(fileLower) || fileLower.startsWith(QStringLiteral("unins")) ||
+               fileLower.contains(QStringLiteral("uninstall"));
+    }
+
     bool isUsableTarget(const QString &path) {
         const QFileInfo info(path);
         if (!info.exists() || !info.isFile()) return false;
         if (info.suffix().compare(QStringLiteral("exe"), Qt::CaseInsensitive) != 0) return false;
-        const QString file = info.fileName().toLower();
-        if (file == QLatin1String("explorer.exe") || file == QLatin1String("throne.exe") ||
-            file == QLatin1String("thronecore.exe") || file.startsWith(QStringLiteral("unins")))
-            return false;
-        if (file.contains(QStringLiteral("uninstall"))) return false;
-        return true;
+        return !isIgnoredExe(info.fileName().toLower());
     }
 
     struct ShortcutInfo {
@@ -100,11 +107,7 @@ namespace InstalledApps {
             if (rule.isEmpty()) return;
             if (!rule.endsWith(QStringLiteral(".exe"), Qt::CaseInsensitive)) rule += QStringLiteral(".exe");
             const QString ruleKey = rule.toLower();
-            if (ruleKey == QLatin1String("explorer.exe") || ruleKey == QLatin1String("throne.exe") ||
-                ruleKey == QLatin1String("thronecore.exe") || ruleKey == QLatin1String("digitthrone.exe") ||
-                ruleKey == QLatin1String("digitthronecore.exe") || ruleKey.startsWith(QStringLiteral("unins")) ||
-                ruleKey.contains(QStringLiteral("uninstall")))
-                return;
+            if (isIgnoredExe(ruleKey)) return;
             if (byRule.contains(ruleKey)) return;
             byRule.insert(ruleKey, App{displayName, QDir::toNativeSeparators(QDir::cleanPath(path)), rule});
         };

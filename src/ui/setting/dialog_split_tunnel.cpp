@@ -42,6 +42,9 @@ DialogSplitTunnel::DialogSplitTunnel(QWidget *parent) : QDialog(parent) {
     setMinimumSize(620, 560);
     resize(700, 665);
 
+    // Resolve installed programs once so process-name rows show their real application icon.
+    for (const auto &app : InstalledApps::List()) m_iconPaths.insert(app.rule.toLower(), app.path);
+
     auto *root = new QVBoxLayout(this);
     root->setContentsMargins(20, 18, 20, 18);
     root->setSpacing(12);
@@ -274,8 +277,10 @@ QStringList DialogSplitTunnel::currentApps() const {
     return apps;
 }
 
-QIcon DialogSplitTunnel::appIcon(const QString &value) {
-    return ProcessIcon::ForPath(looksLikePath(value) ? value : QString());
+QIcon DialogSplitTunnel::appIcon(const QString &value) const {
+    if (looksLikePath(value)) return ProcessIcon::ForPath(value);
+    const auto it = m_iconPaths.constFind(value.toLower());
+    return ProcessIcon::ForPath(it == m_iconPaths.cend() ? QString() : it.value());
 }
 
 QString DialogSplitTunnel::displayName(const QString &value) {
