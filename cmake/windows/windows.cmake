@@ -12,7 +12,7 @@ generate_product_version(
         COMPANY_NAME "DigitalVPS"
         COMPANY_COPYRIGHT "DigitalVPS"
         FILE_DESCRIPTION "DigiThrone"
-        ORIGINAL_FILENAME "Throne.exe"
+        ORIGINAL_FILENAME "DigiThrone.exe"
         VERSION_MAJOR ${NKR_VERSION_MAJOR}
         VERSION_MINOR ${NKR_VERSION_MINOR}
         VERSION_PATCH ${NKR_VERSION_PATCH}

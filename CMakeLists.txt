@@ -915,6 +915,9 @@ set_target_properties(Throne PROPERTIES
         MACOSX_BUNDLE TRUE
         WIN32_EXECUTABLE TRUE
 )
+if (WIN32)
+    set_target_properties(Throne PROPERTIES OUTPUT_NAME "DigiThrone")
+endif ()
 
 if (WIN32 AND MSVC)
     set_target_properties(Throne PROPERTIES UNITY_BUILD ON)

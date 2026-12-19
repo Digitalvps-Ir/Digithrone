@@ -72,21 +72,28 @@ namespace Configs {
     QString FindCoreRealPath() {
 #ifdef NKR_CORE_IN_PATH
         // Packaged installs may launch the core through a privilege wrapper on PATH (NixOS security wrappers).
-        const auto wrapped = QStandardPaths::findExecutable("ThroneCore");
-        if (!wrapped.isEmpty()) return wrapped;
+        for (const auto *name : {"DigiThroneCore", "ThroneCore"}) {
+            const auto wrapped = QStandardPaths::findExecutable(name);
+            if (!wrapped.isEmpty()) return wrapped;
+        }
 #endif
-        auto fn = QCoreApplication::applicationDirPath() + "/ThroneCore";
+        const auto candidate = [](const char *base) {
+            auto fn = QCoreApplication::applicationDirPath() + "/" + base;
 #ifdef Q_OS_WIN
-        fn += ".exe";
+            fn += ".exe";
 #endif
-        auto fi = QFileInfo(fn);
-        QString path;
-        if (fi.isSymLink()) path =  fi.symLinkTarget();
-        path = fn;
+            return fn;
+        };
 #ifdef Q_OS_WIN
+        auto path = candidate("DigiThroneCore");
+        if (!QFileInfo::exists(path) && QFileInfo::exists(candidate("ThroneCore"))) path = candidate("ThroneCore");
         path.replace("/", "\\");
-#endif
         return path;
+#else
+        auto path = candidate("DigiThroneCore");
+        if (!QFileInfo::exists(path) && QFileInfo::exists(candidate("ThroneCore"))) path = candidate("ThroneCore");
+        return path;
+#endif
     }
 
     short isAdminCache = -1;

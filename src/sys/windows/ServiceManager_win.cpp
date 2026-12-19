@@ -727,7 +727,7 @@ namespace Sys::ServiceManager {
         }
         CoTaskMemFree(raw);
         if (base.isEmpty()) return {};
-        return QDir::fromNativeSeparators(base) + QStringLiteral("/Throne");
+        return QDir::fromNativeSeparators(base) + QStringLiteral("/DigiThrone");
     }
 
     bool SecureDataDir(const QString &path, bool created, QString *error) {

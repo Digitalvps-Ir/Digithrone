@@ -639,7 +639,7 @@ namespace Engine::Preflight {
             const QFileInfo info(core.path);
             if (!info.exists()) {
                 report.fail(QStringLiteral("core: %1 is missing").arg(shown),
-                            {QStringLiteral("reinstall Throne: ThroneCore must sit next to the Throne binary")});
+                            {QStringLiteral("reinstall DigiThrone: DigiThroneCore must sit next to the DigiThrone binary")});
                 return core;
             }
             if (!info.isFile() || !info.isExecutable()) {
@@ -695,10 +695,10 @@ namespace Engine::Preflight {
                 const int code = process.exitCode();
                 if (error.contains(QLatin1String("parent check"))) {
                     report.fail(QStringLiteral("core: %1 refuses to run under this Throne").arg(shown) + errorSuffix,
-                                {QStringLiteral("Throne and ThroneCore must come from the same release and sit in the same directory")});
+                                {QStringLiteral("DigiThrone and DigiThroneCore must come from the same release and sit in the same directory")});
                 } else if (code == 0 || error.contains(QLatin1String("THRONE_CORE_SOCKET"))) {
-                    report.warn(QStringLiteral("core: %1 does not support --check (an older ThroneCore?)").arg(shown) + skipped,
-                                {QStringLiteral("install Throne and ThroneCore from the same release")});
+                    report.warn(QStringLiteral("core: %1 does not support --check (an older DigiThroneCore?)").arg(shown) + skipped,
+                                {QStringLiteral("install DigiThrone and DigiThroneCore from the same release")});
                 } else {
                     report.fail(QStringLiteral("core: %1 exited with code %2").arg(shown).arg(code) + errorSuffix, buildFix);
                 }

@@ -228,8 +228,8 @@ namespace Engine::HeadlessCli {
 
 #ifdef Q_OS_WIN
         parser.addOption({{kDataDir, "appdata"},
-                          "Data directory (THRONE_DATA_DIR). Default: %ProgramData%\\Throne with --service or as LocalSystem, "
-                          "else the per-user configuration directory (%LOCALAPPDATA%\\Throne). A portable desktop install keeps "
+                          "Data directory (THRONE_DATA_DIR). Default: %ProgramData%\\DigiThrone with --service or as LocalSystem, "
+                          "else the per-user configuration directory (%LOCALAPPDATA%\\DigiThrone). A portable desktop install keeps "
                           "its data next to the program: pass --data-dir <program directory> to share it.",
                           "DIR"});
 #else
@@ -280,7 +280,7 @@ namespace Engine::HeadlessCli {
         // Registered everywhere so that Parse can name the platform instead of reporting an unknown option.
         QCommandLineOption service(kService,
                                    "Run as a Windows service, started by the Service Control Manager (install-service.bat); started "
-                                   "any other way it exits 64. The data directory defaults to %ProgramData%\\Throne, and a restart "
+                                   "any other way it exits 64. The data directory defaults to %ProgramData%\\DigiThrone, and a restart "
                                    "request exits 75 for the service's recovery actions.");
 #ifndef Q_OS_WIN
         service.setFlags(QCommandLineOption::HiddenFromHelp);
@@ -435,7 +435,7 @@ namespace Engine::HeadlessCli {
         text += QStringLiteral(
             "\n"
             "Windows:\n"
-            "  Throne.exe returns to the prompt at once. For the exit code run it with start \"\" /wait Throne.exe ... in\n"
+            "  DigiThrone.exe returns to the prompt at once. For the exit code run it with start \"\" /wait DigiThrone.exe ... in\n"
             "  cmd, or with Start-Process -Wait -PassThru in PowerShell.\n");
 #endif
         return text;

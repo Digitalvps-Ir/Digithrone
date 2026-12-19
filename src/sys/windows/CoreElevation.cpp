@@ -98,7 +98,7 @@ namespace Sys::CoreElevation {
             }
             CoTaskMemFree(raw);
             if (programFiles.isEmpty()) return {};
-            return QDir::toNativeSeparators(QDir::cleanPath(programFiles)) + "\\Throne Core";
+            return QDir::toNativeSeparators(QDir::cleanPath(programFiles)) + "\\DigiThrone Core";
         }
 
         CoreElevationInstall coreElevationInstallFor(const QString &throneExe, const QString &core, const QString &sid) {
@@ -110,7 +110,7 @@ namespace Sys::CoreElevation {
             // The autorun task's naming scheme, so one install of one user maps to one task and one folder.
             const QString seed = QDir::cleanPath(throneExe).toLower() + "|" + sid;
             const QString key = QString::fromLatin1(QCryptographicHash::hash(seed.toUtf8(), QCryptographicHash::Md5).toHex().left(8));
-            install.taskName = "Throne Core " + key;
+            install.taskName = "DigiThrone Core " + key;
             const QString base = coreElevationBaseDir();
             if (!base.isEmpty() && !sid.isEmpty()) {
                 install.grantDir = base + "\\" + key;
@@ -166,7 +166,7 @@ namespace Sys::CoreElevation {
             qint64 cronetSize = -1;
             qint64 cronetMtime = -1;
             const bool cronet = coreElevationStamp(coreElevationCronetIn(QFileInfo(install.core).absolutePath()), &cronetSize, &cronetMtime);
-            const bool current = coreElevationExists(install.grantDir + "\\ThroneCore.exe") && coreElevationStamp(install.core, &size, &mtime)
+            const bool current = coreElevationExists(install.grantDir + "\\DigiThroneCore.exe") && coreElevationStamp(install.core, &size, &mtime)
                 && record.value("size").toInteger(-1) == size && record.value("mtime").toInteger(-1) == mtime
                 && record.value("core").toString().compare(install.core, Qt::CaseInsensitive) == 0
                 && record.value("cronet_size").toInteger(-1) == cronetSize && record.value("cronet_mtime").toInteger(-1) == cronetMtime
@@ -274,7 +274,7 @@ namespace Sys::CoreElevation {
             const QByteArray blob = QJsonDocument(trusted).toJson(QJsonDocument::Compact)
                                         .toBase64(QByteArray::Base64UrlEncoding | QByteArray::OmitTrailingEquals);
             const QString author = qEnvironmentVariable("USERDOMAIN") + "\\" + qEnvironmentVariable("USERNAME");
-            const QString command = install.grantDir + "\\ThroneCore.exe";
+            const QString command = install.grantDir + "\\DigiThroneCore.exe";
             return QString(
                 "<?xml version=\"1.0\" encoding=\"UTF-16\"?>\n"
                 "<Task version=\"1.2\" xmlns=\"http://schemas.microsoft.com/windows/2004/02/mit/task\">\n"
@@ -335,7 +335,7 @@ namespace Sys::CoreElevation {
             for (const QString &name : QDir(install.grantDir).entryList({"*.old", "*.tmp"}, QDir::Files | QDir::Hidden | QDir::System)) {
                 DeleteFileW(qUtf16Printable(install.grantDir + "\\" + name));
             }
-            if (!coreElevationPlace(install.grantDir + "\\ThroneCore.exe", image)) return HelperCopyFailed;
+            if (!coreElevationPlace(install.grantDir + "\\DigiThroneCore.exe", image)) return HelperCopyFailed;
             const QString cronetTarget = coreElevationCronetIn(install.grantDir);
             if (cronetSize >= 0) {
                 if (!coreElevationPlace(cronetTarget, cronet)) return HelperCopyFailed;
@@ -417,7 +417,7 @@ namespace Sys::CoreElevation {
 
         // Runs while the GUI still waits on this helper: everything that can fail early is done here, the rest in finish-update.
         int coreElevationStartUpdate(const CoreElevationInstall &install, const QString &zipPath, qint64 guiPid) {
-            const QString zip = install.dir + "\\Throne.zip";
+            const QString zip = install.dir + "\\DigiThrone.zip";
             if (QDir::cleanPath(zipPath).compare(QDir::cleanPath(zip), Qt::CaseInsensitive) != 0
                 && !CopyFileW(qUtf16Printable(zipPath), qUtf16Printable(zip), FALSE)) return HelperUpdaterFailed;
             if (!CopyFileW(qUtf16Printable(install.dir + "\\updater.exe"), qUtf16Printable(install.dir + "\\updater.old"), FALSE)) {
@@ -567,11 +567,11 @@ namespace Sys::CoreElevation {
             case HelperBadArguments:
                 return QCoreApplication::translate("Sys::CoreElevation", "The helper was started with invalid arguments.");
             case HelperCopyFailed:
-                return QCoreApplication::translate("Sys::CoreElevation", "Could not copy ThroneCore into its protected folder.");
+                return QCoreApplication::translate("Sys::CoreElevation", "Could not copy DigiThroneCore into its protected folder.");
             case HelperTaskFailed:
-                return QCoreApplication::translate("Sys::CoreElevation", "Could not register the scheduled task that starts ThroneCore as administrator.");
+                return QCoreApplication::translate("Sys::CoreElevation", "Could not register the scheduled task that starts DigiThroneCore as administrator.");
             case HelperRemoveFailed:
-                return QCoreApplication::translate("Sys::CoreElevation", "Could not remove the scheduled task or the protected copy of ThroneCore.");
+                return QCoreApplication::translate("Sys::CoreElevation", "Could not remove the scheduled task or the protected copy of DigiThroneCore.");
             case HelperUpdaterFailed:
                 return QCoreApplication::translate("Sys::CoreElevation", "Could not prepare or start the updater.");
             default:
@@ -614,7 +614,7 @@ namespace Sys::CoreElevation {
         const QString installExe = args.at(2);
         const quint64 gui = args.at(3).toULongLong(&ok);
         if (!ok || installExe.isEmpty()) return HelperBadArguments;
-        const auto install = coreElevationInstallFor(installExe, QFileInfo(installExe).absolutePath() + "/ThroneCore.exe", sid);
+        const auto install = coreElevationInstallFor(installExe, QFileInfo(installExe).absolutePath() + "/DigiThroneCore.exe", sid);
         return coreElevationFinishUpdate(install, reinterpret_cast<HANDLE>(quintptr(gui)), args.at(4) == QLatin1String("1"));
     }
 

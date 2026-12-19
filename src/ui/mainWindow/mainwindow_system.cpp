@@ -2,6 +2,7 @@
 #include "NkrVersion.h"
 
 #include <QApplication>
+#include <QCryptographicHash>
 #include <QDesktopServices>
 #include <QDir>
 #include <QDirIterator>
@@ -10,6 +11,7 @@
 #include <QJsonObject>
 #include <QMenu>
 #include <QMessageBox>
+#include <QProcess>
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QThread>
@@ -273,12 +275,14 @@ void MainWindow::confirm_disable_kill_switch() {
 
 namespace {
 
-// [major, minor, patch, stage, number]; alpha, beta and rc are stages 1-3, so they rank below the release itself.
-using Version = std::array<int, 5>;
+// [major, minor, patch, stage, number, fork]; alpha/beta/rc are stages 1-3, release is 4.
+// DigiThrone builds add "-digithrone[.N]" after the upstream version, tracked in the fork slot.
+using Version = std::array<int, 6>;
 constexpr int kReleaseStage = 4;
 
 std::optional<Version> parseVersion(const QString &text) {
-    static const QRegularExpression pattern(QStringLiteral(R"(^v?(\d+)\.(\d+)\.(\d+)(?:-(alpha|beta|rc)\.?(\d*))?$)"));
+    static const QRegularExpression pattern(
+        QStringLiteral(R"(^v?(\d+)\.(\d+)\.(\d+)(?:-(alpha|beta|rc)\.?(\d*))?(?:-digithrone(?:\.(\d+))?)?$)"));
     const auto match = pattern.match(text.trimmed());
     if (!match.hasMatch()) return std::nullopt;
     const auto stage = match.captured(4);
@@ -286,17 +290,18 @@ std::optional<Version> parseVersion(const QString &text) {
                         : stage == QLatin1String("alpha") ? 1
                         : stage == QLatin1String("beta") ? 2 : 3;
     return Version{match.captured(1).toInt(), match.captured(2).toInt(), match.captured(3).toInt(), stageRank,
-                   match.captured(5).toInt()};
+                   match.captured(5).toInt(), match.captured(6).toInt()};
 }
 
 bool isNewer(const QString &version) {
     if (QString(NKR_VERSION).isEmpty()) return false;
     const auto current = parseVersion(NKR_VERSION);
     const auto offered = parseVersion(version);
-    if (!current || !offered) {
+    if (!current) {
         MW_show_log("Version strings seem to be invalid " + QString(NKR_VERSION) + " and " + version);
         return false;
     }
+    if (!offered) return false;
     return *offered > *current;
 }
 
@@ -399,73 +404,55 @@ void MainWindow::OpenDashboard() {
 }
 
 void MainWindow::CheckUpdate() {
-    QString search;
+    // DigiThrone publishes its own releases; the rolling Windows preview has a non-version tag and is skipped here.
+    QString installerName;
 #ifdef Q_OS_WIN
 #  ifdef Q_PROCESSOR_ARM_64
-    search = "windows-arm64";
-#  else
-#    ifdef Q_OS_WIN64
-        if (WinVersion::IsBuildNumGreaterOrEqual(BuildNumber::Windows_10_1809))
-            search = "windows64";
-        else
-	        search = "windowslegacy64";
-#    else
-	    search = "windows32";
-#    endif
+    installerName = QStringLiteral("DigiThrone-Setup-arm64.exe");
+#  elif defined(Q_OS_WIN64)
+    installerName = QStringLiteral("DigiThrone-Setup-x64.exe");
 #  endif
 #endif
-#ifdef Q_OS_LINUX
-#  ifdef Q_PROCESSOR_X86_64
-    search = "linux-amd64";
-#  else
-    search = "linux-arm64";
-#  endif
-#endif
-#ifdef Q_OS_MACOS
-#  ifdef Q_PROCESSOR_X86_64
-	search = "macos-amd64";
-#  else
-	search = "macos-arm64";
-#  endif
-#endif
-    if (search.isEmpty()) {
-        runOnUiThread([=,this] {
-            MessageBoxWarning(QObject::tr("Update"), QObject::tr("Not official support platform"));
-        });
-        return;
-    }
 
-    // Releases carry no checksum or signature, so TLS is all that vouches for the download URL and the archive.
     HttpGetOptions options;
     options.strictTls = true;
-    auto resp = NetworkRequestHelper::HttpGet("https://api.github.com/repos/throneproj/Throne/releases", options);
+    const auto resp = NetworkRequestHelper::HttpGet(
+        QStringLiteral("https://api.github.com/repos/Digitalvps-Ir/Digithrone/releases?per_page=30"), options);
     if (!resp.error.isEmpty()) {
-        runOnUiThread([=,this] {
+        runOnUiThread([=, this] {
             MessageBoxWarning(QObject::tr("Update"), QObject::tr("Requesting update error: %1").arg(resp.error + "\n" + resp.data));
         });
         return;
     }
 
-    QString release_tag, release_download_url, release_url;
+    QString release_tag, release_url, release_body, installer_url, checksum_url;
     bool pre_release = false;
-    QJsonArray array = QString2QJsonArray(resp.data);
+    const QJsonArray array = QString2QJsonArray(resp.data);
     for (const QJsonValue value : array) {
-        QJsonObject release = value.toObject();
+        const QJsonObject release = value.toObject();
+        if (release["draft"].toBool()) continue;
         if (release["prerelease"].toBool() && !Configs::dataManager->settingsRepo->allow_beta_update) continue;
+        const QString tag = release["tag_name"].toString();
+        if (!parseVersion(tag) || !isNewer(tag)) continue;
+        QString found_installer, found_checksum;
         for (const QJsonValue asset : release["assets"].toArray()) {
-            if (asset["name"].toString().contains(search) && asset["name"].toString().section('.', -1) == QString("zip")) {
-                pre_release = release["prerelease"].toBool();
-                release_url = release["html_url"].toString();
-                release_tag = release["tag_name"].toString();
-                release_download_url = asset["browser_download_url"].toString();
-                break;
-            }
+            const QString name = asset["name"].toString();
+            if (!installerName.isEmpty() && name.compare(installerName, Qt::CaseInsensitive) == 0)
+                found_installer = asset["browser_download_url"].toString();
+            else if (name.compare(QStringLiteral("SHA256SUMS"), Qt::CaseInsensitive) == 0)
+                found_checksum = asset["browser_download_url"].toString();
         }
-        if (!release_download_url.isEmpty()) break;
+        release_tag = tag;
+        release_url = release["html_url"].toString();
+        release_body = release["body"].toString();
+        pre_release = release["prerelease"].toBool();
+        installer_url = found_installer;
+        checksum_url = found_checksum;
+        break;
     }
 
-    if (release_download_url.isEmpty() || !isNewer(release_tag)) {
-        runOnUiThread([=,this] {
+    if (release_tag.isEmpty()) {
+        runOnUiThread([=, this] {
             MessageBoxInfo(QObject::tr("Update"), QObject::tr("No update"));
         });
         return;
@@ -473,51 +460,79 @@ void MainWindow::CheckUpdate() {
 
     options.headers = {{"Accept", "application/vnd.github.raw+json"}};
     const auto changelog = NetworkRequestHelper::HttpGet(
-        QStringLiteral("https://api.github.com/repos/throneproj/Throne/contents/CHANGELOG.md?ref=") +
+        QStringLiteral("https://api.github.com/repos/Digitalvps-Ir/Digithrone/contents/CHANGELOG.md?ref=") +
             QString::fromLatin1(QUrl::toPercentEncoding(release_tag)), options);
-    const auto notes = changelog.error.isEmpty() ? releaseNotes(QString::fromUtf8(changelog.data), release_tag) : QString();
+    QString notes = changelog.error.isEmpty() ? releaseNotes(QString::fromUtf8(changelog.data), release_tag) : QString();
+    if (notes.trimmed().isEmpty()) notes = release_body;
 
-    runOnUiThread([=,this] {
+    runOnUiThread([=, this] {
         const auto headless = Sys::HostPresence::OtherHeadless();
         const bool headlessSameInstall = headless && Sys::HostPresence::SameInstall(*headless, QCoreApplication::applicationDirPath());
-        bool allow_updater = !Configs::dataManager->settingsRepo->flag_use_appdata;
-#ifdef Q_OS_WIN
-        // The elevated helper installs into a folder this Throne cannot write.
-        if (!Sys::CoreElevation::InstallDirWritable() && Sys::CoreElevation::CanGrant()) allow_updater = true;
-#endif
-        allow_updater = allow_updater && !headlessSameInstall;
+        const bool canInstall = !installer_url.isEmpty() && !headlessSameInstall;
         const auto notice = headlessSameInstall
             ? tr("Update is unavailable while a background DigiThrone (PID %1) runs from this installation; stop it first.").arg(headless->pid)
             : QString();
-        auto *dialog = new DialogUpdate(release_tag, pre_release, notes, QUrl(release_url), allow_updater, notice, this);
+        auto *dialog = new DialogUpdate(release_tag, pre_release, notes, QUrl(release_url), canInstall, notice, this);
         dialog->setAttribute(Qt::WA_DeleteOnClose);
-        connect(dialog, &DialogUpdate::updateRequested, this, [=,this] {
-            runOnNewThread([=,this] {
+        connect(dialog, &DialogUpdate::updateRequested, this, [=, this] {
+            runOnNewThread([=, this] {
                 if (!mu_download_update.tryLock()) {
-                    runOnUiThread([=,this](){
+                    runOnUiThread([=, this] {
                         MessageBoxWarning(tr("Cannot start"), tr("Last download request has not finished yet"));
                     });
                     return;
                 }
                 QString errors;
-                if (!release_download_url.isEmpty()) {
-                    auto res = NetworkRequestHelper::DownloadAsset(release_download_url, "Throne.zip", false, true);
+                const QString fileName = installerName;
+                const QString path = Configs::GetBasePath() + "/" + fileName;
+                if (!installer_url.isEmpty()) {
+                    const auto res = NetworkRequestHelper::DownloadAsset(installer_url, fileName, false, true);
+                    if (!res.isEmpty()) errors += res;
+                }
+                if (errors.isEmpty() && !checksum_url.isEmpty()) {
+                    const QString sumsName = QStringLiteral("DigiThrone-SHA256SUMS.txt");
+                    const auto res = NetworkRequestHelper::DownloadAsset(checksum_url, sumsName, false, true);
                     if (!res.isEmpty()) {
                         errors += res;
+                    } else {
+                        QFile sums(Configs::GetBasePath() + "/" + sumsName);
+                        QFile file(path);
+                        if (!sums.open(QIODevice::ReadOnly | QIODevice::Text) || !file.open(QIODevice::ReadOnly)) {
+                            errors += tr("Could not read the downloaded update files.");
+                        } else {
+                            const QString expected = [&] {
+                                for (const QString &line : QString::fromUtf8(sums.readAll()).split('\n')) {
+                                    const QString trimmed = line.trimmed();
+                                    if (trimmed.endsWith(fileName, Qt::CaseInsensitive))
+                                        return trimmed.section(QRegularExpression(QStringLiteral("\\s+")), 0, 0).toLower();
+                                }
+                                return QString();
+                            }();
+                            const QString actual = QString::fromLatin1(QCryptographicHash::hash(file.readAll(), QCryptographicHash::Sha256).toHex());
+                            if (!expected.isEmpty() && expected != actual) errors += tr("Update checksum verification failed.");
+                        }
+                        sums.remove();
                     }
                 }
                 mu_download_update.unlock();
-                runOnUiThread([=,this] {
-                    if (errors.isEmpty()) {
-                        auto q = QMessageBox::question(nullptr, QObject::tr("Update"),
-                                                       QObject::tr("Update is ready, restart to install?"));
-                        if (q == QMessageBox::StandardButton::Yes) {
-                            this->exit_reason = ExitReason::RunUpdater;
-                            on_menu_exit_triggered();
-                        }
-                    } else {
+                runOnUiThread([=, this, errors, path] {
+                    if (!errors.isEmpty()) {
                         MessageBoxWarning(tr("Failed to download update assets"), errors);
+                        return;
                     }
+                    const auto q = QMessageBox::question(nullptr, QObject::tr("Update"),
+                                                         tr("Update downloaded and verified. Install now? DigiThrone will close to finish."));
+                    if (q != QMessageBox::StandardButton::Yes) return;
+#ifdef Q_OS_WIN
+                    if (!QProcess::startDetached(path, {QStringLiteral("/SILENT"), QStringLiteral("/CLOSEAPPLICATIONS"),
+                                                        QStringLiteral("/NORESTART"), QStringLiteral("/SUPPRESSMSGBOXES")})) {
+                        MessageBoxWarning(tr("Update"), tr("Could not start the installer."));
+                        return;
+                    }
+                    request_unattended_exit(ExitReason::None);
+#else
+                    QDesktopServices::openUrl(QUrl(release_url));
+#endif
                 });
             });
         });

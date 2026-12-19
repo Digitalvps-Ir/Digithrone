@@ -1,35 +1,39 @@
 #ifndef AppVersion
-  #define AppVersion "0.0.0"
+  #define AppVersion "1.4.6-digithrone"
 #endif
 #ifndef AppVersionMajor
-  #define AppVersionMajor "0"
+  #define AppVersionMajor "1"
 #endif
 #ifndef AppVersionMinor
-  #define AppVersionMinor "0"
+  #define AppVersionMinor "4"
 #endif
 #ifndef AppVersionPatch
-  #define AppVersionPatch "0"
+  #define AppVersionPatch "6"
 #endif
 #ifndef AppVersionBuild
   #define AppVersionBuild "0"
 #endif
 
 [Setup]
-AppId={{29950A94-3C8D-4043-9E00-36AB69F78042}
-AppName=Throne
+AppId={{8E2F4C1A-6B7D-4E9A-B3C5-1D9A7F6E2B41}
+AppName=DigiThrone
 AppVersion={#AppVersion}
-AppVerName=Throne {#AppVersion}
-AppPublisher=Throne
+AppVerName=DigiThrone {#AppVersion}
+AppPublisher=DigitalVPS
+AppPublisherURL=https://github.com/Digitalvps-Ir/Digithrone
+AppSupportURL=https://github.com/Digitalvps-Ir/Digithrone/issues
+AppUpdatesURL=https://github.com/Digitalvps-Ir/Digithrone/releases
 VersionInfoVersion={#AppVersionMajor}.{#AppVersionMinor}.{#AppVersionPatch}.{#AppVersionBuild}
-VersionInfoProductName=Throne
-VersionInfoDescription=Throne Setup
-VersionInfoCopyright=Throne
+VersionInfoProductName=DigiThrone
+VersionInfoDescription=DigiThrone Setup
+VersionInfoCompany=DigitalVPS
+VersionInfoCopyright=DigitalVPS
 SourceDir=..
 OutputDir=deployment
-OutputBaseFilename=ThroneSetup
+OutputBaseFilename=DigiThrone-Setup
 SetupIconFile=res\branding\digithrone.ico
-UninstallDisplayName=Throne
-UninstallDisplayIcon={app}\Throne.exe
+UninstallDisplayName=DigiThrone
+UninstallDisplayIcon={app}\DigiThrone.exe
 WizardStyle=modern
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
@@ -39,7 +43,7 @@ DisableProgramGroupPage=yes
 ArchitecturesInstallIn64BitMode=win64
 CloseApplications=force
 RestartApplications=no
-; Uninstall removes the associations Throne registers at runtime, so Explorer has to reload them.
+; Uninstall removes the associations DigiThrone registers at runtime, so Explorer has to reload them.
 ChangesAssociations=yes
 Compression=lzma2/ultra64
 SolidCompression=yes
@@ -49,70 +53,43 @@ LZMANumBlockThreads=4
 LZMABlockSize=118784
 
 [Messages]
-SelectDirBrowseLabel=To continue, click Next. If the folder you choose is not named Throne, Setup creates a Throne folder inside it, so uninstalling only ever removes Throne's own folder.
+SelectDirBrowseLabel=To continue, click Next. If the folder you choose is not named DigiThrone, Setup creates a DigiThrone folder inside it, so uninstalling only ever removes DigiThrone's own folder.
 
 [Files]
-Source: "deployment\windows-amd64\*"; DestDir: "{app}"; Excludes: "*.pdb"; Flags: ignoreversion; Check: IsX64OS; MinVersion: 10.0.17763
-Source: "deployment\windowslegacy-amd64\*"; DestDir: "{app}"; Excludes: "*.pdb"; Flags: ignoreversion; Check: IsX64OS; OnlyBelowVersion: 10.0.17763
-Source: "deployment\windows-arm64\*"; DestDir: "{app}"; Excludes: "*.pdb"; Flags: ignoreversion; Check: IsArm64
-Source: "deployment\windowslegacy-386\*"; DestDir: "{app}"; Excludes: "*.pdb"; Flags: ignoreversion; Check: IsX86OS
+Source: "deployment\windows-amd64\*"; DestDir: "{app}"; Excludes: "*.pdb"; Flags: ignoreversion skipifsourcedoesntexist; Check: IsX64OS; MinVersion: 10.0.17763
+Source: "deployment\windowslegacy-amd64\*"; DestDir: "{app}"; Excludes: "*.pdb"; Flags: ignoreversion skipifsourcedoesntexist; Check: IsX64OS; OnlyBelowVersion: 10.0.17763
+Source: "deployment\windows-arm64\*"; DestDir: "{app}"; Excludes: "*.pdb"; Flags: ignoreversion skipifsourcedoesntexist; Check: IsArm64
+Source: "deployment\windowslegacy-386\*"; DestDir: "{app}"; Excludes: "*.pdb"; Flags: ignoreversion skipifsourcedoesntexist; Check: IsX86OS
 
 [Icons]
-Name: "{autoprograms}\Throne"; Filename: "{app}\Throne.exe"
-Name: "{autodesktop}\Throne"; Filename: "{app}\Throne.exe"
+Name: "{autoprograms}\DigiThrone"; Filename: "{app}\DigiThrone.exe"
+Name: "{autodesktop}\DigiThrone"; Filename: "{app}\DigiThrone.exe"
 
 [Registry]
-Root: HKA; Subkey: "Software\Throne"; ValueType: string; ValueName: "InstallPath"; ValueData: "{app}"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\DigiThrone"; ValueType: string; ValueName: "InstallPath"; ValueData: "{app}"; Flags: uninsdeletekey
 
 [UninstallDelete]
 Type: files; Name: "{app}\updater.old"
+Type: files; Name: "{app}\DigiThrone.zip"
+Type: filesandordirs; Name: "{app}\update"
 
 [Run]
-Filename: "{app}\Throne.exe"; Description: "{cm:LaunchProgram,Throne}"; Flags: postinstall nowait skipifsilent
+Filename: "{app}\DigiThrone.exe"; Description: "{cm:LaunchProgram,DigiThrone}"; Flags: postinstall nowait skipifsilent
 
 [UninstallRun]
-; Removes this user's elevated-core task and protected ThroneCore copy; asks for UAC only when there is one.
-Filename: "{app}\Throne.exe"; Parameters: "--elevated-helper uninstall"; Flags: runhidden waituntilterminated; RunOnceId: "RevokeCoreElevation"
+; Removes this user's elevated-core task and protected DigiThroneCore copy; asks for UAC only when there is one.
+Filename: "{app}\DigiThrone.exe"; Parameters: "--elevated-helper uninstall"; Flags: runhidden waituntilterminated; RunOnceId: "RevokeCoreElevation"
 
 [Code]
-const
-  LegacyUninstall = 'Microsoft\Windows\CurrentVersion\Uninstall\Throne';
-
 var
   DeleteUserData: Boolean;
 
-// The NSIS installer was 32-bit, so on 64-bit Windows its HKLM keys sit under WOW6432Node of this installer's 64-bit view.
-function LegacyKey(const SubKey: String): String;
-begin
-  if IsAdminInstallMode and Is64BitInstallMode then
-    Result := 'Software\WOW6432Node\' + SubKey
-  else
-    Result := 'Software\' + SubKey;
-end;
-
-function LegacyValue(const SubKey, Name: String; var Value: String): Boolean;
-begin
-  if IsAdminInstallMode then
-    Result := RegQueryStringValue(HKEY_LOCAL_MACHINE, LegacyKey(SubKey), Name, Value)
-  else
-    Result := RegQueryStringValue(HKEY_CURRENT_USER, LegacyKey(SubKey), Name, Value);
-  Result := Result and (Value <> '');
-end;
-
-function SameAsApp(const Dir: String): Boolean;
-begin
-  Result := CompareText(RemoveBackslashUnlessRoot(Dir), RemoveBackslashUnlessRoot(ExpandConstant('{app}'))) = 0;
-end;
-
-// An NSIS install keeps its folder, since Throne's config lives next to the exe.
 function DefaultInstallDir(Param: String): String;
 begin
-  if LegacyValue('Throne', 'InstallPath', Result) then
-    Exit;
   if IsAdminInstallMode then
-    Result := ExpandConstant('{autopf}\Throne')
+    Result := ExpandConstant('{autopf}\DigiThrone')
   else
-    Result := ExpandConstant('{localappdata}\Throne');
+    Result := ExpandConstant('{localappdata}\Programs\DigiThrone');
 end;
 
 function NextButtonClick(CurPageID: Integer): Boolean;
@@ -124,16 +101,16 @@ begin
   if CurPageID <> wpSelectDir then
     Exit;
   Dir := RemoveBackslashUnlessRoot(WizardDirValue);
-  // Uninstalling can delete <dir>\config, so Throne must get a folder of its own.
-  if CompareText(ExtractFileName(Dir), 'Throne') <> 0 then
+  // Uninstalling removes the application folder, so DigiThrone must get a folder of its own.
+  if CompareText(ExtractFileName(Dir), 'DigiThrone') <> 0 then
   begin
-    Dir := AddBackslash(Dir) + 'Throne';
+    Dir := AddBackslash(Dir) + 'DigiThrone';
     WizardForm.DirEdit.Text := Dir;
   end;
   if IsAdminInstallMode then
     Exit;
   Created := not DirExists(Dir);
-  Probe := AddBackslash(Dir) + '.throne-write-test';
+  Probe := AddBackslash(Dir) + '.digithrone-write-test';
   Result := ForceDirectories(Dir) and SaveStringToFile(Probe, '', False);
   DeleteFile(Probe);
   if Created then
@@ -143,22 +120,7 @@ begin
       'Choose a different folder, or restart Setup and choose to install for all users.', mbError, MB_OK, IDOK);
 end;
 
-procedure CurStepChanged(CurStep: TSetupStep);
-var
-  Dir: String;
-begin
-  if CurStep <> ssPostInstall then
-    Exit;
-  // Otherwise the NSIS installer's Apps & Features entry and uninstall.exe outlive the migration and remove these files.
-  if LegacyValue(LegacyUninstall, 'InstallLocation', Dir) and SameAsApp(Dir) then
-    if IsAdminInstallMode then
-      RegDeleteKeyIncludingSubkeys(HKEY_LOCAL_MACHINE, LegacyKey(LegacyUninstall))
-    else
-      RegDeleteKeyIncludingSubkeys(HKEY_CURRENT_USER, LegacyKey(LegacyUninstall));
-  DeleteFile(ExpandConstant('{app}\uninstall.exe'));
-end;
-
-procedure StopThrone;
+procedure StopDigiThrone;
 var
   Locator, Service, Processes, Process: Variant;
   Prefix, ExePath: String;
@@ -170,7 +132,7 @@ begin
   try
     Locator := CreateOleObject('WbemScripting.SWbemLocator');
     Service := Locator.ConnectServer('.', 'root\CIMV2');
-    Processes := Service.ExecQuery('SELECT * FROM Win32_Process WHERE Name = ''Throne.exe'' OR Name = ''ThroneCore.exe''');
+    Processes := Service.ExecQuery('SELECT * FROM Win32_Process WHERE Name = ''DigiThrone.exe'' OR Name = ''DigiThroneCore.exe''');
     for I := 0 to Processes.Count - 1 do
     begin
       Process := Processes.ItemIndex(I);
@@ -186,35 +148,35 @@ begin
       end;
     end;
   except
-    Log('Could not stop Throne: ' + GetExceptionMessage);
+    Log('Could not stop DigiThrone: ' + GetExceptionMessage);
   end;
   if Stopped then
     Sleep(1000);
 end;
 
-// Throne writes these at runtime; an entry that points at another copy by now belongs to that copy.
+// DigiThrone writes these at runtime; an entry that points at another copy by now belongs to that copy.
 function PointsAtApp(const SubKey: String): Boolean;
 var
   Command: String;
 begin
   Result := RegQueryStringValue(HKEY_CURRENT_USER, SubKey + '\shell\open\command', '', Command) and
-    (Pos(Lowercase(ExpandConstant('{app}\Throne.exe')), Lowercase(Command)) > 0);
+    (Pos(Lowercase(ExpandConstant('{app}\DigiThrone.exe')), Lowercase(Command)) > 0);
 end;
 
 procedure RemoveOpenWith(const Ext: String);
 begin
-  RegDeleteValue(HKEY_CURRENT_USER, 'Software\Classes\' + Ext + '\OpenWithProgids', 'Throne.Config');
+  RegDeleteValue(HKEY_CURRENT_USER, 'Software\Classes\' + Ext + '\OpenWithProgids', 'DigiThrone.Config');
 end;
 
 procedure RemoveAssociations;
 begin
   if PointsAtApp('Software\Classes\throne') then
     RegDeleteKeyIncludingSubkeys(HKEY_CURRENT_USER, 'Software\Classes\throne');
-  if PointsAtApp('Software\Classes\Applications\Throne.exe') then
-    RegDeleteKeyIncludingSubkeys(HKEY_CURRENT_USER, 'Software\Classes\Applications\Throne.exe');
-  if not PointsAtApp('Software\Classes\Throne.Config') then
+  if PointsAtApp('Software\Classes\Applications\DigiThrone.exe') then
+    RegDeleteKeyIncludingSubkeys(HKEY_CURRENT_USER, 'Software\Classes\Applications\DigiThrone.exe');
+  if not PointsAtApp('Software\Classes\DigiThrone.Config') then
     Exit;
-  RegDeleteKeyIncludingSubkeys(HKEY_CURRENT_USER, 'Software\Classes\Throne.Config');
+  RegDeleteKeyIncludingSubkeys(HKEY_CURRENT_USER, 'Software\Classes\DigiThrone.Config');
   RemoveOpenWith('.json');
   RemoveOpenWith('.conf');
   RemoveOpenWith('.yaml');
@@ -224,7 +186,7 @@ begin
   RemoveOpenWith('.txt');
 end;
 
-// Throne writes these to HKLM when it runs elevated, so a per-user uninstall lacks the rights to remove them.
+// DigiThrone writes these to HKLM when it runs elevated, so a per-user uninstall lacks the rights to remove them.
 procedure RemoveCrashDumpKey(const ExeName: String);
 var
   SubKey, Folder: String;
@@ -234,7 +196,7 @@ begin
     Exit;
   Folder := Lowercase(AddBackslash(Folder));
   if (Pos(Lowercase(AddBackslash(ExpandConstant('{app}'))), Folder) = 1) or
-     (Pos(Lowercase(ExpandConstant('{localappdata}\Throne\')), Folder) = 1) then
+     (Pos(Lowercase(ExpandConstant('{localappdata}\DigiThrone\')), Folder) = 1) then
     RegDeleteKeyIncludingSubkeys(HKEY_LOCAL_MACHINE, SubKey);
 end;
 
@@ -245,21 +207,21 @@ begin
   App := ExpandConstant('{app}');
   if CurUninstallStep = usUninstall then
   begin
-    StopThrone;
+    StopDigiThrone;
     RemoveAssociations;
-    RemoveCrashDumpKey('Throne.exe');
-    RemoveCrashDumpKey('ThroneCore.exe');
-    DeleteUserData := SuppressibleMsgBox('Also delete your Throne profiles, settings and logs?' + #13#10#13#10 +
-      'Choose No if you plan to reinstall Throne later and want to keep them.', mbConfirmation, MB_YESNO, IDYES) = IDYES;
+    RemoveCrashDumpKey('DigiThrone.exe');
+    RemoveCrashDumpKey('DigiThroneCore.exe');
+    DeleteUserData := SuppressibleMsgBox('Also delete your DigiThrone profiles, settings and logs?' + #13#10#13#10 +
+      'Choose No if you plan to reinstall DigiThrone later and want to keep them.', mbConfirmation, MB_YESNO, IDYES) = IDYES;
   end
   else if (CurUninstallStep = usPostUninstall) and DeleteUserData then
   begin
     if FileExists(App + '\config\throne.db') then
       DelTree(App + '\config', True, True, True);
-    // Where Throne keeps its config when its own folder is not writable (Qt's AppConfigLocation).
-    DelTree(ExpandConstant('{localappdata}\Throne\config'), True, True, True);
-    RemoveDir(ExpandConstant('{localappdata}\Throne'));
-    DelTree(ExpandConstant('{userappdata}\Throne'), True, True, True);
+    // Where DigiThrone keeps its config: Qt's AppConfigLocation.
+    DelTree(ExpandConstant('{localappdata}\DigiThrone\config'), True, True, True);
+    RemoveDir(ExpandConstant('{localappdata}\DigiThrone'));
+    DelTree(ExpandConstant('{userappdata}\DigiThrone'), True, True, True);
     RemoveDir(App);
   end;
 end;

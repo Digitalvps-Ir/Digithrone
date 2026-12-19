@@ -6,10 +6,53 @@ on:
 permissions:
   contents: write
 
+env:
+  GO_VERSION: "1.27.4"
+  PROTOC_VERSION: "36.2"
+  APP_VERSION: "1.4.6-digithrone"
+
 jobs:
+  core:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    env:
+      DEST: ${{ github.workspace }}/deployment/windows-amd64
+    steps:
+      - name: Check out DigiThrone
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Go
+        uses: actions/setup-go@v7.0.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-dependency-path: core/go.sum
+      - name: Install protoc
+        run: |
+          set -euo pipefail
+          curl -fLso "$RUNNER_TEMP/protoc.zip" "https://github.com/protocolbuffers/protobuf/releases/download/v$PROTOC_VERSION/protoc-$PROTOC_VERSION-linux-x86_64.zip"
+          unzip -q "$RUNNER_TEMP/protoc.zip" -d "$RUNNER_TEMP/protoc"
+          echo "$RUNNER_TEMP/protoc/bin" >> "$GITHUB_PATH"
+      - name: Install protoc Go plugins
+        run: |
+          go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.12
+          go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@v1.6.2
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+      - name: Build the DigiThrone core for Windows x64
+        shell: bash
+        run: GOOS=windows GOARCH=amd64 ./script/build_go.sh
+      - name: Upload the core artifact
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: digithrone-core-windows-amd64
+          path: |
+            deployment/windows-amd64/ThroneCore.exe
+            deployment/windows-amd64/libcronet.dll
+
   windows:
+    needs: core
     runs-on: windows-2022
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - name: Check out DigiThrone
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -22,7 +65,12 @@ jobs:
           ref: 192a703c0a0a8608e26bad4bcb8472129520c945
           path: res/dashboard
           persist-credentials: false
-      - name: Prepare the upstream Windows toolchain
+      - name: Download the DigiThrone core
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: digithrone-core-windows-amd64
+          path: core-artifact
+      - name: Prepare the Windows toolchain
         shell: pwsh
         run: |
           function Get-VerifiedArchive($Url, $Path, $Sha256) {
@@ -34,13 +82,11 @@ jobs:
           }
           Get-VerifiedArchive 'https://github.com/throneproj/buildqt/releases/download/Qt_6.12.1/Qt_6.12.1_x64.7z' 'qt.7z' '4db955f70d3df4b44b05ff5773791e443c7386d191c2f92ca91a4b2c908685c0'
           Get-VerifiedArchive 'https://github.com/throneproj/env_windows_legacy/releases/download/latest/openssl_x64.7z' 'openssl.7z' '0cc10ca8bd88a08f1f4275edf8c3f285c5988803e693d4dc8a12a85a9e544412'
-          Get-VerifiedArchive 'https://github.com/throneproj/Throne/releases/download/1.4.6/Throne-1.4.6-windows64.zip' 'baseline.zip' '407ea506042a562e44e912df2f13b01a6948408a24927d9d6ac294db325676c2'
           7z x qt.7z -y
           if ($LASTEXITCODE -ne 0) { throw 'Qt extraction failed' }
           7z x openssl.7z -y
           if ($LASTEXITCODE -ne 0) { throw 'OpenSSL extraction failed' }
-          Expand-Archive -LiteralPath baseline.zip -DestinationPath baseline
-          New-Item -ItemType Directory -Path build,preview,out | Out-Null
+          New-Item -ItemType Directory -Path build,preview,out -Force | Out-Null
           curl.exe --fail --location --retry 2 --silent --show-error --output build/srslist.h 'https://raw.githubusercontent.com/throneproj/routeprofiles/5447b09e7a1de62bffa83f4a9715c8686854036c/srslist.h'
           if ($LASTEXITCODE -ne 0) { throw 'Rule-set header download failed' }
       - name: Compile the Windows desktop application
@@ -60,17 +106,22 @@ jobs:
           "@ | Set-Content -LiteralPath $buildScript -Encoding ascii
           & $buildScript
           if ($LASTEXITCODE -ne 0) { throw 'DigiThrone compilation failed' }
+          if (-not (Test-Path -LiteralPath build/DigiThrone.exe)) { throw 'DigiThrone.exe was not produced' }
       - name: Verify the preview launches with disposable settings
         shell: pwsh
         run: |
-          Copy-Item -LiteralPath build/Throne.exe,baseline/Throne/ThroneCore.exe,baseline/Throne/libcronet.dll,LICENSE -Destination preview
-          if ((Get-Item -LiteralPath preview/Throne.exe).VersionInfo.FileDescription -ne 'DigiThrone') {
+          Copy-Item -LiteralPath build/DigiThrone.exe,core-artifact/ThroneCore.exe,core-artifact/libcronet.dll,LICENSE -Destination preview
+          Move-Item -LiteralPath preview/ThroneCore.exe -Destination preview/DigiThroneCore.exe -Force
+          if ((Get-Item -LiteralPath preview/DigiThrone.exe).VersionInfo.FileDescription -ne 'DigiThrone') {
             throw 'DigiThrone executable branding is missing'
           }
+          if ((Get-Item -LiteralPath preview/DigiThrone.exe).VersionInfo.OriginalFilename -ne 'DigiThrone.exe') {
+            throw 'DigiThrone executable original filename is wrong'
+          }
           $config = Join-Path $env:RUNNER_TEMP 'digithrone-smoke'
-          $app = Start-Process -FilePath (Resolve-Path preview/Throne.exe).Path -ArgumentList "-appdata `"$config`"" -WindowStyle Hidden -PassThru
+          $app = Start-Process -FilePath (Resolve-Path preview/DigiThrone.exe).Path -ArgumentList "-appdata `"$config`"" -WindowStyle Hidden -PassThru
           try {
-            Start-Sleep -Seconds 7
+            Start-Sleep -Seconds 8
             if ($app.HasExited) { throw "DigiThrone exited during startup with code $($app.ExitCode)" }
             if (-not (Test-Path -LiteralPath (Join-Path $config 'config/throne.db'))) {
               throw 'DigiThrone did not initialize the disposable profile database'
@@ -80,10 +131,63 @@ jobs:
               if ($app.CloseMainWindow()) { $null = $app.WaitForExit(5000) }
               if (-not $app.HasExited) { Stop-Process -Id $app.Id -ErrorAction SilentlyContinue }
             }
+            Get-Process -Name DigiThroneCore -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
           }
           Compress-Archive -Path preview/* -DestinationPath out/DigiThrone-Windows-x64.zip
-          $hash = (Get-FileHash -LiteralPath out/DigiThrone-Windows-x64.zip -Algorithm SHA256).Hash.ToLowerInvariant()
-          "$hash  DigiThrone-Windows-x64.zip" | Set-Content -LiteralPath out/SHA256SUMS -Encoding ascii
+      - name: Build the DigiThrone installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path -LiteralPath $iscc)) {
+            choco install innosetup --no-progress -y
+            if ($LASTEXITCODE -ne 0) { throw 'Inno Setup installation failed' }
+          }
+          New-Item -ItemType Directory -Force -Path deployment/windows-amd64 | Out-Null
+          Copy-Item -Path preview/* -Destination deployment/windows-amd64 -Recurse -Force
+          $version = '1.4.6-digithrone'
+          $numbers = ($version -split '-')[0] -split '\.'
+          & $iscc "/DAppVersion=$version" "/DAppVersionMajor=$($numbers[0])" "/DAppVersionMinor=$($numbers[1])" "/DAppVersionPatch=$($numbers[2])" "/DAppVersionBuild=0" script/windows_installer.iss
+          if ($LASTEXITCODE -ne 0) { throw 'Inno Setup compilation failed' }
+          if (-not (Test-Path -LiteralPath deployment/DigiThrone-Setup.exe)) { throw 'DigiThrone installer was not produced' }
+          Move-Item -LiteralPath deployment/DigiThrone-Setup.exe -Destination out/DigiThrone-Setup-x64.exe -Force
+      - name: Verify the installer silently installs and launches
+        shell: pwsh
+        run: |
+          $setup = (Resolve-Path out/DigiThrone-Setup-x64.exe).Path
+          $installDir = Join-Path $env:RUNNER_TEMP 'digithrone-installed\DigiThrone'
+          $install = Start-Process -FilePath $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/DIR=`"$installDir`"" -Wait -PassThru
+          if ($install.ExitCode -ne 0) { throw "Installer exited with $($install.ExitCode)" }
+          foreach ($name in 'DigiThrone.exe', 'DigiThroneCore.exe', 'libcronet.dll', 'unins000.exe') {
+            if (-not (Test-Path -LiteralPath (Join-Path $installDir $name))) { throw "Installed file is missing: $name" }
+          }
+          $config = Join-Path $env:RUNNER_TEMP 'digithrone-installed-smoke'
+          $app = Start-Process -FilePath (Join-Path $installDir 'DigiThrone.exe') -ArgumentList "-appdata `"$config`"" -WindowStyle Hidden -PassThru
+          try {
+            Start-Sleep -Seconds 8
+            if ($app.HasExited) { throw "Installed DigiThrone exited during startup with code $($app.ExitCode)" }
+            if (-not (Test-Path -LiteralPath (Join-Path $config 'config/throne.db'))) {
+              throw 'Installed DigiThrone did not initialize the disposable profile database'
+            }
+          } finally {
+            if (-not $app.HasExited) {
+              if ($app.CloseMainWindow()) { $null = $app.WaitForExit(5000) }
+              if (-not $app.HasExited) { Stop-Process -Id $app.Id -ErrorAction SilentlyContinue }
+            }
+            Get-Process -Name DigiThroneCore -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+            $uninstaller = Join-Path $installDir 'unins000.exe'
+            if (Test-Path -LiteralPath $uninstaller) {
+              Start-Process -FilePath $uninstaller -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait | Out-Null
+            }
+          }
+      - name: Checksums and tested Windows artifacts
+        shell: pwsh
+        run: |
+          $zip = (Get-FileHash -LiteralPath out/DigiThrone-Windows-x64.zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          $setup = (Get-FileHash -LiteralPath out/DigiThrone-Setup-x64.exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          @(
+            "$zip  DigiThrone-Windows-x64.zip"
+            "$setup  DigiThrone-Setup-x64.exe"
+          ) | Set-Content -LiteralPath out/SHA256SUMS -Encoding ascii
       - name: Publish the tested Windows preview release
         shell: pwsh
         env:
@@ -91,14 +195,14 @@ jobs:
         run: |
           $tag = 'preview-windows-x64'
           $title = 'DigiThrone Windows x64 preview'
-          $notes = 'Rolling Windows x64 preview built from main and verified to launch in CI.'
+          $notes = 'Rolling Windows x64 preview built from main and verified to launch in CI. Includes the DigiThrone-Setup-x64.exe installer and the portable DigiThrone-Windows-x64.zip archive.'
           gh release view $tag --repo $env:GITHUB_REPOSITORY *> $null
           if ($LASTEXITCODE -eq 0) {
-            gh release upload $tag out/DigiThrone-Windows-x64.zip out/SHA256SUMS --repo $env:GITHUB_REPOSITORY --clobber
+            gh release upload $tag out/DigiThrone-Windows-x64.zip out/DigiThrone-Setup-x64.exe out/SHA256SUMS --repo $env:GITHUB_REPOSITORY --clobber
             if ($LASTEXITCODE -ne 0) { throw 'Preview release asset upload failed' }
             gh release edit $tag --repo $env:GITHUB_REPOSITORY --title $title --notes $notes --prerelease
             if ($LASTEXITCODE -ne 0) { throw 'Preview release notes update failed' }
           } else {
-            gh release create $tag out/DigiThrone-Windows-x64.zip out/SHA256SUMS --repo $env:GITHUB_REPOSITORY --title $title --notes $notes --prerelease
+            gh release create $tag out/DigiThrone-Windows-x64.zip out/DigiThrone-Setup-x64.exe out/SHA256SUMS --repo $env:GITHUB_REPOSITORY --title $title --notes $notes --prerelease
             if ($LASTEXITCODE -ne 0) { throw 'Preview release creation failed' }
           }

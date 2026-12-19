@@ -218,12 +218,32 @@ namespace Engine::Bootstrap {
 #ifdef NKR_CPP_USE_APPDATA
         res.useAppdata = true;
 #endif
-        QCoreApplication::setApplicationName("Throne");
+        QCoreApplication::setApplicationName("DigiThrone");
         if (res.useAppdata) {
             if (!res.appdataDir.isEmpty()) {
                 res.wd.setPath(relativeBase.absoluteFilePath(res.appdataDir));
             } else {
                 res.wd.setPath(QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation));
+                // First DigiThrone start on a machine that only has upstream Throne data: take it over.
+                const QDir target(res.wd.absolutePath());
+                if (!target.exists("config")) {
+                    const QDir legacy(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + "/Throne");
+                    if (legacy.exists("config") && legacy.absolutePath() != target.absolutePath()) {
+                        QDir().mkpath(target.absolutePath());
+                        const auto copyTree = [](const QDir &from, const QDir &to, auto &self) -> bool {
+                            for (const QFileInfo &entry : from.entryInfoList(QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden | QDir::System)) {
+                                const QString dst = to.absoluteFilePath(entry.fileName());
+                                if (entry.isDir() && !entry.isSymLink()) {
+                                    if (!QDir().mkpath(dst) || !self(QDir(entry.absoluteFilePath()), QDir(dst), self)) return false;
+                                } else if (entry.isFile() && !QFile::exists(dst)) {
+                                    if (!QFile::copy(entry.absoluteFilePath(), dst)) return false;
+                                }
+                            }
+                            return true;
+                        };
+                        copyTree(legacy, target, copyTree);
+                    }
+                }
             }
         } else {
             const QDir userWd(QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation));
