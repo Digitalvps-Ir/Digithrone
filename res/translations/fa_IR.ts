@@ -5011,11 +5011,9 @@ Add a running app, browse for an .exe, or pick a preset.</source>
         <source>Choose applications</source>
         <translation>انتخاب برنامه‌ها</translation>
     </message>
-    <message numerus="yes">
-        <source>%n app(s)</source>
-        <translation>
-            <numerusform>%n برنامه</numerusform>
-        </translation>
+    <message>
+        <source>%1 selected</source>
+        <translation>انتخاب‌شده: %1</translation>
     </message>
     <message>
         <source>Turn on TUN Mode in the connection bar to apply it.</source>

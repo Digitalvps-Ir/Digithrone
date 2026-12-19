@@ -5010,11 +5010,9 @@ Add a running app, browse for an .exe, or pick a preset.</source>
         <source>Choose applications</source>
         <translation>选择应用程序</translation>
     </message>
-    <message numerus="yes">
-        <source>%n app(s)</source>
-        <translation>
-            <numerusform>%n 个应用</numerusform>
-        </translation>
+    <message>
+        <source>%1 selected</source>
+        <translation>已选 %1 个</translation>
     </message>
     <message>
         <source>Turn on TUN Mode in the connection bar to apply it.</source>

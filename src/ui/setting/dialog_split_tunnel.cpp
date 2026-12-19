@@ -348,7 +348,7 @@ void DialogSplitTunnel::refreshState() {
     markFrame(excludeFrame, excludeActive);
 
     const int count = appList->count();
-    countLabel->setText(tr("%n app(s)", nullptr, count));
+    countLabel->setText(tr("%1 selected").arg(count));
     removeButton->setEnabled(!appList->selectedItems().isEmpty());
     emptyBox->setVisible(count == 0);
     appList->setVisible(count > 0);
