@@ -11,6 +11,7 @@
 #include <QHBoxLayout>
 #include <QKeySequence>
 #include <QLabel>
+#include <QLineEdit>
 #include <QListWidget>
 #include <QPushButton>
 #include <QRadioButton>
@@ -25,6 +26,7 @@
 #include "include/global/Configs.hpp"
 #include "include/ui/setting/ProcessPicker.h"
 #include "include/ui/utils/GuiUtils.hpp"
+#include "include/ui/utils/InstalledApps.h"
 #include "include/ui/utils/NativeFileDialog.h"
 #include "include/ui/utils/ProcessIcon.h"
 #include "include/ui/widget/ConnectionModeControl.hpp"
@@ -129,22 +131,22 @@ DialogSplitTunnel::DialogSplitTunnel(QWidget *parent) : QDialog(parent) {
 
     addRunningButton = new QPushButton(tr("Add running app"), appsCard);
     addRunningButton->setObjectName(QStringLiteral("splitAddRunning"));
-    addBrowseButton = new QPushButton(tr("Browse…"), appsCard);
-    addBrowseButton->setObjectName(QStringLiteral("splitAddBrowse"));
+    addAllAppsButton = new QPushButton(tr("All apps"), appsCard);
+    addAllAppsButton->setObjectName(QStringLiteral("splitAddAll"));
     removeButton = new QPushButton(tr("Remove"), appsCard);
     removeButton->setObjectName(QStringLiteral("splitRemove"));
     removeButton->setProperty("pill", true);
     auto *clearButton = new QPushButton(tr("Clear"), appsCard);
     clearButton->setObjectName(QStringLiteral("splitClear"));
     clearButton->setProperty("pill", true);
-    for (QPushButton *button : {addRunningButton, addBrowseButton, removeButton, clearButton}) {
+    for (QPushButton *button : {addRunningButton, addAllAppsButton, removeButton, clearButton}) {
         button->setCursor(Qt::PointingHandCursor);
         // Ordinary dialog buttons would otherwise become the dialog's default and pick up the primary fill.
         button->setAutoDefault(false);
         button->setDefault(false);
     }
     appsHeader->addWidget(addRunningButton);
-    appsHeader->addWidget(addBrowseButton);
+    appsHeader->addWidget(addAllAppsButton);
     appsHeader->addWidget(removeButton);
     appsHeader->addWidget(clearButton);
     appsLayout->addLayout(appsHeader);
@@ -225,20 +227,8 @@ DialogSplitTunnel::DialogSplitTunnel(QWidget *parent) : QDialog(parent) {
     connect(addRunningButton, &QPushButton::clicked, this, [this] {
         addApps(ProcessPicker::Pick(this, {ProcessPicker::Match::Name, ProcessPicker::Match::Path}));
     });
-    connect(addBrowseButton, &QPushButton::clicked, this, [this] {
-#ifdef Q_OS_WIN
-        const QString filter = tr("Programs (*.exe);;All files (*)");
-#else
-        const QString filter = tr("All files (*)");
-#endif
-        const QStringList files = NativeFileDialog::getOpenFileNames(this, tr("Choose applications"), {}, filter);
-        QStringList normalized;
-        for (const QString &file : files) {
-            QString path = QFileInfo(file).canonicalFilePath();
-            if (path.isEmpty()) path = file;
-            normalized << QDir::toNativeSeparators(path);
-        }
-        addApps(normalized);
+    connect(addAllAppsButton, &QPushButton::clicked, this, [this] {
+        addApps(pickInstalledApps(this));
     });
     connect(removeButton, &QPushButton::clicked, this, &DialogSplitTunnel::removeSelected);
     connect(clearButton, &QPushButton::clicked, this, [this] {
@@ -293,6 +283,146 @@ QString DialogSplitTunnel::displayName(const QString &value) {
     const QString name = QFileInfo(value).fileName();
     const QString native = QDir::toNativeSeparators(value);
     return name.isEmpty() ? native : name + QStringLiteral("  —  ") + native;
+}
+
+QStringList DialogSplitTunnel::pickInstalledApps(QWidget *parent) {
+    const QList<InstalledApps::App> apps = InstalledApps::List();
+
+    QDialog dialog(parent);
+    dialog.setWindowTitle(tr("All apps"));
+    dialog.setMinimumSize(620, 520);
+    dialog.resize(660, 560);
+
+    auto *root = new QVBoxLayout(&dialog);
+    root->setContentsMargins(20, 18, 20, 18);
+    root->setSpacing(12);
+
+    auto *title = new QLabel(tr("All apps"), &dialog);
+    title->setObjectName(QStringLiteral("splitTitle"));
+    auto *subtitle = new QLabel(tr("Pick one or more installed programs to add to the split tunneling list."), &dialog);
+    subtitle->setObjectName(QStringLiteral("splitSubtitle"));
+    subtitle->setWordWrap(true);
+    root->addWidget(title);
+    root->addWidget(subtitle);
+
+    auto *search = new QLineEdit(&dialog);
+    search->setPlaceholderText(tr("Search apps"));
+    search->setClearButtonEnabled(true);
+    root->addWidget(search);
+
+    auto *list = new QListWidget(&dialog);
+    list->setObjectName(QStringLiteral("splitAppList"));
+    list->setSelectionMode(QAbstractItemView::ExtendedSelection);
+    list->setIconSize(QSize(22, 22));
+    list->setSpacing(2);
+    list->setMinimumHeight(220);
+    list->setTextElideMode(Qt::ElideMiddle);
+    list->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+    for (const auto &app : apps) {
+        auto *item = new QListWidgetItem(ProcessIcon::ForPath(app.path), app.name, list);
+        item->setData(Qt::UserRole, app.rule);
+        const QString nativePath = QDir::toNativeSeparators(app.path);
+        item->setData(Qt::UserRole + 1, app.name + QLatin1Char('\n') + nativePath);
+        item->setToolTip(app.rule + QLatin1Char('\n') + nativePath);
+    }
+    root->addWidget(list, 1);
+
+    auto *emptyBox = new QFrame(&dialog);
+    emptyBox->setObjectName(QStringLiteral("splitEmptyBox"));
+    emptyBox->setMinimumHeight(220);
+    emptyBox->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+    auto *emptyLayout = new QVBoxLayout(emptyBox);
+    emptyLayout->setContentsMargins(16, 16, 16, 16);
+    auto *emptyLabel = new QLabel(tr("No installed apps were found. Use Browse .exe… to pick a program manually."), emptyBox);
+    emptyLabel->setObjectName(QStringLiteral("splitEmptyLabel"));
+    emptyLabel->setAlignment(Qt::AlignCenter);
+    emptyLabel->setWordWrap(true);
+    emptyLayout->addWidget(emptyLabel);
+    root->addWidget(emptyBox, 1);
+    const bool hasApps = !apps.isEmpty();
+    list->setVisible(hasApps);
+    emptyBox->setVisible(!hasApps);
+
+    auto *footer = new QHBoxLayout;
+    footer->setSpacing(8);
+    auto *browseButton = new QPushButton(tr("Browse .exe…"), &dialog);
+    browseButton->setAutoDefault(false);
+    browseButton->setCursor(Qt::PointingHandCursor);
+    footer->addWidget(browseButton);
+    footer->addStretch(1);
+    auto *cancelButton = new QPushButton(tr("Cancel"), &dialog);
+    cancelButton->setAutoDefault(false);
+    cancelButton->setCursor(Qt::PointingHandCursor);
+    auto *addButton = new QPushButton(tr("Add selected"), &dialog);
+    addButton->setDefault(true);
+    addButton->setCursor(Qt::PointingHandCursor);
+    addButton->setEnabled(false);
+    footer->addWidget(cancelButton);
+    footer->addWidget(addButton);
+    root->addLayout(footer);
+
+    QStringList result;
+    const auto collectSelected = [&] {
+        result.clear();
+        for (QListWidgetItem *item : list->selectedItems()) {
+            if (item->isHidden()) continue;
+            const QString rule = item->data(Qt::UserRole).toString();
+            if (!rule.isEmpty() && !result.contains(rule, Qt::CaseInsensitive)) result << rule;
+        }
+    };
+    const auto acceptSelected = [&] {
+        collectSelected();
+        if (!result.isEmpty()) dialog.accept();
+    };
+
+    QObject::connect(search, &QLineEdit::textChanged, &dialog, [list](const QString &text) {
+        const QString needle = text.trimmed();
+        for (int i = 0; i < list->count(); ++i) {
+            QListWidgetItem *item = list->item(i);
+            const bool match = needle.isEmpty() || item->text().contains(needle, Qt::CaseInsensitive) ||
+                               item->data(Qt::UserRole).toString().contains(needle, Qt::CaseInsensitive) ||
+                               item->data(Qt::UserRole + 1).toString().contains(needle, Qt::CaseInsensitive);
+            if (!match && item->isSelected()) item->setSelected(false);
+            item->setHidden(!match);
+        }
+    });
+    QObject::connect(list, &QListWidget::itemSelectionChanged, &dialog, [list, addButton] {
+        bool any = false;
+        for (QListWidgetItem *item : list->selectedItems()) {
+            if (!item->isHidden()) {
+                any = true;
+                break;
+            }
+        }
+        addButton->setEnabled(any);
+    });
+    QObject::connect(addButton, &QPushButton::clicked, &dialog, acceptSelected);
+    QObject::connect(list, &QListWidget::itemDoubleClicked, &dialog, [&](QListWidgetItem *item) {
+        if (item == nullptr || item->isHidden()) return;
+        result = {item->data(Qt::UserRole).toString()};
+        if (!result.first().isEmpty()) dialog.accept();
+    });
+    QObject::connect(cancelButton, &QPushButton::clicked, &dialog, &QDialog::reject);
+    QObject::connect(browseButton, &QPushButton::clicked, &dialog, [&] {
+#ifdef Q_OS_WIN
+        const QString filter = tr("Programs (*.exe);;All files (*)");
+#else
+        const QString filter = tr("All files (*)");
+#endif
+        const QStringList files = NativeFileDialog::getOpenFileNames(&dialog, tr("Choose applications"), {}, filter);
+        if (files.isEmpty()) return;
+        result.clear();
+        for (const QString &file : files) {
+            QString path = QFileInfo(file).canonicalFilePath();
+            if (path.isEmpty()) path = file;
+            result << QDir::toNativeSeparators(path);
+        }
+        dialog.accept();
+    });
+    // Enter inside the list activates the highlighted row; the search field keeps Enter harmless.
+    search->setFocus();
+    if (dialog.exec() == QDialog::Accepted) return result;
+    return {};
 }
 
 void DialogSplitTunnel::addApps(const QStringList &values) {

@@ -39,7 +39,7 @@ private:
     QListWidget *appList = nullptr;
     QFrame *emptyBox = nullptr;
     QPushButton *addRunningButton = nullptr;
-    QPushButton *addBrowseButton = nullptr;
+    QPushButton *addAllAppsButton = nullptr;
     QPushButton *removeButton = nullptr;
     QPushButton *saveButton = nullptr;
 
@@ -50,4 +50,6 @@ private:
     [[nodiscard]] QStringList currentApps() const;
     [[nodiscard]] static QIcon appIcon(const QString &value);
     [[nodiscard]] static QString displayName(const QString &value);
+    // Installed-app picker: returns process names (or browsed exe paths) to add to the list.
+    [[nodiscard]] static QStringList pickInstalledApps(QWidget *parent);
 };

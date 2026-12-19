@@ -5013,8 +5013,8 @@ Close without saving?</source>
         <translation>Добавить запущенное приложение</translation>
     </message>
     <message>
-        <source>Browse…</source>
-        <translation>Обзор…</translation>
+        <source>All apps</source>
+        <translation>Все приложения</translation>
     </message>
     <message>
         <source>Remove</source>
@@ -5041,6 +5041,30 @@ Add a running app, browse for an .exe, or pick a preset.</source>
     <message>
         <source>Save</source>
         <translation>Сохранить</translation>
+    </message>
+    <message>
+        <source>Pick one or more installed programs to add to the split tunneling list.</source>
+        <translation>Выберите одну или несколько установленных программ, чтобы добавить их в список раздельного туннелирования.</translation>
+    </message>
+    <message>
+        <source>Search apps</source>
+        <translation>Поиск приложений</translation>
+    </message>
+    <message>
+        <source>No installed apps were found. Use Browse .exe… to pick a program manually.</source>
+        <translation>Установленные приложения не найдены. Используйте «Обзор .exe…», чтобы выбрать программу вручную.</translation>
+    </message>
+    <message>
+        <source>Browse .exe…</source>
+        <translation>Обзор .exe…</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Отмена</translation>
+    </message>
+    <message>
+        <source>Add selected</source>
+        <translation>Добавить выбранные</translation>
     </message>
     <message>
         <source>Programs (*.exe);;All files (*)</source>

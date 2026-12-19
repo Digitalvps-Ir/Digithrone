@@ -4965,8 +4965,8 @@ Close without saving?</source>
         <translation>添加正在运行的应用</translation>
     </message>
     <message>
-        <source>Browse…</source>
-        <translation>浏览…</translation>
+        <source>All apps</source>
+        <translation>所有应用</translation>
     </message>
     <message>
         <source>Remove</source>
@@ -4993,6 +4993,30 @@ Add a running app, browse for an .exe, or pick a preset.</source>
     <message>
         <source>Save</source>
         <translation>保存</translation>
+    </message>
+    <message>
+        <source>Pick one or more installed programs to add to the split tunneling list.</source>
+        <translation>选择一个或多个已安装的程序添加到分流列表。</translation>
+    </message>
+    <message>
+        <source>Search apps</source>
+        <translation>搜索应用</translation>
+    </message>
+    <message>
+        <source>No installed apps were found. Use Browse .exe… to pick a program manually.</source>
+        <translation>未找到已安装的应用。请使用“浏览 .exe…”手动选择程序。</translation>
+    </message>
+    <message>
+        <source>Browse .exe…</source>
+        <translation>浏览 .exe…</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <source>Add selected</source>
+        <translation>添加所选</translation>
     </message>
     <message>
         <source>Programs (*.exe);;All files (*)</source>

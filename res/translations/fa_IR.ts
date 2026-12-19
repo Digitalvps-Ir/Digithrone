@@ -4966,8 +4966,8 @@ Close without saving?</source>
         <translation>افزودن برنامهٔ در حال اجرا</translation>
     </message>
     <message>
-        <source>Browse…</source>
-        <translation>مرور…</translation>
+        <source>All apps</source>
+        <translation>همهٔ برنامه‌ها</translation>
     </message>
     <message>
         <source>Remove</source>
@@ -4994,6 +4994,30 @@ Add a running app, browse for an .exe, or pick a preset.</source>
     <message>
         <source>Save</source>
         <translation>ذخیره</translation>
+    </message>
+    <message>
+        <source>Pick one or more installed programs to add to the split tunneling list.</source>
+        <translation>یک یا چند برنامهٔ نصب‌شده را برای افزودن به فهرست تفکیک ترافیک انتخاب کن.</translation>
+    </message>
+    <message>
+        <source>Search apps</source>
+        <translation>جست‌وجوی برنامه‌ها</translation>
+    </message>
+    <message>
+        <source>No installed apps were found. Use Browse .exe… to pick a program manually.</source>
+        <translation>برنامهٔ نصب‌شده‌ای پیدا نشد. برای انتخاب دستی برنامه از «مرور .exe…» استفاده کن.</translation>
+    </message>
+    <message>
+        <source>Browse .exe…</source>
+        <translation>مرور .exe…</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>لغو</translation>
+    </message>
+    <message>
+        <source>Add selected</source>
+        <translation>افزودن انتخاب‌شده‌ها</translation>
     </message>
     <message>
         <source>Programs (*.exe);;All files (*)</source>
