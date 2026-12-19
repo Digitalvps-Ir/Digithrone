@@ -252,10 +252,6 @@ Outbound: %4</translation>
         <translation>Сообщить о проблеме</translation>
     </message>
     <message>
-        <source>DigitalVPS</source>
-        <translation>DigitalVPS</translation>
-    </message>
-    <message>
         <source>Unknown</source>
         <translation>Неизвестно</translation>
     </message>

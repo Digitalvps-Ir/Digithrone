@@ -252,10 +252,6 @@ Outbound: %4</source>
         <translation>报告问题</translation>
     </message>
     <message>
-        <source>DigitalVPS</source>
-        <translation>DigitalVPS</translation>
-    </message>
-    <message>
         <source>Unknown</source>
         <translation>未知</translation>
     </message>

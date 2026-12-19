@@ -39,6 +39,9 @@ DialogVPNSettings::DialogVPNSettings(QWidget *parent) : QDialog(parent), ui(new 
     form->attachStatus(ui->buttonBox);
 
     ui->vpn_mtu->setCurrentText(Int2String(snapshot_.vpn_mtu));
+    // These two group boxes group rows without a title; keep their cards compact.
+    ui->groupBox->setProperty("untitled", true);
+    ui->horizontalGroupBox_2->setProperty("untitled", true);
     ui->vpn_ipv6->setChecked(snapshot_.vpn_ipv6);
     ui->strict_route->setChecked(snapshot_.vpn_strict_route);
     ui->tun_routing->setChecked(snapshot_.enable_tun_routing);

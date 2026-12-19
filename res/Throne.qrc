@@ -21,6 +21,9 @@
         <file alias="chev.png">branding/motion/chev.png</file>
         <file alias="clock.png">branding/motion/clock.png</file>
         <file alias="close.png">branding/motion/close.png</file>
+        <file alias="control-check.png">branding/motion/control-check.png</file>
+        <file alias="control-dot.png">branding/motion/control-dot.png</file>
+        <file alias="control-minus.png">branding/motion/control-minus.png</file>
         <file alias="collapse.png">branding/motion/collapse.png</file>
         <file alias="compare.png">branding/motion/compare.png</file>
         <file alias="copy.png">branding/motion/copy.png</file>

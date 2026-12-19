@@ -252,10 +252,6 @@ Outbound: %4</source>
         <translation>گزارش مشکل</translation>
     </message>
     <message>
-        <source>DigitalVPS</source>
-        <translation>DigitalVPS</translation>
-    </message>
-    <message>
         <source>Unknown</source>
         <translation>نامشخص</translation>
     </message>

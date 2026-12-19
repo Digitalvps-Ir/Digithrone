@@ -9,7 +9,9 @@ original additions for desktop actions missing from the collection. The masks
 are synced from the studio's **DV Precision** roles (including its `more`,
 `sun`, and `moon` glyphs for `menu-dots`, `sun`, and `moon`); the supplement
 entries cover desktop actions the studio has no matching role for yet.
-`motion/` contains the raster masks used by Qt and the variants for the
+`control-check.png`, `control-minus.png`, and `control-dot.png` are the 16px
+state glyphs drawn by themed checkboxes, indeterminate controls, and radio
+buttons. `motion/` contains the raster masks used by Qt and the variants for the
 Windows notification area. The renderer tints the masks to the active
 palette. Operating system icons, website and country marks, and generated
 QR codes retain their own identities.
