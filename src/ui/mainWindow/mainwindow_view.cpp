@@ -309,6 +309,18 @@ void MainWindow::refresh_status(const QString &traffic_update) {
             ui->connectionStrip->style()->unpolish(ui->connectionStrip);
             ui->connectionStrip->style()->polish(ui->connectionStrip);
         }
+
+        // The split-tunneling button shows when an app list is active.
+        const QString splitMode = settings->split_tunnel_mode.trimmed().toLower();
+        const bool splitActive = (splitMode == QLatin1String("include") || splitMode == QLatin1String("exclude")) &&
+                                 !settings->split_tunnel_apps.isEmpty();
+        const QString splitText = splitActive ? tr("Split (%1)").arg(settings->split_tunnel_apps.size()) : tr("Split");
+        if (ui->toolButton_split->text() != splitText) ui->toolButton_split->setText(splitText);
+        if (ui->toolButton_split->property("active").toBool() != splitActive) {
+            ui->toolButton_split->setProperty("active", splitActive);
+            ui->toolButton_split->style()->unpolish(ui->toolButton_split);
+            ui->toolButton_split->style()->polish(ui->toolButton_split);
+        }
     }
 }
 

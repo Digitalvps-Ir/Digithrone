@@ -532,6 +532,8 @@ QString DialogRuleTester::originLabel(const Configs::RouteRuleOrigin &origin, co
             return tr("Tunnel gate (DigiThrone)");
         case Kind::BlockFinal:
             return tr("Block the rest (DigiThrone)");
+        case Kind::SplitTunnel:
+            return tr("Split tunnel (DigiThrone)");
     }
     return {};
 }

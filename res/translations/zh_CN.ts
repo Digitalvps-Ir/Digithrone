@@ -4577,6 +4577,10 @@ A domain listed with only one address family is answered NXDOMAIN for the other,
         <translation>拦截其余流量 (DigiThrone)</translation>
     </message>
     <message>
+        <source>Split tunnel (DigiThrone)</source>
+        <translation>分流隧道（DigiThrone）</translation>
+    </message>
+    <message>
         <source>Resolve</source>
         <translation>解析</translation>
     </message>
@@ -4920,6 +4924,117 @@ Close without saving?</source>
     <message>
         <source>%1 - Find resolvers</source>
         <translation>%1 - 查找解析器</translation>
+    </message>
+</context>
+<context>
+    <name>DialogSplitTunnel</name>
+    <message>
+        <source>Split Tunneling</source>
+        <translation>应用分流</translation>
+    </message>
+    <message>
+        <source>Send only the apps you choose through TUN, or let chosen apps skip the tunnel while everything else uses it.</source>
+        <translation>仅让所选应用通过 TUN，或让所选应用绕过隧道而其余流量使用隧道。</translation>
+    </message>
+    <message>
+        <source>Enable split tunneling</source>
+        <translation>启用应用分流</translation>
+    </message>
+    <message>
+        <source>Mode</source>
+        <translation>模式</translation>
+    </message>
+    <message>
+        <source>Only selected apps use VPN</source>
+        <translation>仅所选应用使用 VPN</translation>
+    </message>
+    <message>
+        <source>Everything else connects directly.</source>
+        <translation>其他应用直接连接。</translation>
+    </message>
+    <message>
+        <source>Selected apps bypass VPN</source>
+        <translation>所选应用绕过 VPN</translation>
+    </message>
+    <message>
+        <source>Everything else uses VPN.</source>
+        <translation>其他应用使用 VPN。</translation>
+    </message>
+    <message>
+        <source>Applications</source>
+        <translation>应用程序</translation>
+    </message>
+    <message>
+        <source>Add running app</source>
+        <translation>添加正在运行的应用</translation>
+    </message>
+    <message>
+        <source>Browse…</source>
+        <translation>浏览…</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>移除</translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <translation>清空</translation>
+    </message>
+    <message>
+        <source>Quick presets</source>
+        <translation>快速预设</translation>
+    </message>
+    <message>
+        <source>Add %1 to the list</source>
+        <translation>将 %1 添加到列表</translation>
+    </message>
+    <message>
+        <source>No apps yet.
+Add a running app, browse for an .exe, or pick a preset.</source>
+        <translation>尚未添加应用。
+添加正在运行的应用、浏览 .exe 文件，或选择预设。</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>保存</translation>
+    </message>
+    <message>
+        <source>Programs (*.exe);;All files (*)</source>
+        <translation>程序 (*.exe);;所有文件 (*)</translation>
+    </message>
+    <message>
+        <source>All files (*)</source>
+        <translation>所有文件 (*)</translation>
+    </message>
+    <message>
+        <source>Choose applications</source>
+        <translation>选择应用程序</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n app(s)</source>
+        <translation>
+            <numerusform>%n 个应用</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Turn on TUN Mode in the connection bar to apply it.</source>
+        <translation>请在连接栏中开启 TUN 模式以应用。</translation>
+    </message>
+    <message>
+        <source>Off — the active routing profile handles all traffic. Split tunneling works in TUN mode.</source>
+        <translation>已关闭 — 当前路由配置处理所有流量。应用分流在 TUN 模式下生效。</translation>
+    </message>
+    <message>
+        <source>Add at least one app to continue.</source>
+        <translation>请至少添加一个应用后继续。</translation>
+    </message>
+    <message>
+        <source>On — only the listed apps use the VPN; everything else connects directly.</source>
+        <translation>已开启 — 仅列表中的应用使用 VPN；其他应用直接连接。</translation>
+    </message>
+    <message>
+        <source>On — the listed apps connect directly; everything else uses the VPN.</source>
+        <translation>已开启 — 列表中的应用直接连接；其他应用使用 VPN。</translation>
     </message>
 </context>
 <context>
@@ -8673,6 +8788,14 @@ Close without saving?</source>
         <translation>通过虚拟网络适配器路由流量。</translation>
     </message>
     <message>
+        <source>Split</source>
+        <translation>分流</translation>
+    </message>
+    <message>
+        <source>Choose which apps use the VPN tunnel</source>
+        <translation>选择使用 VPN 隧道的应用</translation>
+    </message>
+    <message>
         <source>Connection activity</source>
         <translation>连接活动</translation>
     </message>
@@ -9863,6 +9986,10 @@ Grant them once with a Windows confirmation; DigiThrone itself keeps running as 
         <translation>内核已停止</translation>
     </message>
     <message>
+        <source>Split (%1)</source>
+        <translation>分流 (%1)</translation>
+    </message>
+    <message>
         <source>Kill switch: not active</source>
         <translation>急停开关: 未激活</translation>
     </message>
@@ -10233,6 +10360,10 @@ Error: %1</source>
     <message>
         <source>Move to group</source>
         <translation>移到分组</translation>
+    </message>
+    <message>
+        <source>Split Tunneling</source>
+        <translation>应用分流</translation>
     </message>
     <message>
         <source>Selected profile</source>

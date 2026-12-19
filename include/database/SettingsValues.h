@@ -231,6 +231,10 @@ namespace Configs {
         bool fake_dns = false;
         bool fakeip_disable_ipv6 = false;
         bool enable_tun_routing = false;
+        // Split tunneling (TUN mode): "off", "include" (only the listed apps use the VPN) or "exclude" (the listed apps bypass it).
+        QString split_tunnel_mode = "off";
+        // Process names (e.g. Discord.exe) or full executable paths the split rules match.
+        QStringList split_tunnel_apps = {};
 #ifdef Q_OS_WIN
         bool vpn_strict_route = WinVersion::IsBuildNumGreaterOrEqual(BuildNumber::Windows_10_1507);
 #else

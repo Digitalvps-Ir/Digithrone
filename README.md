@@ -25,6 +25,15 @@ the [artwork sources](res/branding/README.md).
 Routing validation covers Iranian domains and IP prefixes, local networks,
 and DNS in Raw routing profiles.
 
+Per-app split tunneling is available from the **Split** button in the connection
+bar, or from the Routing and Tools menus. In TUN mode it can send only the
+chosen apps through the VPN, or let the chosen apps bypass the VPN while
+everything else uses it. Apps are added from the running process picker, a
+`.exe` file browser, or the Discord, Telegram, Chrome, and Steam quick presets.
+The chosen rules are stored as portable settings and appear in generated
+routing profiles as process rules (the active routing profile's own rules are
+overridden only in the include mode, where everything else goes direct).
+
 ## Get started
 
 - **Install DigiThrone on Windows x64** — download the latest

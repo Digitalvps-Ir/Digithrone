@@ -4578,6 +4578,10 @@ A domain listed with only one address family is answered NXDOMAIN for the other,
         <translation>مسدود کردن بقیه (DigiThrone)</translation>
     </message>
     <message>
+        <source>Split tunnel (DigiThrone)</source>
+        <translation>تونل تفکیک‌شده (DigiThrone)</translation>
+    </message>
+    <message>
         <source>Resolve</source>
         <translation>حل دامنه</translation>
     </message>
@@ -4921,6 +4925,117 @@ Close without saving?</source>
     <message>
         <source>%1 - Find resolvers</source>
         <translation>%1 - یافتن ریزالور</translation>
+    </message>
+</context>
+<context>
+    <name>DialogSplitTunnel</name>
+    <message>
+        <source>Split Tunneling</source>
+        <translation>تفکیک ترافیک برنامه‌ها</translation>
+    </message>
+    <message>
+        <source>Send only the apps you choose through TUN, or let chosen apps skip the tunnel while everything else uses it.</source>
+        <translation>فقط برنامه‌های انتخابی را از TUN عبور بده، یا بگذار برنامه‌های انتخابی از تونل خارج شوند و بقیه از آن استفاده کنند.</translation>
+    </message>
+    <message>
+        <source>Enable split tunneling</source>
+        <translation>فعال‌سازی تفکیک ترافیک برنامه‌ها</translation>
+    </message>
+    <message>
+        <source>Mode</source>
+        <translation>حالت</translation>
+    </message>
+    <message>
+        <source>Only selected apps use VPN</source>
+        <translation>فقط برنامه‌های انتخابی از VPN استفاده کنند</translation>
+    </message>
+    <message>
+        <source>Everything else connects directly.</source>
+        <translation>بقیهٔ برنامه‌ها مستقیم متصل می‌شوند.</translation>
+    </message>
+    <message>
+        <source>Selected apps bypass VPN</source>
+        <translation>برنامه‌های انتخابی از VPN عبور نکنند</translation>
+    </message>
+    <message>
+        <source>Everything else uses VPN.</source>
+        <translation>بقیهٔ برنامه‌ها از VPN استفاده می‌کنند.</translation>
+    </message>
+    <message>
+        <source>Applications</source>
+        <translation>برنامه‌ها</translation>
+    </message>
+    <message>
+        <source>Add running app</source>
+        <translation>افزودن برنامهٔ در حال اجرا</translation>
+    </message>
+    <message>
+        <source>Browse…</source>
+        <translation>مرور…</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>حذف</translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <translation>پاک کردن</translation>
+    </message>
+    <message>
+        <source>Quick presets</source>
+        <translation>پیش‌تنظیم‌های سریع</translation>
+    </message>
+    <message>
+        <source>Add %1 to the list</source>
+        <translation>افزودن %1 به فهرست</translation>
+    </message>
+    <message>
+        <source>No apps yet.
+Add a running app, browse for an .exe, or pick a preset.</source>
+        <translation>هنوز برنامه‌ای اضافه نشده است.
+یک برنامهٔ در حال اجرا اضافه کن، یک فایل .exe انتخاب کن، یا از پیش‌تنظیم‌ها استفاده کن.</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>ذخیره</translation>
+    </message>
+    <message>
+        <source>Programs (*.exe);;All files (*)</source>
+        <translation>برنامه‌ها (*.exe);;همهٔ فایل‌ها (*)</translation>
+    </message>
+    <message>
+        <source>All files (*)</source>
+        <translation>همهٔ فایل‌ها (*)</translation>
+    </message>
+    <message>
+        <source>Choose applications</source>
+        <translation>انتخاب برنامه‌ها</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n app(s)</source>
+        <translation>
+            <numerusform>%n برنامه</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Turn on TUN Mode in the connection bar to apply it.</source>
+        <translation>برای اعمال آن، حالت TUN را در نوار اتصال روشن کن.</translation>
+    </message>
+    <message>
+        <source>Off — the active routing profile handles all traffic. Split tunneling works in TUN mode.</source>
+        <translation>خاموش — پروفایل مسیریابی فعال همهٔ ترافیک را مدیریت می‌کند. تفکیک ترافیک برنامه‌ها در حالت TUN کار می‌کند.</translation>
+    </message>
+    <message>
+        <source>Add at least one app to continue.</source>
+        <translation>برای ادامه، حداقل یک برنامه اضافه کن.</translation>
+    </message>
+    <message>
+        <source>On — only the listed apps use the VPN; everything else connects directly.</source>
+        <translation>روشن — فقط برنامه‌های فهرست‌شده از VPN استفاده می‌کنند؛ بقیه مستقیم متصل می‌شوند.</translation>
+    </message>
+    <message>
+        <source>On — the listed apps connect directly; everything else uses the VPN.</source>
+        <translation>روشن — برنامه‌های فهرست‌شده مستقیم متصل می‌شوند؛ بقیه از VPN استفاده می‌کنند.</translation>
     </message>
 </context>
 <context>
@@ -8780,6 +8895,14 @@ Close without saving?</source>
         <translation>حالت TUN</translation>
     </message>
     <message>
+        <source>Split</source>
+        <translation>تفکیک</translation>
+    </message>
+    <message>
+        <source>Choose which apps use the VPN tunnel</source>
+        <translation>انتخاب برنامه‌هایی که از تونل VPN استفاده کنند</translation>
+    </message>
+    <message>
         <source>Connection activity</source>
         <translation>فعالیت اتصال</translation>
     </message>
@@ -8986,6 +9109,10 @@ Close without saving?</source>
     <message>
         <source>Core is stopped</source>
         <translation>هسته متوقف است</translation>
+    </message>
+    <message>
+        <source>Split (%1)</source>
+        <translation>تفکیک (%1)</translation>
     </message>
     <message>
         <source>Kill switch: not active</source>
@@ -10082,6 +10209,10 @@ Error: %1</source>
     <message>
         <source>Route lookup</source>
         <translation>جستجوی مسیر</translation>
+    </message>
+    <message>
+        <source>Split Tunneling</source>
+        <translation>تفکیک ترافیک برنامه‌ها</translation>
     </message>
     <message>
         <source>Edit</source>

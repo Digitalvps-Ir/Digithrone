@@ -460,3 +460,93 @@ QLabel#label_speed {
 }
 QLabel#label_running:hover, QLabel#label_inbound:hover { color: #000000; }
 QWidget#logToolbar { background: transparent; }
+
+/* ---------- Split tunneling ---------- */
+QToolButton#toolButton_split {
+    background: #f4f4f5;
+    border: 1px solid #e4e4e7;
+    border-radius: 10px;
+    padding: 6px 12px;
+    min-height: 24px;
+    font-weight: 600;
+    color: #18181b;
+}
+QToolButton#toolButton_split:hover { background: #e4e4e7; border-color: #d4d4d8; color: #09090b; }
+QToolButton#toolButton_split:pressed { background: #d4d4d8; }
+QToolButton#toolButton_split:focus { border-color: #e11d48; }
+QToolButton#toolButton_split[active="true"] { background: #ffe4e6; border-color: #e11d48; color: #be123c; }
+QToolButton#toolButton_split[active="true"]:hover { background: #fecdd3; border-color: #e11d48; color: #9f1239; }
+
+QLabel#splitTitle { font-size: 15pt; font-weight: 700; color: #09090b; }
+QLabel#splitSubtitle { font-size: 9.5pt; color: #71717a; }
+QCheckBox#splitEnabled { font-weight: 600; color: #09090b; spacing: 8px; }
+QFrame#splitCard { background: #ffffff; border: 1px solid #e4e4e7; border-radius: 12px; }
+QLabel#splitSectionTitle { font-size: 10pt; font-weight: 700; color: #18181b; }
+QLabel#splitCount { font-size: 9pt; color: #a1a1aa; }
+QLabel#splitPresetsLabel { font-size: 9pt; color: #71717a; font-weight: 600; }
+QFrame#splitIncludeOption, QFrame#splitExcludeOption {
+    background: #fafafa;
+    border: 1px solid #e4e4e7;
+    border-radius: 10px;
+}
+QFrame#splitIncludeOption:hover, QFrame#splitExcludeOption:hover { border-color: #d4d4d8; background: #f4f4f5; }
+QFrame#splitIncludeOption[checked="true"], QFrame#splitExcludeOption[checked="true"] {
+    background: #fff1f2;
+    border-color: #e11d48;
+}
+QFrame#splitIncludeOption:disabled, QFrame#splitExcludeOption:disabled { background: #fafafa; border-color: #f4f4f5; }
+QRadioButton[option="true"] { font-weight: 600; color: #09090b; spacing: 8px; }
+QRadioButton[option="true"]:disabled { color: #a1a1aa; }
+QLabel#splitOptionCaption { font-size: 9pt; color: #71717a; }
+QFrame#splitIncludeOption:disabled QLabel#splitOptionCaption,
+QFrame#splitExcludeOption:disabled QLabel#splitOptionCaption { color: #a1a1aa; }
+
+QListWidget#splitAppList {
+    background: #fafafa;
+    border: 1px solid #e4e4e7;
+    border-radius: 10px;
+    padding: 4px;
+    outline: none;
+}
+QListWidget#splitAppList::item { padding: 7px 8px; border-radius: 6px; color: #18181b; }
+QListWidget#splitAppList::item:hover { background: #f4f4f5; }
+QListWidget#splitAppList::item:selected { background: #e4e4e7; color: #09090b; }
+QFrame#splitEmptyBox {
+    background: transparent;
+    border: 1px dashed #d4d4d8;
+    border-radius: 10px;
+}
+QLabel#splitEmptyLabel { color: #a1a1aa; font-size: 9.5pt; }
+
+QPushButton[pill="true"] {
+    border-radius: 13px;
+    padding: 4px 12px;
+    min-height: 18px;
+    font-weight: 600;
+    background: #f4f4f5;
+    border: 1px solid #e4e4e7;
+    color: #18181b;
+}
+QPushButton[pill="true"]:hover { background: #e4e4e7; border-color: #d4d4d8; color: #09090b; }
+QPushButton[pill="true"]:pressed { background: #d4d4d8; }
+QPushButton[pill="true"]:disabled { background: #fafafa; border-color: #f4f4f5; color: #a1a1aa; }
+
+QFrame#splitNotice { border-radius: 10px; border: 1px solid #e4e4e7; background: #fafafa; }
+QFrame#splitNotice[tone="warn"] { background: #fffbeb; border-color: #f59e0b; }
+QLabel#splitNoticeText { font-size: 9pt; color: #71717a; }
+QFrame#splitNotice[tone="warn"] QLabel#splitNoticeText { color: #b45309; }
+
+QPushButton#splitSaveButton {
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 #f43f5e, stop:1 #be123c);
+    border: 1px solid #e11d48;
+    color: #ffffff;
+    font-weight: 700;
+    padding: 5px 18px;
+}
+QPushButton#splitSaveButton:hover {
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 #e11d48, stop:1 #9f1239);
+    border-color: #be123c;
+}
+QPushButton#splitSaveButton:pressed { background: #9f1239; border-color: #9f1239; }
+QPushButton#splitSaveButton:focus { border-color: #fb7185; }
+QPushButton#splitSaveButton:disabled { background: #fafafa; border-color: #f4f4f5; color: #a1a1aa; }

@@ -22,6 +22,7 @@
 #include "include/ui/group/dialog_edit_group.h"
 #include "include/ui/setting/dialog_rule_tester.h"
 #include "include/ui/utils/GuiUtils.hpp"
+#include "include/ui/utils/ThemedIcon.hpp"
 
 namespace {
     QString moveRefusalText(const Engine::ServiceError &error) {
@@ -255,6 +256,13 @@ void MainWindow::setupRoutingMenu() {
     auto *moreRoutesMenu = new QMenu(tr("More"), menu);
     moreRoutesMenu->installEventFilter(this);
 
+    connect(ui->actionSplit_Tunneling, &QAction::triggered, this, &MainWindow::openSplitTunnelDialog);
+    ui->toolButton_split->setIcon(ThemedIcon(QStringLiteral("compare")));
+    ui->toolButton_split->setCursor(Qt::PointingHandCursor);
+    connect(ui->toolButton_split, &QToolButton::clicked, ui->actionSplit_Tunneling, &QAction::trigger);
+
+    menu->addAction(ui->actionSplit_Tunneling);
+    menu->addSeparator();
     menu->addAction(ui->menu_routing_settings);
     menu->addAction(ui->menu_edit_route);
     menu->addMenu(exitMenu);

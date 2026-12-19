@@ -554,6 +554,8 @@ set(PROJECT_SOURCES
         include/ui/setting/ProcessPicker.h
         src/ui/setting/dialog_rule_tester.cpp
         include/ui/setting/dialog_rule_tester.h
+        src/ui/setting/dialog_split_tunnel.cpp
+        include/ui/setting/dialog_split_tunnel.h
 
         res/Throne.qrc
         ${QV2RAY_RC}

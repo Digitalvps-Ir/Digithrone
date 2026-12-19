@@ -161,6 +161,8 @@ public:
 
     void showIpListsDialog(int selectListId = -1);
 
+    void openSplitTunnelDialog();
+
     void refreshScannerDataView(bool force = false);
 
 signals:

@@ -4617,6 +4617,10 @@ A domain listed with only one address family is answered NXDOMAIN for the other,
         <translation>Блокировать остальное (DigiThrone)</translation>
     </message>
     <message>
+        <source>Split tunnel (DigiThrone)</source>
+        <translation>Раздельный туннель (DigiThrone)</translation>
+    </message>
+    <message>
         <source>Resolve</source>
         <translation>Разрешение домена</translation>
     </message>
@@ -4968,6 +4972,119 @@ Close without saving?</source>
     <message>
         <source>%1 - Find resolvers</source>
         <translation>%1 - Найти резолверы</translation>
+    </message>
+</context>
+<context>
+    <name>DialogSplitTunnel</name>
+    <message>
+        <source>Split Tunneling</source>
+        <translation>Раздельное туннелирование</translation>
+    </message>
+    <message>
+        <source>Send only the apps you choose through TUN, or let chosen apps skip the tunnel while everything else uses it.</source>
+        <translation>Пропускайте через TUN только выбранные приложения или исключайте выбранные приложения из туннеля, а весь остальной трафик направляйте через него.</translation>
+    </message>
+    <message>
+        <source>Enable split tunneling</source>
+        <translation>Включить раздельное туннелирование</translation>
+    </message>
+    <message>
+        <source>Mode</source>
+        <translation>Режим</translation>
+    </message>
+    <message>
+        <source>Only selected apps use VPN</source>
+        <translation>Только выбранные приложения используют VPN</translation>
+    </message>
+    <message>
+        <source>Everything else connects directly.</source>
+        <translation>Остальные подключаются напрямую.</translation>
+    </message>
+    <message>
+        <source>Selected apps bypass VPN</source>
+        <translation>Выбранные приложения обходят VPN</translation>
+    </message>
+    <message>
+        <source>Everything else uses VPN.</source>
+        <translation>Остальные используют VPN.</translation>
+    </message>
+    <message>
+        <source>Applications</source>
+        <translation>Приложения</translation>
+    </message>
+    <message>
+        <source>Add running app</source>
+        <translation>Добавить запущенное приложение</translation>
+    </message>
+    <message>
+        <source>Browse…</source>
+        <translation>Обзор…</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Удалить</translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <translation>Очистить</translation>
+    </message>
+    <message>
+        <source>Quick presets</source>
+        <translation>Быстрые пресеты</translation>
+    </message>
+    <message>
+        <source>Add %1 to the list</source>
+        <translation>Добавить %1 в список</translation>
+    </message>
+    <message>
+        <source>No apps yet.
+Add a running app, browse for an .exe, or pick a preset.</source>
+        <translation>Приложений пока нет.
+Добавьте запущенное приложение, выберите .exe или воспользуйтесь пресетом.</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Сохранить</translation>
+    </message>
+    <message>
+        <source>Programs (*.exe);;All files (*)</source>
+        <translation>Программы (*.exe);;Все файлы (*)</translation>
+    </message>
+    <message>
+        <source>All files (*)</source>
+        <translation>Все файлы (*)</translation>
+    </message>
+    <message>
+        <source>Choose applications</source>
+        <translation>Выбор приложений</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n app(s)</source>
+        <translation>
+            <numerusform>%n приложение</numerusform>
+            <numerusform>%n приложения</numerusform>
+            <numerusform>%n приложений</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Turn on TUN Mode in the connection bar to apply it.</source>
+        <translation>Включите режим TUN на панели подключения, чтобы применить настройку.</translation>
+    </message>
+    <message>
+        <source>Off — the active routing profile handles all traffic. Split tunneling works in TUN mode.</source>
+        <translation>Выключено — активный профиль маршрутизации обрабатывает весь трафик. Раздельное туннелирование работает в режиме TUN.</translation>
+    </message>
+    <message>
+        <source>Add at least one app to continue.</source>
+        <translation>Добавьте хотя бы одно приложение, чтобы продолжить.</translation>
+    </message>
+    <message>
+        <source>On — only the listed apps use the VPN; everything else connects directly.</source>
+        <translation>Включено — только приложения из списка используют VPN; остальные подключаются напрямую.</translation>
+    </message>
+    <message>
+        <source>On — the listed apps connect directly; everything else uses the VPN.</source>
+        <translation>Включено — приложения из списка подключаются напрямую; остальные используют VPN.</translation>
     </message>
 </context>
 <context>
@@ -8827,6 +8944,14 @@ Close without saving?</source>
         <translation>Направлять трафик через виртуальный сетевой адаптер.</translation>
     </message>
     <message>
+        <source>Split</source>
+        <translation>Разделение</translation>
+    </message>
+    <message>
+        <source>Choose which apps use the VPN tunnel</source>
+        <translation>Выберите приложения, которые используют туннель VPN</translation>
+    </message>
+    <message>
         <source>Connection activity</source>
         <translation>Активность подключения</translation>
     </message>
@@ -9143,6 +9268,10 @@ URL: %2</translation>
     <message>
         <source>Core is stopped</source>
         <translation>Ядро остановлено</translation>
+    </message>
+    <message>
+        <source>Split (%1)</source>
+        <translation>Разделение (%1)</translation>
     </message>
     <message>
         <source>Kill switch: not active</source>
@@ -10295,6 +10424,10 @@ Name: %1</source>
     <message>
         <source>Move to group</source>
         <translation>Переместить в группу</translation>
+    </message>
+    <message>
+        <source>Split Tunneling</source>
+        <translation>Раздельное туннелирование</translation>
     </message>
     <message>
         <source>Selected profile</source>

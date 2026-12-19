@@ -422,6 +422,52 @@ namespace Configs {
             }
             if (ctx.l3Bridge) profileRules = withL3BridgeTwins(profileRules, profileOrigins);
 
+            // Per-app split tunneling applies to TUN traffic only. Include mode sends the listed apps
+            // through the proxy and forces everything else direct; exclude mode sends them direct
+            // and leaves every other connection to the routing profile.
+            QJsonArray splitRules;
+            if (ctx.tunEnabled) {
+                const QString splitMode = settings.split_tunnel_mode.trimmed().toLower();
+                if (splitMode == QStringLiteral("include") || splitMode == QStringLiteral("exclude")) {
+                    QStringList processNames;
+                    QStringList processPaths;
+                    QSet<QString> seen;
+                    for (const QString &raw : settings.split_tunnel_apps) {
+                        const QString app = raw.trimmed();
+                        const QString key = app.toLower();
+                        if (app.isEmpty() || seen.contains(key)) continue;
+                        seen.insert(key);
+                        if (app.contains(u'/') || app.contains(u'\\')) processPaths << app;
+                        else processNames << app;
+                    }
+                    if (!processNames.isEmpty() || !processPaths.isEmpty()) {
+                        const bool include = splitMode == QStringLiteral("include");
+                        const QString outbound = QString::fromLatin1(include ? tags::proxy : tags::direct);
+                        if (!processNames.isEmpty()) {
+                            splitRules.append(QJsonObject{
+                                {"process_name", QJsonArray::fromStringList(processNames)},
+                                {"action", "route"},
+                                {"outbound", outbound},
+                            });
+                        }
+                        if (!processPaths.isEmpty()) {
+                            splitRules.append(QJsonObject{
+                                {"process_path", QJsonArray::fromStringList(processPaths)},
+                                {"action", "route"},
+                                {"outbound", outbound},
+                            });
+                        }
+                        if (include) {
+                            // Everything not matched above stays outside the tunnel.
+                            splitRules.append(QJsonObject{
+                                {"action", "route"},
+                                {"outbound", tags::direct},
+                            });
+                        }
+                    }
+                }
+            }
+
             QJsonObject extraCoreDirect;
             if (!ctx.result->extraCoreData->path.isEmpty())
             {
@@ -505,6 +551,7 @@ namespace Configs {
             appendIfSet(injected.resolve, Kind::Resolve);
             appendIfSet(injected.dnsHijack, Kind::DnsHijack);
             appendIfSet(injected.dnsInReject, Kind::DnsInboundReject);
+            for (const auto& r : splitRules) append(r, Kind::SplitTunnel);
             const bool originsKnown = profileOrigins.size() == profileRules.size();
             for (const auto& r : profileRules) routeRules.append(r);
             origins.append(profileOrigins);

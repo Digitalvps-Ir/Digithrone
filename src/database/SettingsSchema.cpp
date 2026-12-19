@@ -207,6 +207,8 @@ namespace Configs::SettingsSchema {
                 {"fakedns", &SettingsValues::fake_dns, Portable, RestartRouting},
                 {"fakeip_disable_ipv6", &SettingsValues::fakeip_disable_ipv6, Portable, RestartRouting},
                 {"enable_tun_routing", &SettingsValues::enable_tun_routing, Host, RestartTun | KillSwitch},
+                {"split_tunnel_mode", &SettingsValues::split_tunnel_mode, Portable, RestartRouting},
+                {"split_tunnel_apps", &SettingsValues::split_tunnel_apps, Portable, RestartRouting},
                 {"vpn_strict_route", &SettingsValues::vpn_strict_route, Host, RestartTun | KillSwitch},
                 {"vpn_auto_redirect", &SettingsValues::vpn_auto_redirect, Host, RestartTun | KillSwitch},
                 {"vpn_l3_bridge", &SettingsValues::vpn_l3_bridge, Host, RestartTun | KillSwitch},

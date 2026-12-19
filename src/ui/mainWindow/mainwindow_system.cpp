@@ -48,6 +48,7 @@
 #include "include/ui/setting/dialog_manage_routes.h"
 #include "include/ui/setting/dialog_otp_manager.h"
 #include "include/ui/setting/dialog_preset_settings.h"
+#include "include/ui/setting/dialog_split_tunnel.h"
 #include "include/ui/setting/dialog_vpn_settings.h"
 #include "include/ui/setting/RawRouteItem.h"
 #include "include/ui/setting/RouteItem.h"
@@ -108,6 +109,10 @@ void MainWindow::openRouteProfileEditor(int routeId) {
     });
     editor->setWindowModality(Qt::ApplicationModal);
     editor->show();
+}
+
+void MainWindow::openSplitTunnelDialog() {
+    USE_DIALOG(DialogSplitTunnel)
 }
 
 void MainWindow::on_menu_vpn_settings_triggered() {

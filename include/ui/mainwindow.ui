@@ -242,6 +242,28 @@
         </widget>
        </item>
        <item>
+        <widget class="QToolButton" name="toolButton_split">
+         <property name="text">
+          <string>Split</string>
+         </property>
+         <property name="iconSize">
+          <size>
+           <width>16</width>
+           <height>16</height>
+          </size>
+         </property>
+         <property name="autoRaise">
+          <bool>true</bool>
+         </property>
+         <property name="toolButtonStyle">
+          <enum>Qt::ToolButtonStyle::ToolButtonTextBesideIcon</enum>
+         </property>
+         <property name="toolTip">
+          <string>Choose which apps use the VPN tunnel</string>
+         </property>
+        </widget>
+       </item>
+       <item>
         <layout class="QVBoxLayout" name="dataViewLayout">
          <property name="spacing"><number>2</number></property>
          <property name="leftMargin"><number>4</number></property>
@@ -845,6 +867,8 @@
     <property name="title">
      <string>Tools</string>
     </property>
+    <addaction name="actionSplit_Tunneling"/>
+    <addaction name="separator"/>
     <addaction name="actionAuto_Selector"/>
     <addaction name="menu_open_dashboard"/>
     <addaction name="actionSpeedtest_Current"/>
@@ -1350,6 +1374,11 @@
   <action name="actionRule_Tester">
    <property name="text">
     <string>Route lookup</string>
+   </property>
+  </action>
+  <action name="actionSplit_Tunneling">
+   <property name="text">
+    <string>Split Tunneling</string>
    </property>
   </action>
   <action name="menu_edit">

@@ -1,0 +1,53 @@
+#pragma once
+
+#include <QDialog>
+#include <QIcon>
+#include <QStringList>
+
+class QButtonGroup;
+class QEvent;
+class QFrame;
+class QLabel;
+class QListWidget;
+class QPushButton;
+class QRadioButton;
+class ConnectionModeControl;
+
+// Per-app split tunneling for TUN mode: manage the process list and whether it is an
+// include list (only these apps use the VPN) or an exclude list (these apps bypass it).
+class DialogSplitTunnel : public QDialog {
+    Q_OBJECT
+
+public:
+    explicit DialogSplitTunnel(QWidget *parent = nullptr);
+
+    void accept() override;
+
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) override;
+
+private:
+    ConnectionModeControl *enabledCheck = nullptr;
+    QButtonGroup *modeGroup = nullptr;
+    QRadioButton *includeRadio = nullptr;
+    QRadioButton *excludeRadio = nullptr;
+    QFrame *includeFrame = nullptr;
+    QFrame *excludeFrame = nullptr;
+    QFrame *noticeFrame = nullptr;
+    QLabel *noticeLabel = nullptr;
+    QLabel *countLabel = nullptr;
+    QListWidget *appList = nullptr;
+    QFrame *emptyBox = nullptr;
+    QPushButton *addRunningButton = nullptr;
+    QPushButton *addBrowseButton = nullptr;
+    QPushButton *removeButton = nullptr;
+    QPushButton *saveButton = nullptr;
+
+    void addApps(const QStringList &values);
+    void removeSelected();
+    void refreshState();
+    void setNotice(const QString &text, bool warning);
+    [[nodiscard]] QStringList currentApps() const;
+    [[nodiscard]] static QIcon appIcon(const QString &value);
+    [[nodiscard]] static QString displayName(const QString &value);
+};
