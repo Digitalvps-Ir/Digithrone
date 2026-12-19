@@ -116,10 +116,14 @@ namespace {
         QT_TRANSLATE_NOOP("QScrollBar", "Scroll right");
         QT_TRANSLATE_NOOP("QScrollBar", "Scroll down");
         if (guiStartupTranslator != nullptr) {
+            QCoreApplication::removeTranslator(guiStartupTranslator);
             guiStartupTranslator->deleteLater();
+            guiStartupTranslator = nullptr;
         }
-        guiStartupTranslator = new QTranslator;
         QLocale::setDefault(QLocale(locale));
+        // English ships without a translation catalog: removing the old translator is the switch.
+        if (locale.isEmpty()) return;
+        guiStartupTranslator = new QTranslator;
         const QString diskPath = QCoreApplication::applicationDirPath()+"/translations/" + locale + ".qm";
         const QString qrcPath = ":/translations/" + locale + ".qm";
         bool loadOK=false;
@@ -267,25 +271,31 @@ namespace GuiStartup {
     }
 #endif
 
-    void LoadTranslator() {
-        QString locale;
-        switch (Configs::dataManager->settingsRepo->language) {
-            case 1: // English
-                break;
-            case 2:
-                locale = "zh_CN";
-                break;
-            case 3:
-                locale = "fa_IR";
-                break;
-            case 4:
-                locale = "ru_RU";
-                break;
-            default:
-                locale = QLocale().name();
+    namespace {
+        QString languageLocale(int language) {
+            switch (language) {
+                case 1: // English
+                    return {};
+                case 2:
+                    return QStringLiteral("zh_CN");
+                case 3:
+                    return QStringLiteral("fa_IR");
+                case 4:
+                    return QStringLiteral("ru_RU");
+                default:
+                    return QLocale().name();
+            }
         }
+    }
+
+    void LoadTranslator() {
+        const QString locale = languageLocale(Configs::dataManager->settingsRepo->language);
         QGuiApplication::tr("QT_LAYOUT_DIRECTION");
         guiStartupLoadTranslate(locale);
+    }
+
+    void ReloadTranslator() {
+        guiStartupLoadTranslate(languageLocale(Configs::dataManager->settingsRepo->language));
     }
 
     void InstallSessionEndHooks([[maybe_unused]] QApplication &app, [[maybe_unused]] void (*onSessionEnd)(int)) {

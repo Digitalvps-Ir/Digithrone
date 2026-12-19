@@ -31,6 +31,7 @@
 #include "include/global/PeriodicRunner.hpp"
 #include "include/sys/AutoRun.hpp"
 #include "include/sys/KillSwitch.hpp"
+#include "include/ui/app/GuiStartup.h"
 #include "include/ui/mainWindow/MainWindowInternal.h"
 #include "include/ui/setting/Icon.hpp"
 #include "include/ui/utils/ProfilesTableModel.h"
@@ -370,6 +371,7 @@ void MainWindow::applySettingsUi(quint32 effects) {
         refresh_proxy_list({}, true);
     }
     if (has(Schema::UiShortcuts)) loadShortcuts();
+    if (has(Schema::UiLanguage)) GuiStartup::ReloadTranslator();
 }
 
 void MainWindow::refreshTrayIcon() {

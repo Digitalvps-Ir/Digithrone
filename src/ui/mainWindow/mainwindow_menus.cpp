@@ -202,7 +202,8 @@ void MainWindow::setupRoutingMenu() {
         }
         syncExitChecks();
     };
-    auto *exitMenu = new QMenu(QCoreApplication::translate("DialogManageRoutes", "Exit through"), menu);
+    routingExitMenu = new QMenu(QCoreApplication::translate("DialogManageRoutes", "Exit through"), menu);
+    auto *exitMenu = routingExitMenu;
     auto *exitGroup = new QActionGroup(exitMenu);
     for (const auto &entry : exitActions) {
         QAction *item = entry.first;
@@ -212,12 +213,16 @@ void MainWindow::setupRoutingMenu() {
         connect(item, &QAction::triggered, this, [chooseExit, item, exit] { chooseExit(item, exit); });
     }
 
-    auto *downloadMenu = new QMenu(tr("Download routing profile"), menu);
+    routingDownloadMenu = new QMenu(tr("Download routing profile"), menu);
+    auto *downloadMenu = routingDownloadMenu;
+    routingDownloadCountryActions.clear();
     const QList<QPair<QString, QString>> routeCountries{{"China", tr("China")}, {"Iran", tr("Iran")}, {"Russia", tr("Russia")}};
     for (const auto &entry : routeCountries) {
         const QString country = entry.first;
         const QString label = entry.second;
         auto *action = downloadMenu->addAction(label);
+        action->setProperty("routeCountry", country);
+        routingDownloadCountryActions << action;
         connect(action, &QAction::triggered, this, [this, action, country, label] {
             action->setEnabled(false);
             action->setText(tr("%1 (downloading)").arg(label));
@@ -250,10 +255,12 @@ void MainWindow::setupRoutingMenu() {
         ActivateWindow(m_ruleTesterDialog);
     });
 
-    auto *routesHeading = new QAction(tr("Choose profile:"), menu);
+    routingChooseHeading = new QAction(tr("Choose profile:"), menu);
+    auto *routesHeading = routingChooseHeading;
     routesHeading->setEnabled(false);
     routesHeading->setProperty("menuHeading", true);
-    auto *moreRoutesMenu = new QMenu(tr("More"), menu);
+    routingMoreMenu = new QMenu(tr("More"), menu);
+    auto *moreRoutesMenu = routingMoreMenu;
     moreRoutesMenu->installEventFilter(this);
 
     connect(ui->actionSplit_Tunneling, &QAction::triggered, this, &MainWindow::openSplitTunnelDialog);
@@ -363,17 +370,17 @@ void MainWindow::setupTrayMenu() {
     trayMenu->addAction(ui->menu_spmode_vpn);
     trayMenu->addSeparator();
 
-    auto *actOtpCodes = new QAction(tr("OTP codes"), trayMenu);
-    connect(actOtpCodes, &QAction::triggered, this, [this]() { openTrayOtpCodes(); });
-    trayMenu->addAction(actOtpCodes);
+    trayOtpCodesAction = new QAction(tr("OTP codes"), trayMenu);
+    connect(trayOtpCodesAction, &QAction::triggered, this, [this]() { openTrayOtpCodes(); });
+    trayMenu->addAction(trayOtpCodesAction);
     trayMenu->addAction(ui->actionShow_window);
-    auto *preferencesMenu = trayMenu->addMenu(tr("Program"));
-    preferencesMenu->addAction(ui->actionStart_with_system);
-    preferencesMenu->addAction(ui->actionRemember_last_proxy);
-    preferencesMenu->addAction(ui->actionAllow_LAN);
-    auto *restartMenu = trayMenu->addMenu(tr("Restart"));
-    restartMenu->addAction(ui->actionRestart_Proxy);
-    restartMenu->addAction(ui->actionRestart_Program);
+    trayProgramMenu = trayMenu->addMenu(tr("Program"));
+    trayProgramMenu->addAction(ui->actionStart_with_system);
+    trayProgramMenu->addAction(ui->actionRemember_last_proxy);
+    trayProgramMenu->addAction(ui->actionAllow_LAN);
+    trayRestartMenu = trayMenu->addMenu(tr("Restart"));
+    trayRestartMenu->addAction(ui->actionRestart_Proxy);
+    trayRestartMenu->addAction(ui->actionRestart_Program);
     trayMenu->addAction(ui->menu_exit);
 
     refreshTrayMenu();

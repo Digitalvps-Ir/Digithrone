@@ -227,6 +227,7 @@ set(PROJECT_SOURCES
         src/ui/mainWindow/mainwindow_system.cpp
         src/ui/mainWindow/mainwindow_log.cpp
         src/ui/mainWindow/mainwindow_icons.cpp
+        src/ui/mainWindow/mainwindow_language.cpp
         src/ui/mainWindow/mainwindow_menus.cpp
         src/ui/mainWindow/mainwindow_hotkeys.cpp
         src/ui/mainWindow/mainwindow_palette.cpp

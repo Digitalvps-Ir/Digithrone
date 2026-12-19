@@ -100,6 +100,9 @@ void MainWindow::changeEvent(QEvent *event) {
         }
         m_fontChangeInProgress = false;
     }
+    if (type == QEvent::LanguageChange) {
+        retranslateAll();
+    }
     if (type == QEvent::FontChange ||
         type == QEvent::PaletteChange ||
         type == QEvent::StyleChange) {

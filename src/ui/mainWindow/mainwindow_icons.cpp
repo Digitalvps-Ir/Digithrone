@@ -1,8 +1,10 @@
 #include "include/ui/mainwindow.h"
 
 #include "include/database/SettingsRepo.h"
+#include "include/engine/services/SettingsService.h"
 #include "include/global/Configs.hpp"
 #include "include/ui/setting/ThemeManager.hpp"
+#include "include/ui/utils/GuiUtils.hpp"
 #include "include/ui/utils/ThemedIcon.hpp"
 
 #include <QEvent>
@@ -114,8 +116,11 @@ void MainWindow::toggleThemeMode() {
 }
 
 void MainWindow::toggleLanguage() {
-    // 1: English, 3: Persian (fa_IR). The interface language is applied at startup, so relaunch cleanly.
-    Configs::dataManager->settingsRepo->language = effectivePersian() ? 1 : 3;
-    Configs::dataManager->settingsRepo->Save();
-    request_unattended_exit(ExitReason::Restart);
+    // 1: English, 3: Persian (fa_IR). The setting commits through SettingsService, whose
+    // settingsChanged -> applySettingsUi(UiLanguage) reloads the translator in place:
+    // Qt sends LanguageChange to every widget and retranslateAll() refreshes the window.
+    const int next = effectivePersian() ? 1 : 3;
+    if (const auto error = Engine::SettingsService::Update([next](Configs::SettingsValues &values) { values.language = next; }, {}, nullptr)) {
+        MessageBoxWarning(tr("Language"), SettingsApplyErrorText(*error));
+    }
 }

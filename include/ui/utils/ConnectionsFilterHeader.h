@@ -6,6 +6,7 @@
 
 #include <QHash>
 #include <QHeaderView>
+#include <QEvent>
 #include <QKeyEvent>
 #include <QLineEdit>
 #include <QMouseEvent>
@@ -79,6 +80,12 @@ public:
 
     bool filtersVisible() const { return m_filtersVisible; }
 
+    // Called on QEvent::LanguageChange and by the window when the interface language switches live.
+    void retranslateUi() {
+        for (QLineEdit *edit : filterEdits()) edit->setPlaceholderText(tr("Filter..."));
+        viewport()->update();
+    }
+
     void clearFilterFor(int column) {
         if (QLineEdit *edit = editForColumn(column)) edit->clear();
     }
@@ -120,6 +127,11 @@ public:
     }
 
 protected:
+    void changeEvent(QEvent *event) override {
+        if (event->type() == QEvent::LanguageChange) retranslateUi();
+        QHeaderView::changeEvent(event);
+    }
+
     // Protocol and Outbound size from their contents, so without a floor their fields shrink to the header label's width.
     QSize sectionSizeFromContents(int logicalIndex) const override {
         QSize s = QHeaderView::sectionSizeFromContents(logicalIndex);

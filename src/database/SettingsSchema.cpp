@@ -88,7 +88,7 @@ namespace Configs::SettingsSchema {
                 {"quic_initial_packet_size", &SettingsValues::quic_initial_packet_size, Portable, RestartProfile},
                 {"quic_disable_path_mtu_discovery", &SettingsValues::quic_disable_path_mtu_discovery, Portable, RestartProfile},
                 {"theme", &SettingsValues::theme, Host},
-                {"language", &SettingsValues::language, Host, RestartProgram},
+                {"language", &SettingsValues::language, Host, UiLanguage},
                 {"font", &SettingsValues::font, Host},
                 {"font_size", &SettingsValues::font_size, Host},
                 {"mw_size", &SettingsValues::mw_size, Host},

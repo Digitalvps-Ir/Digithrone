@@ -137,6 +137,7 @@ namespace
             label->setTextFormat(Qt::RichText);
             label->setAlignment(Qt::AlignCenter);
             label->setWordWrap(true);
+            label->installEventFilter(this);
             view->viewport()->installEventFilter(this);
             connect(model, &QAbstractItemModel::modelReset, this, &ConnectionsEmptyState::sync);
             connect(model, &QAbstractItemModel::rowsInserted, this, &ConnectionsEmptyState::sync);
@@ -163,6 +164,10 @@ namespace
     protected:
         bool eventFilter(QObject *watched, QEvent *event) override
         {
+            if (watched == label && event->type() == QEvent::LanguageChange) {
+                sync();
+                return false;
+            }
             if (watched == view->viewport() && (event->type() == QEvent::Resize || event->type() == QEvent::Show)) sync();
             return QObject::eventFilter(watched, event);
         }
@@ -333,8 +338,10 @@ void MainWindow::applyConnectionSort(Stats::ConnectionSort sort)
 
 void MainWindow::setupConnectionFilter()
 {
-    auto* btnFilter = new QToolButton(this);
+    connectionsFilterButton = new QToolButton(this);
+    auto* btnFilter = connectionsFilterButton;
     btnFilter->setIcon(ThemedIcon(QStringLiteral("filter")));
+    btnFilter->setObjectName(QStringLiteral("connectionsFilterButton"));
     btnFilter->setToolTip(tr("Enable Filter"));
     btnFilter->setCheckable(true);
     connect(btnFilter, &QToolButton::toggled, connectionFilterHeader, &ConnectionsFilterHeader::setFiltersVisible);
@@ -356,7 +363,8 @@ void MainWindow::setupConnectionFilter()
         for (auto* button : buttons) layout->addWidget(button);
         return group;
     };
-    auto* graphOptionsButton = new QToolButton(this);
+    graphOptionsButton = new QToolButton(this);
+    graphOptionsButton->setObjectName(QStringLiteral("graphOptionsButton"));
     graphOptionsButton->setIcon(ThemedIcon(QStringLiteral("settings")));
     graphOptionsButton->setToolTip(tr("Graph options"));
     connect(graphOptionsButton, &QToolButton::clicked, this, &MainWindow::show_traffic_graph_options);

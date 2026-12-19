@@ -166,6 +166,9 @@ void StartStopButton::changeEvent(QEvent *e) {
             // The cached chrome was rendered through the old style/palette.
             m_chromeCache = QPixmap();
             break;
+        case QEvent::LanguageChange:
+            updateToolTip();
+            break;
         default:
             break;
     }

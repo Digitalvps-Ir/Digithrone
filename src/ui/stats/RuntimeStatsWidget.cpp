@@ -27,6 +27,7 @@
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QDir>
+#include <QEvent>
 #include <QFileInfo>
 #include <QHeaderView>
 #include <QItemSelectionModel>
@@ -116,18 +117,7 @@ RuntimeStatsWidget::RuntimeStatsWidget(QWidget* parent) : QWidget(parent), ui(ne
     // Without this the slack spreads over the label columns too, stranding each value far from its caption.
     for (const int valueColumn : {1, 3, 5}) ui->formRunning->setColumnStretch(valueColumn, 1);
 
-    const QList<LiveChartRow> processRows{
-        LiveChartRow{QStringLiteral("throne"), QStringLiteral("DigiThrone"), {}, kRuntimeThroneColor, 0, true},
-        LiveChartRow{QStringLiteral("core"), tr("Core"), {}, kRuntimeCoreColor, 0, false},
-    };
-    cpuChart_ = new LiveChart(LiveChartOptions::sparkline(tr("CPU"), LiveChartAxis::percent()), this);
-    ramChart_ = new LiveChart(LiveChartOptions::sparkline(tr("RAM"), LiveChartAxis::bytes()), this);
-    for (auto *chart : {cpuChart_, ramChart_}) {
-        chart->setMinimumHeight(100);
-        chart->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-        chart->setRows(processRows);
-        ui->chartsRow->addWidget(chart);
-    }
+    setupCharts();
     ui->labelThroneName->setText(runtimeProcessName(kRuntimeThroneColor, QStringLiteral("DigiThrone"), runtimeThronePrivilege()));
     ui->labelCoreName->setText(runtimeProcessName(kRuntimeCoreColor, tr("Core"), {}));
     // A lookup service's answer: as AutoText a tag in it would render as HTML.
@@ -170,6 +160,37 @@ RuntimeStatsWidget::RuntimeStatsWidget(QWidget* parent) : QWidget(parent), ui(ne
 
 RuntimeStatsWidget::~RuntimeStatsWidget() {
     delete ui;
+}
+
+void RuntimeStatsWidget::setupCharts() {
+    // LiveChart captures its caption and row labels at construction, so LanguageChange rebuilds both charts.
+    delete cpuChart_;
+    cpuChart_ = nullptr;
+    delete ramChart_;
+    ramChart_ = nullptr;
+    const QList<LiveChartRow> processRows{
+        LiveChartRow{QStringLiteral("throne"), QStringLiteral("DigiThrone"), {}, kRuntimeThroneColor, 0, true},
+        LiveChartRow{QStringLiteral("core"), tr("Core"), {}, kRuntimeCoreColor, 0, false},
+    };
+    cpuChart_ = new LiveChart(LiveChartOptions::sparkline(tr("CPU"), LiveChartAxis::percent()), this);
+    ramChart_ = new LiveChart(LiveChartOptions::sparkline(tr("RAM"), LiveChartAxis::bytes()), this);
+    for (auto *chart : {cpuChart_, ramChart_}) {
+        chart->setMinimumHeight(100);
+        chart->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+        chart->setRows(processRows);
+        ui->chartsRow->addWidget(chart);
+    }
+}
+
+void RuntimeStatsWidget::changeEvent(QEvent *event) {
+    if (event->type() == QEvent::LanguageChange) {
+        ui->retranslateUi(this);
+        setupCharts();
+        ui->labelThroneName->setText(runtimeProcessName(kRuntimeThroneColor, QStringLiteral("DigiThrone"), runtimeThronePrivilege()));
+        ui->labelCoreName->setText(runtimeProcessName(kRuntimeCoreColor, tr("Core"), {}));
+        if (panelActive()) refreshLive();
+    }
+    QWidget::changeEvent(event);
 }
 
 // A splitter collapses a pane by moving it off-screen, never by hiding it, so isVisible() alone still reads true.

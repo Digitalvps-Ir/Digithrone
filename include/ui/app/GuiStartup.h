@@ -29,6 +29,10 @@ namespace GuiStartup {
 
     void LoadTranslator();
 
+    // Re-reads the language setting and installs (or removes) the translator at runtime.
+    // Qt sends LanguageChange to every widget, so open windows retranslate without a restart.
+    void ReloadTranslator();
+
     void InstallSessionEndHooks(QApplication &app, void (*onSessionEnd)(int));
 
     // After the engine init: a headless Throne running on this host (another data dir) gets a log line and a passive notice.

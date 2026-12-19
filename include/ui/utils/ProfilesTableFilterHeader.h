@@ -5,6 +5,7 @@
 #include <memory>
 
 #include <QCoreApplication>
+#include <QEvent>
 #include <QHeaderView>
 #include <QKeyEvent>
 #include <QLineEdit>
@@ -90,6 +91,15 @@ public:
 
     bool filtersVisible() const { return m_filtersVisible; }
 
+    // Called on QEvent::LanguageChange and by the window when the interface language switches live.
+    void retranslateUi() {
+        for (QLineEdit *edit : {type_filter, address_filter, name_filter})
+            edit->setPlaceholderText(tr("Filter..."));
+        test_filter->setPlaceholderText(tr("Filter by country or service..."));
+        test_filter->setToolTip(tr("Countries or working services, e.g. \"!RU gemini+US\" (Gemini sees US); \"!netflix\" finds refusals."));
+        viewport()->update();
+    }
+
     // Logical columns in display order; empty while that is the model order.
     QList<int> columnOrder() const {
         QList<int> order;
@@ -166,6 +176,11 @@ public:
     }
 
 protected:
+    void changeEvent(QEvent *event) override {
+        if (event->type() == QEvent::LanguageChange) retranslateUi();
+        QHeaderView::changeEvent(event);
+    }
+
     QSize sectionSizeFromContents(int logicalIndex) const override {
         QSize s = QHeaderView::sectionSizeFromContents(logicalIndex);
         if (logicalIndex == m_sortSection) s.rwidth() += 2 * HeaderSortArrow::kRoom;

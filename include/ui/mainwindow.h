@@ -263,6 +263,9 @@ private:
     QAction *trayConnectAction = nullptr;
     QAction *trayProfileAction = nullptr;
     QAction *trayRoutingAction = nullptr;
+    QAction *trayOtpCodesAction = nullptr;
+    QMenu *trayProgramMenu = nullptr;
+    QMenu *trayRestartMenu = nullptr;
     QPointer<TrayProfileSelector> traySelector;
     void openTraySelector(bool routing);
     QPointer<TrayOtpCodes> trayOtpCodes;
@@ -300,6 +303,8 @@ private:
     QTimer *connectionFilterDebounce = nullptr;
     QToolButton *connectionExpandButton = nullptr;
     QToolButton *connectionCloseAllButton = nullptr;
+    QToolButton *connectionsFilterButton = nullptr;
+    QToolButton *graphOptionsButton = nullptr;
     QIcon connectionCloseIcon;
     QIcon connectionExpandIcon;
     QIcon connectionCollapseIcon;
@@ -577,6 +582,17 @@ private:
     void show_traffic_graph_options();
 
     void setupRoutingMenu();
+
+    // Programmatic menu entries that retranslateUi() cannot reach.
+    QMenu *routingExitMenu = nullptr;
+    QMenu *routingDownloadMenu = nullptr;
+    QList<QAction *> routingDownloadCountryActions;
+    QAction *routingChooseHeading = nullptr;
+    QMenu *routingMoreMenu = nullptr;
+
+    // Re-applies every label built at runtime after QEvent::LanguageChange.
+    void retranslateAll();
+    void refresh_tray_menu_texts();
 
     void refresh_traffic_graph_settings();
 

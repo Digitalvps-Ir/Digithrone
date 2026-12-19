@@ -1951,10 +1951,20 @@ void LiveChart::showEvent(QShowEvent *event) {
 void LiveChart::changeEvent(QEvent *event) {
     switch (event->type()) {
         case QEvent::FontChange:
-        case QEvent::LanguageChange:
             d->refreshFonts();
             d->invalidate();
             break;
+        case QEvent::LanguageChange: {
+            d->refreshFonts();
+            for (auto &column : d->o.columns) {
+                if (column.key == QLatin1String("d")) column.label = tr("Down");
+                else if (column.key == QLatin1String("u")) column.label = tr("Up");
+            }
+            if (!d->o.emptyTitle.isEmpty()) d->o.emptyTitle = tr("Waiting for traffic");
+            if (!d->o.emptyBody.isEmpty()) d->o.emptyBody = tr("The graph fills in once a second while a profile is running.");
+            d->invalidate();
+            break;
+        }
         case QEvent::PaletteChange:
         case QEvent::StyleChange:
             d->refreshRowColors();

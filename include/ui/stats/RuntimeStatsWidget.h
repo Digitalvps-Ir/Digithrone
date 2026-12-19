@@ -33,8 +33,10 @@ public:
 protected:
     void showEvent(QShowEvent *event) override;
     void hideEvent(QHideEvent *event) override;
+    void changeEvent(QEvent *event) override;
 
 private:
+    void setupCharts();
     void refreshLive();
     void refreshServices();
     void probeEgress();

@@ -10585,6 +10585,10 @@ Error: %2</source>
         <source>Switch to Persian</source>
         <translation>Переключить на персидский</translation>
     </message>
+    <message>
+        <source>Language</source>
+        <translation>Язык</translation>
+    </message>
 </context>
 <context>
     <name>MuxSettingsWidget</name>
