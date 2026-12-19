@@ -25,14 +25,12 @@ and DNS in Raw routing profiles.
 
 ## Get started
 
-- **Use the application today** — get the baseline Windows package from
-  [Throne 1.4.6 Releases](https://github.com/throneproj/Throne/releases/tag/1.4.6).
-  Check [DigiThrone Releases](https://github.com/Digitalvps-Ir/Digithrone/releases)
-  for project packages when they become available.
-- **Preview DigiThrone on Windows x64** — use the artifact from a successful
-  [Windows preview build](https://github.com/Digitalvps-Ir/Digithrone/actions/workflows/windows-preview.yml).
-- **Develop** — clone this repository and follow the [build guide](docs/BUILD.md).
-  The imported executable and installer retain the upstream product identity.
+- **Install DigiThrone on Windows x64** — download the latest
+  `DigiThrone-Setup-x64.exe` installer (or the portable
+  `DigiThrone-Windows-x64.zip`) from
+  [DigiThrone Releases](https://github.com/Digitalvps-Ir/Digithrone/releases).
+  The Windows preview is built, installed and launch-tested by CI on every run.
+- **Build from source** — clone this repository and follow the [build guide](docs/BUILD.md).
   Use the [Windows test plan](docs/WINDOWS-VALIDATION.md) before running test builds.
 - **Report a problem** — use the
   [issue templates](https://github.com/Digitalvps-Ir/Digithrone/issues/new/choose).

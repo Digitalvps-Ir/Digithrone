@@ -1,9 +1,10 @@
 # Build DigiThrone
 
-The first source baseline uses Throne's build system and product identity.
-Windows artifacts from this tree are named `Throne.exe` and carry the upstream
-application and installer identifiers. Use a disposable VM for installation
-and runtime tests.
+The initial source baseline uses Throne's build system. On Windows the
+application is built as `DigiThrone.exe`, the Go core is packaged as
+`DigiThroneCore.exe`, and the Inno Setup definition in
+`script/windows_installer.iss` produces `DigiThrone-Setup-x64.exe`.
+Use a disposable VM for installation and runtime tests.
 
 ## Check out the source
 
@@ -19,10 +20,11 @@ The last command checks the separation between the C++ engine and UI. CMake
 ## Build Windows test packages
 
 For an x64 preview, use **DigiThrone Windows x64 preview** in GitHub Actions.
-It compiles the DigiThrone interface with the pinned Windows toolchain and
-bundles the matching upstream 1.4.6 core. Download the ZIP and SHA‑256 file
-from the successful run. The portable preview is unsigned and uses a
-desktop build without compiler optimizations. Use a disposable
+It compiles `DigiThrone.exe`, builds `DigiThroneCore.exe` from `core/`, packages
+the portable ZIP, builds `DigiThrone-Setup-x64.exe` with Inno Setup, and
+silently installs and launches the installer once in CI. Download the ZIP,
+installer and SHA-256 file from the rolling release. The preview is unsigned
+and uses a desktop build without compiler optimizations. Use a disposable
 Windows VM to try connection modes and routing.
 
 The imported [Throne build matrix](../.github/workflows/build.yml) is the
