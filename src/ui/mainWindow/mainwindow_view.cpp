@@ -296,11 +296,8 @@ void MainWindow::refresh_status(const QString &traffic_update) {
         const auto state = connection()->connectionState();
         const bool working = state == ConnectionState::Connecting || state == ConnectionState::Stopping;
         const bool isRunning = runningSnapshot() != nullptr;
-        ui->headerStatusDot->setProperty("running", !working && isRunning);
-        ui->headerStatusDot->setProperty("working", working);
+        ui->headerStatusDot->setState(isRunning && !working, working);
         ui->headerStatusDot->setToolTip(working ? tr("Connection is changing") : isRunning ? tr("Core is running") : tr("Core is stopped"));
-        ui->headerStatusDot->style()->unpolish(ui->headerStatusDot);
-        ui->headerStatusDot->style()->polish(ui->headerStatusDot);
 
         // A subtle state ring on the connection strip mirrors the header dot.
         const QString stripState = working ? QStringLiteral("connecting") : isRunning ? QStringLiteral("running") : QString();

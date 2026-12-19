@@ -9,6 +9,7 @@
 #include <QTimer>
 
 #include "include/engine/connection/ConnectionManager.h"
+#include "include/ui/utils/Motion.hpp"
 #include "include/ui/widget/TrayOtpCodes.hpp"
 #include "include/ui/widget/TrayProfileSelector.hpp"
 
@@ -111,6 +112,7 @@ void MainWindow::changeEvent(QEvent *event) {
     }
     if (type == QEvent::WindowStateChange) {
         syncConnectionViewState();
+        if (ui != nullptr && ui->headerStatusDot != nullptr) ui->headerStatusDot->setMotionEnabled(!isMinimized());
     }
     if (type == QEvent::ActivationChange) {
         // Not stamped from WindowDeactivate in eventFilter(): that only reaches visible filtered children.
@@ -125,11 +127,20 @@ void MainWindow::showEvent(QShowEvent *event) {
     applyNativeWindowTitle(this);
     syncConnectionViewState();
     scheduleProxyListRefresh();
+    ui->headerStatusDot->setMotionEnabled(true);
+    if (!m_introPlayed) {
+        m_introPlayed = true;
+        // First reveal: the three lightweight chrome surfaces stagger in; the table and logs keep native painting.
+        Motion::fadeIn(ui->headerBar, 190, 0.0, 0);
+        Motion::fadeIn(ui->connectionStrip, 220, 0.0, Motion::kStaggerMs);
+        Motion::fadeIn(ui->footerStatusBar, 220, 0.0, Motion::kStaggerMs * 2);
+    }
 }
 
 void MainWindow::hideEvent(QHideEvent *event) {
-    QMainWindow::hideEvent(event);
+    ui->headerStatusDot->setMotionEnabled(false);
     syncConnectionViewState();
+    QMainWindow::hideEvent(event);
 }
 
 void MainWindow::syncConnectionViewState() {

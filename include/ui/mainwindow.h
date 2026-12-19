@@ -286,6 +286,7 @@ private:
     QString traffic_update_cache;
     qint64 last_test_time = 0;
     bool select_mode = false;
+    bool m_introPlayed = false;
     // Esc leaves select mode; enabled only meanwhile, so the profile table keeps Esc for clearing its selection.
     QShortcut *shortcut_select_cancel = nullptr;
     void finish_select_mode(int profileId);

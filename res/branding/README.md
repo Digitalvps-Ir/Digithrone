@@ -15,3 +15,10 @@ buttons. `motion/` contains the raster masks used by Qt and the variants for the
 Windows notification area. The renderer tints the masks to the active
 palette. Operating system icons, website and country marks, and generated
 QR codes retain their own identities.
+
+Live motion follows the studio's Pulse/Reveal language with short, opacity-only
+transitions: the header status dot animates a small connecting ring or running
+halo (paused while the window is hidden or minimised), the header, connection
+strip and footer cards reveal once on first show, tab changes fade briefly, and
+theme switches use a short surface wash. Effects are removed as soon as each
+transition ends so normal native painting stays fast.

@@ -62,10 +62,7 @@
        </layout>
       </item>
       <item>
-       <widget class="QLabel" name="headerStatusDot">
-        <property name="text"><string/></property>
-        <property name="alignment"><set>Qt::AlignmentFlag::AlignCenter</set></property>
-       </widget>
+       <widget class="StatusDot" name="headerStatusDot"/>
       </item>
       <item>
        <spacer name="navigationSpace">
@@ -1438,6 +1435,11 @@
    <class>ElidingLabel</class>
    <extends>QLabel</extends>
    <header>include/ui/widget/ElidingLabel.hpp</header>
+  </customwidget>
+  <customwidget>
+   <class>StatusDot</class>
+   <extends>QWidget</extends>
+   <header>include/ui/widget/StatusDot.hpp</header>
   </customwidget>
  </customwidgets>
  <resources/>

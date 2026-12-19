@@ -1,6 +1,7 @@
 #include "include/ui/mainwindow.h"
 
 #include "include/ui/mainWindow/MainWindowInternal.h"
+#include "include/ui/utils/Motion.hpp"
 #include "include/engine/EngineHost.h"
 #include "include/engine/app/ExitController.h"
 #include "include/api/RPC.h"
@@ -272,6 +273,9 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
         updateHeaderControls();
         if (ui->profilesTableView != nullptr) ui->profilesTableView->viewport()->update();
         scheduleProxyListRefresh();
+        // A short wash in the new surface colour makes theme switches feel smooth without holding a persistent effect.
+        const bool light = theme.compare(QStringLiteral("DigiThrone Light"), Qt::CaseInsensitive) == 0;
+        Motion::wash(centralWidget(), light ? QColor(0xFF, 0xFF, 0xFF) : QColor(0x09, 0x09, 0x0B));
     });
     SetUserLogSink([=,this](const QString &log) {
         append_log(log);
@@ -419,6 +423,13 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
     });
 
     setupConnectionList();
+    // Soft fades when switching tabs; the effect lives only for the transition and is then removed.
+    connect(ui->stats_widget, &QTabWidget::currentChanged, this, [this](int) {
+        if (isVisible()) Motion::fadeIn(ui->stats_widget->currentWidget(), 130, 0.65);
+    });
+    connect(ui->tabWidget, &QTabWidget::currentChanged, this, [this](int) {
+        if (isVisible()) Motion::fadeIn(ui->profilesTableView, 130, 0.65);
+    });
     ui->stats_widget->tabBar()->setCurrentIndex(Configs::dataManager->settingsRepo->stats_tab);
     connect(ui->stats_widget->tabBar(), &QTabBar::currentChanged, this, [=,this](int index)
     {
