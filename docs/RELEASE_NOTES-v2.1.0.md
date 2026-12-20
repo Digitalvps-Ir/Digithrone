@@ -30,6 +30,15 @@ This release finishes the follow-up items from the 2.0.0 roadmap: live retransla
 - Tagged `v2.1.0` builds produce the stable GitHub Release with `DigiThrone-Setup-x64.exe`, `DigiThrone-Windows-x64.zip` and `SHA256SUMS`.
 - Translation check passes with no missing or stale strings in `fa_IR`, `zh_CN` and `ru_RU`.
 
+## Validation in this cycle
+- `python script/check_translations.py`: 0 missing, 0 stale for `fa_IR`, `zh_CN` and `ru_RU`.
+- Go helper test `go test ./internal/zeltun`: passed in the Windows CI job.
+- Config dump (`-dump-configs`) on a copy of a real data directory verified:
+  - sing-box include mode emits DNS logical OR rules routing selected processes to `dns-remote`, the inverted rule to `dns-direct`, and the expected `process_name` / `process_path` route rules;
+  - Zeltun mode removes the `tun` inbound, keeps only a loopback `mixed-in` inbound without auth, omits sing-box split route rules and `auto_detect_interface`, and keeps `tun_ipv4_cidr`.
+- UI smoke test on the preview build: live language switch while the **Split Tunneling** dialog and **Tun Settings** dialog were already open retranslated both dialogs in place (including the RTL layout, dynamic notice and the new TUN engine selector).
+- CI verified the preview launches, the installer silently installs/launches/uninstalls and both `zeltun.dll` and `wintun.dll` are bundled.
+
 ## Notes
 - **TUN mode, the Zeltun engine and the kill switch** require the elevated core: approve the Windows UAC prompt once with **Grant privileges**.
 - Real TUN traffic and Zeltun data-path tests require that UAC approval on the target machine; CI verifies clean build, startup with disposable settings, installer install/launch/uninstall and bundled files.

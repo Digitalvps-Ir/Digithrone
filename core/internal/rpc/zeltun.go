@@ -9,6 +9,7 @@ import (
 	"net"
 	"runtime"
 	"strings"
+	"sync"
 	"time"
 
 	"ThroneCore/gen"
@@ -90,20 +91,36 @@ func collectServerIPs(configs ...string) []string {
 		seenIP[text] = struct{}{}
 		result = append(result, text)
 	}
+	var hostnames []string
 	for _, host := range hosts {
 		if ip := net.ParseIP(host); ip != nil {
 			addIP(ip)
-			continue
+		} else {
+			hostnames = append(hostnames, host)
 		}
+	}
+	// Resolve in parallel with one short deadline so several chain hops do not delay the start.
+	if len(hostnames) > 0 {
+		var wg sync.WaitGroup
+		var mu sync.Mutex
 		ctx, cancel := context.WithTimeout(context.Background(), 1500*time.Millisecond)
-		addrs, err := net.DefaultResolver.LookupIPAddr(ctx, host)
-		cancel()
-		if err != nil {
-			continue
+		defer cancel()
+		for _, host := range hostnames {
+			wg.Add(1)
+			go func(host string) {
+				defer wg.Done()
+				addrs, err := net.DefaultResolver.LookupIPAddr(ctx, host)
+				if err != nil {
+					return
+				}
+				mu.Lock()
+				for _, addr := range addrs {
+					addIP(addr.IP)
+				}
+				mu.Unlock()
+			}(host)
 		}
-		for _, addr := range addrs {
-			addIP(addr.IP)
-		}
+		wg.Wait()
 	}
 	return result
 }
