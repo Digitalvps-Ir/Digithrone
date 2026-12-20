@@ -21,6 +21,22 @@ Xray-core and Qt. Additional notices for artwork and fonts are recorded in
 [res/branding/README.md](../res/branding/README.md) and the corresponding
 resource directories.
 
+## Zeltun (optional Windows TUN engine)
+
+`res/zeltun/zeltun.dll` and `res/zeltun/wintun.dll` are redistributed with the
+Windows builds so users can select the optional Zeltun engine in TUN settings.
+
+| Item | Source | Licence |
+| --- | --- | --- |
+| Zeltun 2.5.0 (`zeltun.dll`) | [devlsam/Zeltun](https://github.com/devlsam/Zeltun) | MIT — copyright (c) 2026 devlsam |
+| Wintun (`wintun.dll`) | [WireGuard wintun](https://www.wintun.net/) via the Zeltun repository | MIT / GPL-2.0 (dual-licensed by WireGuard LLC) |
+
+The full Zeltun licence text and third-party notice are shipped in
+[res/zeltun/LICENSE](../res/zeltun/LICENSE) and installed as
+`ZELTUN-LICENSE.txt`. The DigiThrone core loads the DLL dynamically at runtime
+only when `tun_engine` is set to `zeltun`; the standard sing-box TUN engine
+remains the default and does not require these binaries.
+
 DigiThrone is distributed under **GPL-3.0**. When redistributing a binary or a
 modified build, keep the license and notices, link the build to its exact source
 revision and build instructions, and make the corresponding source available as

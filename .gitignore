@@ -67,6 +67,8 @@ Thumbs.db
 # Binaries
 # --------
 *.dll
+!res/zeltun/zeltun.dll
+!res/zeltun/wintun.dll
 *.exe
 
 # Custom

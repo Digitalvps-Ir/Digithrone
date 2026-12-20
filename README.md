@@ -19,13 +19,14 @@
 
 - **Shadcn-inspired design system** — zinc surfaces with a rose accent in dark and light themes, rounded section cards, gradient primary actions, real check/radio marks, and consistent menus, tabs, inputs and tables.
 - **Live motion, kept light** — an animated header status indicator (amber connecting ring, green running halo), a one-time staggered reveal of the chrome, soft tab fades and a theme-change wash. Every transition is opacity-only and removes its graphics effect immediately; the status pulse stops while the window is hidden or minimised.
-- **Live Persian / English switch** — the header toggle retranslates and mirrors the window (RTL/LTR) in place, without restarting the app or reconnecting the core.
+- **Live Persian / English switch** — the header toggle retranslates and mirrors the window (RTL/LTR) in place, without restarting the app or reconnecting the core. Already-open dialogs and their nested editor widgets retranslate immediately as well.
 - **Per-app Split Tunneling (TUN mode)** — send only chosen apps through the VPN, or let chosen apps bypass it while everything else uses the tunnel. Add apps from:
   - **Add running app** (running-process picker with recent activity),
   - **All apps** (installed-program picker built from Start Menu shortcuts and Windows App Paths, resolving Squirrel/Electron launchers such as Discord, with live search, multi-select and real app icons),
   - **Browse .exe…** inside the All apps window,
   - quick presets for Discord, Telegram, Chrome and Steam.
-  Rules are stored as portable settings and injected into generated TUN configs as `process_name` / `process_path` rules (`include` adds a catch-all direct rule; `exclude` keeps the active routing profile underneath).
+  Rules are stored as portable settings and injected into generated TUN configs as `process_name` / `process_path` rules (`include` adds a catch-all direct rule; `exclude` keeps the active routing profile underneath). **Per-app DNS routing** (on by default) sends DNS queries of selected apps through the matching side too — remote DNS for included apps, direct DNS for excluded apps and everything outside the include list — using sing-box `process_name` / `process_path` / `invert` DNS rules.
+- **Optional Zeltun TUN engine (Windows)** — TUN settings now offer a **TUN engine** choice between the standard **sing-box** inbound and **Zeltun**, a lightweight Rust Wintun engine. Zeltun runs inside the elevated core, uses the core's local mixed inbound as its SOCKS5 upstream, applies per-app include/exclude rules at the Wintun layer, handles clean DNS + NRPT, and installs bypass routes for proxy servers. DLLs are shipped beside the core (`zeltun.dll`, `wintun.dll`) with their MIT notices; no Rust toolchain is needed to build DigiThrone.
 - **Complete proxy workspace** — profiles, subscriptions and groups; System Proxy, TUN and Core-only modes; routing profiles (structured and raw JSON); DNS settings and leak protection options; kill switch; WARP; rule-set updates; URL / speed / service / route tests; live connections, traffic graph, logs and runtime stats.
 - **Branded Windows packaging** — `DigiThrone-Setup-x64.exe` installer, portable `DigiThrone-Windows-x64.zip`, `SHA256SUMS`, CI that compiles the Go core from source, builds with Qt 6.12 / MSVC, silently installs, launches and uninstalls the app, and a built-in updater that verifies SHA-256 before installing.
 - **Artwork from DigitalVPS Motion Studio** — application icons are synced from the studio's DV Precision family with consistent 24px/1.7-stroke masks; see [artwork sources](res/branding/README.md).
@@ -47,7 +48,7 @@ Get-FileHash .\DigiThrone-Setup-x64.exe -Algorithm SHA256
 
 **Notes**
 
-- **TUN mode and the kill switch** need the core to run with administrator rights. Click **TUN Mode** once and approve the Windows UAC prompt with **Grant privileges**; DigiThrone itself keeps running as a standard user. Split Tunneling applies to TUN traffic.
+- **TUN mode, the Zeltun engine and the kill switch** need the core to run with administrator rights. Click **TUN Mode** once and approve the Windows UAC prompt with **Grant privileges**; DigiThrone itself keeps running as a standard user. Split Tunneling and per-app DNS apply to TUN traffic; the Zeltun engine handles split rules and clean DNS at the Wintun layer.
 - Subscription URLs, account keys and private servers are stored only on your machine. Never attach them to issues or pull requests.
 - For updates, the in-app checker reads the repository Releases API and verifies the downloaded installer against `SHA256SUMS`.
 
@@ -66,11 +67,12 @@ Pushing a tag such as `v2.0.0` builds the tagged version and publishes a stable 
 | Path | Contents |
 | --- | --- |
 | `src/`, `include/`, `res/` | Qt/C++ application, themes, translations, artwork, UI logic |
-| `core/` | Go networking core and RPC definitions |
+| `core/` | Go networking core, RPC definitions and the Windows Zeltun bridge |
+| `res/zeltun/` | Prebuilt Zeltun and Wintun DLLs with their licence notice |
 | `script/`, `cmake/`, `dist/` | Build, validation, installer and packaging files |
 | `docs/` | Guides, screenshots, release notes, upstream provenance |
 | `.github/` | CI workflows and issue / PR templates |
 
 ## Credits and license
 
-DigiThrone is a modified distribution of [Throne](https://github.com/throneproj/Throne) and is licensed under **GPL-3.0** — see [LICENSE](LICENSE) and [docs/UPSTREAM.md](docs/UPSTREAM.md). It builds on sing-box, Xray-core, Qt, Go and their vendored dependencies; see the upstream credits and the notices shipped with those projects. Application icons come from [DigitalVPS Motion Studio](https://github.com/Digitalvps-Ir/Digitalvps-Motion-Studio) (DV Precision family and desktop supplements); fonts include Vazirmatn, Vazir, Inter and emoji fallbacks under their own licenses. Reach a private security report through [SECURITY.md](SECURITY.md); general contribution notes are in [CONTRIBUTING.md](CONTRIBUTING.md).
+DigiThrone is a modified distribution of [Throne](https://github.com/throneproj/Throne) and is licensed under **GPL-3.0** — see [LICENSE](LICENSE) and [docs/UPSTREAM.md](docs/UPSTREAM.md). It builds on sing-box, Xray-core, Qt, Go and their vendored dependencies; see the upstream credits and the notices shipped with those projects. Application icons come from [DigitalVPS Motion Studio](https://github.com/Digitalvps-Ir/Digitalvps-Motion-Studio) (DV Precision family and desktop supplements); fonts include Vazirmatn, Vazir, Inter and emoji fallbacks under their own licenses. The optional Windows TUN engine uses [Zeltun](https://github.com/devlsam/Zeltun) 2.5.0 and Wintun under their MIT licences (see `res/zeltun/LICENSE`). Reach a private security report through [SECURITY.md](SECURITY.md); general contribution notes are in [CONTRIBUTING.md](CONTRIBUTING.md).
