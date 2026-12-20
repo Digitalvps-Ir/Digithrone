@@ -182,8 +182,9 @@ namespace Configs {
         void calculatePrerequisites(BuildContext &ctx) {
             const auto &settings = *dataManager->settingsRepo;
             ctx.tunEnabled = settings.spmode_vpn;
-            ctx.zeltunTun = ctx.tunEnabled && settings.tun_engine.trimmed().compare(QStringLiteral("zeltun"), Qt::CaseInsensitive) == 0;
             ctx.os = getOS();
+            ctx.zeltunTun = ctx.tunEnabled && ctx.os == Windows &&
+                            settings.tun_engine.trimmed().compare(QStringLiteral("zeltun"), Qt::CaseInsensitive) == 0;
 #ifdef Q_OS_LINUX
             ctx.isResolvedUsed = isSystemdResolvedDefaultResolver();
 #endif

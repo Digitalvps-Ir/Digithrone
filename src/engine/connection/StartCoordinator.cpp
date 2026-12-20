@@ -241,7 +241,7 @@ namespace Engine {
             req.core_config = QJsonObject2QString(result->coreConfig, true).toStdString();
             req.tun_ipv4_cidr = result->tunIPv4CIDR.toStdString();
             const auto &settings = *Configs::dataManager->settingsRepo;
-            if (settings.spmode_vpn && settings.tun_engine.trimmed().compare(QStringLiteral("zeltun"), Qt::CaseInsensitive) == 0) {
+            if (getOS() == Windows && settings.spmode_vpn && settings.tun_engine.trimmed().compare(QStringLiteral("zeltun"), Qt::CaseInsensitive) == 0) {
                 req.tun_engine = "zeltun";
                 req.zeltun_socks_port = static_cast<uint32_t>(settings.inbound_socks_port);
                 req.zeltun_mtu = static_cast<uint32_t>(settings.vpn_mtu);
