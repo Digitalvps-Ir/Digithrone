@@ -14,6 +14,11 @@ This release upgrades the profiles table UI and fixes the issues found while tes
 - **Dedicated adapter name** — Zeltun now creates `throne-zeltun` instead of reusing `throne-tun`, avoiding Windows error 52 when a phantom `sing-tun` Wintun adapter with the old name remains registered. Kill switch, local-network detection and HostTun conflict checks know about the new adapter name.
 - **Server warmup** — proxy server hostnames from generated outbounds/endpoints are resolved in parallel with a short deadline before the tunnel starts and installed as Zeltun bypass IPs.
 
+## Validation with administrator access
+- `sing-box` TUN: `throne-tun` adapter up, direct traffic through VPN, Split **include** (`chrome.exe` → VPN, everything else direct) and **exclude** (`chrome.exe` → direct, everything else → VPN) verified with real IP checks.
+- Zeltun TUN: after elevation granted, the protected core folder contains `zeltun.dll` and `wintun.dll`, adapter `throne-zeltun` comes up, and logs report `Zeltun active on 'throne-zeltun' (MTU=1500, Ring=4MB)`. Both include and exclude modes produced the expected exit IPs. Stopping TUN removes the adapter cleanly.
+- The redesigned profiles table was verified in light theme: quiet numbered rail, rose running pill with check mark, roomier rows and an empty state with no black gutter; test settings were restored afterwards (TUN off, sing-box engine, Split off).
+
 ## Notes
 - TUN mode, the Zeltun engine and the kill switch still require the elevated core: approve the Windows UAC prompt once with **Grant privileges**.
 - Zeltun and Wintun are distributed under their MIT licences; see `res/zeltun/LICENSE` and `docs/UPSTREAM.md`.
