@@ -327,6 +327,29 @@ QHeaderView::section {
 }
 QHeaderView::section:hover { background: #f4f4f5; color: #09090b; }
 
+/* Profiles table: airy rows, soft rose selection and a quiet row rail. */
+QTabWidget#tabWidget QTableView#profilesTableView {
+    background: transparent;
+    alternate-background-color: #fbfbfc;
+    gridline-color: transparent;
+    selection-background-color: #fff1f2;
+    selection-color: #9f1239;
+}
+QTableView#profilesTableView::item { padding: 9px 10px; }
+QTableView#profilesTableView::item:hover { background: #f7f7f9; }
+QTableView#profilesTableView::item:selected { background: #fff1f2; color: #9f1239; }
+QTableView#profilesTableView::item:selected:hover { background: #ffe4e6; color: #9f1239; }
+QTableView#profilesTableView QHeaderView::section {
+    background: #fafafa;
+    color: #71717a;
+    border: none;
+    border-bottom: 1px solid #e4e4e7;
+    padding: 10px 12px;
+    font-size: 9pt;
+    font-weight: 600;
+}
+QTableView#profilesTableView QHeaderView::section:hover { background: #f4f4f5; color: #09090b; }
+
 /* ---------- Editors ---------- */
 QPlainTextEdit, QTextEdit {
     background: #ffffff;

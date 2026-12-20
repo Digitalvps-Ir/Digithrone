@@ -162,6 +162,8 @@ ProfilesTableView::ProfilesTableView(QWidget *parent)
     setDragEnabled(true);
     setAcceptDrops(true);
     setDefaultDropAction(Qt::MoveAction);
+    setShowGrid(false);
+    setCornerButtonEnabled(false);
     setItemDelegate(new RowBackgroundDelegate(this));
 
     m_verticalHeader = new ProfilesTableVerticalHeader(this);

@@ -52,6 +52,14 @@ namespace Sys {
 #ifdef Q_OS_MACOS
             return {};
 #else
+#ifdef Q_OS_WIN
+            const auto *settings = Configs::dataManager->settingsRepo.get();
+            if (settings != nullptr && settings->spmode_vpn &&
+                settings->tun_engine.trimmed().compare(QStringLiteral("zeltun"), Qt::CaseInsensitive) == 0) {
+                // Zeltun uses its own adapter name so a phantom sing-tun adapter cannot collide with it.
+                return QStringLiteral("throne-zeltun");
+            }
+#endif
             return QStringLiteral("throne-tun");
 #endif
         }

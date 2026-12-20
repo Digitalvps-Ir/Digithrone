@@ -272,7 +272,7 @@ func Start(opts Options) error {
 
 	name := opts.InterfaceName
 	if name == "" {
-		name = "throne-tun"
+		name = "throne-zeltun"
 	}
 	tunIP := opts.TunIP
 	if tunIP == "" {

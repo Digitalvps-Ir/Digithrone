@@ -147,7 +147,7 @@ func startZeltunTun(in *gen.LoadConfigReq) error {
 	tunIP, tunGW := zeltun.TunAddresses(in.GetTunIpv4Cidr())
 	opts := zeltun.Options{
 		SocksAddr:     fmt.Sprintf("127.0.0.1:%d", port),
-		InterfaceName: "throne-tun",
+		InterfaceName: "throne-zeltun",
 		TunIP:         tunIP,
 		TunGW:         tunGW,
 		MTU:           int(in.GetZeltunMtu()),

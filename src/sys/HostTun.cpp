@@ -17,9 +17,11 @@ namespace Sys::HostTun {
                 const auto flags = netif.flags();
                 // A crash leaves "throne-tun N" adapters behind, but they are down.
                 if (!flags.testFlag(QNetworkInterface::IsUp) || !flags.testFlag(QNetworkInterface::IsRunning)) continue;
-                if (netif.humanReadableName().startsWith(QLatin1String(kTunName), Qt::CaseInsensitive) ||
+                const QString readable = netif.humanReadableName();
+                if (readable.startsWith(QLatin1String(kTunName), Qt::CaseInsensitive) ||
+                    readable.startsWith(QLatin1String("throne-zeltun"), Qt::CaseInsensitive) ||
                     netif.name().startsWith(QLatin1String(kTunName), Qt::CaseInsensitive)) {
-                    return netif.humanReadableName();
+                    return readable;
                 }
             }
 #endif

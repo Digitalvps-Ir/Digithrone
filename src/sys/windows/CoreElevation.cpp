@@ -165,12 +165,23 @@ namespace Sys::CoreElevation {
             qint64 mtime = 0;
             qint64 cronetSize = -1;
             qint64 cronetMtime = -1;
-            const bool cronet = coreElevationStamp(coreElevationCronetIn(QFileInfo(install.core).absolutePath()), &cronetSize, &cronetMtime);
+            const QString coreDir = QFileInfo(install.core).absolutePath();
+            const bool cronet = coreElevationStamp(coreElevationCronetIn(coreDir), &cronetSize, &cronetMtime);
+            qint64 zeltunSize = -1;
+            qint64 zeltunMtime = -1;
+            qint64 wintunSize = -1;
+            qint64 wintunMtime = -1;
+            const bool zeltun = coreElevationStamp(coreDir + "\\zeltun.dll", &zeltunSize, &zeltunMtime);
+            const bool wintun = coreElevationStamp(coreDir + "\\wintun.dll", &wintunSize, &wintunMtime);
             const bool current = coreElevationExists(install.grantDir + "\\DigiThroneCore.exe") && coreElevationStamp(install.core, &size, &mtime)
                 && record.value("size").toInteger(-1) == size && record.value("mtime").toInteger(-1) == mtime
                 && record.value("core").toString().compare(install.core, Qt::CaseInsensitive) == 0
                 && record.value("cronet_size").toInteger(-1) == cronetSize && record.value("cronet_mtime").toInteger(-1) == cronetMtime
-                && (!cronet || coreElevationExists(coreElevationCronetIn(install.grantDir)));
+                && (!cronet || coreElevationExists(coreElevationCronetIn(install.grantDir)))
+                && record.value("zeltun_size").toInteger(-1) == zeltunSize && record.value("zeltun_mtime").toInteger(-1) == zeltunMtime
+                && (!zeltun || coreElevationExists(install.grantDir + "\\zeltun.dll"))
+                && record.value("wintun_size").toInteger(-1) == wintunSize && record.value("wintun_mtime").toInteger(-1) == wintunMtime
+                && (!wintun || coreElevationExists(install.grantDir + "\\wintun.dll"));
             return current ? Status::Granted : Status::Stale;
         }
 
@@ -321,7 +332,8 @@ namespace Sys::CoreElevation {
             source.close();
             if (image.size() != size || !coreElevationPatchSubsystem(image)) return HelperCopyFailed;
 
-            const QString cronetSource = coreElevationCronetIn(QFileInfo(install.core).absolutePath());
+            const QString coreDir = QFileInfo(install.core).absolutePath();
+            const QString cronetSource = coreElevationCronetIn(coreDir);
             qint64 cronetSize = -1;
             qint64 cronetMtime = -1;
             QByteArray cronet;
@@ -331,6 +343,26 @@ namespace Sys::CoreElevation {
                 cronet = library.readAll();
                 if (cronet.size() != cronetSize) return HelperCopyFailed;
             }
+            // Zeltun is loaded by the core at runtime; its DLL and the Wintun dependency must sit beside the protected copy.
+            const auto readOptional = [](const QString &path, qint64 *sizeOut, qint64 *mtimeOut, QByteArray *data) {
+                if (!coreElevationStamp(path, sizeOut, mtimeOut)) {
+                    *sizeOut = -1;
+                    *mtimeOut = -1;
+                    return true;
+                }
+                QFile file(path);
+                if (!file.open(QIODevice::ReadOnly)) return false;
+                *data = file.readAll();
+                return data->size() == *sizeOut;
+            };
+            qint64 zeltunSize = -1;
+            qint64 zeltunMtime = -1;
+            qint64 wintunSize = -1;
+            qint64 wintunMtime = -1;
+            QByteArray zeltunData;
+            QByteArray wintunData;
+            if (!readOptional(coreDir + "\\zeltun.dll", &zeltunSize, &zeltunMtime, &zeltunData)) return HelperCopyFailed;
+            if (!readOptional(coreDir + "\\wintun.dll", &wintunSize, &wintunMtime, &wintunData)) return HelperCopyFailed;
 
             for (const QString &name : QDir(install.grantDir).entryList({"*.old", "*.tmp"}, QDir::Files | QDir::Hidden | QDir::System)) {
                 DeleteFileW(qUtf16Printable(install.grantDir + "\\" + name));
@@ -342,6 +374,17 @@ namespace Sys::CoreElevation {
             } else {
                 DeleteFileW(qUtf16Printable(cronetTarget));
             }
+            const auto placeOptional = [&](const QString &name, qint64 size, const QByteArray &data) {
+                const QString target = install.grantDir + "\\" + name;
+                if (size >= 0) {
+                    if (!coreElevationPlace(target, data)) return false;
+                } else {
+                    DeleteFileW(qUtf16Printable(target));
+                }
+                return true;
+            };
+            if (!placeOptional(QStringLiteral("zeltun.dll"), zeltunSize, zeltunData)) return HelperCopyFailed;
+            if (!placeOptional(QStringLiteral("wintun.dll"), wintunSize, wintunData)) return HelperCopyFailed;
 
             QJsonObject record{
                 {"core", install.core},
@@ -354,6 +397,14 @@ namespace Sys::CoreElevation {
             if (cronetSize >= 0) {
                 record.insert("cronet_size", cronetSize);
                 record.insert("cronet_mtime", cronetMtime);
+            }
+            if (zeltunSize >= 0) {
+                record.insert("zeltun_size", zeltunSize);
+                record.insert("zeltun_mtime", zeltunMtime);
+            }
+            if (wintunSize >= 0) {
+                record.insert("wintun_size", wintunSize);
+                record.insert("wintun_mtime", wintunMtime);
             }
             if (!coreElevationWriteFile(install.grantDir + "\\grant.json", QJsonDocument(record).toJson(QJsonDocument::Compact))) {
                 return HelperCopyFailed;
