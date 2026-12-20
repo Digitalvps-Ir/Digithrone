@@ -1,3 +1,4 @@
+#include "include/ui/utils/Language.hpp"
 #include "include/ui/profile/edit_shadowtls.h"
 
 #include "include/ui/utils/ValidationForm.h"
@@ -7,6 +8,7 @@ EditShadowTLS::EditShadowTLS(QWidget *parent)
       ui(new Ui::EditShadowTLS) {
 
     ui->setupUi(this);
+    Language::onRetranslate(this, [this] { if (ui != nullptr) ui->retranslateUi(this); });
 }
 
 EditShadowTLS::~EditShadowTLS() {

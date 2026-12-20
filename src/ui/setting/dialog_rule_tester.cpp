@@ -29,6 +29,7 @@
 #include "include/global/RunningProfiles.hpp"
 #include "include/global/Utils.hpp"
 #include "include/ui/setting/ProcessPicker.h"
+#include "include/ui/utils/Language.hpp"
 
 namespace {
     enum RuleTesterColumn { RuleTesterColRule = 0, RuleTesterColAction, RuleTesterColDetails, RuleTesterColCount };
@@ -210,6 +211,29 @@ DialogRuleTester::DialogRuleTester(Engine::ConnectionManager *connection, int pr
 
     const auto *screenOf = parentWidget() != nullptr ? parentWidget()->screen() : screen();
     resize(sizeHint().boundedTo(screenOf->availableGeometry().size()));
+
+    Language::onRetranslate(this, [this, form, routeLabel, pick, processRow] {
+        setWindowTitle(tr("Route Lookup"));
+        routeLabel->setText(tr("Routing profile"));
+        m_offlineHint->setText(tr("Nothing is running, so the test builds the configuration this routing profile would start with. "
+                                  "Outbounds are not dialed, endpoint rules are skipped and domains resolve with the system resolver."));
+        if (auto *label = qobject_cast<QLabel *>(form->labelForField(processRow))) label->setText(tr("Process"));
+        if (auto *label = qobject_cast<QLabel *>(form->labelForField(m_domain))) label->setText(tr("Domain"));
+        if (auto *label = qobject_cast<QLabel *>(form->labelForField(m_ip))) label->setText(tr("IP address"));
+        if (auto *label = qobject_cast<QLabel *>(form->labelForField(m_port))) label->setText(tr("Port"));
+        if (auto *label = qobject_cast<QLabel *>(form->labelForField(m_network))) label->setText(tr("Network"));
+        if (auto *label = qobject_cast<QLabel *>(form->labelForField(m_protocol))) label->setText(tr("Sniffed protocol"));
+        m_process->setPlaceholderText(tr("chrome.exe or full path"));
+        pick->setText(tr("Pick"));
+        pick->setToolTip(tr("Choose from running programs and the ones seen connecting, or browse for a file."));
+        m_domain->setPlaceholderText(tr("example.com"));
+        m_protocol->setItemText(0, tr("Auto (by port)"));
+        m_protocol->setItemText(1, tr("None"));
+        m_protocol->setToolTip(tr("What a sniff rule finds in the connection's first packets."));
+        m_test->setText(tr("Test"));
+        m_steps->setHeaderLabels({tr("Rule"), tr("Action"), tr("Details")});
+        updateHeader(isRunning());
+    });
 }
 
 void DialogRuleTester::setPreferredProfile(int profileId) {

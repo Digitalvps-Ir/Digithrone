@@ -1,3 +1,4 @@
+#include "include/ui/utils/Language.hpp"
 #include "include/ui/profile/ProxyItem.h"
 
 #include <QMessageBox>
@@ -16,6 +17,7 @@ void ProxyItem::setColorRole(QWidget *widget, const QString &role) {
 ProxyItem::ProxyItem(QWidget *parent, const std::shared_ptr<Configs::Profile> &ent, QListWidgetItem *item)
     : QWidget(parent), ui(new Ui::ProxyItem) {
     ui->setupUi(this);
+    Language::onRetranslate(this, [this] { if (ui != nullptr) ui->retranslateUi(this); });
     ui->change->setIcon(ThemedIcon(QStringLiteral("compare")));
     ui->remove->setIcon(ThemedIcon(QStringLiteral("trash")));
     this->setLayoutDirection(Qt::LeftToRight);

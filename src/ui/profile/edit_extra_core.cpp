@@ -1,3 +1,4 @@
+#include "include/ui/utils/Language.hpp"
 #include "include/ui/profile/edit_extra_core.h"
 
 #include <QFileDialog>
@@ -9,6 +10,7 @@
 EditExtraCore::EditExtraCore(QWidget *parent) : QWidget(parent),
                                                 ui(new Ui::EditExtraCore) {
     ui->setupUi(this);
+    Language::onRetranslate(this, [this] { if (ui != nullptr) ui->retranslateUi(this); });
 }
 
 EditExtraCore::~EditExtraCore() {

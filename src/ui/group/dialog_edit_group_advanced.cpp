@@ -1,3 +1,4 @@
+#include "include/ui/utils/Language.hpp"
 #include "include/ui/group/dialog_edit_group_advanced.h"
 
 #include "include/configs/common/utils.h"
@@ -79,6 +80,7 @@ DialogEditGroupAdvanced::DialogEditGroupAdvanced(const Configs::SubscriptionOpti
                                                  const Configs::EndpointSource &endpoint, bool subscription, int profileCount, QWidget *parent)
     : QDialog(parent), ui(new Ui::DialogEditGroupAdvanced), options(options), endpoint(endpoint), profileCount(profileCount) {
     ui->setupUi(this);
+    Language::onRetranslate(this, [this] { if (ui != nullptr) ui->retranslateUi(this); });
     form = new Validation::Form(this);
     form->attachStatus(ui->buttonBox);
     loadEndpoint();

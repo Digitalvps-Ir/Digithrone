@@ -1,3 +1,4 @@
+#include "include/ui/utils/Language.hpp"
 #include "include/ui/setting/RouteItem.h"
 
 #include "include/configs/common/Protocols.h"
@@ -152,6 +153,7 @@ static QJsonObject routeItemRuleJson(Configs::RouteRule& rule) {
 RouteItem::RouteItem(QWidget *parent, const std::shared_ptr<Configs::RouteProfile>& routeChain)
     : QDialog(parent), ui(new Ui::RouteItem) {
     ui->setupUi(this);
+    Language::onRetranslate(this, [this] { if (ui != nullptr) ui->retranslateUi(this); });
 
     chain = std::make_shared<Configs::RouteProfile>(*routeChain);
     routeItemNameRules(*chain, true);

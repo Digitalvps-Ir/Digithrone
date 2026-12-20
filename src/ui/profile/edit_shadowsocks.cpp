@@ -1,3 +1,4 @@
+#include "include/ui/utils/Language.hpp"
 #include "include/ui/profile/edit_shadowsocks.h"
 
 #include "include/ui/utils/ValidationForm.h"
@@ -5,6 +6,7 @@
 EditShadowSocks::EditShadowSocks(QWidget *parent) : QWidget(parent),
                                                     ui(new Ui::EditShadowSocks) {
     ui->setupUi(this);
+    Language::onRetranslate(this, [this] { if (ui != nullptr) ui->retranslateUi(this); });
     ui->method->addItems(Configs::shadowsocksMethods);
 }
 

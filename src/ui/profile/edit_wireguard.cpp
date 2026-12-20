@@ -1,3 +1,4 @@
+#include "include/ui/utils/Language.hpp"
 #include "include/ui/profile/edit_wireguard.h"
 
 #include "include/ui/profile/edit_wireguard_amnezia.h"
@@ -48,6 +49,7 @@ namespace {
 
 EditWireguard::EditWireguard(QWidget *parent) : QWidget(parent), ui(new Ui::EditWireguard) {
     ui->setupUi(this);
+    Language::onRetranslate(this, [this] { if (ui != nullptr) ui->retranslateUi(this); });
 
     connect(ui->amnezia_options, &QPushButton::clicked, this, [=, this] {
         if (ent == nullptr) return;

@@ -1,3 +1,4 @@
+#include "include/ui/utils/Language.hpp"
 #include "include/ui/profile/edit_masterdns.h"
 
 #include "include/configs/common/DnsTunnel.h"
@@ -34,6 +35,7 @@ namespace {
 
 EditMasterDns::EditMasterDns(QWidget *parent) : QWidget(parent), ui(new Ui::EditMasterDns) {
     ui->setupUi(this);
+    Language::onRetranslate(this, [this] { if (ui != nullptr) ui->retranslateUi(this); });
 
     ui->domains->setVisibleLines(3);
     ui->mode->addItem(QStringLiteral("SOCKS5"), QStringLiteral("socks5"));

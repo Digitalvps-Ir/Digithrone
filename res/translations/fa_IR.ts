@@ -252,6 +252,10 @@ Outbound: %4</source>
         <translation>گزارش مشکل</translation>
     </message>
     <message>
+        <source>Open a new issue on GitHub</source>
+        <translation>باز کردن یک گزارش جدید در گیت‌هاب</translation>
+    </message>
+    <message>
         <source>Unknown</source>
         <translation>نامشخص</translation>
     </message>
@@ -4986,6 +4990,14 @@ Close without saving?</source>
         <translation>افزودن %1 به فهرست</translation>
     </message>
     <message>
+        <source>Per-app DNS routing</source>
+        <translation>مسیریابی DNS به‌ازای هر برنامه</translation>
+    </message>
+    <message>
+        <source>Send DNS queries of the selected apps through the matching side: remote DNS for included apps, direct DNS for excluded apps and everything outside the include list.</source>
+        <translation>درخواست‌های DNS برنامه‌های انتخاب‌شده را از مسیر متناظر بفرست: DNS ریموت برای برنامه‌های فهرست‌شده در حالت «فقط این برنامه‌ها» و DNS مستقیم برای برنامه‌های خارج از تونل و همهٔ برنامه‌های خارج از این فهرست.</translation>
+    </message>
+    <message>
         <source>No apps yet.
 Add a running app, browse for an .exe, or pick a preset.</source>
         <translation>هنوز برنامه‌ای اضافه نشده است.
@@ -5180,6 +5192,22 @@ Add a running app, browse for an .exe, or pick a preset.</source>
     <message>
         <source>Tun Settings</source>
         <translation>تنظیمات Tun</translation>
+    </message>
+    <message>
+        <source>TUN engine</source>
+        <translation>موتور TUN</translation>
+    </message>
+    <message>
+        <source>sing-box uses its built-in TUN inbound. Zeltun is a lightweight Windows Wintun engine with its own per-app split rules and clean DNS.</source>
+        <translation>sing-box از ورودی TUN داخلی خودش استفاده می‌کند. Zeltun یک موتور سبک Wintun برای ویندوز است که قوانین تفکیک ترافیک هر برنامه و DNS پاک را خودش مدیریت می‌کند.</translation>
+    </message>
+    <message>
+        <source>sing-box (standard)</source>
+        <translation>sing-box (استاندارد)</translation>
+    </message>
+    <message>
+        <source>Zeltun (lightweight, Windows)</source>
+        <translation>Zeltun (سبک، ویندوز)</translation>
     </message>
     <message>
         <source>Enable IPv6</source>

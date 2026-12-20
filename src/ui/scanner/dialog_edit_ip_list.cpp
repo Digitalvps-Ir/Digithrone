@@ -1,3 +1,4 @@
+#include "include/ui/utils/Language.hpp"
 #include "include/ui/scanner/dialog_edit_ip_list.h"
 
 #include <QDateTime>
@@ -73,6 +74,7 @@ DialogEditIpList::DialogEditIpList(QWidget *parent, const int listId, const Conf
                                    const QString &prefillText)
     : QDialog(parent), ui(new Ui::DialogEditIpList) {
     ui->setupUi(this);
+    Language::onRetranslate(this, [this] { if (ui != nullptr) ui->retranslateUi(this); });
     form = new Validation::Form(this);
     form->attachStatus(ui->buttonBox);
 

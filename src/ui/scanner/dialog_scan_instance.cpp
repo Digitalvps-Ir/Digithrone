@@ -1,3 +1,4 @@
+#include "include/ui/utils/Language.hpp"
 #include "include/ui/scanner/dialog_scan_instance.h"
 
 #include <QAbstractItemView>
@@ -186,6 +187,7 @@ DialogScanInstance::DialogScanInstance(QWidget *parent, std::shared_ptr<Configs:
     : QDialog(parent), ui(new Ui::DialogScanInstance), scan(std::move(scan_)), scanId(scan->id), config(scan->config),
       defaults(Configs::IpScan::DefaultConfig(scan->kind)) {
     ui->setupUi(this);
+    Language::onRetranslate(this, [this] { if (ui != nullptr) ui->retranslateUi(this); });
     setAttribute(Qt::WA_DeleteOnClose);
     form = new Validation::Form(this);
 

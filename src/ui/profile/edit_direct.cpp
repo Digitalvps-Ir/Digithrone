@@ -1,3 +1,4 @@
+#include "include/ui/utils/Language.hpp"
 #include "include/ui/profile/edit_direct.h"
 
 EditDirect::EditDirect(QWidget *parent)
@@ -5,6 +6,7 @@ EditDirect::EditDirect(QWidget *parent)
       ui(new Ui::EditDirect) {
 
     ui->setupUi(this);
+    Language::onRetranslate(this, [this] { if (ui != nullptr) ui->retranslateUi(this); });
 }
 
 EditDirect::~EditDirect() {

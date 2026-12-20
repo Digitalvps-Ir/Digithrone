@@ -521,7 +521,7 @@ QLabel#splitTitle { font-size: 15pt; font-weight: 700; color: #09090b; }
 QLabel#splitSubtitle { font-size: 9.5pt; color: #71717a; }
 QCheckBox#splitEnabled { font-weight: 600; color: #09090b; spacing: 8px; }
 QFrame#splitCard { background: #ffffff; border: 1px solid #e4e4e7; border-radius: 12px; }
-QLabel#splitSectionTitle { font-size: 10pt; font-weight: 700; color: #18181b; }
+QLabel#splitSectionTitle, QLabel#splitModeTitle, QLabel#splitApplicationsTitle { font-size: 10pt; font-weight: 700; color: #18181b; }
 QLabel#splitCount { font-size: 9pt; color: #a1a1aa; }
 QLabel#splitPresetsLabel { font-size: 9pt; color: #71717a; font-weight: 600; }
 QFrame#splitIncludeOption, QFrame#splitExcludeOption {
@@ -537,9 +537,9 @@ QFrame#splitIncludeOption[checked="true"], QFrame#splitExcludeOption[checked="tr
 QFrame#splitIncludeOption:disabled, QFrame#splitExcludeOption:disabled { background: #fafafa; border-color: #f4f4f5; }
 QRadioButton[option="true"] { font-weight: 600; color: #09090b; spacing: 8px; }
 QRadioButton[option="true"]:disabled { color: #a1a1aa; }
-QLabel#splitOptionCaption { font-size: 9pt; color: #71717a; }
-QFrame#splitIncludeOption:disabled QLabel#splitOptionCaption,
-QFrame#splitExcludeOption:disabled QLabel#splitOptionCaption { color: #a1a1aa; }
+QLabel#splitIncludeOptionCaption, QLabel#splitExcludeOptionCaption { font-size: 9pt; color: #71717a; }
+QFrame#splitIncludeOption:disabled QLabel#splitIncludeOptionCaption, QLabel#splitExcludeOptionCaption,
+QFrame#splitExcludeOption:disabled QLabel#splitIncludeOptionCaption, QLabel#splitExcludeOptionCaption { color: #a1a1aa; }
 
 QListWidget#splitAppList {
     background: #fafafa;

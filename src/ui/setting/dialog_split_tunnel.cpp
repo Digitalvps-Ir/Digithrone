@@ -27,6 +27,7 @@
 #include "include/ui/setting/ProcessPicker.h"
 #include "include/ui/utils/GuiUtils.hpp"
 #include "include/ui/utils/InstalledApps.h"
+#include "include/ui/utils/Language.hpp"
 #include "include/ui/utils/NativeFileDialog.h"
 #include "include/ui/utils/ProcessIcon.h"
 #include "include/ui/widget/ConnectionModeControl.hpp"
@@ -79,7 +80,7 @@ DialogSplitTunnel::DialogSplitTunnel(QWidget *parent) : QDialog(parent) {
     modeLayout->setContentsMargins(14, 12, 14, 14);
     modeLayout->setSpacing(8);
     auto *modeTitle = new QLabel(tr("Mode"), modeCard);
-    modeTitle->setObjectName(QStringLiteral("splitSectionTitle"));
+    modeTitle->setObjectName(QStringLiteral("splitModeTitle"));
     modeLayout->addWidget(modeTitle);
 
     auto *modeRow = new QHBoxLayout;
@@ -98,7 +99,7 @@ DialogSplitTunnel::DialogSplitTunnel(QWidget *parent) : QDialog(parent) {
         radio->setObjectName(radioName);
         radio->setProperty("option", true);
         auto *caption = new QLabel(captionText, frame);
-        caption->setObjectName(QStringLiteral("splitOptionCaption"));
+        caption->setObjectName(frameName + QStringLiteral("Caption"));
         caption->setWordWrap(true);
         caption->setCursor(Qt::PointingHandCursor);
         layout->addWidget(radio);
@@ -125,7 +126,7 @@ DialogSplitTunnel::DialogSplitTunnel(QWidget *parent) : QDialog(parent) {
     auto *appsHeader = new QHBoxLayout;
     appsHeader->setSpacing(8);
     auto *appsTitle = new QLabel(tr("Applications"), appsCard);
-    appsTitle->setObjectName(QStringLiteral("splitSectionTitle"));
+    appsTitle->setObjectName(QStringLiteral("splitApplicationsTitle"));
     countLabel = new QLabel(appsCard);
     countLabel->setObjectName(QStringLiteral("splitCount"));
     appsHeader->addWidget(appsTitle);
@@ -140,7 +141,7 @@ DialogSplitTunnel::DialogSplitTunnel(QWidget *parent) : QDialog(parent) {
     removeButton->setObjectName(QStringLiteral("splitRemove"));
     removeButton->setProperty("pill", true);
     auto *clearButton = new QPushButton(tr("Clear"), appsCard);
-    clearButton->setObjectName(QStringLiteral("splitClear"));
+    clearButton->setObjectName(QStringLiteral("splitClearButton"));
     clearButton->setProperty("pill", true);
     for (QPushButton *button : {addRunningButton, addAllAppsButton, removeButton, clearButton}) {
         button->setCursor(Qt::PointingHandCursor);
@@ -177,6 +178,12 @@ DialogSplitTunnel::DialogSplitTunnel(QWidget *parent) : QDialog(parent) {
     }
     presetsRow->addStretch(1);
     appsLayout->addLayout(presetsRow);
+
+    dnsCheck = new QCheckBox(tr("Per-app DNS routing"), appsCard);
+    dnsCheck->setObjectName(QStringLiteral("splitDnsCheck"));
+    dnsCheck->setToolTip(tr("Send DNS queries of the selected apps through the matching side: remote DNS for included apps, direct DNS for excluded apps and everything outside the include list."));
+    dnsCheck->setCursor(Qt::PointingHandCursor);
+    appsLayout->addWidget(dnsCheck);
 
     appList = new QListWidget(appsCard);
     appList->setObjectName(QStringLiteral("splitAppList"));
@@ -247,9 +254,34 @@ DialogSplitTunnel::DialogSplitTunnel(QWidget *parent) : QDialog(parent) {
     const QString mode = settings->split_tunnel_mode.trimmed().toLower();
     includeRadio->setChecked(mode != QLatin1String("exclude"));
     excludeRadio->setChecked(mode == QLatin1String("exclude"));
+    dnsCheck->setChecked(settings->split_tunnel_dns);
     addApps(settings->split_tunnel_apps);
     enabledCheck->setChecked(mode == QLatin1String("include") || mode == QLatin1String("exclude"));
     refreshState();
+
+    Language::onRetranslate(this, [this] {
+        const auto label = [this](const char *name) { return findChild<QLabel *>(QString::fromLatin1(name)); };
+        setWindowTitle(tr("Split Tunneling"));
+        if (auto *w = label("splitTitle")) w->setText(tr("Split Tunneling"));
+        if (auto *w = label("splitSubtitle")) w->setText(tr("Send only the apps you choose through TUN, or let chosen apps skip the tunnel while everything else uses it."));
+        if (auto *w = label("splitModeTitle")) w->setText(tr("Mode"));
+        enabledCheck->setText(tr("Enable split tunneling"));
+        includeRadio->setText(tr("Only selected apps use VPN"));
+        excludeRadio->setText(tr("Selected apps bypass VPN"));
+        if (auto *w = label("splitIncludeOptionCaption")) w->setText(tr("Everything else connects directly."));
+        if (auto *w = label("splitExcludeOptionCaption")) w->setText(tr("Everything else uses VPN."));
+        if (auto *w = label("splitApplicationsTitle")) w->setText(tr("Applications"));
+        if (auto *w = label("splitPresetsLabel")) w->setText(tr("Quick presets"));
+        if (auto *w = label("splitEmptyLabel")) w->setText(tr("No apps yet.\nAdd a running app, browse for an .exe, or pick a preset."));
+        addRunningButton->setText(tr("Add running app"));
+        addAllAppsButton->setText(tr("All apps"));
+        removeButton->setText(tr("Remove"));
+        if (auto *button = findChild<QPushButton *>(QStringLiteral("splitClearButton"))) button->setText(tr("Clear"));
+        dnsCheck->setText(tr("Per-app DNS routing"));
+        dnsCheck->setToolTip(tr("Send DNS queries of the selected apps through the matching side: remote DNS for included apps, direct DNS for excluded apps and everything outside the include list."));
+        if (saveButton != nullptr) saveButton->setText(tr("Save"));
+        refreshState();
+    });
 }
 
 bool DialogSplitTunnel::eventFilter(QObject *watched, QEvent *event) {
@@ -484,6 +516,7 @@ void DialogSplitTunnel::refreshState() {
 
     const int count = appList->count();
     countLabel->setText(tr("%1 selected").arg(count));
+    dnsCheck->setEnabled(enabled);
     removeButton->setEnabled(!appList->selectedItems().isEmpty());
     emptyBox->setVisible(count == 0);
     appList->setVisible(count > 0);
@@ -516,6 +549,7 @@ void DialogSplitTunnel::accept() {
     const auto error = Engine::SettingsService::Update([&](Configs::SettingsValues &values) {
         values.split_tunnel_mode = mode;
         values.split_tunnel_apps = apps;
+        values.split_tunnel_dns = dnsCheck->isChecked();
     }, {.interactive = true}, &result);
     if (error) {
         MessageBoxWarning(windowTitle(), SettingsApplyErrorText(*error));

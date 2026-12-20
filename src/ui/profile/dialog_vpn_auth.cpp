@@ -1,3 +1,4 @@
+#include "include/ui/utils/Language.hpp"
 #include "include/ui/profile/dialog_vpn_auth.h"
 
 #include "include/engine/vpn/VpnAuthController.h"
@@ -45,6 +46,7 @@ DialogVpnAuth::DialogVpnAuth(QWidget *parent, Engine::VpnAuthController *_auth, 
     , ui(new Ui::DialogVpnAuth)
 {
     ui->setupUi(this);
+    Language::onRetranslate(this, [this] { if (ui != nullptr) ui->retranslateUi(this); });
     auth = _auth;
     challenge = _challenge;
     localOnly = _localOnly;

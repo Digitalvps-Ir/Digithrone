@@ -9,6 +9,7 @@
 #include <QVBoxLayout>
 
 #include "NkrVersion.h"
+#include "include/ui/utils/Language.hpp"
 
 DialogUpdate::DialogUpdate(const QString &version, bool preRelease, const QString &notes, const QUrl &releaseUrl,
                            bool canUpdate, const QString &notice, QWidget *parent) : QDialog(parent) {
@@ -40,9 +41,9 @@ DialogUpdate::DialogUpdate(const QString &version, bool preRelease, const QStrin
     }
 
     auto *buttons = new QDialogButtonBox(this);
-    if (canUpdate) buttons->addButton(tr("Update", "button"), QDialogButtonBox::AcceptRole);
+    QPushButton *updateButton = canUpdate ? buttons->addButton(tr("Update", "button"), QDialogButtonBox::AcceptRole) : nullptr;
     auto *openInBrowser = buttons->addButton(tr("Open in browser"), QDialogButtonBox::ActionRole);
-    buttons->addButton(tr("Close"), QDialogButtonBox::RejectRole);
+    auto *closeButton = buttons->addButton(tr("Close"), QDialogButtonBox::RejectRole);
     connect(buttons, &QDialogButtonBox::accepted, this, [this] {
         emit updateRequested();
         accept();
@@ -53,6 +54,15 @@ DialogUpdate::DialogUpdate(const QString &version, bool preRelease, const QStrin
         accept();
     });
     layout->addWidget(buttons);
+
+    Language::onRetranslate(this, [this, version, preRelease, heading, notesView, updateButton, openInBrowser, closeButton] {
+        setWindowTitle(preRelease ? tr("Update (Pre-release)") : tr("Update"));
+        heading->setText(tr("DigiThrone %1 is available, you are using %2.").arg(version, QStringLiteral(NKR_VERSION)));
+        if (notesView->toPlainText() == tr("Release notes are unavailable.")) notesView->setPlainText(tr("Release notes are unavailable."));
+        if (updateButton != nullptr) updateButton->setText(tr("Update", "button"));
+        openInBrowser->setText(tr("Open in browser"));
+        closeButton->setText(tr("Close"));
+    });
 
     QSize size(fontMetrics().averageCharWidth() * 80, fontMetrics().lineSpacing() * 28);
     if (const auto *screen = parent != nullptr ? parent->screen() : this->screen()) {

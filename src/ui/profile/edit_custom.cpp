@@ -1,3 +1,4 @@
+#include "include/ui/utils/Language.hpp"
 #include "include/ui/profile/edit_custom.h"
 
 #include "include/ui/utils/ValidationForm.h"
@@ -9,6 +10,7 @@
 
 EditCustom::EditCustom(QWidget *parent) : QWidget(parent), ui(new Ui::EditCustom) {
     ui->setupUi(this);
+    Language::onRetranslate(this, [this] { if (ui != nullptr) ui->retranslateUi(this); });
     ui->config_simple->setPlaceholderText(
         "example:\n"
         "  server-address: \"127.0.0.1:%mapping_port%\"\n"

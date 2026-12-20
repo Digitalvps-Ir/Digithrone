@@ -1,3 +1,4 @@
+#include "include/ui/utils/Language.hpp"
 #include "include/ui/setting/dialog_edit_otp.h"
 
 #include <QMessageBox>
@@ -25,6 +26,7 @@ namespace {
 DialogEditOtp::DialogEditOtp(QWidget *parent, std::shared_ptr<Configs::OtpProfile> profile_)
     : QDialog(parent), ui(new Ui::DialogEditOtp), profile(std::move(profile_)) {
     ui->setupUi(this);
+    Language::onRetranslate(this, [this] { if (ui != nullptr) ui->retranslateUi(this); });
     form = new Validation::Form(this);
     form->attachStatus(ui->buttonBox);
 

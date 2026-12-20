@@ -452,6 +452,53 @@ namespace Configs {
                                tags::dnsDirect, ctx.dns.direct_dns_disable_ipv6, race);
             }
 
+            // Per-app DNS routes follow the split tunneling selection: in include mode the chosen apps
+            // resolve through the active remote DNS and everything else through direct DNS; in exclude
+            // mode the chosen apps resolve directly while the remaining rules stay in charge of the rest.
+            // The rules only apply to DNS queries that carry process metadata (TUN and hijacked queries).
+            if (ctx.tunEnabled && ctx.policy.fullDns && settings.split_tunnel_dns) {
+                const QString splitMode = settings.split_tunnel_mode.trimmed().toLower();
+                if (splitMode == QStringLiteral("include") || splitMode == QStringLiteral("exclude")) {
+                    QStringList processNames;
+                    QStringList processPaths;
+                    QSet<QString> seen;
+                    for (const QString &raw : settings.split_tunnel_apps) {
+                        const QString app = raw.trimmed();
+                        const QString key = app.toLower();
+                        if (app.isEmpty() || seen.contains(key)) continue;
+                        seen.insert(key);
+                        if (app.contains(u'/') || app.contains(u'\\')) processPaths << app;
+                        else processNames << app;
+                    }
+                    if (!processNames.isEmpty() || !processPaths.isEmpty()) {
+                        const bool include = splitMode == QStringLiteral("include");
+                        QJsonArray selected;
+                        if (!processNames.isEmpty())
+                            selected += QJsonObject{{"process_name", QJsonArray::fromStringList(processNames)}};
+                        if (!processPaths.isEmpty())
+                            selected += QJsonObject{{"process_path", QJsonArray::fromStringList(processPaths)}};
+                        QJsonObject selectedCondition;
+                        if (selected.size() == 1) {
+                            selectedCondition = selected.first().toObject();
+                        } else {
+                            selectedCondition = QJsonObject{
+                                {"type", "logical"},
+                                {"mode", "or"},
+                                {"rules", selected},
+                            };
+                        }
+                        if (include) {
+                            appendDnsRoute(rules, selectedCondition, remoteDnsTag, ctx.dns.remote_dns_disable_ipv6, race);
+                            auto otherCondition = selectedCondition;
+                            otherCondition["invert"] = true;
+                            appendDnsRoute(rules, otherCondition, tags::dnsDirect, ctx.dns.direct_dns_disable_ipv6, race);
+                        } else {
+                            appendDnsRoute(rules, selectedCondition, tags::dnsDirect, ctx.dns.direct_dns_disable_ipv6, race);
+                        }
+                    }
+                }
+            }
+
             if (ctx.dns.fake_dns) {
                 QJsonObject fakeServer{
                         {"tag", tags::dnsFake},

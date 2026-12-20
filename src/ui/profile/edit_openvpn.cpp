@@ -1,3 +1,4 @@
+#include "include/ui/utils/Language.hpp"
 #include "include/ui/profile/edit_openvpn.h"
 
 #include <QCoreApplication>
@@ -306,6 +307,7 @@ namespace {
 
 EditOpenVPN::EditOpenVPN(QWidget *parent) : QWidget(parent), ui(new Ui::EditOpenVPN) {
     ui->setupUi(this);
+    Language::onRetranslate(this, [this] { if (ui != nullptr) ui->retranslateUi(this); });
 
     ui->network->addItems(Configs::openvpnNetworks);
     ui->control_wrap_type->addItems({"", "tls_auth", "tls_crypt", "tls_crypt_v2"});

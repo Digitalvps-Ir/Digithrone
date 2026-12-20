@@ -1,3 +1,4 @@
+#include "include/ui/utils/Language.hpp"
 #include "include/ui/setting/dialog_vpn_settings.h"
 
 #include "include/ui/utils/GuiUtils.hpp"
@@ -34,11 +35,13 @@ namespace {
 DialogVPNSettings::DialogVPNSettings(QWidget *parent) : QDialog(parent), ui(new Ui::DialogVPNSettings) {
     snapshot_ = *Configs::dataManager->settingsRepo;
     ui->setupUi(this);
+    Language::onRetranslate(this, [this] { if (ui != nullptr) ui->retranslateUi(this); });
     ADD_ASTERISK(this);
     form = new Validation::Form(this);
     form->attachStatus(ui->buttonBox);
 
     ui->vpn_mtu->setCurrentText(Int2String(snapshot_.vpn_mtu));
+    ui->tun_engine->setCurrentIndex(snapshot_.tun_engine.trimmed().compare(QStringLiteral("zeltun"), Qt::CaseInsensitive) == 0 ? 1 : 0);
     // These two group boxes group rows without a title; keep their cards compact.
     ui->groupBox->setProperty("untitled", true);
     ui->horizontalGroupBox_2->setProperty("untitled", true);
@@ -87,6 +90,9 @@ QList<QWidget *> DialogVPNSettings::UnavailableWidgets(const Ui::DialogVPNSettin
 #ifndef Q_OS_LINUX
     widgets << ui->auto_redirect;
 #endif
+#ifndef Q_OS_WIN
+    widgets << ui->tun_engine_label << ui->tun_engine;
+#endif
     // The core's bridge backend has no implementation for Windows on ARM.
 #if defined(Q_OS_WIN) && defined(Q_PROCESSOR_ARM)
     widgets << ui->l3_bridge;
@@ -105,6 +111,7 @@ void DialogVPNSettings::accept() {
 
     Configs::SettingsValues proposed = snapshot_;
     proposed.vpn_mtu = mtu;
+    proposed.tun_engine = ui->tun_engine->currentIndex() == 1 ? QStringLiteral("zeltun") : QStringLiteral("sing-box");
     proposed.vpn_ipv6 = ui->vpn_ipv6->isChecked();
     proposed.vpn_strict_route = ui->strict_route->isChecked();
     proposed.enable_tun_routing = ui->tun_routing->isChecked();

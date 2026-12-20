@@ -1,3 +1,4 @@
+#include "include/ui/utils/Language.hpp"
 #include "include/ui/setting/dialog_manage_routes.h"
 
 #include <QClipboard>
@@ -615,6 +616,7 @@ void DialogManageRoutes::show_warp_advanced_editor() {
 DialogManageRoutes::DialogManageRoutes(QWidget *parent) : QDialog(parent), ui(new Ui::DialogManageRoutes) {
     snapshot_ = *Configs::dataManager->settingsRepo;
     ui->setupUi(this);
+    Language::onRetranslate(this, [this] { if (ui != nullptr) ui->retranslateUi(this); });
     form = new Validation::Form(this);
     form->attachStatus(ui->buttonBox);
     auto profiles =Configs::dataManager->routesRepo->GetAllRouteProfiles();

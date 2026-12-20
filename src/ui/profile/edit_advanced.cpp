@@ -1,3 +1,4 @@
+#include "include/ui/utils/Language.hpp"
 #include "include/ui/profile/edit_advanced.h"
 
 #include "include/ui/utils/GuiUtils.hpp"
@@ -35,6 +36,7 @@ EditAdvanced::EditAdvanced(QWidget *parent, const std::shared_ptr<Configs::Profi
     , ui(new Ui::EditAdvanced)
 {
     ui->setupUi(this);
+    Language::onRetranslate(this, [this] { if (ui != nullptr) ui->retranslateUi(this); });
     form = new Validation::Form(this);
     form->attachStatus(ui->buttonBox);
     ent = _ent;

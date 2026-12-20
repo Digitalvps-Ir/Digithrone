@@ -252,6 +252,10 @@ Outbound: %4</source>
         <translation>报告问题</translation>
     </message>
     <message>
+        <source>Open a new issue on GitHub</source>
+        <translation>在 GitHub 上打开新 issue</translation>
+    </message>
+    <message>
         <source>Unknown</source>
         <translation>未知</translation>
     </message>
@@ -4985,6 +4989,14 @@ Close without saving?</source>
         <translation>将 %1 添加到列表</translation>
     </message>
     <message>
+        <source>Per-app DNS routing</source>
+        <translation>按应用路由 DNS</translation>
+    </message>
+    <message>
+        <source>Send DNS queries of the selected apps through the matching side: remote DNS for included apps, direct DNS for excluded apps and everything outside the include list.</source>
+        <translation>按所选应用匹配的一侧发送 DNS 查询：包含列表内的应用使用远程 DNS，排除列表中的应用及包含列表外的所有应用使用直连 DNS。</translation>
+    </message>
+    <message>
         <source>No apps yet.
 Add a running app, browse for an .exe, or pick a preset.</source>
         <translation>尚未添加应用。
@@ -5179,6 +5191,22 @@ Add a running app, browse for an .exe, or pick a preset.</source>
     <message>
         <source>Tun Settings</source>
         <translation>Tun 设置</translation>
+    </message>
+    <message>
+        <source>TUN engine</source>
+        <translation>TUN 引擎</translation>
+    </message>
+    <message>
+        <source>sing-box uses its built-in TUN inbound. Zeltun is a lightweight Windows Wintun engine with its own per-app split rules and clean DNS.</source>
+        <translation>sing-box 使用内置 TUN 入站。Zeltun 是一款轻量级 Windows Wintun 引擎，自带按应用分流规则和纯净 DNS。</translation>
+    </message>
+    <message>
+        <source>sing-box (standard)</source>
+        <translation>sing-box（标准）</translation>
+    </message>
+    <message>
+        <source>Zeltun (lightweight, Windows)</source>
+        <translation>Zeltun（轻量级，Windows）</translation>
     </message>
     <message>
         <source>Enable IPv6</source>

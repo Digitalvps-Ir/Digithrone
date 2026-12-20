@@ -1,3 +1,4 @@
+#include "include/ui/utils/Language.hpp"
 #include "include/ui/profile/edit_openconnect.h"
 
 #include <QInputDialog>
@@ -12,6 +13,7 @@
 
 EditOpenConnect::EditOpenConnect(QWidget *parent) : QWidget(parent), ui(new Ui::EditOpenConnect) {
     ui->setupUi(this);
+    Language::onRetranslate(this, [this] { if (ui != nullptr) ui->retranslateUi(this); });
 
     ui->flavor->addItems({"", "anyconnect", "gp", "fortinet", "f5", "pulse", "nc"});
     ui->tunnel_dns->addItem(tr("None"), QString(Configs::kTunnelDnsNone));

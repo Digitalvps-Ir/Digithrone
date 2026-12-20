@@ -1,3 +1,4 @@
+#include "include/ui/utils/Language.hpp"
 #include "include/ui/profile/edit_autoselector.h"
 
 #include "include/configs/AutoSelectorPlan.h"
@@ -29,6 +30,7 @@ namespace {
 
 EditAutoSelector::EditAutoSelector(QWidget *parent) : QWidget(parent), ui(new Ui::EditAutoSelector) {
     ui->setupUi(this);
+    Language::onRetranslate(this, [this] { if (ui != nullptr) ui->retranslateUi(this); });
 
     m_planTimer = new QTimer(this);
     m_planTimer->setSingleShot(true);

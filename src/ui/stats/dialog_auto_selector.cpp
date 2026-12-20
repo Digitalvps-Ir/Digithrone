@@ -2,6 +2,7 @@
 
 #include "include/ui/utils/GuiUtils.hpp"
 #include "include/ui/utils/ItemViewFit.h"
+#include "include/ui/utils/Language.hpp"
 
 #include <QCheckBox>
 #include <QDateTime>
@@ -227,6 +228,20 @@ DialogAutoSelector::DialogAutoSelector(QWidget *parent) : QDialog(parent)
 
     refresh();
     fitToColumns();
+
+    Language::onRetranslate(this, [this] {
+        setWindowTitle(tr("Auto Selector Stats"));
+        m_onlyProblems->setText(tr("Only show profiles with problems"));
+        m_pin->setText(tr("Use this profile"));
+        m_pin->setToolTip(tr("Prefer the selected profile over the ranking while it works."));
+        m_release->setText(tr("Back to automatic"));
+        m_release->setToolTip(tr("Stop preferring a particular profile and let the ranking decide again."));
+        m_recheck->setText(tr("Check all now"));
+        m_recheck->setToolTip(tr("Re-measure every running profile now."));
+        m_table->setHorizontalHeaderLabels({"#", tr("Tier"), tr("Profile"), tr("Status"), tr("Latency"),
+                                            tr("Checks"), tr("Connects"), tr("Real traffic"), tr("Last OK"), tr("Notes")});
+        refresh();
+    });
 }
 
 // A QTableWidget's size hint is a fixed default unrelated to its column count.

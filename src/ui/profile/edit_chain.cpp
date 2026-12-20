@@ -1,3 +1,4 @@
+#include "include/ui/utils/Language.hpp"
 #include "include/ui/profile/edit_chain.h"
 
 
@@ -179,6 +180,7 @@ namespace {
 
 EditChain::EditChain(QWidget *parent) : QWidget(parent), ui(new Ui::EditChain) {
     ui->setupUi(this);
+    Language::onRetranslate(this, [this] { if (ui != nullptr) ui->retranslateUi(this); });
     // Adding, removing, replacing and dragging hops are the list's focus-out.
     const auto onHopsChanged = [this] {
         if (form) form->revalidate(ui->listWidget);

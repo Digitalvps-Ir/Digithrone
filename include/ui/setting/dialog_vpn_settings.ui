@@ -53,6 +53,30 @@
         </item>
        </widget>
       </item>
+      <item>
+       <widget class="QLabel" name="tun_engine_label">
+        <property name="text">
+         <string>TUN engine</string>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QComboBox" name="tun_engine">
+        <property name="toolTip">
+         <string>sing-box uses its built-in TUN inbound. Zeltun is a lightweight Windows Wintun engine with its own per-app split rules and clean DNS.</string>
+        </property>
+        <item>
+         <property name="text">
+          <string>sing-box (standard)</string>
+         </property>
+        </item>
+        <item>
+         <property name="text">
+          <string>Zeltun (lightweight, Windows)</string>
+         </property>
+        </item>
+       </widget>
+      </item>
      </layout>
     </widget>
    </item>

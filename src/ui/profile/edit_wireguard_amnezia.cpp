@@ -1,3 +1,4 @@
+#include "include/ui/utils/Language.hpp"
 #include "include/ui/profile/edit_wireguard_amnezia.h"
 
 #include <QGuiApplication>
@@ -33,6 +34,7 @@ EditWireguardAmnezia::EditWireguardAmnezia(QWidget *parent, const std::shared_pt
     , ui(new Ui::EditWireguardAmnezia)
 {
     ui->setupUi(this);
+    Language::onRetranslate(this, [this] { if (ui != nullptr) ui->retranslateUi(this); });
     form = new Validation::Form(this);
     form->attachStatus(ui->buttonBox);
     bindValidation();

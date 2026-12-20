@@ -1,3 +1,4 @@
+#include "include/ui/utils/Language.hpp"
 #include "include/ui/setting/dialog_basic_settings.h"
 
 #include "include/ui/widget/json/JsonEditorDialog.h"
@@ -218,6 +219,7 @@ DialogBasicSettings::DialogBasicSettings(QWidget *parent)
     : QDialog(parent), ui(new Ui::DialogBasicSettings) {
     snapshot_ = *Configs::dataManager->settingsRepo;
     ui->setupUi(this);
+    Language::onRetranslate(this, [this] { if (ui != nullptr) ui->retranslateUi(this); });
     form = new Validation::Form(this);
     form->attachStatus(ui->buttonBox);
     ADD_ASTERISK(this);

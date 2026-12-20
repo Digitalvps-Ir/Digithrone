@@ -1,3 +1,4 @@
+#include "include/ui/utils/Language.hpp"
 #include "include/ui/setting/dialog_integration.h"
 
 #include <include/ui/utils/GuiUtils.hpp>
@@ -52,6 +53,7 @@ namespace {
 DialogIntegration::DialogIntegration(QWidget *parent, const QList<QAction*>& actions) : QDialog(parent), ui(new Ui::DialogIntegration) {
     snapshot_ = *Configs::dataManager->settingsRepo;
     ui->setupUi(this);
+    Language::onRetranslate(this, [this] { if (ui != nullptr) ui->retranslateUi(this); });
     form = new Validation::Form(this);
     form->attachStatus(ui->buttonBox);
     ui->show_mainwindow->setKeySequence(snapshot_.hotkey_mainwindow);

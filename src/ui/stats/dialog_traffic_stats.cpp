@@ -1,3 +1,4 @@
+#include "include/ui/utils/Language.hpp"
 #include "include/ui/stats/dialog_traffic_stats.h"
 
 #include "include/ui/stats/TrafficChartWidget.h"
@@ -42,6 +43,7 @@ namespace {
 
 DialogTrafficStats::DialogTrafficStats(QWidget* parent) : QDialog(parent), ui(new Ui::DialogTrafficStats) {
     ui->setupUi(this);
+    Language::onRetranslate(this, [this] { if (ui != nullptr) ui->retranslateUi(this); });
 
     // Box-layout stretch factors don't round-trip through uic, so they live here, not in the .ui.
     ui->verticalLayout->setStretch(1, 2); // chart

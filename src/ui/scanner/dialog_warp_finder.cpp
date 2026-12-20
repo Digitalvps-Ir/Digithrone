@@ -26,6 +26,7 @@
 #include "include/global/Utils.hpp"
 #include "include/scanner/ScanManager.h"
 #include "include/ui/scanner/IpEntriesModel.h"
+#include "include/ui/utils/Language.hpp"
 #include "include/ui/setting/ThemeManager.hpp"
 #include "include/ui/widget/ElidingLabel.hpp"
 
@@ -175,6 +176,17 @@ DialogWarpFinder::DialogWarpFinder(std::shared_ptr<Configs::Profile> base_, cons
     connect(manager, &Scanner::ScanManager::statusChanged, this, onRunChanged);
 
     start();
+
+    Language::onRetranslate(this, [this, filterLabel] {
+        setWindowTitle(tr("Find WARP endpoint"));
+        filterLabel->setText(tr("Filter"));
+        filterEdit->setPlaceholderText(tr("Nodes, e.g. FRA or !DME"));
+        filterEdit->setToolTip(tr("Endpoints outside the filter turn gray and the search goes on."));
+        resultsView->setHeaderLabels({tr("Endpoint"), tr("Node"), IpEntriesModel::tr("Latency"), IpEntriesModel::tr("Loss")});
+        placeholderLabel->setText(tr("Working endpoints appear here"));
+        useButton->setText(tr("Use endpoint"));
+        refresh();
+    });
 
     const auto *scr = screen() ? screen() : QGuiApplication::primaryScreen();
     const int line = fontMetrics().height();

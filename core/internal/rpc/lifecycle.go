@@ -132,6 +132,16 @@ func (s *server) Start(ctx context.Context, in *gen.LoadConfigReq) (out *gen.Err
 	probeRoutes.Register(box.Context())
 	setBoxInstance(box, cancel, routeRules)
 
+	if isZeltunTun(in) {
+		if e := startZeltunTun(in); e != nil {
+			setBoxInstance(nil, nil, nil)
+			box.CloseWithTimeout(cancel, time.Second*2, log.Println, true)
+			stopSidecars()
+			err = E.Cause(e, "start Zeltun TUN")
+			return
+		}
+	}
+
 	if systemDNS {
 		if e := sysdns.Apply(box.Network().InterfaceMonitor()); e != nil {
 			sysdns.Release()
@@ -165,6 +175,8 @@ func (s *server) Stop(ctx context.Context, in *gen.EmptyReq) (out *gen.ErrorResp
 	// Before the box closes, so the system resolver never points at a listener that is already gone; also without a box,
 	// so no lost instance can keep the system DNS.
 	sysdns.Release()
+	// Zeltun forwards into the mixed inbound; stop it before the box and its listener disappear.
+	stopZeltunTun()
 
 	box, cancel := currentInstance()
 	if box == nil {

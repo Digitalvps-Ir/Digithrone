@@ -1,3 +1,4 @@
+#include "include/ui/utils/Language.hpp"
 #include "include/ui/setting/dialog_preset_settings.h"
 
 #include "include/ui/utils/GuiUtils.hpp"
@@ -24,6 +25,7 @@ namespace {
 DialogPresetSettings::DialogPresetSettings(QWidget *parent) : QDialog(parent), ui(new Ui::DialogPresetSettings) {
     snapshot_ = *Configs::dataManager->settingsRepo;
     ui->setupUi(this);
+    Language::onRetranslate(this, [this] { if (ui != nullptr) ui->retranslateUi(this); });
     ADD_ASTERISK(this);
     form = new Validation::Form(this);
     form->attachStatus(ui->buttonBox);

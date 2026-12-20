@@ -1,3 +1,4 @@
+#include "include/ui/utils/Language.hpp"
 #include "include/ui/profile/edit_masque.h"
 
 #include <QPointer>
@@ -16,6 +17,7 @@ namespace {
 
 EditMasque::EditMasque(QWidget *parent) : QWidget(parent), ui(new Ui::EditMasque) {
     ui->setupUi(this);
+    Language::onRetranslate(this, [this] { if (ui != nullptr) ui->retranslateUi(this); });
     ui->mtu->setValidator(QRegExpValidator_Number);
 
     connect(ui->warp_autogen, &QPushButton::clicked, this, [this] { generateWarpIdentity(); });

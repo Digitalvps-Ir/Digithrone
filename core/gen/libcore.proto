@@ -92,6 +92,15 @@ message LoadConfigReq {
   repeated string xray_full_configs = 16;
   // Separate from xray_idle_seconds; 0 keeps them resident once started.
   optional int32 xray_full_idle_seconds = 17 [default = 0];
+  // Optional TUN engine. Empty or "sing-box" keeps the built-in TUN inbound. "zeltun" runs
+  // the lightweight Zeltun Wintun engine on Windows and uses the core's mixed inbound as
+  // its upstream SOCKS5 endpoint, so no tun inbound is generated in core_config.
+  optional string tun_engine = 18 [default = ""];
+  optional uint32 zeltun_socks_port = 19 [default = 0];
+  optional uint32 zeltun_mtu = 20 [default = 1500];
+  optional string zeltun_split_mode = 21 [default = "off"];
+  repeated string zeltun_split_apps = 22;
+  optional bool zeltun_ipv6 = 23 [default = false];
 }
 
 message URLTestResp {

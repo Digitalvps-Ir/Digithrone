@@ -235,6 +235,10 @@ namespace Configs {
         QString split_tunnel_mode = "off";
         // Process names (e.g. Discord.exe) or full executable paths the split rules match.
         QStringList split_tunnel_apps = {};
+        // Route DNS per app as well: included apps use remote DNS, excluded/other apps use direct DNS.
+        bool split_tunnel_dns = true;
+        // TUN implementation: "sing-box" (built-in) or "zeltun" (lightweight Windows Wintun engine).
+        QString tun_engine = "sing-box";
 #ifdef Q_OS_WIN
         bool vpn_strict_route = WinVersion::IsBuildNumGreaterOrEqual(BuildNumber::Windows_10_1507);
 #else

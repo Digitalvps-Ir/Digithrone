@@ -1,3 +1,4 @@
+#include "include/ui/utils/Language.hpp"
 #include "include/ui/setting/dialog_otp_manager.h"
 
 #include <QBuffer>
@@ -130,6 +131,7 @@ namespace {
 
 DialogOtpManager::DialogOtpManager(QWidget *parent) : QDialog(parent), ui(new Ui::DialogOtpManager) {
     ui->setupUi(this);
+    Language::onRetranslate(this, [this] { if (ui != nullptr) ui->retranslateUi(this); });
     setupOtpList();
 
     otpTimer = new QTimer(this);

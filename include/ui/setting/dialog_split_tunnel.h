@@ -6,6 +6,7 @@
 #include <QStringList>
 
 class QButtonGroup;
+class QCheckBox;
 class QEvent;
 class QFrame;
 class QLabel;
@@ -37,6 +38,7 @@ private:
     QFrame *noticeFrame = nullptr;
     QLabel *noticeLabel = nullptr;
     QLabel *countLabel = nullptr;
+    QCheckBox *dnsCheck = nullptr;
     QListWidget *appList = nullptr;
     QFrame *emptyBox = nullptr;
     QPushButton *addRunningButton = nullptr;

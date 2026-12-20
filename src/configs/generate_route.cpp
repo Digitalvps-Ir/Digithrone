@@ -195,13 +195,14 @@ namespace Configs {
             const auto &tun = ctx.prerequisites.tun;
             QJsonArray inbounds;
 
-            if (!settings.disable_mixed_inbound) {
+            if (!settings.disable_mixed_inbound || ctx.zeltunTun) {
                 QJsonObject inboundObj;
                 inboundObj["tag"] = tags::mixedIn;
                 inboundObj["type"] = "mixed";
-                inboundObj["listen"] = settings.inbound_address;
+                // Zeltun forwards intercepted traffic to this local endpoint and does not speak SOCKS auth.
+                inboundObj["listen"] = ctx.zeltunTun ? QStringLiteral("127.0.0.1") : settings.inbound_address;
                 inboundObj["listen_port"] = settings.inbound_socks_port;
-                if (settings.inbound_auth) {
+                if (settings.inbound_auth && !ctx.zeltunTun) {
                     inboundObj["users"] = QJsonArray{
                         QJsonObject{
                                                 {"username", settings.inbound_user},
@@ -212,7 +213,12 @@ namespace Configs {
                 inbounds += inboundObj;
             }
 
-            if (settings.spmode_vpn) {
+            if (ctx.zeltunTun) {
+                // Keep the configured subnet available for Zeltun's adapter and host checks.
+                ctx.result->tunIPv4CIDR = settings.vpn_tun_ipv4_cidr;
+            }
+
+            if (settings.spmode_vpn && !ctx.zeltunTun) {
                 QJsonObject inboundObj;
                 inboundObj["tag"] = tags::tunIn;
                 inboundObj["type"] = "tun";
@@ -390,8 +396,10 @@ namespace Configs {
             if (!routeChain->isRaw) {
                 injected.sniff = QJsonObject{{"action", "sniff"}};
                 if (!settings.resolve_domain_strategy.isEmpty()) {
+                    QJsonArray resolveInbounds{tags::mixedIn};
+                    if (!ctx.zeltunTun) resolveInbounds += tags::tunIn;
                     injected.resolve = QJsonObject{
-                        {"inbound", QJsonArray{tags::mixedIn, tags::tunIn}},
+                        {"inbound", resolveInbounds},
                         {"action", "resolve"},
                         {"strategy", settings.resolve_domain_strategy},
                     };
@@ -426,7 +434,7 @@ namespace Configs {
             // through the proxy and forces everything else direct; exclude mode sends them direct
             // and leaves every other connection to the routing profile.
             QJsonArray splitRules;
-            if (ctx.tunEnabled) {
+            if (ctx.tunEnabled && !ctx.zeltunTun) {
                 const QString splitMode = settings.split_tunnel_mode.trimmed().toLower();
                 if (splitMode == QStringLiteral("include") || splitMode == QStringLiteral("exclude")) {
                     QStringList processNames;
@@ -575,7 +583,8 @@ namespace Configs {
             if (settings.enable_stats && !route.contains("find_process"))  route["find_process"] = true;
             if (!route.contains("default_domain_resolver"))
                 route["default_domain_resolver"] = directDomainResolver();
-            if (settings.spmode_vpn && !route.contains("auto_detect_interface")) route["auto_detect_interface"] = true;
+            // Zeltun adds its own adapter routes and bypass rules, so sing-box must keep using the physical default adapter.
+            if (settings.spmode_vpn && !ctx.zeltunTun && !route.contains("auto_detect_interface")) route["auto_detect_interface"] = true;
 
             ctx.result->coreConfig["route"] = route;
         }

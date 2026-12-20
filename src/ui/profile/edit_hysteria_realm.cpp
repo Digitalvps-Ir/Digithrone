@@ -1,3 +1,4 @@
+#include "include/ui/utils/Language.hpp"
 #include "include/ui/profile/edit_hysteria_realm.h"
 
 #include <QGuiApplication>
@@ -12,6 +13,7 @@ EditHysteriaRealm::EditHysteriaRealm(QWidget *parent, const std::shared_ptr<Conf
     , ui(new Ui::EditHysteriaRealm)
 {
     ui->setupUi(this);
+    Language::onRetranslate(this, [this] { if (ui != nullptr) ui->retranslateUi(this); });
     form = new Validation::Form(this);
     form->attachStatus(ui->buttonBox);
     // Presence is checked by the editor, and only while realm is switched on.

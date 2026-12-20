@@ -1,3 +1,4 @@
+#include "include/ui/utils/Language.hpp"
 #include "include/ui/profile/edit_anytls.h"
 
 #include <QUuid>
@@ -9,6 +10,7 @@
 
 EditAnyTLS::EditAnyTLS(QWidget *parent) : QWidget(parent), ui(new Ui::EditAnyTLS) {
     ui->setupUi(this);
+    Language::onRetranslate(this, [this] { if (ui != nullptr) ui->retranslateUi(this); });
     ui->min->setValidator(QRegExpValidator_Number);
     Disclosure::Setup(ui->advanced_toggle, ui->advanced_box, [this] {
         if (editor_state_changed) editor_state_changed();

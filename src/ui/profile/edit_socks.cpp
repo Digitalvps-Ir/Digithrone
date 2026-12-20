@@ -1,3 +1,4 @@
+#include "include/ui/utils/Language.hpp"
 #include "include/ui/profile/edit_socks.h"
 
 #include "include/ui/utils/ValidationForm.h"
@@ -14,6 +15,7 @@ EditSocks::EditSocks(QWidget *parent)
       ui(new Ui::EditSocks) {
 
     ui->setupUi(this);
+    Language::onRetranslate(this, [this] { if (ui != nullptr) ui->retranslateUi(this); });
     ui->version->addItem(QStringLiteral("4a"));
     useGateway = new QCheckBox(tr("Use network gateway"), this);
     useGateway->setToolTip(tr("Connect to the current network's gateway instead of the server address"));

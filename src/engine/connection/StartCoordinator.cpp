@@ -240,6 +240,18 @@ namespace Engine {
             libcore::LoadConfigReq req;
             req.core_config = QJsonObject2QString(result->coreConfig, true).toStdString();
             req.tun_ipv4_cidr = result->tunIPv4CIDR.toStdString();
+            const auto &settings = *Configs::dataManager->settingsRepo;
+            if (settings.spmode_vpn && settings.tun_engine.trimmed().compare(QStringLiteral("zeltun"), Qt::CaseInsensitive) == 0) {
+                req.tun_engine = "zeltun";
+                req.zeltun_socks_port = static_cast<uint32_t>(settings.inbound_socks_port);
+                req.zeltun_mtu = static_cast<uint32_t>(settings.vpn_mtu);
+                req.zeltun_split_mode = settings.split_tunnel_mode.trimmed().toStdString();
+                for (const auto &app : settings.split_tunnel_apps) {
+                    const auto value = app.trimmed();
+                    if (!value.isEmpty()) req.zeltun_split_apps.push_back(value.toStdString());
+                }
+                req.zeltun_ipv6 = settings.vpn_ipv6;
+            }
             req.xray_config = QJsonObject2QString(result->xrayConfig, true).toStdString();
             req.need_xray = !result->xrayConfig.isEmpty();
             for (const auto &full : result->xrayFullConfigs) req.xray_full_configs.push_back(full.toStdString());

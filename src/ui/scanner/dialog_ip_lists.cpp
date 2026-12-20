@@ -1,3 +1,4 @@
+#include "include/ui/utils/Language.hpp"
 #include "include/ui/scanner/dialog_ip_lists.h"
 
 #include <QClipboard>
@@ -80,6 +81,7 @@ namespace {
 
 DialogIpLists::DialogIpLists(QWidget *parent) : QDialog(parent), ui(new Ui::DialogIpLists) {
     ui->setupUi(this);
+    Language::onRetranslate(this, [this] { if (ui != nullptr) ui->retranslateUi(this); });
     // The list view ignores Return after emitting activated, so QDialog would click an auto-default "New".
     for (auto *button : findChildren<QPushButton *>()) button->setAutoDefault(false);
 

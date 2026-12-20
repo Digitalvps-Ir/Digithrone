@@ -1,3 +1,4 @@
+#include "include/ui/utils/Language.hpp"
 #include "include/ui/profile/edit_snell.h"
 
 #include "include/ui/utils/GuiUtils.hpp"
@@ -5,6 +6,7 @@
 
 EditSnell::EditSnell(QWidget *parent) : QWidget(parent), ui(new Ui::EditSnell) {
     ui->setupUi(this);
+    Language::onRetranslate(this, [this] { if (ui != nullptr) ui->retranslateUi(this); });
     ui->version->addItems(Configs::snellVersions);
     ui->network->addItems(Configs::snellNetworks);
     ui->obfs_mode->addItems(Configs::snellObfsModes);

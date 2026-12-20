@@ -1,3 +1,4 @@
+#include "include/ui/utils/Language.hpp"
 #include "include/ui/group/dialog_edit_group.h"
 
 #include <QClipboard>
@@ -37,6 +38,7 @@ namespace {
 
 DialogEditGroup::DialogEditGroup(const std::shared_ptr<Configs::Group> &ent, QWidget *parent) : QDialog(parent), ui(new Ui::DialogEditGroup) {
     ui->setupUi(this);
+    Language::onRetranslate(this, [this] { if (ui != nullptr) ui->retranslateUi(this); });
     this->ent = ent;
     if (ent->id >= 0) editLock.emplace(Engine::EditTarget::Group, ent->id);
     form = new Validation::Form(this);

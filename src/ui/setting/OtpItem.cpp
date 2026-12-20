@@ -1,3 +1,4 @@
+#include "include/ui/utils/Language.hpp"
 #include "include/ui/setting/OtpItem.h"
 
 #include <QCursor>
@@ -21,6 +22,7 @@ OtpItem::OtpItem(QWidget *parent, std::shared_ptr<Configs::OtpProfile> profile_,
                  const Mode mode_)
     : QWidget(parent), ui(new Ui::OtpItem), profile(std::move(profile_)), item(item_), mode(mode_) {
     ui->setupUi(this);
+    Language::onRetranslate(this, [this] { if (ui != nullptr) ui->retranslateUi(this); });
     setLayoutDirection(Qt::LeftToRight);
 
     if (mode == Mode::ReadOnly) {

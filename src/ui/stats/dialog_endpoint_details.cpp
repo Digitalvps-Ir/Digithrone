@@ -1,3 +1,4 @@
+#include "include/ui/utils/Language.hpp"
 #include "include/ui/stats/dialog_endpoint_details.h"
 
 #include "include/ui/utils/ItemViewFit.h"
@@ -25,6 +26,7 @@ namespace Stats {
 DialogEndpointDetails::DialogEndpointDetails(const Stats::VpnEndpointView &view, QWidget *parent)
     : QDialog(parent), ui(new Ui::DialogEndpointDetails) {
     ui->setupUi(this);
+    Language::onRetranslate(this, [this] { if (ui != nullptr) ui->retranslateUi(this); });
 
     auto *table = ui->table;
     // The value column wraps, and its rows must fit what the style leaves it.

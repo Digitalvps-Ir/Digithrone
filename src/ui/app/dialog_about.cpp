@@ -16,6 +16,7 @@
 
 #include "NkrVersion.h"
 #include "include/global/Configs.hpp"
+#include "include/ui/utils/Language.hpp"
 
 DialogAbout::DialogAbout(QWidget *parent) : QDialog(parent) {
     setWindowTitle(tr("About %1").arg(QStringLiteral("DigiThrone")));
@@ -128,6 +129,13 @@ DialogAbout::DialogAbout(QWidget *parent) : QDialog(parent) {
     footer->addWidget(buttons);
     root->addLayout(footer);
 
+    Language::onRetranslate(this, [this, description, cardTitle, issues] {
+        setWindowTitle(tr("About %1").arg(QStringLiteral("DigiThrone")));
+        description->setText(tr("Desktop proxy client by DigitalVPS, built on open-source sing-box and Xray cores."));
+        cardTitle->setText(tr("Version:"));
+        issues->setText(tr("Report issue"));
+        issues->setToolTip(tr("Open a new issue on GitHub"));
+    });
     adjustSize();
 
     // A core predating --version still prints its sing-box and Xray lines before failing for want of a GUI socket.

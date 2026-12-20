@@ -268,6 +268,9 @@ namespace Engine::SettingsRegistryImpl {
             list << boolKey(QStringLiteral("tun_auto_redirect"), &Settings::vpn_auto_redirect);
 #endif
             list << intKey(QStringLiteral("tun_mtu"), &Settings::vpn_mtu);
+            list << stringKey(QStringLiteral("tun_engine"), &Settings::tun_engine,
+                              [](const QString &text) { return text.trimmed().compare(QStringLiteral("sing-box"), Qt::CaseInsensitive) == 0 || text.trimmed().compare(QStringLiteral("zeltun"), Qt::CaseInsensitive) == 0; },
+                              QStringLiteral("must be sing-box or zeltun"));
             list << boolKey(QStringLiteral("tun_ipv6"), &Settings::vpn_ipv6);
             list << stringKey(QStringLiteral("tun_ipv4_cidr"), &Settings::vpn_tun_ipv4_cidr,
                               [](const QString &text) { return Validation::Cidr(text, Validation::Family::V4).isEmpty(); },

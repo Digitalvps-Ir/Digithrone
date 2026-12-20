@@ -1,3 +1,4 @@
+#include "include/ui/utils/Language.hpp"
 #include "include/ui/profile/edit_openconnect_advanced.h"
 
 #include <QGuiApplication>
@@ -27,6 +28,7 @@ EditOpenConnectAdvanced::EditOpenConnectAdvanced(QWidget *parent, const std::sha
     , pageInput(std::move(pageInput))
 {
     ui->setupUi(this);
+    Language::onRetranslate(this, [this] { if (ui != nullptr) ui->retranslateUi(this); });
     form = new Validation::Form(this);
     form->attachStatus(ui->buttonBox);
     ent = _ent;

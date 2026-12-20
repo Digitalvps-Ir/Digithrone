@@ -1,3 +1,4 @@
+#include "include/ui/utils/Language.hpp"
 #include "include/ui/profile/edit_dnstt.h"
 
 #include "include/configs/common/DnsTunnel.h"
@@ -41,6 +42,7 @@ namespace {
 
 EditDnstt::EditDnstt(QWidget *parent) : QWidget(parent), ui(new Ui::EditDnstt) {
     ui->setupUi(this);
+    Language::onRetranslate(this, [this] { if (ui != nullptr) ui->retranslateUi(this); });
 
     ui->mode->addItem(QStringLiteral("DNSTT"));
     ui->mode->addItem(QStringLiteral("VayDNS"));

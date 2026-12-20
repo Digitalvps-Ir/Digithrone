@@ -1,3 +1,4 @@
+#include "include/ui/utils/Language.hpp"
 #include "include/ui/profile/edit_naive.h"
 
 #include "include/configs/common/utils.h"
@@ -26,6 +27,7 @@ EditNaive::EditNaive(QWidget *parent)
       ui(new Ui::EditNaive) {
 
     ui->setupUi(this);
+    Language::onRetranslate(this, [this] { if (ui != nullptr) ui->retranslateUi(this); });
     Disclosure::Setup(ui->advanced_toggle, ui->advanced_box, [this] {
         if (editor_state_changed) editor_state_changed();
     });

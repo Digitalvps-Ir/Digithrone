@@ -1,3 +1,4 @@
+#include "include/ui/utils/Language.hpp"
 #include "include/ui/profile/edit_trusttunnel.h"
 
 #include <QComboBox>
@@ -30,6 +31,7 @@ EditTrustTunnel::EditTrustTunnel(QWidget *parent)
       ui(new Ui::EditTrustTunnel) {
 
     ui->setupUi(this);
+    Language::onRetranslate(this, [this] { if (ui != nullptr) ui->retranslateUi(this); });
     connect(ui->quic, &QCheckBox::toggled, this, [this] {
         if (editor_state_changed) editor_state_changed();
     });

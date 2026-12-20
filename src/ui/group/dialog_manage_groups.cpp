@@ -1,3 +1,4 @@
+#include "include/ui/utils/Language.hpp"
 #include "include/ui/group/dialog_manage_groups.h"
 
 #include "include/configs/sub/GroupUpdater.hpp"
@@ -18,6 +19,7 @@
 
 DialogManageGroups::DialogManageGroups(QWidget *parent) : QDialog(parent), ui(new Ui::DialogManageGroups) {
     ui->setupUi(this);
+    Language::onRetranslate(this, [this] { if (ui != nullptr) ui->retranslateUi(this); });
 
     for (auto id: Configs::dataManager->groupsRepo->GetGroupsTabOrder()) {
         addGroupItem(id);

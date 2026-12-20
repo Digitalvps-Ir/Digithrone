@@ -1,3 +1,4 @@
+#include "include/ui/utils/Language.hpp"
 #include "include/ui/profile/edit_xrayvless.h"
 
 #include <QPointer>
@@ -19,6 +20,7 @@ EditXrayVless::EditXrayVless(QWidget *parent)
     : QWidget(parent),
       ui(new Ui::EditXrayVless) {
     ui->setupUi(this);
+    Language::onRetranslate(this, [this] { if (ui != nullptr) ui->retranslateUi(this); });
 
     QStringList flows = {""};
     flows << Configs::xrayFlows;

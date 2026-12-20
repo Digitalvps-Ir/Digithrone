@@ -180,6 +180,8 @@ namespace Configs {
         struct BuildContext {
             BuildPolicy policy = PolicyFor(BuildPurpose::Run);
             bool tunEnabled = false;
+            // Windows-only Zeltun engine: no sing-box tun inbound, split rules are applied by Zeltun.
+            bool zeltunTun = false;
             bool l3Bridge = false;
             bool isResolvedUsed = false;
             bool proxyUsesXray = false;

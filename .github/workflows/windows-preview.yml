@@ -81,6 +81,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'protoc failed' }
           Pop-Location
           Push-Location core
+          go test ./internal/zeltun
+          if ($LASTEXITCODE -ne 0) { throw 'Zeltun helper tests failed' }
           $tags = 'with_clash_api,with_quic,with_wireguard,with_utls,with_dhcp,with_tailscale,with_openvpn,with_openconnect,with_purego,with_naive_outbound,badlinkname,tfogo_checklinkname0'
           $cronetLib = 'github.com/sagernet/cronet-go/lib/windows_amd64'
           go mod download $cronetLib
@@ -133,7 +135,8 @@ jobs:
       - name: Verify the preview launches with disposable settings
         shell: pwsh
         run: |
-          Copy-Item -LiteralPath build/DigiThrone.exe,core-artifact/ThroneCore.exe,core-artifact/libcronet.dll,LICENSE -Destination preview
+          Copy-Item -LiteralPath build/DigiThrone.exe,core-artifact/ThroneCore.exe,core-artifact/libcronet.dll,LICENSE,res/zeltun/zeltun.dll,res/zeltun/wintun.dll -Destination preview
+          Copy-Item -LiteralPath res/zeltun/LICENSE -Destination preview/ZELTUN-LICENSE.txt
           Move-Item -LiteralPath preview/ThroneCore.exe -Destination preview/DigiThroneCore.exe -Force
           if ((Get-Item -LiteralPath preview/DigiThrone.exe).VersionInfo.FileDescription -ne 'DigiThrone') {
             throw 'DigiThrone executable branding is missing'
@@ -180,7 +183,7 @@ jobs:
           $installDir = Join-Path $env:RUNNER_TEMP 'digithrone-installed\DigiThrone'
           $install = Start-Process -FilePath $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/DIR=`"$installDir`"" -Wait -PassThru
           if ($install.ExitCode -ne 0) { throw "Installer exited with $($install.ExitCode)" }
-          foreach ($name in 'DigiThrone.exe', 'DigiThroneCore.exe', 'libcronet.dll', 'unins000.exe') {
+          foreach ($name in 'DigiThrone.exe', 'DigiThroneCore.exe', 'libcronet.dll', 'zeltun.dll', 'wintun.dll', 'unins000.exe') {
             if (-not (Test-Path -LiteralPath (Join-Path $installDir $name))) { throw "Installed file is missing: $name" }
           }
           $config = Join-Path $env:RUNNER_TEMP 'digithrone-installed-smoke'

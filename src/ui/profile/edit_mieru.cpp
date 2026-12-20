@@ -1,3 +1,4 @@
+#include "include/ui/utils/Language.hpp"
 #include "include/ui/profile/edit_mieru.h"
 
 #include "include/ui/utils/GuiUtils.hpp"
@@ -5,6 +6,7 @@
 
 EditMieru::EditMieru(QWidget *parent) : QWidget(parent), ui(new Ui::EditMieru) {
     ui->setupUi(this);
+    Language::onRetranslate(this, [this] { if (ui != nullptr) ui->retranslateUi(this); });
     ui->transport->addItems(Configs::mieruTransports);
     ui->multiplexing->addItems(Configs::mieruMultiplexing);
     // Server Ports decide whether the outer Port is required.

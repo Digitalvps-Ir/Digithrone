@@ -1,3 +1,4 @@
+#include "include/ui/utils/Language.hpp"
 #include "include/ui/profile/edit_hysteria.h"
 
 #include <limits>
@@ -23,6 +24,7 @@ EditHysteria::EditHysteria(QWidget *parent)
     : QWidget(parent),
       ui(new Ui::EditHysteria) {
     ui->setupUi(this);
+    Language::onRetranslate(this, [this] { if (ui != nullptr) ui->retranslateUi(this); });
 
     const auto updateLayout = [this] {
         editHysteriaLayout(ui->protocol_version->currentText(), obfsType());

@@ -1,3 +1,4 @@
+#include "include/ui/utils/Language.hpp"
 #include "include/ui/setting/DiagnosticsTab.h"
 
 #include "include/global/Configs.hpp"
@@ -26,6 +27,7 @@ namespace {
 
 DiagnosticsTab::DiagnosticsTab(QWidget *parent) : QWidget(parent), ui(new Ui::DiagnosticsTab) {
     ui->setupUi(this);
+    Language::onRetranslate(this, [this] { if (ui != nullptr) ui->retranslateUi(this); });
 
     // Without this, Start stretches across the row whenever the bar is hidden.
     auto barPolicy = ui->progress->sizePolicy();
