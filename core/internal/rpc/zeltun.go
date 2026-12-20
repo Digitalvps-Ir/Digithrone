@@ -145,6 +145,6 @@ func startZeltunTun(in *gen.LoadConfigReq) error {
 	}
 	done := make(chan struct{})
 	zeltunLogDone = done
-	go zeltun.LogLoop(done, log.Println)
+	go zeltun.LogLoop(done, func(line string) { log.Println(line) })
 	return nil
 }

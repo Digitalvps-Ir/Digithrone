@@ -1,4 +1,5 @@
 #include "include/ui/utils/CommandPalette.h"
+#include "include/ui/utils/Language.hpp"
 
 #include <algorithm>
 
@@ -250,6 +251,19 @@ CommandPalette::CommandPalette(QWidget *parent, QList<QPair<QString, QMenu *>> m
 
     const int lineHeight = fontMetrics().height();
     resize(lineHeight * 36, lineHeight * 28);
+
+    Language::onRetranslate(this, [this] {
+        // Menus and actions belong to the main window and retranslate on their own top-level event;
+        // wait one event-loop turn so the palette collects their new labels.
+        QTimer::singleShot(0, this, [this] {
+            setWindowTitle(tr("Search Settings"));
+            edit->setPlaceholderText(tr("Search settings"));
+            edit->setAccessibleName(tr("Search settings"));
+            hint->setText(tr("↑↓ move · Enter run · Esc close · > commands only · @ settings only"));
+            refreshCommands();
+            refilter({}, true);
+        });
+    });
 }
 
 QString CommandPalette::plainText(QString text) {
