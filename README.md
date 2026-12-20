@@ -1,62 +1,76 @@
 # DigiThrone
 
-<img src="res/branding/digithrone-mark.png" width="112" height="112" alt="DigiThrone logo">
+<img src="res/branding/digithrone-mark.png" width="96" height="96" alt="DigiThrone logo">
 
-Windows-focused development of the [Throne](https://github.com/throneproj/Throne)
-desktop proxy client. The initial source baseline is
-[Throne 1.4.6](https://github.com/throneproj/Throne/releases/tag/1.4.6).
+**A modern Windows x64 desktop proxy client, built on [Throne](https://github.com/throneproj/Throne) 1.4.6 and powered by sing-box and Xray-core.**
 
-[فارسی](docs/README.fa.md) · [Build guide](docs/BUILD.md) ·
-[Windows test plan](docs/WINDOWS-VALIDATION.md) · [Upstream and license](docs/UPSTREAM.md)
+[![Platform](https://img.shields.io/badge/platform-Windows%2010%20%2F%2011%20x64-0f172a)](#download)
+[![License](https://img.shields.io/badge/license-GPL--3.0-f43f5e)](LICENSE)
+[![Latest release](https://img.shields.io/github/v/release/Digitalvps-Ir/Digithrone?label=release&color=f43f5e)](https://github.com/Digitalvps-Ir/Digithrone/releases/latest)
 
-## What is available
+[فارسی](docs/README.fa.md) · [Download](https://github.com/Digitalvps-Ir/Digithrone/releases/latest) · [Build guide](docs/BUILD.md) · [Windows validation](docs/WINDOWS-VALIDATION.md) · [Upstream and license](docs/UPSTREAM.md)
 
-The imported Qt client manages profiles and subscriptions, supports Shadowsocks
-and other upstream protocols, and can operate in System Proxy or TUN mode. See
-the [upstream documentation](https://throneproj.github.io/) for supported formats
-and settings.
+<p align="center">
+  <img src="docs/screenshots/dark.png" alt="DigiThrone dark theme" width="49%">
+  <img src="docs/screenshots/light.png" alt="DigiThrone light theme" width="49%">
+</p>
 
-The DigiThrone interface uses a Shadcn-inspired design system with zinc
-surfaces and a rose accent in dark and light variants, switchable from the
-header together with a Persian/English language toggle that retranslates and
-mirrors the window in place, without restarting. The main window exposes
-System Proxy and TUN as separate controls beside the current connection. See
-the [artwork sources](res/branding/README.md).
+## Highlights
 
-Routing validation covers Iranian domains and IP prefixes, local networks,
-and DNS in Raw routing profiles.
+- **Shadcn-inspired design system** — zinc surfaces with a rose accent in dark and light themes, rounded section cards, gradient primary actions, real check/radio marks, and consistent menus, tabs, inputs and tables.
+- **Live motion, kept light** — an animated header status indicator (amber connecting ring, green running halo), a one-time staggered reveal of the chrome, soft tab fades and a theme-change wash. Every transition is opacity-only and removes its graphics effect immediately; the status pulse stops while the window is hidden or minimised.
+- **Live Persian / English switch** — the header toggle retranslates and mirrors the window (RTL/LTR) in place, without restarting the app or reconnecting the core.
+- **Per-app Split Tunneling (TUN mode)** — send only chosen apps through the VPN, or let chosen apps bypass it while everything else uses the tunnel. Add apps from:
+  - **Add running app** (running-process picker with recent activity),
+  - **All apps** (installed-program picker built from Start Menu shortcuts and Windows App Paths, resolving Squirrel/Electron launchers such as Discord, with live search, multi-select and real app icons),
+  - **Browse .exe…** inside the All apps window,
+  - quick presets for Discord, Telegram, Chrome and Steam.
+  Rules are stored as portable settings and injected into generated TUN configs as `process_name` / `process_path` rules (`include` adds a catch-all direct rule; `exclude` keeps the active routing profile underneath).
+- **Complete proxy workspace** — profiles, subscriptions and groups; System Proxy, TUN and Core-only modes; routing profiles (structured and raw JSON); DNS settings and leak protection options; kill switch; WARP; rule-set updates; URL / speed / service / route tests; live connections, traffic graph, logs and runtime stats.
+- **Branded Windows packaging** — `DigiThrone-Setup-x64.exe` installer, portable `DigiThrone-Windows-x64.zip`, `SHA256SUMS`, CI that compiles the Go core from source, builds with Qt 6.12 / MSVC, silently installs, launches and uninstalls the app, and a built-in updater that verifies SHA-256 before installing.
+- **Artwork from DigitalVPS Motion Studio** — application icons are synced from the studio's DV Precision family with consistent 24px/1.7-stroke masks; see [artwork sources](res/branding/README.md).
 
-Per-app split tunneling is available from the **Split** button in the connection
-bar, or from the Routing and Tools menus. In TUN mode it can send only the
-chosen apps through the VPN, or let the chosen apps bypass the VPN while
-everything else uses it. Apps are added from the running process picker, the
-**All apps** installed-program picker (which also offers a `.exe` browser), or
-the Discord, Telegram, Chrome, and Steam quick presets.
-The chosen rules are stored as portable settings and appear in generated
-routing profiles as process rules (the active routing profile's own rules are
-overridden only in the include mode, where everything else goes direct).
+## Download
 
-## Get started
+Get the latest stable build from the [Releases page](https://github.com/Digitalvps-Ir/Digithrone/releases/latest):
 
-- **Install DigiThrone on Windows x64** — download the latest
-  `DigiThrone-Setup-x64.exe` installer (or the portable
-  `DigiThrone-Windows-x64.zip`) from
-  [DigiThrone Releases](https://github.com/Digitalvps-Ir/Digithrone/releases).
-  The Windows preview is built, installed and launch-tested by CI on every run.
-- **Build from source** — clone this repository and follow the [build guide](docs/BUILD.md).
-  Use the [Windows test plan](docs/WINDOWS-VALIDATION.md) before running test builds.
-- **Report a problem** — use the
-  [issue templates](https://github.com/Digitalvps-Ir/Digithrone/issues/new/choose).
-  Include your build, operating mode, route type, and sanitized evidence.
+| File | Use |
+| --- | --- |
+| `DigiThrone-Setup-x64.exe` | Recommended installer for Windows 10 / 11 x64 |
+| `DigiThrone-Windows-x64.zip` | Portable archive — extract and run `DigiThrone.exe` |
+| `SHA256SUMS` | Verify the downloads before running |
+
+```powershell
+Get-FileHash .\DigiThrone-Setup-x64.exe -Algorithm SHA256
+# Compare with the DigiThrone-Setup-x64.exe line in SHA256SUMS
+```
+
+**Notes**
+
+- **TUN mode and the kill switch** need the core to run with administrator rights. Click **TUN Mode** once and approve the Windows UAC prompt with **Grant privileges**; DigiThrone itself keeps running as a standard user. Split Tunneling applies to TUN traffic.
+- Subscription URLs, account keys and private servers are stored only on your machine. Never attach them to issues or pull requests.
+- For updates, the in-app checker reads the repository Releases API and verifies the downloaded installer against `SHA256SUMS`.
+
+## Build from source
+
+Prerequisites and exact CI steps are in [docs/BUILD.md](docs/BUILD.md). In short:
+
+- Qt 6.12.1 (Widgets, Network, LinguistTools), MSVC 2022, CMake + Ninja, OpenSSL 3
+- Go 1.27+ and `protoc` (36.2) with `protoc-gen-go` / `protoc-gen-go-grpc` to build `core/` as `DigiThroneCore.exe`
+- Windows x64 CI workflow: [`.github/workflows/windows-preview.yml`](.github/workflows/windows-preview.yml)
+
+Pushing a tag such as `v2.0.0` builds the tagged version and publishes a stable GitHub Release. Manual `workflow_dispatch` runs update the rolling `preview-windows-x64` pre-release.
 
 ## Source layout
 
 | Path | Contents |
 | --- | --- |
-| `src/`, `include/`, `res/` | Qt application, routing configuration, and resources |
+| `src/`, `include/`, `res/` | Qt/C++ application, themes, translations, artwork, UI logic |
 | `core/` | Go networking core and RPC definitions |
-| `script/`, `cmake/`, `dist/` | Build, validation, and packaging files |
-| `docs/` | DigiThrone guides and upstream provenance |
+| `script/`, `cmake/`, `dist/` | Build, validation, installer and packaging files |
+| `docs/` | Guides, screenshots, release notes, upstream provenance |
+| `.github/` | CI workflows and issue / PR templates |
 
-Community resources · [Contributing](CONTRIBUTING.md) ·
-[Security reports](SECURITY.md) · [Upstream changelog](CHANGELOG.md) · [GPL-3.0](LICENSE)
+## Credits and license
+
+DigiThrone is a modified distribution of [Throne](https://github.com/throneproj/Throne) and is licensed under **GPL-3.0** — see [LICENSE](LICENSE) and [docs/UPSTREAM.md](docs/UPSTREAM.md). It builds on sing-box, Xray-core, Qt, Go and their vendored dependencies; see the upstream credits and the notices shipped with those projects. Application icons come from [DigitalVPS Motion Studio](https://github.com/Digitalvps-Ir/Digitalvps-Motion-Studio) (DV Precision family and desktop supplements); fonts include Vazirmatn, Vazir, Inter and emoji fallbacks under their own licenses. Reach a private security report through [SECURITY.md](SECURITY.md); general contribution notes are in [CONTRIBUTING.md](CONTRIBUTING.md).
