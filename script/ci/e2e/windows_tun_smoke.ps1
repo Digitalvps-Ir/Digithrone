@@ -25,6 +25,7 @@ $socksPort = 11380
 $fixtureProcess = $null
 $appProcess = $null
 $lastConnectionCode = $null
+$lastConnectionError = ''
 
 foreach ($file in @($appExe, $Thronectl, $Fixtures)) {
     if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { throw "Missing test input: $file" }
@@ -51,6 +52,18 @@ function Get-Status {
     Invoke-Ctl -arguments @('--json', 'status') | ConvertFrom-Json
 }
 
+# DigiThrone is a GUI-subsystem executable on Windows: direct PowerShell invocation does not wait for the client result.
+function Invoke-AppClient([string]$mode) {
+    $outFile = Join-Path $work 'client.out'
+    $errFile = Join-Path $work 'client.err'
+    $process = Start-Process -FilePath $appExe -ArgumentList "$mode --data-dir `"$dataDir`"" -Wait -PassThru -NoNewWindow -RedirectStandardOutput $outFile -RedirectStandardError $errFile
+    [pscustomobject]@{
+        Code = $process.ExitCode
+        Out  = (Get-Content -LiteralPath $outFile -Raw -ErrorAction SilentlyContinue)
+        Err  = (Get-Content -LiteralPath $errFile -Raw -ErrorAction SilentlyContinue)
+    }
+}
+
 try {
     $fixtureProcess = Start-Process -FilePath 'python' -ArgumentList @('-I', $Fixtures, '--listen', '127.0.0.1', '--http-port', "$httpPort", '--socks-port', "$socksPort", '--alias', $target, '--log', $fixtureLog, '--ready-file', $fixtureReady) -PassThru -WindowStyle Hidden
     Wait-For 'HTTP and SOCKS fixtures' 10 { (Test-Path -LiteralPath $fixtureReady) -and -not $fixtureProcess.HasExited }
@@ -61,8 +74,10 @@ try {
     $connectionLines = @()
     Wait-For 'headless API connection file' 30 {
         if ($appProcess.HasExited) { throw "DigiThrone headless exited with $($appProcess.ExitCode) before the API was ready" }
-        $script:connectionLines = @(& $appExe --print-connection --data-dir $dataDir 2>$null)
-        $script:lastConnectionCode = $LASTEXITCODE
+        $client = Invoke-AppClient '--print-connection'
+        $script:connectionLines = @($client.Out -split "`r?`n")
+        $script:lastConnectionCode = $client.Code
+        $script:lastConnectionError = $client.Err
         $script:lastConnectionCode -eq 0 -and $script:connectionLines.Count -gt 0
     }
     foreach ($line in $connectionLines) {
@@ -100,6 +115,7 @@ try {
 } catch {
     Write-Warning "TUN smoke failed: $_"
     Write-Host "Headless exit: $(if ($appProcess -and $appProcess.HasExited) { $appProcess.ExitCode } else { 'running' }); --print-connection exit: $lastConnectionCode"
+    if ($lastConnectionError) { Write-Host "--print-connection stderr: $lastConnectionError" }
     $log = Join-Path $dataDir 'config/logs/throne.log'
     if (Test-Path -LiteralPath $log) {
         Get-Content -LiteralPath $log -Tail 40 | Where-Object { $_ -notmatch '(?i)key|password|token' } | ForEach-Object { Write-Host "app: $_" }
