@@ -32,7 +32,7 @@ jobs:
             $title = "DigiThrone $tag"
             $notes = "Stable DigiThrone $tag Windows x64 release. Built and tested in CI with the DigiThrone-Setup-x64.exe installer and portable DigiThrone-Windows-x64.zip archive."
           } else {
-            $version = '1.4.6-digithrone'
+            $version = '2.1.1-ui-preview'
             $tag = 'preview-windows-x64'
             $pre = 'true'
             $title = 'DigiThrone Windows x64 preview'
