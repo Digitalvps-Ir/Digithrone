@@ -213,6 +213,25 @@ jobs:
               Start-Process -FilePath $uninstaller -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait | Out-Null
             }
           }
+      - name: Check out the API test client
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: throneproj/Throne-api
+          ref: d5648da8cb03c01643825759561ec91a5fa2ef04
+          path: throne-api
+          persist-credentials: false
+      - name: Build the API test client
+        shell: pwsh
+        run: |
+          Push-Location throne-api
+          go build -trimpath -o "$env:RUNNER_TEMP\thronectl.exe" ./cmd/thronectl
+          if ($LASTEXITCODE -ne 0) { throw 'thronectl build failed' }
+          Pop-Location
+      - name: Test TUN on the disposable Windows runner
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          pwsh -NoProfile -File script/ci/e2e/windows_tun_smoke.ps1 -AppDir (Resolve-Path preview).Path -Thronectl "$env:RUNNER_TEMP\thronectl.exe" -Fixtures (Resolve-Path script/ci/smoke_fixtures.py).Path
       - name: Checksums and tested Windows artifacts
         shell: pwsh
         run: |
