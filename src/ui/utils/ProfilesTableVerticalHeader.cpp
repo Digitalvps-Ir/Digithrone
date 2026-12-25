@@ -59,9 +59,9 @@ void ProfilesTableVerticalHeader::updateWidthFromRowCount() {
     const QFontMetrics fm(font());
     int rows = m_model ? m_model->rowCount() : 0;
     const QString maxNum = (rows <= 0) ? QStringLiteral("1") : QString::number(rows);
-    // A calm 38px rail with room for a three-digit row number and a small pin badge.
-    int w = qMax(38, fm.horizontalAdvance(maxNum) + 22);
-    if (m_pinnedVisible) w += 16;
+    // Keep the row rail narrow while leaving room for long row numbers and a pin.
+    int w = qMax(34, fm.horizontalAdvance(maxNum) + 18);
+    if (m_pinnedVisible) w += 14;
     setMinimumWidth(w);
     setMaximumWidth(w);
 }
@@ -130,7 +130,7 @@ void ProfilesTableVerticalHeader::paintSection(QPainter *painter, const QRect &r
     painter->fillRect(QRect(dividerX, rect.top(), 1, rect.height()), divider);
     painter->setRenderHint(QPainter::Antialiasing, true);
 
-    const int reserve = m_pinnedVisible ? 16 : 0;
+    const int reserve = m_pinnedVisible ? 14 : 0;
     const int inset = 3;
     QRect labelRect = rect;
     if (rtl) {
@@ -142,7 +142,7 @@ void ProfilesTableVerticalHeader::paintSection(QPainter *painter, const QRect &r
     }
 
     if (pinned && m_pinnedVisible) {
-        const int badgeSide = 15;
+        const int badgeSide = 13;
         const int badgeX = rtl ? rect.right() - badgeSide - 2 : rect.left() + 2;
         const QRectF badge(badgeX, rect.center().y() - badgeSide / 2.0 + 0.5, badgeSide, badgeSide);
         QColor badgeFill = tokens.success;
@@ -153,7 +153,7 @@ void ProfilesTableVerticalHeader::paintSection(QPainter *painter, const QRect &r
         painter->setBrush(badgeFill);
         painter->drawRoundedRect(badge.adjusted(0.5, 0.5, -0.5, -0.5), 5, 5);
 
-        const int iconSide = 10;
+        const int iconSide = 9;
         const QRect iconRect(qRound(badge.center().x() - iconSide / 2.0), qRound(badge.center().y() - iconSide / 2.0), iconSide, iconSide);
         QPixmap pin = QIcon(QStringLiteral(":/motion/pin.png")).pixmap(QSize(iconSide, iconSide), devicePixelRatioF());
         QPainter tint(&pin);

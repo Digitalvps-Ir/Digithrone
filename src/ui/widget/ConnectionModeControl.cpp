@@ -31,7 +31,7 @@ ConnectionModeControl::ConnectionModeControl(QWidget *parent) : QCheckBox(parent
 
 QSize ConnectionModeControl::sizeHint() const {
     const int labelWidth = fontMetrics().size(Qt::TextShowMnemonic, text()).width();
-    return {2 * inset + glyphWidth + 2 * gap + labelWidth + trackWidth, qMax(40, fontMetrics().height() + 20)};
+    return {2 * inset + glyphWidth + 2 * gap + labelWidth + trackWidth, qMax(36, fontMetrics().height() + 16)};
 }
 
 QSize ConnectionModeControl::minimumSizeHint() const {
