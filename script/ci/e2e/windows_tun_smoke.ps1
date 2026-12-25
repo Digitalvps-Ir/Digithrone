@@ -54,7 +54,7 @@ try {
     $fixtureProcess = Start-Process -FilePath 'python' -ArgumentList @('-I', $Fixtures, '--listen', '127.0.0.1', '--http-port', "$httpPort", '--socks-port', "$socksPort", '--alias', $target, '--log', $fixtureLog, '--ready-file', $fixtureReady) -PassThru -WindowStyle Hidden
     Wait-For 'HTTP and SOCKS fixtures' 10 { (Test-Path -LiteralPath $fixtureReady) -and -not $fixtureProcess.HasExited }
 
-    $appProcess = Start-Process -FilePath $appExe -ArgumentList @('--headless', '-appdata', $dataDir) -PassThru -WindowStyle Hidden
+    $appProcess = Start-Process -FilePath $appExe -ArgumentList @('--headless', '--data-dir', $dataDir) -PassThru -WindowStyle Hidden
     Wait-For 'DigiThrone headless database' 20 { (Test-Path -LiteralPath (Join-Path $dataDir 'config/throne.db')) -and -not $appProcess.HasExited }
 
     $connectionLines = @()
