@@ -22,6 +22,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: Resolve version and release target
         shell: pwsh
         run: |
@@ -32,7 +33,9 @@ jobs:
             $title = "DigiThrone $tag"
             $notes = "Stable DigiThrone $tag Windows x64 release. Built and tested in CI with the DigiThrone-Setup-x64.exe installer and portable DigiThrone-Windows-x64.zip archive."
           } else {
-            $version = '2.1.1-ui-preview'
+            $baseTag = (git describe --tags --abbrev=0 --match 'v[0-9]*' HEAD).Trim()
+            if ($LASTEXITCODE -ne 0 -or $baseTag -notmatch '^v\d+\.\d+\.\d+$') { throw 'No stable version tag found for preview' }
+            $version = "$($baseTag.Substring(1))-ui-preview.$env:GITHUB_RUN_NUMBER"
             $tag = 'preview-windows-x64'
             $pre = 'true'
             $title = 'DigiThrone Windows x64 preview'
@@ -132,6 +135,11 @@ jobs:
           & $buildScript
           if ($LASTEXITCODE -ne 0) { throw 'DigiThrone compilation failed' }
           if (-not (Test-Path -LiteralPath build/DigiThrone.exe)) { throw 'DigiThrone.exe was not produced' }
+          $expected = ($env:APP_VERSION -split '-')[0] -split '\.'
+          $actual = (Get-Item -LiteralPath build/DigiThrone.exe).VersionInfo
+          if ($actual.FileMajorPart -ne [int]$expected[0] -or $actual.FileMinorPart -ne [int]$expected[1] -or $actual.FileBuildPart -ne [int]$expected[2]) {
+            throw "Built executable version $($actual.FileVersion) does not match $env:APP_VERSION"
+          }
       - name: Verify the preview launches with disposable settings
         shell: pwsh
         run: |
