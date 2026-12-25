@@ -67,17 +67,13 @@ void MainWindow::applyTopBarMetrics() {
     // Drop the previous run's floor: a stale minimum gets baked into minimumSizeHint() below.
     for (auto* b : menuButtons) b->setMinimumWidth(0);
 
-    int uniformButtonWidth = 0;
     for (auto* b : menuButtons) {
         b->ensurePolished();
-        uniformButtonWidth = qMax(uniformButtonWidth, b->sizeHint().width());
+        // Keep each menu as wide as its own label. Giving all five the width of the
+        // longest translation crowds the brand and inflates the window minimum.
+        const int slack = usesTightLabels() ? 2 * fontMetrics().horizontalAdvance(' ') : 4;
+        b->setMinimumWidth(b->sizeHint().width() + slack);
     }
-
-    // CJK glyphs and long RU labels fill QToolButton's one-space slack and run into the chevron (#1665, #1829).
-    if (usesTightLabels()) {
-        uniformButtonWidth += 2 * fontMetrics().horizontalAdvance(' ');
-    }
-    for (auto* b : menuButtons) b->setMinimumWidth(uniformButtonWidth);
 
     auto* centralLayout = centralWidget()->layout();
     // Nested layouts keep stale minimums until the next layout pass.
@@ -102,7 +98,7 @@ void MainWindow::UpdateDataView(bool force)
         ui->data_view->setToolTip(content.toolTip);
         const bool hasActivity = !content.html.trimmed().isEmpty();
         ui->connectionHint->setVisible(!hasActivity);
-        ui->connectionHintTitle->setVisible(!hasActivity);
+        ui->connectionHintTitle->setVisible(true);
     }, true);
     lastUpdatedMs.store(QDateTime::currentMSecsSinceEpoch());
 }
@@ -258,12 +254,12 @@ void MainWindow::refresh_status(const QString &traffic_update) {
     if (QDateTime::currentSecsSinceEpoch() - last_test_time > 2) {
         QString runningLabelText;
         if (running) {
-            runningLabelText = QString("[%1] %2").arg(group_name, running->outbound->DisplayName());
-            if (!runningDetail.isEmpty()) {
-                runningLabelText += "\n" + runningDetail;
-            }
+            runningLabelText = running->outbound->DisplayName();
+            ui->label_running->setToolTip(QString("[%1] %2").arg(group_name, runningLabelText)
+                                          + (runningDetail.isEmpty() ? QString() : "\n" + runningDetail));
         } else {
             runningLabelText = tr("Not Running");
+            ui->label_running->setToolTip({});
         }
         ui->label_running->setText(runningLabelText);
     }
@@ -284,8 +280,6 @@ void MainWindow::refresh_status(const QString &traffic_update) {
     if (select_mode) {
         ui->label_running->setText(tr("Select") + " *");
         ui->label_running->setToolTip(tr("Double-click or press Enter to pick a profile; Esc to cancel."));
-    } else {
-        ui->label_running->setToolTip({});
     }
 
     refresh_window_title();
@@ -389,6 +383,12 @@ void MainWindow::refresh_startstop_button() {
     else if (get_profile_to_start() >= 0) state = StartStopButton::State::Idle;
     else state = StartStopButton::State::Disabled;
     btn->setState(state);
+    if (connecting && !stopHeld) ui->connectionHintTitle->setText(tr("Connecting"));
+    else if (connecting || disconnecting) ui->connectionHintTitle->setText(tr("Disconnecting"));
+    else if (running != nullptr && mode == StartStopButton::Mode::Tun) ui->connectionHintTitle->setText(tr("Connected · %1").arg(tr("TUN Mode")));
+    else if (running != nullptr && mode == StartStopButton::Mode::SystemProxy) ui->connectionHintTitle->setText(tr("Connected · %1").arg(tr("System Proxy")));
+    else if (running != nullptr) ui->connectionHintTitle->setText(tr("Connected · %1").arg(tr("Core")));
+    else ui->connectionHintTitle->setText(tr("Not Running"));
 
     auto lock = StartStopButton::Lock::Hidden;
     if (settings->kill_switch) {

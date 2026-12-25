@@ -32,7 +32,7 @@ jobs:
             $title = "DigiThrone $tag"
             $notes = "Stable DigiThrone $tag Windows x64 release. Built and tested in CI with the DigiThrone-Setup-x64.exe installer and portable DigiThrone-Windows-x64.zip archive."
           } else {
-            $version = '1.4.6-digithrone'
+            $version = '2.1.1-ui-preview'
             $tag = 'preview-windows-x64'
             $pre = 'true'
             $title = 'DigiThrone Windows x64 preview'
@@ -214,30 +214,12 @@ jobs:
             "$zip  DigiThrone-Windows-x64.zip"
             "$setup  DigiThrone-Setup-x64.exe"
           ) | Set-Content -LiteralPath out/SHA256SUMS -Encoding ascii
-      - name: Publish the tested Windows preview release
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          $tag = $env:RELEASE_TAG
-          $title = $env:RELEASE_TITLE
-          $notes = $env:RELEASE_NOTES
-          $pre = $env:RELEASE_PRERELEASE -eq 'true'
-          gh release view $tag --repo $env:GITHUB_REPOSITORY *> $null
-          if ($LASTEXITCODE -ne 0) {
-            $createArgs = @('release', 'create', $tag, '--repo', $env:GITHUB_REPOSITORY, '--title', $title, '--notes', $notes, '--target', $env:GITHUB_SHA)
-            if ($pre) { $createArgs += '--prerelease' } else { $createArgs += '--latest' }
-            & gh @createArgs
-            if ($LASTEXITCODE -ne 0) { throw 'Release creation failed' }
-          }
-          # Asset uploads occasionally hit HTTP 408 from uploads.github.com; retry before failing the job.
-          $uploaded = $false
-          for ($attempt = 1; $attempt -le 3 -and -not $uploaded; $attempt++) {
-            & gh release upload $tag out/DigiThrone-Windows-x64.zip out/DigiThrone-Setup-x64.exe out/SHA256SUMS --repo $env:GITHUB_REPOSITORY --clobber
-            if ($LASTEXITCODE -eq 0) { $uploaded = $true } else { Start-Sleep -Seconds 10 }
-          }
-          if (-not $uploaded) { throw 'Release asset upload failed' }
-          $editArgs = @('release', 'edit', $tag, '--repo', $env:GITHUB_REPOSITORY, '--title', $title, '--notes', $notes)
-          if ($pre) { $editArgs += '--prerelease' } else { $editArgs += '--latest' }
-          & gh @editArgs
-          if ($LASTEXITCODE -ne 0) { throw 'Release notes update failed' }
+      - name: Keep the Windows preview for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: DigiThrone-UI-preview-${{ github.run_number }}
+          path: |
+            out/DigiThrone-Windows-x64.zip
+            out/DigiThrone-Setup-x64.exe
+            out/SHA256SUMS
+          if-no-files-found: error

@@ -48,6 +48,7 @@ signals:
     void themeChanged(QString themeName);
 
 private:
+    bool eventFilter(QObject *watched, QEvent *event) override;
     int m_paneCornerRadius = 0;
     QHash<int, QIcon> standardIcons; // the current style's; ApplyTheme() reloads the message box icons
     bool applying = false;

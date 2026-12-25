@@ -42,7 +42,7 @@
       <enum>Qt::TextElideMode::ElideNone</enum>
      </property>
      <property name="usesScrollButtons">
-      <bool>false</bool>
+      <bool>true</bool>
      </property>
      <widget class="QWidget" name="tab_general">
       <attribute name="title">

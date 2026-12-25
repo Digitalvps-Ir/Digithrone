@@ -10313,6 +10313,10 @@ Error: %1</source>
         <translation>متصل · %1</translation>
     </message>
     <message>
+        <source>Core</source>
+        <translation>هسته</translation>
+    </message>
+    <message>
         <source>Not connected</source>
         <translation>متصل نیست</translation>
     </message>
