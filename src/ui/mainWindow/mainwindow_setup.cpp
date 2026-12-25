@@ -67,6 +67,7 @@
 #include <QClipboard>
 #include <QComboBox>
 #include <QDialogButtonBox>
+#include <QFontDatabase>
 #include <QFormLayout>
 #include <QVBoxLayout>
 #include <QScrollArea>
@@ -245,12 +246,12 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
         const QList<int> sizes = ui->splitter->sizes();
         if (sizes.size() == 2 && sizes[1] > 0 && sizes[0] < sizes[1]) {
             const int total = sizes[0] + sizes[1];
-            ui->splitter->setSizes({total * 58 / 100, total * 42 / 100});
+            ui->splitter->setSizes({total * 65 / 100, total * 35 / 100});
         }
     } else {
         // Fresh DigiThrone layout: profiles are the working surface, logs stay below.
         const int available = qMax(320, ui->splitter->height());
-        ui->splitter->setSizes({available * 58 / 100, available * 42 / 100});
+        ui->splitter->setSizes({available * 65 / 100, available * 35 / 100});
     }
     setLogHighlighter(themeUsesDarkLog(Configs::dataManager->settingsRepo->theme));
     setupLogView();

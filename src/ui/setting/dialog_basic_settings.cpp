@@ -580,18 +580,22 @@ QList<QWidget *> DialogBasicSettings::UnavailableWidgets(const Ui::DialogBasicSe
 
 void DialogBasicSettings::refreshUrlSchemeStatus() {
     const auto &tk = themeManager()->tokens;
-    const auto show = [&](QLabel *status, Association a) {
+    const auto show = [&](QLabel *status, QPushButton *install, QPushButton *uninstall, Association a) {
         if (!UrlScheme_IsSupported(a)) {
             status->setText(tr("Not available for this installation"));
             status->setStyleSheet(QStringLiteral("color: %1;").arg(tk.muted.name()));
+            install->hide();
+            uninstall->hide();
             return;
         }
         const bool installed = UrlScheme_IsCurrent(a);
         status->setText(installed ? tr("Installed") : tr("Not installed"));
         status->setStyleSheet(QStringLiteral("color: %1;").arg((installed ? tk.success : tk.muted).name()));
+        install->setVisible(!installed);
+        uninstall->setVisible(installed);
     };
-    show(ui->url_scheme_status, Association::Links);
-    show(ui->file_assoc_status, Association::ConfigFiles);
+    show(ui->url_scheme_status, ui->url_scheme_install, ui->url_scheme_uninstall, Association::Links);
+    show(ui->file_assoc_status, ui->file_assoc_install, ui->file_assoc_uninstall, Association::ConfigFiles);
 }
 
 void DialogBasicSettings::accept() {
