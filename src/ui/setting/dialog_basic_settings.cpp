@@ -38,13 +38,16 @@
 #include <QStandardItemModel>
 #include <QFile>
 #include <QFormLayout>
+#include <QHBoxLayout>
 #include <QLineEdit>
+#include <QListWidget>
 #include <QLocale>
 #include <QPointer>
 #include <QProgressDialog>
 #include <QScrollBar>
 #include <QSysInfo>
 #include <QTreeWidget>
+#include <QTabBar>
 #include <QUrl>
 
 #include <algorithm>
@@ -219,7 +222,12 @@ DialogBasicSettings::DialogBasicSettings(QWidget *parent)
     : QDialog(parent), ui(new Ui::DialogBasicSettings) {
     snapshot_ = *Configs::dataManager->settingsRepo;
     ui->setupUi(this);
-    Language::onRetranslate(this, [this] { if (ui != nullptr) ui->retranslateUi(this); });
+    Language::onRetranslate(this, [this] {
+        if (ui == nullptr) return;
+        ui->retranslateUi(this);
+        ui->tabWidget->setTabText(ui->tabWidget->count() - 1, tr("Diagnostics"));
+        refreshSettingsNavigation();
+    });
     form = new Validation::Form(this);
     form->attachStatus(ui->buttonBox);
     ADD_ASTERISK(this);
@@ -459,6 +467,32 @@ DialogBasicSettings::DialogBasicSettings(QWidget *parent)
     S_LOAD_BOOL(skip_cert)
 
     ui->tabWidget->addTab(new DiagnosticsTab(ui->tabWidget), tr("Diagnostics"));
+    // Keep QTabWidget as the page owner while giving the ten sections a stable,
+    // readable navigation column. This preserves currentIndex for callers/search.
+    ui->gridLayout->removeWidget(ui->tabWidget);
+    auto *tabHost = new QWidget(this);
+    auto *tabLayout = new QHBoxLayout(tabHost);
+    tabLayout->setContentsMargins(0, 0, 0, 0);
+    tabLayout->setSpacing(12);
+    settingsNavigation_ = new QListWidget(tabHost);
+    settingsNavigation_->setObjectName(QStringLiteral("settingsNavigation"));
+    settingsNavigation_->setAccessibleName(windowTitle());
+    settingsNavigation_->setFixedWidth(176);
+    settingsNavigation_->setFrameShape(QFrame::NoFrame);
+    settingsNavigation_->setUniformItemSizes(true);
+    settingsNavigation_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    settingsNavigation_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
+    tabLayout->addWidget(settingsNavigation_);
+    tabLayout->addWidget(ui->tabWidget, 1);
+    ui->tabWidget->tabBar()->hide();
+    ui->gridLayout->addWidget(tabHost, 0, 3);
+    refreshSettingsNavigation();
+    connect(settingsNavigation_, &QListWidget::currentRowChanged, ui->tabWidget, [this](int row) {
+        if (row >= 0 && row != ui->tabWidget->currentIndex()) ui->tabWidget->setCurrentIndex(row);
+    });
+    connect(ui->tabWidget, &QTabWidget::currentChanged, settingsNavigation_, [this](int index) {
+        if (settingsNavigation_->currentRow() != index) settingsNavigation_->setCurrentRow(index);
+    });
     bindValidation();
 
     // The .ui geometry underruns real font metrics/translations and Qt then overlaps the rows (#1671).
@@ -472,6 +506,19 @@ DialogBasicSettings::DialogBasicSettings(QWidget *parent)
 
 DialogBasicSettings::~DialogBasicSettings() {
     delete ui;
+}
+
+void DialogBasicSettings::refreshSettingsNavigation() {
+    if (settingsNavigation_ == nullptr || ui == nullptr) return;
+    while (settingsNavigation_->count() > ui->tabWidget->count())
+        delete settingsNavigation_->takeItem(settingsNavigation_->count() - 1);
+    for (int i = 0; i < ui->tabWidget->count(); ++i) {
+        if (i == settingsNavigation_->count()) settingsNavigation_->addItem(QString());
+        auto *item = settingsNavigation_->item(i);
+        item->setText(ui->tabWidget->tabText(i));
+        item->setTextAlignment(Qt::AlignVCenter | Qt::AlignLeading);
+    }
+    settingsNavigation_->setCurrentRow(ui->tabWidget->currentIndex());
 }
 
 void DialogBasicSettings::bindValidation() {

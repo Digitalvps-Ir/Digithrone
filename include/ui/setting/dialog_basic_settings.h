@@ -19,6 +19,7 @@ namespace Validation {
 }
 
 class ServiceCheckSelector;
+class QListWidget;
 
 class DialogBasicSettings : public QDialog {
     Q_OBJECT
@@ -47,6 +48,9 @@ private:
     Configs::SettingsValues snapshot_;
 
     ServiceCheckSelector *serviceChecks_ = nullptr;
+    QListWidget *settingsNavigation_ = nullptr;
+
+    void refreshSettingsNavigation();
 
     void bindValidation();
 

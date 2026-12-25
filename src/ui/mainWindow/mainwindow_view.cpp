@@ -67,17 +67,13 @@ void MainWindow::applyTopBarMetrics() {
     // Drop the previous run's floor: a stale minimum gets baked into minimumSizeHint() below.
     for (auto* b : menuButtons) b->setMinimumWidth(0);
 
-    int uniformButtonWidth = 0;
     for (auto* b : menuButtons) {
         b->ensurePolished();
-        uniformButtonWidth = qMax(uniformButtonWidth, b->sizeHint().width());
+        // Keep each menu as wide as its own label. Giving all five the width of the
+        // longest translation crowds the brand and inflates the window minimum.
+        const int slack = usesTightLabels() ? 2 * fontMetrics().horizontalAdvance(' ') : 4;
+        b->setMinimumWidth(b->sizeHint().width() + slack);
     }
-
-    // CJK glyphs and long RU labels fill QToolButton's one-space slack and run into the chevron (#1665, #1829).
-    if (usesTightLabels()) {
-        uniformButtonWidth += 2 * fontMetrics().horizontalAdvance(' ');
-    }
-    for (auto* b : menuButtons) b->setMinimumWidth(uniformButtonWidth);
 
     auto* centralLayout = centralWidget()->layout();
     // Nested layouts keep stale minimums until the next layout pass.

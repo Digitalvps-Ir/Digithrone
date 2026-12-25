@@ -9,6 +9,22 @@
 /* ---------- Base surfaces ---------- */
 QMainWindow, QDialog { background: #09090b; }
 QWidget#tabWidget, QWidget#stats_widget, QWidget#down_tab { background: transparent; }
+QListWidget#settingsNavigation {
+    background: #0f0f12;
+    border: 1px solid #27272a;
+    border-radius: 10px;
+    padding: 6px;
+    outline: none;
+}
+QListWidget#settingsNavigation::item {
+    min-height: 28px;
+    padding: 5px 9px;
+    margin: 1px 0;
+    border-radius: 6px;
+    color: #a1a1aa;
+}
+QListWidget#settingsNavigation::item:hover { background: #18181b; color: #fafafa; }
+QListWidget#settingsNavigation::item:selected { background: #27272a; color: #fafafa; border-left: 2px solid #f43f5e; }
 
 /* ---------- Header / brand ---------- */
 QWidget#headerBar {
