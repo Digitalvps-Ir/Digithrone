@@ -57,8 +57,11 @@ try {
     $appProcess = Start-Process -FilePath $appExe -ArgumentList @('--headless', '-appdata', $dataDir) -PassThru -WindowStyle Hidden
     Wait-For 'DigiThrone headless database' 20 { (Test-Path -LiteralPath (Join-Path $dataDir 'config/throne.db')) -and -not $appProcess.HasExited }
 
-    $connectionLines = & $appExe --print-connection --data-dir $dataDir
-    if ($LASTEXITCODE -ne 0) { throw 'DigiThrone --print-connection failed' }
+    $connectionLines = @()
+    Wait-For 'headless API connection file' 30 {
+        $script:connectionLines = @(& $appExe --print-connection --data-dir $dataDir 2>$null)
+        $LASTEXITCODE -eq 0 -and $script:connectionLines.Count -gt 0
+    }
     foreach ($line in $connectionLines) {
         if ($line -match '^export (THRONE_ADDR|THRONE_KEY_FILE)=(.*)$') {
             $value = $Matches[2].Trim("'")
