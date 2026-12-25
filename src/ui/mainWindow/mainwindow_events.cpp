@@ -12,11 +12,6 @@
 #include "include/ui/utils/Motion.hpp"
 #include "include/ui/widget/TrayOtpCodes.hpp"
 #include "include/ui/widget/TrayProfileSelector.hpp"
-#include "include/ui/setting/ThemeManager.hpp"
-
-#ifdef Q_OS_WIN
-#include "include/sys/windows/WindowChrome.h"
-#endif
 
 #ifdef Q_OS_MACOS
 #include "include/sys/macos/MacOS.h"
@@ -27,9 +22,6 @@ namespace {
 #ifdef Q_OS_MACOS
         // Hidden rather than cleared, so the title still names the window in the Dock, Mission Control and VoiceOver.
         Mac_HideWindowTitle(window->winId());
-#elif defined(Q_OS_WIN)
-        const auto &tokens = themeManager()->tokens;
-        Windows_ApplyWindowChrome(window->winId(), tokens.surface, tokens.onSurface);
 #else
         Q_UNUSED(window)
 #endif

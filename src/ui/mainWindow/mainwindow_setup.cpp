@@ -37,9 +37,6 @@
 
 #include "include/ui/app/dialog_about.h"
 #include "include/ui/setting/ThemeManager.hpp"
-#ifdef Q_OS_WIN
-#include "include/sys/windows/WindowChrome.h"
-#endif
 #include "include/ui/setting/Icon.hpp"
 #include "include/ui/stats/dialog_traffic_stats.h"
 #include "include/ui/stats/RuntimeStatsWidget.h"
@@ -272,10 +269,6 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
     });
 #endif
     connect(themeManager(), &ThemeManager::themeChanged, this, [=,this](const QString& theme){
-#ifdef Q_OS_WIN
-        const auto &tokens = themeManager()->tokens;
-        Windows_ApplyWindowChrome(winId(), tokens.surface, tokens.onSurface);
-#endif
         setLogHighlighter(themeUsesDarkLog(theme));
         applyLogBrowserFont();
         updateHeaderControls();

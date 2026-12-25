@@ -11,6 +11,12 @@
 #include <QStyleFactory>
 #include <QStyleOptionViewItem>
 #include <QTableView>
+#include <QEvent>
+#include <QWidget>
+
+#ifdef Q_OS_WIN
+#include "include/sys/windows/WindowChrome.h"
+#endif
 
 #if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
 #include <QStyleHints>
@@ -34,6 +40,22 @@ Q_GLOBAL_STATIC(ThemeManager, themeManagerInstance)
 
 ThemeManager *themeManager() {
     return themeManagerInstance();
+}
+
+bool ThemeManager::eventFilter(QObject *watched, QEvent *event) {
+#ifdef Q_OS_WIN
+    if (event->type() == QEvent::Show) {
+        auto *window = qobject_cast<QWidget *>(watched);
+        if (window != nullptr && window->isWindow() &&
+            (window->windowType() == Qt::Window || window->windowType() == Qt::Dialog)) {
+            Windows_ApplyWindowChrome(window->winId(), tokens.surface, tokens.onSurface);
+        }
+    }
+#else
+    Q_UNUSED(watched)
+    Q_UNUSED(event)
+#endif
+    return false;
 }
 
 extern QString ReadFileText(const QString &path);
@@ -434,6 +456,9 @@ void ThemeManager::ApplyTheme(const QString &theme, bool force) {
 #ifdef Q_OS_MACOS
         qApp->installEventFilter(new UniformFormLayouts(qApp));
 #endif
+#ifdef Q_OS_WIN
+        qApp->installEventFilter(this);
+#endif
     }
 
     if (this->current_theme == theme && !force) {
@@ -525,6 +550,12 @@ void ThemeManager::ApplyTheme(const QString &theme, bool force) {
     qApp->setStyleSheet(sheet);
 
     current_theme = theme;
+#ifdef Q_OS_WIN
+    for (QWidget *window : QApplication::topLevelWidgets()) {
+        if (window->isVisible() && (window->windowType() == Qt::Window || window->windowType() == Qt::Dialog))
+            Windows_ApplyWindowChrome(window->winId(), tokens.surface, tokens.onSurface);
+    }
+#endif
     standardIcons.clear();
     // Loaded with the restyle, so the next dialog's validation marks don't pay for them.
     for (const auto pixmap : {QStyle::SP_MessageBoxCritical, QStyle::SP_MessageBoxWarning}) standardIcon(pixmap);
