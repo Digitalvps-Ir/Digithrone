@@ -24,6 +24,7 @@ $httpPort = 18380
 $socksPort = 11380
 $fixtureProcess = $null
 $appProcess = $null
+$lastConnectionCode = $null
 
 foreach ($file in @($appExe, $Thronectl, $Fixtures)) {
     if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { throw "Missing test input: $file" }
@@ -59,8 +60,10 @@ try {
 
     $connectionLines = @()
     Wait-For 'headless API connection file' 30 {
+        if ($appProcess.HasExited) { throw "DigiThrone headless exited with $($appProcess.ExitCode) before the API was ready" }
         $script:connectionLines = @(& $appExe --print-connection --data-dir $dataDir 2>$null)
-        $LASTEXITCODE -eq 0 -and $script:connectionLines.Count -gt 0
+        $script:lastConnectionCode = $LASTEXITCODE
+        $script:lastConnectionCode -eq 0 -and $script:connectionLines.Count -gt 0
     }
     foreach ($line in $connectionLines) {
         if ($line -match '^export (THRONE_ADDR|THRONE_KEY_FILE)=(.*)$') {
@@ -94,6 +97,14 @@ try {
     Wait-For 'TUN adapter removed or down' 30 { (Get-NetAdapter -Name 'throne-tun' -ErrorAction SilentlyContinue).Status -ne 'Up' }
     Invoke-Ctl -arguments @('--timeout', '60s', 'disconnect') | Out-Null
     Write-Host 'PASS: TUN shut down and the adapter is no longer up'
+} catch {
+    Write-Warning "TUN smoke failed: $_"
+    Write-Host "Headless exit: $(if ($appProcess -and $appProcess.HasExited) { $appProcess.ExitCode } else { 'running' }); --print-connection exit: $lastConnectionCode"
+    $log = Join-Path $dataDir 'config/logs/throne.log'
+    if (Test-Path -LiteralPath $log) {
+        Get-Content -LiteralPath $log -Tail 40 | Where-Object { $_ -notmatch '(?i)key|password|token' } | ForEach-Object { Write-Host "app: $_" }
+    }
+    throw
 } finally {
     if ($env:THRONE_ADDR -and $env:THRONE_KEY_FILE -and (Test-Path -LiteralPath $Thronectl)) {
         try { & $Thronectl --timeout 30s tun off 2>$null | Out-Null } catch { Write-Warning "TUN cleanup: $_" }
