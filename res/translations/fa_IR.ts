@@ -10313,18 +10313,6 @@ Error: %1</source>
         <translation>متصل · %1</translation>
     </message>
     <message>
-        <source>Connecting</source>
-        <translation>در حال اتصال</translation>
-    </message>
-    <message>
-        <source>TUN Mode</source>
-        <translation>حالت TUN</translation>
-    </message>
-    <message>
-        <source>System Proxy</source>
-        <translation>پروکسی سیستم</translation>
-    </message>
-    <message>
         <source>Core</source>
         <translation>هسته</translation>
     </message>
