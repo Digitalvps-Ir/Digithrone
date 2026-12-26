@@ -7,5 +7,6 @@
 // windowsFormat is the Proxy Format setting, e.g. "{ip}:{port}" or "socks={ip}:{port}"; other platforms ignore it.
 QString SystemProxy_Apply(const QString &host, int port, const QString &windowsFormat);
 
-// Undoes SystemProxy_Apply(); does nothing unless this process applied a proxy, so proxies set by other apps survive.
+// Restores the previous proxy flags and server only where this process still owns the setting.
+// Changes made by another app or the user after Apply are left untouched.
 QString SystemProxy_Clear();

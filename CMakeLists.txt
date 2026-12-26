@@ -36,6 +36,16 @@ endif ()
 
 find_package(Qt6 REQUIRED COMPONENTS Widgets Network LinguistTools ${QT_DBUS_COMPONENT})
 
+option(DIGITHRONE_SYSTEM_PROXY_SMOKE "Build the isolated Windows system proxy smoke test" OFF)
+if (WIN32 AND DIGITHRONE_SYSTEM_PROXY_SMOKE)
+    add_executable(DigiThroneSystemProxySmoke
+        script/ci/e2e/windows_system_proxy_smoke.cpp
+        src/sys/windows/SystemProxy.cpp)
+    target_include_directories(DigiThroneSystemProxySmoke PRIVATE "${CMAKE_SOURCE_DIR}")
+    target_link_libraries(DigiThroneSystemProxySmoke PRIVATE Qt6::Core wininet rasapi32)
+    set_target_properties(DigiThroneSystemProxySmoke PROPERTIES CXX_STANDARD 20)
+endif()
+
 include("cmake/nkr.cmake")
 
 #### Platform Variables ####
