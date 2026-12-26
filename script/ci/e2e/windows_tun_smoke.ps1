@@ -52,6 +52,26 @@ function Get-Status {
     Invoke-Ctl -arguments @('--json', 'status') | ConvertFrom-Json
 }
 
+# The mode matrix below runs only on a disposable Windows runner.
+function Set-FixtureRoute([string]$action, [int]$routeId, [int]$profileId) {
+    $rules = @{ proxy = ''; direct = ''; block = '' }
+    $rules[$action] = "ip:${target}`n"
+    $body = @{ simple = $rules } | ConvertTo-Json -Compress
+    Invoke-Ctl -arguments @('--timeout', '60s', 'call', 'PUT', "v1/routes/$routeId", '--body', $body) | Out-Null
+    Invoke-Ctl -arguments @('--timeout', '90s', 'call', 'PUT', 'v1/connection', '--body', (@{ profile = $profileId; restart = $true } | ConvertTo-Json -Compress)) | Out-Null
+    Wait-For "route $action applied" 30 { (Get-Status).state -eq 'running' -and -not (Get-Status).restart_needed }
+}
+
+function Get-FixtureConnectCount {
+    if (-not (Test-Path -LiteralPath $fixtureLog)) { return 0 }
+    return @((Get-Content -LiteralPath $fixtureLog) | Where-Object { $_ -match "CONNECT $([regex]::Escape($target)):$httpPort ->" }).Count
+}
+
+function Invoke-Target([int]$timeoutSeconds = 8) {
+    $code = & curl.exe -4 --noproxy '*' --silent --show-error --connect-timeout 3 --max-time $timeoutSeconds --output NUL --write-out '%{http_code}' "http://${target}:$httpPort/" 2>$null
+    return [pscustomobject]@{ Code = $code; Exit = $LASTEXITCODE }
+}
+
 # DigiThrone is a GUI-subsystem executable on Windows: direct PowerShell invocation does not wait for the client result.
 function Invoke-AppClient([string]$mode) {
     $outFile = Join-Path $work 'client.out'
@@ -93,14 +113,44 @@ try {
     $imported = Invoke-Ctl -arguments @('--json', 'import', $profileFile) | ConvertFrom-Json
     if ($imported.imported -ne 1 -or -not $imported.profile_ids) { throw 'Fixture profile was not imported' }
     $profileId = [int]$imported.profile_ids[0]
-    Invoke-Ctl -arguments @('--timeout', '60s', 'tun', 'on') | Out-Null
+    $routeBody = @{ kind = 'rules'; name = 'e2e-split'; default_outbound = -1; simple = @{ proxy = "ip:${target}`n" } } | ConvertTo-Json -Compress
+    $created = Invoke-Ctl -arguments @('--json', 'call', 'POST', 'v1/routes', '--body', $routeBody) | ConvertFrom-Json
+    $routeId = [int]$created.route.id
+    if ($routeId -lt 0) { throw 'Fixture split route was not created' }
+    Invoke-Ctl -arguments @('--timeout', '60s', 'route', "$routeId") | Out-Null
     Invoke-Ctl -arguments @('--timeout', '90s', 'connect', "$profileId") | Out-Null
+    $status = Get-Status
+    if ($status.state -ne 'running' -or $status.tun -or -not $status.inbound.enabled) { throw 'Core-only mixed inbound did not start' }
+    $inbound = $status.inbound
+    $mixedUrl = "http://$($inbound.address):$($inbound.port)"
+    $mixedCode = & curl.exe -4 --proxy $mixedUrl --noproxy '' --silent --show-error --connect-timeout 5 --max-time 12 --output NUL --write-out '%{http_code}' "http://${target}:$httpPort/"
+    if ($LASTEXITCODE -ne 0 -or $mixedCode -ne '204' -or (Get-FixtureConnectCount) -lt 1) { throw 'Core-only mixed inbound did not proxy through the selected SOCKS profile' }
+    Write-Host 'PASS: core-only mixed inbound traversed the selected profile'
+
+    Set-FixtureRoute -action 'direct' -routeId $routeId -profileId $profileId
+    $before = Get-FixtureConnectCount
+    $direct = & curl.exe -4 --proxy $mixedUrl --noproxy '' --silent --connect-timeout 3 --max-time 7 --output NUL --write-out '%{http_code}' "http://${target}:$httpPort/" 2>$null
+    if ($LASTEXITCODE -eq 0 -or (Get-FixtureConnectCount) -ne $before) { throw "Direct split route unexpectedly used the SOCKS profile (HTTP $direct)" }
+    Write-Host 'PASS: direct split route bypassed the selected proxy'
+
+    Set-FixtureRoute -action 'block' -routeId $routeId -profileId $profileId
+    $before = Get-FixtureConnectCount
+    $blocked = & curl.exe -4 --proxy $mixedUrl --noproxy '' --silent --connect-timeout 3 --max-time 7 --output NUL --write-out '%{http_code}' "http://${target}:$httpPort/" 2>$null
+    if ($LASTEXITCODE -eq 0 -or (Get-FixtureConnectCount) -ne $before) { throw "Block split route unexpectedly used the SOCKS profile (HTTP $blocked)" }
+    Write-Host 'PASS: block split route rejected traffic before the selected proxy'
+
+    Set-FixtureRoute -action 'proxy' -routeId $routeId -profileId $profileId
+    $mixedCode = & curl.exe -4 --proxy $mixedUrl --noproxy '' --silent --show-error --connect-timeout 5 --max-time 12 --output NUL --write-out '%{http_code}' "http://${target}:$httpPort/"
+    if ($LASTEXITCODE -ne 0 -or $mixedCode -ne '204') { throw 'Proxy split route did not recover after direct/block transitions' }
+    Write-Host 'PASS: proxy split route recovered after route changes'
+
+    Invoke-Ctl -arguments @('--timeout', '60s', 'tun', 'on') | Out-Null
     Wait-For 'TUN adapter' 30 { (Get-NetAdapter -Name 'throne-tun' -ErrorAction SilentlyContinue).Status -eq 'Up' }
     $status = Get-Status
     if ($status.state -ne 'running' -or -not $status.tun) { throw 'Profile did not reach running TUN state' }
 
-    $httpCode = & curl.exe -4 --noproxy '*' --silent --show-error --connect-timeout 5 --max-time 12 --output NUL --write-out '%{http_code}' "http://${target}:$httpPort/"
-    if ($LASTEXITCODE -ne 0 -or $httpCode -ne '204') { throw "TUN fixture returned $httpCode" }
+    $response = Invoke-Target
+    if ($response.Exit -ne 0 -or $response.Code -ne '204') { throw "TUN fixture returned $($response.Code)" }
     $fixtureText = Get-Content -LiteralPath $fixtureLog -Raw
     if ($fixtureText -notmatch "CONNECT $([regex]::Escape($target)):$httpPort -> 127\.0\.0\.1:$httpPort ok") {
         throw 'TUN request did not traverse the selected SOCKS fixture'
