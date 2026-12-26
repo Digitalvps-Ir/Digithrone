@@ -208,10 +208,10 @@ try {
 
     $upstreamFile = Join-Path $work 'upstream-147.json'
     [IO.File]::WriteAllText($upstreamFile,
-        '{"outbounds":[{"type":"ikev2","tag":"ike-fixture","server":"127.0.0.1","server_port":500,"auth":"psk","pre_shared_key":"fixture-secret"},{"type":"masque-client","tag":"masque-fixture","server":"127.0.0.1","server_port":443,"username":"user","password":"fixture-secret","path":"/vpn","tls":{"enabled":true}}]}')
+        '{"outbounds":[{"type":"ikev2-client","tag":"ike-fixture","server":"127.0.0.1","server_port":500,"auth":"psk","pre_shared_key":"fixture-secret"},{"type":"masque-client","tag":"masque-fixture","server":"127.0.0.1","server_port":443,"username":"user","password":"fixture-secret","path":"/vpn","tls":{"enabled":true}}]}')
     $newProfiles = Invoke-Ctl -arguments @('--json', 'import', $upstreamFile) | ConvertFrom-Json
     if ($newProfiles.imported -ne 2 -or $newProfiles.profile_ids.Count -ne 2) {
-        throw 'Throne 1.4.7 IKEv2 and generic MASQUE profiles did not import'
+        throw ("Protocol fixture import failed: imported=" + $newProfiles.imported + " failed=" + $newProfiles.failed + " issues=" + (($newProfiles.issues | ForEach-Object message) -join "; "))
     }
     $storedTypes = @()
     foreach ($fixtureId in @($newProfiles.profile_ids)) {
