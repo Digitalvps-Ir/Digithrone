@@ -84,7 +84,7 @@ function Restart-WithAppSplit([string]$mode, [string]$selectedApp, [int]$profile
     $python = 'import json,sqlite3,sys; db=sqlite3.connect(sys.argv[1]); db.executemany("INSERT INTO settings (key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", [("split_tunnel_mode",sys.argv[2]),("split_tunnel_apps",json.dumps([sys.argv[3]])),("tun_engine",sys.argv[4])]); db.commit(); db.close()'
     & python -c $python $dbPath $mode $selectedApp $engine
     if ($LASTEXITCODE -ne 0) { throw 'Could not set isolated split-tunnel settings' }
-    $script:appProcess = Start-Process -FilePath $appExe -ArgumentList @('--headless', '--data-dir', $dataDir) -PassThru -WindowStyle Hidden
+    $script:appProcess = Start-Process -FilePath $appExe -ArgumentList @('--headless', '--no-resume', '--data-dir', $dataDir) -PassThru -WindowStyle Hidden
     Wait-For 'headless API connection after split change' 30 {
         if ($appProcess.HasExited) { throw "DigiThrone exited while starting split mode $mode" }
         $client = Invoke-AppClient '--print-connection'
