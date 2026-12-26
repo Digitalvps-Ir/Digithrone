@@ -87,6 +87,7 @@ namespace Engine {
         int resolveLastProfile() const;
 
         quint64 nextStartSerial();
+        quint64 startIntentRevision() const;
 
     signals:
         void startFinished(quint64 serial, int profileId, Engine::StartOutcome outcome, const QString &error);

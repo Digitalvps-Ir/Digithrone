@@ -116,7 +116,8 @@ namespace Engine::SettingsService {
                     if (generation != reloadGeneration) return;
                     const auto current = engine->runningSnapshot();
                     const auto &settings = Configs::dataManager->settingsRepo;
-                    if (current != nullptr && current->id == profileId && settings->inbound_socks_port == port &&
+                    if (current != nullptr && current->id == profileId && engine->runningRevision() == runningRevision &&
+                        settings->inbound_socks_port == port &&
                         engine->restartPending()) {
                         const quint64 serial = engine->nextStartSerial();
                         auto completion = std::make_shared<QMetaObject::Connection>();
@@ -139,9 +140,16 @@ namespace Engine::SettingsService {
                                     return;
                                 }
                                 SetReloadRecovery(QStringLiteral("restoring"), previousPort, requestedPort, reason);
+                                const quint64 intentRevision = engine->startIntentRevision();
                                 // The start completion is queued before endStart; recover on the next event-loop turn.
-                                QTimer::singleShot(0, engine, [engine, profileId, runningRevision, before, next, changed, error, reason, generation] {
+                                QTimer::singleShot(0, engine, [engine, profileId, runningRevision, intentRevision,
+                                                               before, next, changed, error, reason, generation] {
                                     if (generation != reloadGeneration) return;
+                                    if (engine->startIntentRevision() != intentRevision) {
+                                        SetReloadRecovery(QStringLiteral("superseded"), before.inbound_socks_port,
+                                                          next.inbound_socks_port, reason);
+                                        return;
+                                    }
                                     auto &settings = *Configs::dataManager->settingsRepo;
                                     // A newer edit or a manual connection change owns the runtime now.
                                     if (settings.prepare_exit) {

@@ -86,6 +86,7 @@ namespace Engine {
 
         std::shared_ptr<Configs::Profile> runningSnapshot() const override;
         quint64 runningRevision() const override;
+        quint64 startIntentRevision() const override;
 
         int resolveLastProfile() override;
 
