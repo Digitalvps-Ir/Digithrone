@@ -272,7 +272,8 @@ ProfilesTableView::ProfilesTableView(QWidget *parent)
     setDefaultDropAction(Qt::MoveAction);
     setShowGrid(false);
     setCornerButtonEnabled(false);
-    setItemDelegate(new RowBackgroundDelegate(this));
+    m_motion = new ProfilesTableMotion(this);
+    setItemDelegate(new RowBackgroundDelegate(m_motion, this));
 
     m_verticalHeader = new ProfilesTableVerticalHeader(this);
     m_verticalHeader->setMotion(m_motion);
@@ -313,8 +314,23 @@ void ProfilesTableView::updatePinnedIndicator() {
     }
 }
 
+void ProfilesTableView::applyLook() {
+    m_motion->setRefined(MotionPrefs::refinedTable());
+}
+
+void ProfilesTableView::updateGeometries() {
+    QTableView::updateGeometries();
+    if (m_motion) m_motion->viewGeometryChanged();
+}
 void ProfilesTableView::paintEvent(QPaintEvent *event) {
+    QElapsedTimer timer;
+    timer.start();
     QTableView::paintEvent(event);
+    if (m_motion) m_motion->notePaint(event->region(), timer.nsecsElapsed());
+    if (m_motion && m_motion->locating()) {
+        QPainter painter(viewport());
+        m_motion->paintLocate(&painter);
+    }
     if (model() == nullptr || model()->rowCount() > 0) return;
 
     const bool filtered = m_filterProxy != nullptr && m_filterProxy->hasActiveFilter()

@@ -26,6 +26,7 @@ public:
     void applyLook();
 
 protected:
+    void updateGeometries() override;
     void paintEvent(QPaintEvent *event) override;
     void startDrag(Qt::DropActions supportedActions) override;
     void dragEnterEvent(QDragEnterEvent *event) override;
