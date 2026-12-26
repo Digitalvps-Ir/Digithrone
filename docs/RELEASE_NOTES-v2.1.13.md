@@ -13,10 +13,8 @@ Windows x64 maintenance release.
 - Disposable Windows CI checks the unsupported import, installation, Core
   Only, sing-box TUN, Zeltun TUN, routing and failed reload recovery.
 
-Trusted-network automation is designed in
-[`TRUSTED_NETWORK_AUTOMATION.md`](TRUSTED_NETWORK_AUTOMATION.md) but remains
-inactive on the owner's workstation. Upstream 1.4.7 feature gaps are recorded
-in [`UPSTREAM-1.4.7-REVIEW.md`](UPSTREAM-1.4.7-REVIEW.md).
+Upstream 1.4.7 feature gaps are recorded in
+[`UPSTREAM-1.4.7-REVIEW.md`](UPSTREAM-1.4.7-REVIEW.md).
 
 The installer and portable archive remain unsigned. Their hashes are in
 `SHA256SUMS`; digital signing awaits a certificate.

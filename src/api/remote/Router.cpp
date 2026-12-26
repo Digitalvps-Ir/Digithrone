@@ -405,39 +405,6 @@ namespace RemoteApi {
         return true;
     }
 
-    bool Router::checkControlState(const QJsonObject &body, Response *error) const {
-        const auto value = body.value(QStringLiteral("if_run_revision"));
-        if (!value.isUndefined()) {
-            bool valid = false;
-            const auto expected = value.isString() ? value.toString().toULongLong(&valid) : 0;
-            if (!valid || value.toString() != QString::number(expected)) {
-                *error = badRequest(QStringLiteral("\"if_run_revision\" must be the exact decimal string from status"));
-                return false;
-            }
-            if (expected != engine_->runningRevision()) {
-                *error = Response::Error(409, QStringLiteral("stale_run"),
-                                         QStringLiteral("The running connection changed since the status check"));
-                return false;
-            }
-        }
-        const auto &settings = Configs::dataManager->settingsRepo;
-        for (const auto &expectedMode : {QPair{QStringLiteral("if_tun"), settings->spmode_vpn},
-                                         QPair{QStringLiteral("if_system_proxy"), settings->spmode_system_proxy}}) {
-            const auto given = body.value(expectedMode.first);
-            if (given.isUndefined()) continue;
-            if (!given.isBool()) {
-                *error = badRequest(QStringLiteral("\"%1\" must be true or false").arg(expectedMode.first));
-                return false;
-            }
-            if (given.toBool() != expectedMode.second) {
-                *error = Response::Error(409, QStringLiteral("stale_mode"),
-                                         QStringLiteral("A connection mode changed since the status check"));
-                return false;
-            }
-        }
-        return true;
-    }
-
     bool Router::readWait(const QJsonObject &body, bool defaultWait, int defaultTimeoutSec, WaitOptions *out, Response *error) {
         std::optional<bool> wait;
         std::optional<double> timeout;
@@ -541,8 +508,6 @@ namespace RemoteApi {
         return {
             {"state", RouterImpl::connectionStateName(engine_->connectionState())},
             {"profile", running != nullptr ? QJsonValue(profileJson(running)) : QJsonValue()},
-            // String preserves all 64 bits for automation clients comparing the exact running instance.
-            {"run_revision", QString::number(engine_->runningRevision())},
             {"last_profile_id", engine_->resolveLastProfile()},
             {"tun", settings->spmode_vpn},
             {"tun_conflict", tunConflict.isEmpty() ? QJsonValue() : QJsonValue(tunConflict)},
@@ -793,7 +758,7 @@ namespace RemoteApi {
         WaitOptions options;
         if (!bodyObject(request, true, &body, &error) || !readId(body, QStringLiteral("profile"), &profileId, &error) ||
             !readString(body, QStringLiteral("select"), &select, &error) || !readBool(body, QStringLiteral("restart"), &restart, &error) ||
-            !readWait(body, true, RouterImpl::kDefaultWaitSec, &options, &error) || !checkControlState(body, &error)) {
+            !readWait(body, true, RouterImpl::kDefaultWaitSec, &options, &error)) {
             respond(error);
             return;
         }
@@ -879,12 +844,7 @@ namespace RemoteApi {
         }
 
         const WaiterPtr waiter = options.wait ? makeWaiter(respond, options.timeoutMs, [this] { return accepted(); }) : nullptr;
-        const auto pick = [this, body, candidates, requestedAt, age, restart, waiter] {
-            Response guardError;
-            if (!checkControlState(body, &guardError)) {
-                fail(waiter, guardError);
-                return;
-            }
+        const auto pick = [this, candidates, requestedAt, age, restart, waiter] {
             startBestCandidate(candidates, requestedAt, age, restart, waiter);
         };
         if (untested.isEmpty()) {
@@ -918,8 +878,7 @@ namespace RemoteApi {
         QJsonObject body;
         Response error;
         WaitOptions options;
-        if (!bodyObject(request, false, &body, &error) || !readWait(body, true, RouterImpl::kDefaultWaitSec, &options, &error) ||
-            !checkControlState(body, &error)) {
+        if (!bodyObject(request, false, &body, &error) || !readWait(body, true, RouterImpl::kDefaultWaitSec, &options, &error)) {
             respond(error);
             return;
         }
@@ -952,7 +911,7 @@ namespace RemoteApi {
         WaitOptions options;
         if (!bodyObject(request, false, &body, &error) || !readBool(body, QStringLiteral("tun"), &tun, &error) ||
             !readBool(body, QStringLiteral("system_proxy"), &systemProxy, &error) ||
-            !readWait(body, true, RouterImpl::kDefaultWaitSec, &options, &error) || !checkControlState(body, &error)) {
+            !readWait(body, true, RouterImpl::kDefaultWaitSec, &options, &error)) {
             respond(error);
             return;
         }
