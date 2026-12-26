@@ -205,6 +205,10 @@ try {
     }
     if (-not $env:THRONE_ADDR -or -not $env:THRONE_KEY_FILE) { throw 'Missing API connection data' }
     Wait-For 'headless API and TUN capability' 30 { try { $s = Get-Status; $s.core -and $s.capabilities.tun } catch { $false } }
+    $idleRevision = (Get-Status).run_revision
+    if ($idleRevision -notmatch '^\d+$' -or (Get-Status).run_revision -ne $idleRevision) {
+        throw 'Status must expose a stable exact run revision while idle'
+    }
 
     $unsupportedFile = Join-Path $work 'unsupported-upstream.json'
     [IO.File]::WriteAllText($unsupportedFile,
@@ -225,9 +229,19 @@ try {
     $routeId = [int]$created.route.id
     if ($routeId -lt 0) { throw 'Fixture split route was not created' }
     Invoke-Ctl -arguments @('--timeout', '60s', 'route', "$routeId") | Out-Null
-    Invoke-Ctl -arguments @('--timeout', '90s', 'connect', "$profileId") | Out-Null
+    $startBody = @{ profile = $profileId; if_run_revision = $idleRevision } | ConvertTo-Json -Compress
+    Invoke-Ctl -arguments @('--timeout', '90s', 'call', 'PUT', 'v1/connection', '--body', $startBody) | Out-Null
     $status = Get-Status
     if ($status.state -ne 'running' -or $status.tun -or -not $status.inbound.enabled) { throw 'Core-only mixed inbound did not start' }
+    if ([uint64]$status.run_revision -le [uint64]$idleRevision) { throw 'A started profile did not advance its run revision' }
+    $startedRevision = [uint64]$status.run_revision
+    $staleBody = @{ if_run_revision = $idleRevision } | ConvertTo-Json -Compress
+    $staleOutput = & $Thronectl --json call DELETE v1/connection --body $staleBody 2>&1
+    if ($LASTEXITCODE -eq 0 -or ($staleOutput -join ' ') -notmatch 'stale_run' -or
+        (Get-Status).state -ne 'running' -or [uint64](Get-Status).run_revision -ne $startedRevision) {
+        throw 'A stale automation stop changed the running connection or returned the wrong error'
+    }
+    Write-Host 'PASS: stale guarded stop left the running profile untouched'
     $inbound = $status.inbound
     $mixedUrl = "http://$($inbound.address):$($inbound.port)"
     $mixedCode = & curl.exe -4 --proxy $mixedUrl --noproxy '' --silent --show-error --connect-timeout 5 --max-time 12 --output NUL --write-out '%{http_code}' "http://${target}:$httpPort/"
@@ -236,6 +250,8 @@ try {
 
     if ([int]$inbound.port -ne 2080) { throw "Disposable app did not start on the expected old port 2080: $($inbound.port)" }
     Move-InboundPort -oldPort 2080 -newPort 10808
+    $movedRevision = [uint64](Get-Status).run_revision
+    if ($movedRevision -le $startedRevision) { throw 'A reloaded profile did not advance its run revision' }
     $mixedUrl = 'http://127.0.0.1:10808'
     $before = Get-FixtureConnectCount
     $movedCode = & curl.exe -4 --proxy $mixedUrl --noproxy '' --silent --show-error --connect-timeout 5 --max-time 12 --output NUL --write-out '%{http_code}' "http://${target}:$httpPort/"

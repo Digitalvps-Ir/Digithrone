@@ -170,6 +170,7 @@ namespace RemoteApi {
         static bool readInteger(const QJsonObject &body, const QString &key, std::optional<qint64> *out, Response *error);
         static bool readId(const QJsonObject &body, const QString &key, std::optional<int> *out, Response *error);
         static bool readString(const QJsonObject &body, const QString &key, std::optional<QString> *out, Response *error);
+        bool checkRunRevision(const QJsonObject &body, Response *error) const;
         static bool readWait(const QJsonObject &body, bool defaultWait, int defaultTimeoutSec, WaitOptions *out, Response *error);
         static bool readNameFilter(const QString &pattern, QRegularExpression *out, Response *error);
         // `profiles`, or `group` with an optional `name`; in order, without repeats.
@@ -195,7 +196,8 @@ namespace RemoteApi {
         // Starts the profile unattended; returns the response instead when no start is needed or possible.
         std::optional<Response> launch(int profileId, bool restart, const WaiterPtr &waiter);
         void startLowestLatency(const QJsonObject &body, bool restart, const WaitOptions &options, const Responder &respond);
-        void startBestCandidate(const QList<int> &candidates, qint64 requestedAt, qint64 maxAge, bool restart, const WaiterPtr &waiter);
+        void startBestCandidate(const QList<int> &candidates, qint64 requestedAt, qint64 maxAge, bool restart,
+                                const std::optional<quint64> &expectedRevision, const WaiterPtr &waiter);
         void finishJob(int jobId, bool stopped);
         std::shared_ptr<Job> findJob(int jobId) const;
         // Runs then() on the main thread once the running profile is out of the way: at once unless stopRunning and a

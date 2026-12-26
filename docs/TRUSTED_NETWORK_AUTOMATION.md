@@ -33,6 +33,14 @@ of a previous Throne installation is not an acceptable substitute. At present,
 the desktop remote API defaults to disabled and the installer does not ship
 `thronectl`; these prerequisites are not silently changed on the workstation.
 
+The API status now returns `run_revision` as an exact decimal string. A control
+request may include that value as `if_run_revision` in the JSON body of
+`PUT /v1/connection`, `DELETE /v1/connection`, or `PUT /v1/modes`. The server
+returns `409 stale_run` before changing anything when another start or stop
+advanced the revision. An automation client must also verify the desktop
+process ID and creation time, because the revision restarts with a new process.
+This guard is a prerequisite for the controller, not an activation of it.
+
 An automation start must record the DigiThrone instance ID, selected profile,
 saved System Proxy/TUN state and a controller generation. A later stop may act
 only when that same generation still owns the run. A manual profile change,
