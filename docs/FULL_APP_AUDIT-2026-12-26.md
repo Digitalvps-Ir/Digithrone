@@ -21,12 +21,12 @@
 | Kill switch and privilege transitions | `src/sys/KillSwitch.cpp`, connection manager | Source review only on Windows; fail closed, app crash and reboot recovery pending |
 | Remote API and headless | `src/api/remote`, `src/engine/headless`; listener requires a 32-byte key and defaults to loopback | Source review of listener/auth; Windows service, LAN exposure and negative auth cases pending in this version |
 | Backup, restore, WebDAV | `BackupArchive.cpp`, `WebDavBackup.cpp`; restore checks SQLite and limits icon names | Source review; round-trip, truncated archive, WebDAV interruption and rollback pending |
-| Updater and release integrity | `mainwindow_system.cpp`, `UpdateChecksum.cpp` | Found fail-open checksum handling. Fixed to require `SHA256SUMS`, an exact single asset entry and matching SHA-256; positive/negative fixture test added. Windows CI pending on this patch |
+| Updater and release integrity | `mainwindow_system.cpp`, `UpdateChecksum.cpp` | Found fail-open checksum handling. Fixed to require `SHA256SUMS`, an exact single asset entry and matching SHA-256; positive/negative fixture test passed on the [disposable Windows runner](https://github.com/Digitalvps-Ir/Digithrone/actions/runs/51924299945) |
 | Diagnostics, stats, logs and traffic chart | `src/engine/tests`, `src/stats`, `src/ui/stats` | Source inventory only; long-running UI and resource-use tests pending |
 | Settings persistence and ports | `SettingsService.cpp`, `SettingsRegistry.cpp`, `SettingsSchema.cpp` | Source review shows conflict checks before save; restart, malformed settings and multi-instance tests pending |
 
 ## Confirmed finding and remaining risk
 
-The built-in updater previously allowed installation without a checksum file or without a matching checksum entry, yet displayed “downloaded and verified.” The patch on this audit branch makes both cases fail closed and uses streamed hashing for the installer. This is a code-level fix until its Windows preview run passes.
+The built-in updater previously allowed installation without a checksum file or without a matching checksum entry, yet displayed “downloaded and verified.” The patch on this audit branch makes both cases fail closed and uses streamed hashing for the installer. The isolated Windows preview build, checksum smoke, installer smoke and network-mode matrix passed on [run 51924299945](https://github.com/Digitalvps-Ir/Digithrone/actions/runs/51924299945).
 
 The 2.1.6 stable tag was created before this wider audit and therefore does not contain the updater fix. Do not equate its successful build with completion of this full matrix. A follow-up release should include the checksum fix after CI validation. No current evidence justifies calling DigiThrone defect-free.
