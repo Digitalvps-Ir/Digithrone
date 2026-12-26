@@ -32,6 +32,8 @@ jobs:
             $pre = 'false'
             $title = "DigiThrone $tag"
             $notes = "Stable DigiThrone $tag Windows x64 release. Built and tested in CI with the DigiThrone-Setup-x64.exe installer and portable DigiThrone-Windows-x64.zip archive."
+          } elseif ("$env:GITHUB_REF_TYPE" -eq "tag") {
+            throw 'Stable release requires a semantic version tag'
           } else {
             $baseTag = (git describe --tags --abbrev=0 --match 'v[0-9]*' HEAD).Trim()
             if ($LASTEXITCODE -ne 0 -or $baseTag -notmatch '^v\d+\.\d+\.\d+$') { throw 'No stable version tag found for preview' }
@@ -250,3 +252,35 @@ jobs:
             out/DigiThrone-Setup-x64.exe
             out/SHA256SUMS
           if-no-files-found: error
+      - name: Publish tested stable release
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git merge-base --is-ancestor HEAD origin/main
+          if ($LASTEXITCODE -ne 0) { throw 'Stable release tag is not on main' }
+          $assets = @('out/DigiThrone-Setup-x64.exe', 'out/DigiThrone-Windows-x64.zip', 'out/SHA256SUMS')
+          $notesFile = "docs/RELEASE_NOTES-$env:RELEASE_TAG.md"
+          if (Test-Path -LiteralPath $notesFile) {
+            gh release create $env:RELEASE_TAG $assets --verify-tag --title $env:RELEASE_TITLE --notes-file $notesFile --latest
+          } else {
+            gh release create $env:RELEASE_TAG $assets --verify-tag --title $env:RELEASE_TITLE --notes $env:RELEASE_NOTES --latest
+          }
+          if ($LASTEXITCODE -ne 0) { throw 'GitHub release publication failed' }
+      - name: Update rolling preview release
+        if: github.event_name == 'workflow_dispatch' && github.ref_name == 'main'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $assets = @('out/DigiThrone-Setup-x64.exe', 'out/DigiThrone-Windows-x64.zip', 'out/SHA256SUMS')
+          gh release view preview-windows-x64 --json tagName --jq .tagName *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload preview-windows-x64 $assets --clobber
+            if ($LASTEXITCODE -ne 0) { throw 'Preview asset upload failed' }
+            gh release edit preview-windows-x64 --title $env:RELEASE_TITLE --notes $env:RELEASE_NOTES --prerelease
+          } else {
+            gh release create preview-windows-x64 $assets --target $env:GITHUB_SHA --prerelease --latest=false --title $env:RELEASE_TITLE --notes $env:RELEASE_NOTES
+          }
+          if ($LASTEXITCODE -ne 0) { throw 'Preview release update failed' }

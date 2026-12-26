@@ -23,9 +23,16 @@ For an x64 preview, use **DigiThrone Windows x64 preview** in GitHub Actions.
 It compiles `DigiThrone.exe`, builds `DigiThroneCore.exe` from `core/`, packages
 the portable ZIP, builds `DigiThrone-Setup-x64.exe` with Inno Setup, and
 silently installs and launches the installer once in CI. Download the ZIP,
-installer and SHA-256 file from the rolling release. The preview is unsigned
-and uses a desktop build without compiler optimizations. Use a disposable
-Windows VM to try connection modes and routing.
+installer and SHA-256 file from the rolling release. Both preview and stable
+Windows packages are currently unsigned, so verify their SHA-256 checksums
+before installation. The preview uses a desktop build without compiler
+optimizations. Use a disposable Windows VM to try connection modes and routing.
+
+A semantic version tag on `main` publishes the tested installer, portable
+archive, and `SHA256SUMS` as a stable GitHub Release only after the Windows
+launch, install, and isolated TUN checks pass. A manual run on `main` updates
+the rolling `preview-windows-x64` pre-release after the same checks. A failed
+check leaves the previous release untouched.
 
 The imported [Throne build matrix](../.github/workflows/build.yml) is the
 reference for assembling the application, Go core, dashboard, assets, and
