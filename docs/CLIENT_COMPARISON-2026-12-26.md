@@ -1,5 +1,7 @@
 # DigiThrone client comparison — 2026-12-26
 
+Historical snapshot from before the Throne 1.4.7 integration. See [the current compatibility review](UPSTREAM-1.4.7-REVIEW.md) for the merged Windows source and test limits.
+
 Scope: Windows x64 on the owner's workstation. This is a feature and maintenance audit, not a claim that every route or protocol works on every network. The current DigiThrone source describes itself as based on Throne 1.4.6; release 2.1.8 was installed and opened on Windows. Do not copy private subscriptions or profiles into this document.
 
 ## Comparison

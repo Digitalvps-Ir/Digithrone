@@ -1,23 +1,16 @@
-# Throne 1.4.7 compatibility review for Windows
+# Throne 1.4.7 compatibility in DigiThrone for Windows
 
-The [upstream 1.4.7 release](https://github.com/throneproj/Throne/releases/tag/1.4.7)
-adds IKEv2, generic MASQUE, compound testing, accessibility changes and core
-updates. DigiThrone still derives from 1.4.6 and contains separate routing,
-UI, installer and Zeltun code. This is a compatibility review, not a claim of
-1.4.7 feature parity.
+DigiThrone integrates the Windows-relevant changes from [Throne 1.4.7](https://github.com/throneproj/Throne/releases/tag/1.4.7) on top of the existing DigiThrone routing, theme, Zeltun backend, installer and data store. The merge commit is in the history; conflicting UI and release files were adapted for the fork.
 
-| Upstream change | Current DigiThrone behavior | Safe next step |
+| Feature | Integration | Verification |
 | --- | --- | --- |
-| IKEv2 profiles | No IKEv2 profile or runtime. Import reports unsupported type. | Port profile, parser, core dependency and live fixture together. |
-| Generic MASQUE | WARP key-based MASQUE exists. HTTP-credential MASQUE fields are now explicitly rejected rather than discarded. | Port the separate generic client and core support, then test both variants. |
-| Compound test | Separate profile tests exist; no combined action. | Port test orchestration without replacing existing result columns or cancel behavior. |
-| Accessibility | Existing custom DigiThrone UI diverges from upstream. | Audit keyboard focus and screen reader names in the Windows build. |
-| Dependencies | Windows uses Qt 6.12.1. The build toolchain is updated to Go 1.27.5; core modules remain at their reviewed versions. | Update core modules as one isolated build and network regression, not a blind merge. |
+| IKEv2 profiles | Profile model, JSON import, editor, sing-box generation and core dependency integrated | Synthetic import and profile cleanup in disposable Windows CI; a real IKEv2 endpoint is still needed for a live handshake |
+| Generic MASQUE | Separate HTTP-credential MASQUE client alongside existing WARP MASQUE | Synthetic import and profile cleanup in disposable Windows CI; a real generic MASQUE endpoint is still needed for a live handshake |
+| Compound test | URL, service and speed stages with summaries and cancellation | Build and UI startup in disposable Windows CI; live multi-profile behavior needs a reachable fixture |
+| Group navigation and table motion | Group list, running-profile navigation, table styles and reduced-motion preference merged with DigiThrone chrome | Windows build and startup; keyboard and screen-reader acceptance remains manual |
+| Split traffic statistics | Per-app Proxy and Direct counters | Existing disposable split/TUN network tests and build; traffic totals need a real-session comparison |
+| Protocol, link and Clash imports; AdBlock | Upstream parser and core changes integrated | Build and existing import/routing smoke tests |
+| Bundled route rule-sets | Preset `.srs` files included in portable and installer packages | CI checks downloaded files and installed `geoip-ir.srs` |
+| Core and toolchain | Upstream sing-box, Xray, Mieru and Go dependency versions; Windows Qt 6.12.1 | Disposable Windows core and GUI build, installer, Core Only, split, sing-box TUN and Zeltun TUN smoke tests |
 
-`windows_service.ps1` exercises an unsupported IKEv2 and generic MASQUE import
-against the built app. Existing Core Only, sing-box TUN and Zeltun TUN tests
-remain the regression gate for changes to protocol or core code. A release of
-the current Windows app does not require unused upstream protocols to be
-silently accepted. The user's existing Shadowsocks and WireGuard profiles are
-preserved through installer updates; real server reachability remains separate
-from these synthetic CI tests.
+A successful fixture import proves parsing and storage; it does not prove a live remote server can authenticate. No test on the owner's active network changes Wi-Fi, Ethernet, system proxy or TUN.

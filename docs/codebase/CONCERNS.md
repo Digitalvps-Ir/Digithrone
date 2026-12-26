@@ -4,11 +4,11 @@
 
 ### 1) Top Risks (Prioritized)
 1. TUN changes can briefly interrupt traffic; the owner's remote workstation needs isolated acceptance before live switching.
-2. The fork describes its base as Throne 1.4.6 while upstream has released 1.4.7; upstream protocol and maintenance changes need review.
-3. Windows installer 2.1.8 is unsigned on the owner's workstation; signing needs a trusted certificate and release process.
+2. The Throne 1.4.7 merge touches protocol, UI and core code; disposable Windows regression tests and live endpoint acceptance remain important.
+3. Windows installers remain unsigned; signing needs a trusted certificate and release process.
 
 ### 2) Technical Debt
-The app still lacks upstream 1.4.7 IKEv2 and compound tests; MASQUE support in this fork is WARP-specific. The current branch adds an occupied-port preflight before an automatic inbound reload.
+IKEv2, generic MASQUE and compound tests are integrated in source. Synthetic CI import does not verify a real remote handshake. The custom UI needs keyboard and screen-reader acceptance on Windows.
 
 ### 3) Security Concerns
 `net_insecure` can disable TLS verification when enabled; default is false. Optional prebuilt Zeltun/Wintun DLLs require provenance and integrity review when updated.
