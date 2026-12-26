@@ -39,6 +39,8 @@ request may include that value as `if_run_revision` in the JSON body of
 returns `409 stale_run` before changing anything when another start or stop
 advanced the revision. An automation client must also verify the desktop
 process ID and creation time, because the revision restarts with a new process.
+The same requests accept `if_tun` and `if_system_proxy` booleans and return
+`409 stale_mode` when the saved modes no longer match the earlier status.
 This guard is a prerequisite for the controller, not an activation of it.
 
 An automation start must record the DigiThrone instance ID, selected profile,

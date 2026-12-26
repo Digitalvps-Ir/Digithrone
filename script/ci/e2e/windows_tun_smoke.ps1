@@ -229,7 +229,9 @@ try {
     $routeId = [int]$created.route.id
     if ($routeId -lt 0) { throw 'Fixture split route was not created' }
     Invoke-Ctl -arguments @('--timeout', '60s', 'route', "$routeId") | Out-Null
-    $startBody = @{ profile = $profileId; if_run_revision = $idleRevision } | ConvertTo-Json -Compress
+    $idleStatus = Get-Status
+    $startBody = @{ profile = $profileId; if_run_revision = $idleRevision;
+        if_tun = [bool]$idleStatus.tun; if_system_proxy = [bool]$idleStatus.system_proxy } | ConvertTo-Json -Compress
     Invoke-Ctl -arguments @('--timeout', '90s', 'call', 'PUT', 'v1/connection', '--body', $startBody) | Out-Null
     $status = Get-Status
     if ($status.state -ne 'running' -or $status.tun -or -not $status.inbound.enabled) { throw 'Core-only mixed inbound did not start' }
@@ -242,6 +244,14 @@ try {
         throw 'A stale automation stop changed the running connection or returned the wrong error'
     }
     Write-Host 'PASS: stale guarded stop left the running profile untouched'
+    $wrongModeBody = @{ tun = [bool]$status.tun; if_tun = -not [bool]$status.tun;
+        if_run_revision = $status.run_revision } | ConvertTo-Json -Compress
+    $wrongModeOutput = & $Thronectl --json call PUT v1/modes --body $wrongModeBody 2>&1
+    if ($LASTEXITCODE -eq 0 -or ($wrongModeOutput -join ' ') -notmatch 'stale_mode' -or
+        [bool](Get-Status).tun -ne [bool]$status.tun) {
+        throw 'A stale automation mode request was not rejected cleanly'
+    }
+    Write-Host 'PASS: stale guarded mode request left TUN untouched'
     $inbound = $status.inbound
     $mixedUrl = "http://$($inbound.address):$($inbound.port)"
     $mixedCode = & curl.exe -4 --proxy $mixedUrl --noproxy '' --silent --show-error --connect-timeout 5 --max-time 12 --output NUL --write-out '%{http_code}' "http://${target}:$httpPort/"
