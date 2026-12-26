@@ -10321,6 +10321,18 @@ Error: %1</source>
         <translation>متصل · %1</translation>
     </message>
     <message>
+        <source> · Last reload restored</source>
+        <translation> · اتصال قبلی بازیابی شد</translation>
+    </message>
+    <message>
+        <source> · Previous connection kept</source>
+        <translation> · اتصال قبلی حفظ شد</translation>
+    </message>
+    <message>
+        <source> · Last reload failed</source>
+        <translation> · بازیابی اتصال ناموفق بود</translation>
+    </message>
+    <message>
         <source>Core</source>
         <translation>هسته</translation>
     </message>

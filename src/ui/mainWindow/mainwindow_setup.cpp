@@ -199,6 +199,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
         refresh_status();
         syncSettingsMirrors();
     });
+    connect(engineEvents, &Engine::EngineEvents::reloadRecoveryChanged, this, &MainWindow::refresh_startstop_button);
 
     AutoRun_FixTaskIfNeeded();
     AutoRun_MigrateIfNeeded();

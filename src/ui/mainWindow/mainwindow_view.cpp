@@ -24,6 +24,7 @@
 #include "include/database/RoutesRepo.h"
 #include "include/database/SettingsRepo.h"
 #include "include/engine/connection/ConnectionManager.h"
+#include "include/engine/services/SettingsService.h"
 #include "include/engine/vpn/VpnAuthController.h"
 #include "include/engine/vpn/VpnEndpoints.h"
 #include "include/global/LocalNetwork.hpp"
@@ -389,6 +390,15 @@ void MainWindow::refresh_startstop_button() {
     else if (running != nullptr && mode == StartStopButton::Mode::SystemProxy) ui->connectionHintTitle->setText(tr("Connected · %1").arg(tr("System Proxy")));
     else if (running != nullptr) ui->connectionHintTitle->setText(tr("Connected · %1").arg(tr("Core")));
     else ui->connectionHintTitle->setText(tr("Not Running"));
+    if (!connecting && !disconnecting) {
+        const auto recovery = Engine::SettingsService::LastReloadRecovery();
+        if (recovery.state == QLatin1String("restored"))
+            ui->connectionHintTitle->setText(ui->connectionHintTitle->text() + tr(" · Last reload restored"));
+        else if (recovery.state == QLatin1String("retained"))
+            ui->connectionHintTitle->setText(ui->connectionHintTitle->text() + tr(" · Previous connection kept"));
+        else if (recovery.state == QLatin1String("failed"))
+            ui->connectionHintTitle->setText(ui->connectionHintTitle->text() + tr(" · Last reload failed"));
+    }
 
     auto lock = StartStopButton::Lock::Hidden;
     if (settings->kill_switch) {

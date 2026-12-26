@@ -86,8 +86,57 @@ function Move-InboundPort([int]$oldPort, [int]$newPort, [string]$tunAdapter = ''
         $s = Get-Status
         $adapterReady = -not $tunAdapter -or (Get-NetAdapter -Name $tunAdapter -ErrorAction SilentlyContinue).Status -eq 'Up'
         $s.state -eq 'running' -and [int]$s.inbound.port -eq $newPort -and -not $s.restart_needed -and
-            (Test-InboundListener $newPort) -and -not (Test-InboundListener $oldPort) -and $adapterReady
+            (Test-InboundListener $newPort) -and -not (Test-InboundListener $oldPort) -and $adapterReady -and
+            $s.reload_recovery.state -eq 'applied' -and [int]$s.reload_recovery.previous_port -eq $oldPort -and
+            [int]$s.reload_recovery.requested_port -eq $newPort
     }
+}
+
+function Test-BuildFailureRetainsConnection([int]$oldPort, [int]$newPort, [int]$profileId, [int]$originalRouteId,
+                                           [string]$tunAdapter = '') {
+    $auxFile = Join-Path $work "aux-$newPort.txt"
+    Set-Content -LiteralPath $auxFile -Value "socks5://127.0.0.1:$($socksPort + $newPort % 100)#unused-aux-$newPort" -Encoding ascii
+    $aux = Invoke-Ctl -arguments @('--json', 'import', $auxFile) | ConvertFrom-Json
+    if ($aux.imported -ne 1 -or -not $aux.profile_ids) { throw 'Auxiliary profile was not imported' }
+    $auxId = [int]$aux.profile_ids[0]
+    $routeBody = @{
+        kind = 'rules'; name = "e2e-failed-reload-$newPort"; default_outbound = -1
+        simple = @{ proxy = "ip:${target}`n" }
+        rules = @(@{ type = 'custom'; name = 'unused-auxiliary'; attributes = @{
+            action = 'route'; outbound = $auxId; domain_suffix = @('unused.invalid')
+        } })
+    } | ConvertTo-Json -Depth 8 -Compress
+    $created = Invoke-Ctl -arguments @('--json', 'call', 'POST', 'v1/routes', '--body', $routeBody) | ConvertFrom-Json
+    $brokenRouteId = [int]$created.route.id
+    if ($brokenRouteId -lt 0) { throw 'Failure fixture route was not created' }
+    Invoke-Ctl -arguments @('--timeout', '60s', 'route', "$brokenRouteId") | Out-Null
+    Invoke-Ctl -arguments @('--timeout', '90s', 'call', 'PUT', 'v1/connection', '--body',
+        (@{ profile = $profileId; restart = $true } | ConvertTo-Json -Compress)) | Out-Null
+    Wait-For 'auxiliary route started' 30 { (Get-Status).state -eq 'running' -and -not (Get-Status).restart_needed }
+    $deleted = Invoke-Ctl -arguments @('--json', 'call', 'DELETE', 'v1/profiles', '--body',
+        (@{ profiles = @($auxId); wait = $true } | ConvertTo-Json -Compress)) | ConvertFrom-Json
+    if ([int]$deleted.deleted -ne 1) { throw 'Auxiliary profile was not deleted' }
+    if ((Get-Status).state -ne 'running') { throw 'Deleting the unused auxiliary stopped the old connection' }
+    Invoke-Ctl -arguments @('settings', 'set', "inbound_port=$newPort") | Out-Null
+    Wait-For 'failed reload kept the previous listener' 40 {
+        $s = Get-Status
+        $adapterReady = -not $tunAdapter -or (Get-NetAdapter -Name $tunAdapter -ErrorAction SilentlyContinue).Status -eq 'Up'
+        $s.state -eq 'running' -and [int]$s.inbound.port -eq $oldPort -and
+            $s.reload_recovery.state -eq 'retained' -and $s.reload_recovery.reason -eq 'build_failed' -and
+            [int]$s.reload_recovery.previous_port -eq $oldPort -and [int]$s.reload_recovery.requested_port -eq $newPort -and
+            (Test-InboundListener $oldPort) -and -not (Test-InboundListener $newPort) -and $adapterReady
+    }
+    $code = & curl.exe -4 --proxy "http://127.0.0.1:$oldPort" --noproxy '' --silent --show-error --connect-timeout 5 --max-time 12 --output NUL --write-out '%{http_code}' "http://${target}:$httpPort/"
+    if ($LASTEXITCODE -ne 0 -or $code -ne '204') { throw 'Previous proxy listener did not survive the failed config build' }
+    if ($tunAdapter) {
+        $direct = Invoke-Target
+        if ($direct.Exit -ne 0 -or $direct.Code -ne '204') { throw 'Previous TUN route did not survive the failed config build' }
+    }
+    Write-Host "PASS: $($tunAdapter ? $tunAdapter : 'Core Only') retained its previous connection and saved port after a real build failure"
+    Invoke-Ctl -arguments @('--timeout', '60s', 'route', "$originalRouteId") | Out-Null
+    Invoke-Ctl -arguments @('--timeout', '90s', 'call', 'PUT', 'v1/connection', '--body',
+        (@{ profile = $profileId; restart = $true } | ConvertTo-Json -Compress)) | Out-Null
+    Wait-For 'original route restored after failure fixture' 30 { (Get-Status).state -eq 'running' -and -not (Get-Status).restart_needed }
 }
 
 function Restart-WithAppSplit([string]$mode, [string]$selectedApp, [int]$profileId, [string]$engine = 'sing-box') {
@@ -186,6 +235,8 @@ try {
     $oldCode = & curl.exe -4 --proxy 'http://127.0.0.1:2080' --noproxy '' --silent --connect-timeout 2 --max-time 3 --output NUL --write-out '%{http_code}' "http://${target}:$httpPort/" 2>$null
     if ($LASTEXITCODE -eq 0 -or $oldCode -eq '204') { throw 'Old port 2080 still accepts proxy requests' }
     Write-Host 'PASS: Core Only automatically moved 2080 to 10808; the old port closed and the new port proxied'
+
+    Test-BuildFailureRetainsConnection -oldPort 10808 -newPort 19084 -profileId $profileId -originalRouteId $routeId
 
     & $Thronectl settings set 'inbound_port=5533' 2>$null | Out-Null
     if ($LASTEXITCODE -eq 0 -or [int](Get-Status).inbound.port -ne 10808 -or -not (Test-InboundListener 10808)) {
@@ -321,6 +372,8 @@ try {
         throw 'Zeltun include mode did not proxy the listed curl.exe application'
     }
     Write-Host 'PASS: Zeltun include mode proxied the listed application'
+
+    Test-BuildFailureRetainsConnection -oldPort 19083 -newPort 19085 -profileId $profileId -originalRouteId $routeId -tunAdapter 'throne-zeltun'
 
     Invoke-Ctl -arguments @('--timeout', '90s', 'tun', 'off') | Out-Null
     Wait-For 'Zeltun adapter removed or down' 30 { (Get-NetAdapter -Name 'throne-zeltun' -ErrorAction SilentlyContinue).Status -ne 'Up' }

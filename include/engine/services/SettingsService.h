@@ -4,6 +4,7 @@
 #include <optional>
 
 #include <QStringList>
+#include <QString>
 
 #include "include/database/SettingsValues.h"
 #include "include/engine/services/ServiceTypes.h"
@@ -11,6 +12,16 @@
 // The only path that commits settings with effects: windows, menus and the HTTP API all end here. Bookkeeping values without
 // effects (geometry, sort orders, histories, remember_*) may still be written in place and saved with SettingsRepo::Save().
 namespace Engine::SettingsService {
+    // Volatile status of the latest automatic mixed-inbound reload. Never contains profile secrets or raw core errors.
+    struct ReloadRecovery {
+        QString state = QStringLiteral("none");
+        QString reason;
+        int previousPort = 0;
+        int requestedPort = 0;
+    };
+
+    ReloadRecovery LastReloadRecovery();
+
     struct ApplyOptions {
         // From a window or a menu: a needed program or Tun restart is asked for; otherwise it is only logged.
         bool interactive = false;

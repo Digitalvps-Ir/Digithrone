@@ -24,6 +24,7 @@
 #include "include/engine/EditLocks.h"
 #include "include/engine/EngineControl.h"
 #include "include/engine/services/ServiceTypes.h"
+#include "include/engine/services/SettingsService.h"
 #include "include/global/Configs.hpp"
 #include "include/global/RunningProfiles.hpp"
 #include "include/stats/traffic/TrafficStatsManager.hpp"
@@ -501,6 +502,7 @@ namespace RemoteApi {
         const auto running = engine_->runningSnapshot();
         const auto route = Configs::dataManager->routesRepo->GetRouteProfile(Configs::ActiveRouteId());
         const auto degraded = engine_->degradedReason();
+        const auto recovery = Engine::SettingsService::LastReloadRecovery();
         // Empty while this instance's Tun is on.
         const auto tunConflict = engine_->tunBlockedReason();
         return {
@@ -527,6 +529,12 @@ namespace RemoteApi {
                 {"headless", !IsGuiApp()},
             }},
             {"restart_needed", engine_->restartPending()},
+            {"reload_recovery", QJsonObject{
+                {"state", recovery.state},
+                {"reason", recovery.reason.isEmpty() ? QJsonValue() : QJsonValue(recovery.reason)},
+                {"previous_port", recovery.previousPort},
+                {"requested_port", recovery.requestedPort},
+            }},
             {"degraded", degraded.isEmpty() ? QJsonValue() : QJsonValue(degraded)},
             {"version", QStringLiteral(NKR_VERSION)},
         };
