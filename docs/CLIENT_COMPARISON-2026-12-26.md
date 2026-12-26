@@ -19,16 +19,15 @@ Scope: Windows x64 on the owner's workstation. This is a feature and maintenance
 - Compact bilingual Windows interface, imported WireGuard/AmneziaWG profiles, local profiles and routes: `README.md`, `src/configs/sub/vpnFileImport.cpp`, `src/ui/mainWindow/mainwindow_view.cpp`.
 - sing-box and Zeltun TUN choices, per-app split rules and per-app DNS behavior: `src/configs/generate_route.cpp`, `src/engine/connection/StartCoordinator.cpp`, `script/ci/e2e/windows_tun_smoke.ps1`.
 - Subscription duplicate/insecure/invalid filters, optional tests and sorting already exist: `include/database/entities/Group.h`, `src/configs/sub/GroupUpdater.cpp`. Do not list these as missing.
-- Wi-Fi SSID/BSSID **routing matches** already exist: `src/database/entities/RouteRule.cpp`. They do not by themselves provide trusted-network connection automation.
+- Wi-Fi SSID/BSSID routing matches already exist: `src/database/entities/RouteRule.cpp`.
 - Checksum-verified installer updates and a local authenticated API already exist: `src/ui/mainWindow/mainwindow_system.cpp`, `src/api/remote/Router.cpp`.
 
 ## Prioritized gaps and cost
 
 1. **Connection safety:** 2.1.8 auto-reloads when the mixed inbound port changes, but did not check a port occupied by another process before stopping the old connection. This branch adds a TCP bind preflight and an isolated Windows regression check. It cannot remove the small race between probing and binding; a future failed-start recovery path should restore the last working config.
-2. **Owner-specific trusted-network automation:** define a dry-run decision engine using the Windows active route/interface and Wi-Fi identity; require verified network evidence before any automatic TUN/system-proxy change. The existing separate network manager is not proof of DigiThrone integration. Hiddify's documented trusted-Wi-Fi setting governs LAN sharing, not proven Windows VPN auto-connect. No live network switch is authorized by this audit.
-3. **Upstream maintenance:** review Throne 1.4.7's IKEv2, generic MASQUE and compound-test changes against real user needs and port only compatible changes. Copying all upstream commits into this customized fork has a large regression surface.
-4. **Release trust:** a Windows signing certificate is needed to eliminate the unsigned-installer gap. `SHA256SUMS` proves a download matches the published file; it does not identify a Windows publisher.
-5. **Compatibility breadth:** Mihomo providers/YAML and additional desktop platforms are real breadth gaps, but neither is needed for the current Shadowsocks/WireGuard Windows profiles without a demonstrated import failure.
+2. **Upstream maintenance:** review Throne 1.4.7's IKEv2, generic MASQUE and compound-test changes against real user needs and port only compatible changes. Copying all upstream commits into this customized fork has a large regression surface.
+3. **Release trust:** a Windows signing certificate is needed to eliminate the unsigned-installer gap. `SHA256SUMS` proves a download matches the published file; it does not identify a Windows publisher.
+4. **Compatibility breadth:** Mihomo providers/YAML and additional desktop platforms are real breadth gaps, but neither is needed for the current Shadowsocks/WireGuard Windows profiles without a demonstrated import failure.
 
 ## Acceptance boundary
 
