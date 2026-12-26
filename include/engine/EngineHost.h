@@ -85,6 +85,7 @@ namespace Engine {
         ConnectionState connectionState() const override;
 
         std::shared_ptr<Configs::Profile> runningSnapshot() const override;
+        quint64 runningRevision() const override;
 
         int resolveLastProfile() override;
 

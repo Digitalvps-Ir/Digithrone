@@ -105,6 +105,10 @@ namespace Engine {
         return m_state->running();
     }
 
+    quint64 ConnectionManager::runningRevision() const {
+        return m_state->runningRevision();
+    }
+
     bool ConnectionManager::runningTun() const {
         return m_state->runningTun();
     }

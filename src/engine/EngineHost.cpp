@@ -413,6 +413,10 @@ namespace Engine {
         return m_connection->runningSnapshot();
     }
 
+    quint64 EngineHost::runningRevision() const {
+        return m_connection->runningRevision();
+    }
+
     int EngineHost::resolveLastProfile() {
         return m_connection->resolveLastProfile();
     }

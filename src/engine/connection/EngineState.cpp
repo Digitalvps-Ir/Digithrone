@@ -11,6 +11,11 @@ namespace Engine {
         return m_running;
     }
 
+    quint64 EngineState::runningRevision() const {
+        QMutexLocker locker(&m_runningMutex);
+        return m_runningRevision;
+    }
+
     bool EngineState::runningTun() const {
         QMutexLocker locker(&m_runningMutex);
         return m_runningTun;
@@ -20,6 +25,7 @@ namespace Engine {
         QMutexLocker locker(&m_runningMutex);
         m_running.swap(profile);
         m_runningTun = m_running != nullptr && tun;
+        ++m_runningRevision;
     }
 
     int EngineState::resumeTarget() const {

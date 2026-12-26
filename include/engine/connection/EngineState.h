@@ -22,6 +22,9 @@ namespace Engine {
         // Any thread; written by the start and stop bodies.
         std::shared_ptr<Configs::Profile> running() const;
 
+        // Changes whenever the core's running instance is replaced or stopped, even for the same profile ID.
+        quint64 runningRevision() const;
+
         // Any thread. The running config carries a tun inbound.
         bool runningTun() const;
 
@@ -55,6 +58,7 @@ namespace Engine {
         mutable QMutex m_runningMutex;
         std::shared_ptr<Configs::Profile> m_running;
         bool m_runningTun = false;
+        quint64 m_runningRevision = 0;
         std::atomic<int> m_resumeTarget{Configs::NoProfileId};
         // Shared with the posted saves, which may outlive this object.
         std::shared_ptr<std::atomic<quint64>> m_persistSequence = std::make_shared<std::atomic<quint64>>(0);

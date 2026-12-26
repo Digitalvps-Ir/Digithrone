@@ -31,6 +31,8 @@ namespace Engine {
         // Safe from any thread.
         virtual std::shared_ptr<Configs::Profile> runningSnapshot() const = 0;
 
+        virtual quint64 runningRevision() const = 0;
+
         virtual int resolveLastProfile() = 0;
 
         virtual quint64 nextStartSerial() = 0;
