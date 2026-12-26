@@ -6,15 +6,12 @@
 #include "include/ui/utils/ServiceCheckHtml.h"
 #include <QApplication>
 #include <QColor>
-#include <QFont>
 #include <QIcon>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QMimeData>
-#include <QPainter>
 #include <QPalette>
-#include <QPixmap>
 #include <QRegularExpression>
 #include <algorithm>
 
@@ -25,24 +22,7 @@
 
 namespace {
     QIcon wireGuardProfileIcon() {
-        static const QIcon icon = [] {
-            QPixmap image(32, 32);
-            image.setDevicePixelRatio(2.0);
-            image.fill(Qt::transparent);
-            QPainter painter(&image);
-            painter.setRenderHint(QPainter::Antialiasing);
-            painter.setPen(Qt::NoPen);
-            painter.setBrush(QColor(QStringLiteral("#e11d48")));
-            painter.drawRoundedRect(QRectF(0.5, 0.5, 15, 15), 3, 3);
-            QFont label = QApplication::font();
-            label.setBold(true);
-            label.setPixelSize(8);
-            painter.setFont(label);
-            painter.setPen(Qt::white);
-            painter.drawText(QRectF(0, 0, 16, 16), Qt::AlignCenter, QStringLiteral("WG"));
-            painter.end();
-            return QIcon(image);
-        }();
+        static const QIcon icon(QStringLiteral(":/icon/wireguard.png"));
         return icon;
     }
 
