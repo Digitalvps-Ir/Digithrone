@@ -7,7 +7,7 @@
 | Area | Source and current evidence | Status / next acceptance gate |
 | --- | --- | --- |
 | Build, startup, packaging | `windows-preview.yml` builds core and Qt app, launches with disposable settings, installs and silently uninstalls | CI pass on [run 51921639716](https://github.com/Digitalvps-Ir/Digithrone/actions/runs/51921639716); hardware startup of the replacement version pending |
-| Main UI, theme, Persian text, accessibility, tray | `src/ui/mainWindow`, `src/ui/widget`, `res/theme`, `res/translations`; CI only proves startup | Pending visual and keyboard review on Windows 11; the installed window was minimized during this audit |
+| Main UI, theme, Persian text, accessibility, tray | `src/ui/mainWindow`, `src/ui/widget`, `res/theme`, `res/translations`; CI only proves startup. One remaining user-facing “Throne” group error was corrected and the new updater notices were translated to Persian | Pending visual and keyboard review on Windows 11; the installed window was minimized during this audit |
 | Core Only and mixed inbound | `src/engine/connection`, `src/configs/generate*` | CI pass with loopback SOCKS/HTTP fixture; real external server pending |
 | System Proxy | `src/sys/windows/SystemProxy.cpp`; ownership/restore smoke in `windows_system_proxy_smoke.cpp` | Component CI pass; GUI integration, other users/RAS connections, and crash recovery pending |
 | sing-box TUN | `src/configs/generate.cpp`, `src/engine/connection`, Go core | CI pass for proxy, direct, block, transitions and adapter teardown; physical LAN, IPv6 and Windows 11 pending |
