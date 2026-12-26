@@ -25,8 +25,10 @@ protected:
     void leaveEvent(QEvent *event) override;
 
 private:
+    void paintMovingSection(QPainter *painter, const QRect &rect, int logicalIndex) const;
     void setHoveredSection(int section);
 
+    const ProfilesTableMotion *m_motion = nullptr;
     ProfilesTableModel *m_model = nullptr;
     ProfilesFilterProxyModel *m_proxy = nullptr;
     bool m_pinnedVisible = false;
