@@ -43,7 +43,7 @@ packages from the run's artifacts for the [Windows test plan](WINDOWS-VALIDATION
 
 | Stage | Windows baseline |
 | --- | --- |
-| Go core | Go 1.27.4 and protoc 36.2 in the build matrix. See [build_go.sh](../script/build_go.sh). |
+| Go core | Go 1.27.5 and protoc 36.2 in the build matrix. See [build_go.sh](../script/build_go.sh). |
 | Win64 desktop | Visual Studio 2022, Ninja, Qt 6.12.1, and OpenSSL. See the Windows steps in the build matrix. |
 | Windows ARM64 | Native ARM64 runner with the matching MSVC, Qt and OpenSSL toolchain. |
 | Deployment | [deploy_windows.sh](../script/deploy_windows.sh) assembles the executable and core. [pack_release.sh](../script/pack_release.sh) and the [Inno Setup definition](../script/windows_installer.iss) handle packaging. |

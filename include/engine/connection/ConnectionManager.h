@@ -71,6 +71,8 @@ namespace Engine {
 
         // Any thread.
         std::shared_ptr<Configs::Profile> runningSnapshot() const;
+        quint64 runningRevision() const;
+        quint64 startIntentRevision() const;
 
         int resolveLastProfile() const;
 

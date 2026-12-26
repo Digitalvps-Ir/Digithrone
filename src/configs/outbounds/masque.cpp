@@ -48,6 +48,17 @@ namespace Configs {
     bool masque::ParseFromJson(const QJsonObject& object)
     {
         if (object.isEmpty() || object["type"].toString() != "masque") return false;
+        // This profile is the WARP key-based MASQUE variant. A generic MASQUE client uses
+        // HTTP credentials and a request template; silently discarding them could connect
+        // to the wrong service or save an unusable profile.
+        for (const auto &field : {"username", "password", "protocol", "path", "headers",
+                                  "http2_connect_mode", "capsule_include_context_id"}) {
+            if (!object.contains(QLatin1String(field))) continue;
+            ParseDiag::Error(QStringLiteral("type"),
+                             QCoreApplication::translate("Validation", "Generic MASQUE is not supported by this version; the %1 field cannot be imported.")
+                                 .arg(QString::fromLatin1(field)));
+            return false;
+        }
         outbound::ParseFromJson(object);
         if (object.contains("private_key")) private_key = object["private_key"].toString();
         if (object.contains("peer_public_key")) peer_public_key = object["peer_public_key"].toString();

@@ -822,6 +822,10 @@ namespace Engine {
         return ++m_startSerial;
     }
 
+    quint64 StartCoordinator::startIntentRevision() const {
+        return m_intentToken.load();
+    }
+
     void StartCoordinator::syncState() {
         ENGINE_CHECK_MAIN_THREAD();
         if (const auto connState = m_state->connectionState(); connState != m_state->published) {

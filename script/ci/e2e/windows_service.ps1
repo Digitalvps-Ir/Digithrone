@@ -648,6 +648,17 @@ function Invoke-W1 {
     Assert-Equal 'state' (Get-JsonField $status 'state') 'idle'
     Assert-Equal 'core' (Get-JsonField $status 'core') $true
 
+    Step 'unsupported upstream IKEv2 and generic MASQUE import fails explicitly'
+    $unsupportedFile = Join-Path $Work 'unsupported-upstream.json'
+    [IO.File]::WriteAllText($unsupportedFile,
+        '{"outbounds":[{"type":"ikev2","tag":"ike-fixture","server":"127.0.0.1"},{"type":"masque","tag":"masque-fixture","server":"127.0.0.1","username":"user","password":"fixture-secret","path":"/vpn"}]}')
+    $unsupported = Invoke-Ctl @('--json', 'import', $unsupportedFile)
+    if ($unsupported.Code -eq 0) { Fail 'Unsupported IKEv2 or generic MASQUE was imported without core support' }
+    $refusal = $unsupported.Out + "`n" + $unsupported.Err
+    Assert-Contains 'unsupported protocol refusal' $refusal 'IKEv2' -IgnoreCase
+    Assert-Contains 'generic MASQUE refusal' $refusal 'Generic MASQUE'
+    Assert-NotContains 'import diagnostics' $refusal 'fixture-secret'
+
     Step 'a SOCKS profile through the mixed inbound'
     $linkFile = Join-Path $Work 'profile.txt'
     [IO.File]::WriteAllText($linkFile, "socks5://127.0.0.1:$SocksPort#e2e-windows`n")
