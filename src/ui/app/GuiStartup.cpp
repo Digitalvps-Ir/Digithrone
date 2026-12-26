@@ -120,7 +120,7 @@ namespace {
             guiStartupTranslator->deleteLater();
             guiStartupTranslator = nullptr;
         }
-        QLocale::setDefault(QLocale(locale));
+        QLocale::setDefault(Configs::dataManager->settingsRepo->language == 0 ? QLocale(QLocale::system().name()) : QLocale(locale));
         // English ships without a translation catalog: removing the old translator is the switch.
         if (locale.isEmpty()) return;
         guiStartupTranslator = new QTranslator;
@@ -195,6 +195,8 @@ namespace GuiStartup {
         }
 #if !defined(Q_OS_MACOS) && (QT_VERSION >= QT_VERSION_CHECK(6,9,0))
 #ifdef Q_OS_WIN
+        // Windows 7/8: DirectWrite has no colour fonts before 8.1, and Twemoji's plain glyphs are empty.
+        if (!WinVersion::IsBuildNumGreaterOrEqual(BuildNumber::Windows_8_1)) return;
         int fontId = QFontDatabase::addApplicationFont(WinVersion::IsBuildNumGreaterOrEqual(BuildNumber::Windows_11_22H2) ? ":/font/notoEmoji" : ":/font/Twemoji");
 #else
         int fontId = QFontDatabase::addApplicationFont(":/font/notoEmoji");
@@ -271,31 +273,34 @@ namespace GuiStartup {
     }
 #endif
 
-    namespace {
-        QString languageLocale(int language) {
-            switch (language) {
-                case 1: // English
-                    return {};
-                case 2:
-                    return QStringLiteral("zh_CN");
-                case 3:
-                    return QStringLiteral("fa_IR");
-                case 4:
-                    return QStringLiteral("ru_RU");
-                default:
-                    return QLocale().name();
-            }
+    QString TranslationLocale() {
+        switch (Configs::dataManager->settingsRepo->language) {
+            case 1: return {};
+            case 2: return QStringLiteral("zh_CN");
+            case 3: return QStringLiteral("fa_IR");
+            case 4: return QStringLiteral("ru_RU");
+            case 5: return QStringLiteral("ar_SA");
+            default: break;
+        }
+        const QLocale system = QLocale::system();
+        switch (system.language()) {
+            case QLocale::Chinese:
+                return QLocale(system.language(), system.script(), system.territory()).script() == QLocale::SimplifiedHanScript
+                           ? QStringLiteral("zh_CN") : QString();
+            case QLocale::Persian: return QStringLiteral("fa_IR");
+            case QLocale::Russian: return QStringLiteral("ru_RU");
+            case QLocale::Arabic: return QStringLiteral("ar_SA");
+            default: return {};
         }
     }
-
     void LoadTranslator() {
-        const QString locale = languageLocale(Configs::dataManager->settingsRepo->language);
+        const QString locale = TranslationLocale();
         QGuiApplication::tr("QT_LAYOUT_DIRECTION");
         guiStartupLoadTranslate(locale);
     }
 
     void ReloadTranslator() {
-        guiStartupLoadTranslate(languageLocale(Configs::dataManager->settingsRepo->language));
+        guiStartupLoadTranslate(TranslationLocale());
     }
 
     void InstallSessionEndHooks([[maybe_unused]] QApplication &app, [[maybe_unused]] void (*onSessionEnd)(int)) {

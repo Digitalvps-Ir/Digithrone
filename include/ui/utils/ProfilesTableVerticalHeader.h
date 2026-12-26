@@ -4,6 +4,7 @@
 
 class ProfilesTableModel;
 class ProfilesFilterProxyModel;
+class ProfilesTableMotion;
 
 class ProfilesTableVerticalHeader : public QHeaderView {
     Q_OBJECT
@@ -16,6 +17,7 @@ public:
 
     void updateWidthFromRowCount();
     bool setPinnedVisible(bool visible);
+    void setMotion(const ProfilesTableMotion *motion) { m_motion = motion; }
 
 protected:
     void paintSection(QPainter *painter, const QRect &rect, int logicalIndex) const override;
@@ -23,8 +25,10 @@ protected:
     void leaveEvent(QEvent *event) override;
 
 private:
+    void paintMovingSection(QPainter *painter, const QRect &rect, int logicalIndex) const;
     void setHoveredSection(int section);
 
+    const ProfilesTableMotion *m_motion = nullptr;
     ProfilesTableModel *m_model = nullptr;
     ProfilesFilterProxyModel *m_proxy = nullptr;
     bool m_pinnedVisible = false;

@@ -2,7 +2,7 @@
 
 <img src="res/branding/digithrone-mark.png" width="96" height="96" alt="DigiThrone logo">
 
-**A modern Windows x64 desktop proxy client, built on [Throne](https://github.com/throneproj/Throne) 1.4.6 and powered by sing-box and Xray-core.**
+**A modern Windows x64 desktop proxy client, built on [Throne](https://github.com/throneproj/Throne) 1.4.7 and powered by sing-box and Xray-core.**
 
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%20%2F%2011%20x64-0f172a)](#download)
 [![License](https://img.shields.io/badge/license-GPL--3.0-f43f5e)](LICENSE)

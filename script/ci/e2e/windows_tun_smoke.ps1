@@ -206,16 +206,26 @@ try {
     if (-not $env:THRONE_ADDR -or -not $env:THRONE_KEY_FILE) { throw 'Missing API connection data' }
     Wait-For 'headless API and TUN capability' 30 { try { $s = Get-Status; $s.core -and $s.capabilities.tun } catch { $false } }
 
-    $unsupportedFile = Join-Path $work 'unsupported-upstream.json'
-    [IO.File]::WriteAllText($unsupportedFile,
-        '{"outbounds":[{"type":"ikev2","tag":"ike-fixture","server":"127.0.0.1"},{"type":"masque","tag":"masque-fixture","server":"127.0.0.1","username":"user","password":"fixture-secret","path":"/vpn"}]}')
-    $refusal = @(& $Thronectl --json import $unsupportedFile 2>&1) -join "`n"
-    if ($LASTEXITCODE -eq 0 -or $refusal -notmatch 'ikev2' -or $refusal -notmatch 'Generic MASQUE' -or
-        $refusal.Contains('fixture-secret')) {
-        throw 'Unsupported IKEv2 or generic MASQUE import was not refused clearly and safely'
+    $upstreamFile = Join-Path $work 'upstream-147.json'
+    [IO.File]::WriteAllText($upstreamFile,
+        '{"outbounds":[{"type":"ikev2-client","tag":"ike-fixture","server":"127.0.0.1","server_port":500,"auth":"psk","pre_shared_key":"fixture-secret"},{"type":"masque-client","tag":"masque-fixture","server":"127.0.0.1","server_port":443,"username":"user","password":"fixture-secret","path":"/vpn","tls":{"enabled":true}}]}')
+    $newProfiles = Invoke-Ctl -arguments @('--json', 'import', $upstreamFile) | ConvertFrom-Json
+    if ($newProfiles.imported -ne 2 -or $newProfiles.profile_ids.Count -ne 2) {
+        throw ("Protocol fixture import failed: imported=" + $newProfiles.imported + " failed=" + $newProfiles.failed + " issues=" + (($newProfiles.issues | ForEach-Object message) -join "; "))
     }
-    Write-Host 'PASS: unsupported upstream protocols were rejected without exposing credentials'
-
+    $storedTypes = @()
+    foreach ($fixtureId in @($newProfiles.profile_ids)) {
+        $fixtureConfig = Invoke-Ctl -arguments @('--json', 'call', 'GET', "v1/profiles/$fixtureId/config") | ConvertFrom-Json
+        $storedTypes += $fixtureConfig.type
+        if ($fixtureConfig.outbound.type -ne $fixtureConfig.type) { throw 'Protocol fixture changed type after import' }
+    }
+    if ($storedTypes -notcontains 'ikev2' -or $storedTypes -notcontains 'masque-client') {
+        throw 'Protocol fixtures were not retained as IKEv2 and generic MASQUE'
+    }
+    $removed = Invoke-Ctl -arguments @('--json', 'call', 'DELETE', 'v1/profiles', '--body',
+        (@{ profiles = @($newProfiles.profile_ids); wait = $true } | ConvertTo-Json -Compress)) | ConvertFrom-Json
+    if ($removed.deleted -ne 2) { throw 'Protocol fixtures were not cleaned up' }
+    Write-Host 'PASS: IKEv2 and generic MASQUE imported and were removed'
     Set-Content -LiteralPath $profileFile -Value "socks5://127.0.0.1:$socksPort#e2e-windows-tun" -Encoding ascii
     $imported = Invoke-Ctl -arguments @('--json', 'import', $profileFile) | ConvertFrom-Json
     if ($imported.imported -ne 1 -or -not $imported.profile_ids) { throw 'Fixture profile was not imported' }

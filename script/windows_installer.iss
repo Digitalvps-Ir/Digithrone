@@ -61,6 +61,11 @@ Source: "deployment\windowslegacy-amd64\*"; DestDir: "{app}"; Excludes: "*.pdb";
 Source: "deployment\windows-arm64\*"; DestDir: "{app}"; Excludes: "*.pdb"; Flags: ignoreversion skipifsourcedoesntexist; Check: IsArm64
 Source: "deployment\windowslegacy-386\*"; DestDir: "{app}"; Excludes: "*.pdb"; Flags: ignoreversion skipifsourcedoesntexist; Check: IsX86OS
 
+Source: "deployment\windows-amd64\rule-sets\*.srs"; DestDir: "{app}\rule-sets"; Flags: ignoreversion skipifsourcedoesntexist; Check: IsX64OS; MinVersion: 10.0.17763
+Source: "deployment\windowslegacy-amd64\rule-sets\*.srs"; DestDir: "{app}\rule-sets"; Flags: ignoreversion skipifsourcedoesntexist; Check: IsX64OS; OnlyBelowVersion: 10.0.17763
+Source: "deployment\windows-arm64\rule-sets\*.srs"; DestDir: "{app}\rule-sets"; Flags: ignoreversion skipifsourcedoesntexist; Check: IsArm64
+Source: "deployment\windowslegacy-386\rule-sets\*.srs"; DestDir: "{app}\rule-sets"; Flags: ignoreversion skipifsourcedoesntexist; Check: IsX86OS
+
 [Icons]
 Name: "{autoprograms}\DigiThrone"; Filename: "{app}\DigiThrone.exe"
 Name: "{autodesktop}\DigiThrone"; Filename: "{app}\DigiThrone.exe"

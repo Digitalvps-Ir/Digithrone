@@ -37,6 +37,7 @@ namespace Configs::SettingsSchema {
         UiMirrors = 1u << 25,
         UiDashboard = 1u << 26,
         UiLanguage = 1u << 27,
+        UiProfileLook = 1u << 28,
     };
 
     // For the members whose type has no generic encoding (the shortcut map, the VLESS preference enum).

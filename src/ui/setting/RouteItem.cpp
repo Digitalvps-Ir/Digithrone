@@ -152,6 +152,7 @@ static QJsonObject routeItemRuleJson(Configs::RouteRule& rule) {
 
 RouteItem::RouteItem(QWidget *parent, const std::shared_ptr<Configs::RouteProfile>& routeChain)
     : QDialog(parent), ui(new Ui::RouteItem) {
+    RouteEditor::EditorOpened();
     ui->setupUi(this);
     Language::onRetranslate(this, [this] { if (ui != nullptr) ui->retranslateUi(this); });
 
@@ -217,6 +218,13 @@ RouteItem::RouteItem(QWidget *parent, const std::shared_ptr<Configs::RouteProfil
 
     form->markAll();
 
+    // The pages are built after setupUi, so their widgets joined the focus chain behind the buttons.
+    for (auto *button : ui->buttonBox->buttons()) {
+        QWidget *last = previousInFocusChain();
+        while (last != this && last->focusPolicy() == Qt::NoFocus) last = last->previousInFocusChain();
+        if (last != this && last != button) QWidget::setTabOrder(last, button);
+    }
+
     const auto *scr = screen() != nullptr ? screen() : QGuiApplication::primaryScreen();
     QSize size = QSize(1000, 680).expandedTo(sizeHint());
     if (scr != nullptr) size = size.boundedTo(scr->availableGeometry().size());
@@ -227,6 +235,7 @@ RouteItem::RouteItem(QWidget *parent, const std::shared_ptr<Configs::RouteProfil
 
 RouteItem::~RouteItem() {
     delete ui;
+    RouteEditor::EditorClosed();
 }
 
 void RouteItem::setupHeader() {
@@ -423,7 +432,7 @@ void RouteItem::addEndpointRow(int profileId, bool innerHops) {
     if (hasInnerHops) {
         row.toggle = new QCheckBox(tr("Allow routing to inner hops"), frame);
         row.toggle->setChecked(row.innerHops);
-        row.toggle->setToolTip(tr("Add a rule for each OpenVPN/OpenConnect hop behind this exit."));
+        row.toggle->setToolTip(tr("Add a rule for each OpenVPN, OpenConnect or IKEv2 hop behind this exit."));
         connect(row.toggle, &QCheckBox::toggled, this, [this, profileId](const bool on) {
             for (auto& listedRow : endpointRows) {
                 if (listedRow.profileId == profileId) listedRow.innerHops = on;
