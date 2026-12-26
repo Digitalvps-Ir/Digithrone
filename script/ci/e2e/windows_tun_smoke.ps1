@@ -10,6 +10,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+$PSNativeCommandUseErrorActionPreference = $false
 if ($env:GITHUB_ACTIONS -ne 'true' -or -not $env:RUNNER_TEMP) {
     throw 'This network-changing test is restricted to an ephemeral GitHub Actions runner'
 }
@@ -50,6 +51,56 @@ function Invoke-Ctl([string[]]$arguments) {
 
 function Get-Status {
     Invoke-Ctl -arguments @('--json', 'status') | ConvertFrom-Json
+}
+
+# The mode matrix below runs only on a disposable Windows runner.
+function Set-FixtureRoute([string]$action, [int]$routeId, [int]$profileId) {
+    $rules = @{ proxy = ''; direct = ''; block = '' }
+    $rules[$action] = "ip:${target}`n"
+    $body = @{ simple = $rules } | ConvertTo-Json -Compress
+    Invoke-Ctl -arguments @('--timeout', '60s', 'call', 'PUT', "v1/routes/$routeId", '--body', $body) | Out-Null
+    Invoke-Ctl -arguments @('--timeout', '90s', 'call', 'PUT', 'v1/connection', '--body', (@{ profile = $profileId; restart = $true } | ConvertTo-Json -Compress)) | Out-Null
+    Wait-For "route $action applied" 30 { (Get-Status).state -eq 'running' -and -not (Get-Status).restart_needed }
+}
+
+function Get-FixtureConnectCount {
+    if (-not (Test-Path -LiteralPath $fixtureLog)) { return 0 }
+    return @((Get-Content -LiteralPath $fixtureLog) | Where-Object { $_ -match "CONNECT $([regex]::Escape($target)):$httpPort ->" }).Count
+}
+
+function Invoke-Target([int]$timeoutSeconds = 8) {
+    $code = & curl.exe -4 --noproxy '*' --silent --show-error --connect-timeout 3 --max-time $timeoutSeconds --output NUL --write-out '%{http_code}' "http://${target}:$httpPort/" 2>$null
+    return [pscustomobject]@{ Code = $code; Exit = $LASTEXITCODE }
+}
+
+function Restart-WithAppSplit([string]$mode, [string]$selectedApp, [int]$profileId, [string]$engine = 'sing-box') {
+    Invoke-Ctl -arguments @('--timeout', '60s', 'call', 'POST', 'v1/shutdown') | Out-Null
+    Wait-For 'headless shutdown' 30 { $appProcess.HasExited }
+    Wait-For 'previous TUN adapters down' 30 {
+        (Get-NetAdapter -Name 'throne-tun' -ErrorAction SilentlyContinue).Status -ne 'Up' -and
+        (Get-NetAdapter -Name 'throne-zeltun' -ErrorAction SilentlyContinue).Status -ne 'Up'
+    }
+    $dbPath = Join-Path $dataDir 'config/throne.db'
+    $python = 'import json,sqlite3,sys; db=sqlite3.connect(sys.argv[1]); db.executemany("INSERT INTO settings (key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", [("split_tunnel_mode",sys.argv[2]),("split_tunnel_apps",json.dumps([sys.argv[3]])),("tun_engine",sys.argv[4])]); db.commit(); db.close()'
+    & python -c $python $dbPath $mode $selectedApp $engine
+    if ($LASTEXITCODE -ne 0) { throw 'Could not set isolated split-tunnel settings' }
+    $script:appProcess = Start-Process -FilePath $appExe -ArgumentList @('--headless', '--no-resume', '--data-dir', $dataDir) -PassThru -WindowStyle Hidden
+    Wait-For 'headless API connection after split change' 30 {
+        if ($appProcess.HasExited) { throw "DigiThrone exited while starting split mode $mode" }
+        $client = Invoke-AppClient '--print-connection'
+        if ($client.Code -ne 0) { return $false }
+        foreach ($line in @($client.Out -split "`r?`n")) {
+            if ($line -match '^export (THRONE_ADDR|THRONE_KEY_FILE)=(.*)$') {
+                [Environment]::SetEnvironmentVariable($Matches[1], $Matches[2].Trim("'"), 'Process')
+            }
+        }
+        $env:THRONE_ADDR -and $env:THRONE_KEY_FILE
+    }
+    Wait-For 'headless API after split change' 30 { try { (Get-Status).core } catch { $false } }
+    Invoke-Ctl -arguments @('--timeout', '60s', 'tun', 'on') | Out-Null
+    Invoke-Ctl -arguments @('--timeout', '90s', 'connect', "$profileId") | Out-Null
+    $adapterName = if ($engine -eq 'zeltun') { 'throne-zeltun' } else { 'throne-tun' }
+    Wait-For 'TUN after app split change' 30 { (Get-NetAdapter -Name $adapterName -ErrorAction SilentlyContinue).Status -eq 'Up' }
 }
 
 # DigiThrone is a GUI-subsystem executable on Windows: direct PowerShell invocation does not wait for the client result.
@@ -93,25 +144,123 @@ try {
     $imported = Invoke-Ctl -arguments @('--json', 'import', $profileFile) | ConvertFrom-Json
     if ($imported.imported -ne 1 -or -not $imported.profile_ids) { throw 'Fixture profile was not imported' }
     $profileId = [int]$imported.profile_ids[0]
-    Invoke-Ctl -arguments @('--timeout', '60s', 'tun', 'on') | Out-Null
+    $routeBody = @{ kind = 'rules'; name = 'e2e-split'; default_outbound = -1; simple = @{ proxy = "ip:${target}`n" } } | ConvertTo-Json -Compress
+    $created = Invoke-Ctl -arguments @('--json', 'call', 'POST', 'v1/routes', '--body', $routeBody) | ConvertFrom-Json
+    $routeId = [int]$created.route.id
+    if ($routeId -lt 0) { throw 'Fixture split route was not created' }
+    Invoke-Ctl -arguments @('--timeout', '60s', 'route', "$routeId") | Out-Null
     Invoke-Ctl -arguments @('--timeout', '90s', 'connect', "$profileId") | Out-Null
+    $status = Get-Status
+    if ($status.state -ne 'running' -or $status.tun -or -not $status.inbound.enabled) { throw 'Core-only mixed inbound did not start' }
+    $inbound = $status.inbound
+    $mixedUrl = "http://$($inbound.address):$($inbound.port)"
+    $mixedCode = & curl.exe -4 --proxy $mixedUrl --noproxy '' --silent --show-error --connect-timeout 5 --max-time 12 --output NUL --write-out '%{http_code}' "http://${target}:$httpPort/"
+    if ($LASTEXITCODE -ne 0 -or $mixedCode -ne '204' -or (Get-FixtureConnectCount) -lt 1) { throw 'Core-only mixed inbound did not proxy through the selected SOCKS profile' }
+    Write-Host 'PASS: core-only mixed inbound traversed the selected profile'
+
+    Set-FixtureRoute -action 'direct' -routeId $routeId -profileId $profileId
+    $before = Get-FixtureConnectCount
+    $direct = & curl.exe -4 --proxy $mixedUrl --noproxy '' --silent --connect-timeout 3 --max-time 7 --output NUL --write-out '%{http_code}' "http://${target}:$httpPort/" 2>$null
+    $appLog = Get-Content -LiteralPath (Join-Path $dataDir 'config/logs/throne.log') -Raw
+    if ($direct -eq '204' -or (Get-FixtureConnectCount) -ne $before -or
+        $appLog -notmatch "outbound/direct\[direct\]: outbound connection to $([regex]::Escape($target)):$httpPort") {
+        throw "Direct split route did not use the direct outbound (HTTP $direct)"
+    }
+    Write-Host 'PASS: direct split route bypassed the selected proxy'
+
+    Set-FixtureRoute -action 'block' -routeId $routeId -profileId $profileId
+    $before = Get-FixtureConnectCount
+    $blocked = & curl.exe -4 --proxy $mixedUrl --noproxy '' --silent --connect-timeout 3 --max-time 7 --output NUL --write-out '%{http_code}' "http://${target}:$httpPort/" 2>$null
+    if ($blocked -eq '204' -or (Get-FixtureConnectCount) -ne $before) { throw "Block split route unexpectedly used the SOCKS profile (HTTP $blocked)" }
+    Write-Host 'PASS: block split route rejected traffic before the selected proxy'
+
+    Set-FixtureRoute -action 'proxy' -routeId $routeId -profileId $profileId
+    $mixedCode = & curl.exe -4 --proxy $mixedUrl --noproxy '' --silent --show-error --connect-timeout 5 --max-time 12 --output NUL --write-out '%{http_code}' "http://${target}:$httpPort/"
+    if ($LASTEXITCODE -ne 0 -or $mixedCode -ne '204') { throw 'Proxy split route did not recover after direct/block transitions' }
+    Write-Host 'PASS: proxy split route recovered after route changes'
+
+    Invoke-Ctl -arguments @('--timeout', '60s', 'tun', 'on') | Out-Null
     Wait-For 'TUN adapter' 30 { (Get-NetAdapter -Name 'throne-tun' -ErrorAction SilentlyContinue).Status -eq 'Up' }
     $status = Get-Status
     if ($status.state -ne 'running' -or -not $status.tun) { throw 'Profile did not reach running TUN state' }
 
-    $httpCode = & curl.exe -4 --noproxy '*' --silent --show-error --connect-timeout 5 --max-time 12 --output NUL --write-out '%{http_code}' "http://${target}:$httpPort/"
-    if ($LASTEXITCODE -ne 0 -or $httpCode -ne '204') { throw "TUN fixture returned $httpCode" }
+    $response = Invoke-Target
+    if ($response.Exit -ne 0 -or $response.Code -ne '204') { throw "TUN fixture returned $($response.Code)" }
     $fixtureText = Get-Content -LiteralPath $fixtureLog -Raw
     if ($fixtureText -notmatch "CONNECT $([regex]::Escape($target)):$httpPort -> 127\.0\.0\.1:$httpPort ok") {
         throw 'TUN request did not traverse the selected SOCKS fixture'
     }
     Write-Host 'PASS: direct HTTP request traversed throne-tun and the selected SOCKS profile'
 
+    Set-FixtureRoute -action 'block' -routeId $routeId -profileId $profileId
+    Wait-For 'TUN after split-route restart' 30 { (Get-NetAdapter -Name 'throne-tun' -ErrorAction SilentlyContinue).Status -eq 'Up' }
+    $before = Get-FixtureConnectCount
+    $blockedTun = Invoke-Target
+    if ($blockedTun.Code -eq '204' -or (Get-FixtureConnectCount) -ne $before) { throw 'TUN block route unexpectedly reached the selected SOCKS profile' }
+    Write-Host 'PASS: TUN block split route rejected traffic before the selected proxy'
+
+    Set-FixtureRoute -action 'proxy' -routeId $routeId -profileId $profileId
+    Wait-For 'TUN after proxy-route restart' 30 { (Get-NetAdapter -Name 'throne-tun' -ErrorAction SilentlyContinue).Status -eq 'Up' }
+    $recoveredTun = Invoke-Target
+    if ($recoveredTun.Exit -ne 0 -or $recoveredTun.Code -ne '204') { throw 'TUN proxy route did not recover after the block route' }
+    Write-Host 'PASS: TUN proxy split route recovered after the block route'
+
     Invoke-Ctl -arguments @('--timeout', '90s', 'tun', 'off') | Out-Null
     Wait-For 'TUN disabled in status' 30 { -not (Get-Status).tun }
     Wait-For 'TUN adapter removed or down' 30 { (Get-NetAdapter -Name 'throne-tun' -ErrorAction SilentlyContinue).Status -ne 'Up' }
     Invoke-Ctl -arguments @('--timeout', '60s', 'disconnect') | Out-Null
     Write-Host 'PASS: TUN shut down and the adapter is no longer up'
+
+    Restart-WithAppSplit -mode 'exclude' -selectedApp 'curl.exe' -profileId $profileId
+    $before = Get-FixtureConnectCount
+    $excluded = Invoke-Target
+    if ($excluded.Code -eq '204' -or (Get-FixtureConnectCount) -ne $before) { throw 'Per-app exclude mode did not bypass the SOCKS profile for curl.exe' }
+    Write-Host 'PASS: per-app exclude mode bypassed the selected profile'
+
+    Restart-WithAppSplit -mode 'include' -selectedApp 'notepad.exe' -profileId $profileId
+    $before = Get-FixtureConnectCount
+    $notIncluded = Invoke-Target
+    if ($notIncluded.Code -eq '204' -or (Get-FixtureConnectCount) -ne $before) { throw 'Per-app include mode proxied an unlisted application' }
+    Write-Host 'PASS: per-app include mode bypassed an unlisted application'
+
+    Restart-WithAppSplit -mode 'include' -selectedApp 'curl.exe' -profileId $profileId
+    $before = Get-FixtureConnectCount
+    $included = Invoke-Target
+    if ($included.Exit -ne 0 -or $included.Code -ne '204' -or (Get-FixtureConnectCount) -le $before) {
+        throw 'Per-app include mode did not proxy the listed curl.exe application'
+    }
+    Write-Host 'PASS: per-app include mode proxied the listed application'
+
+    Invoke-Ctl -arguments @('--timeout', '90s', 'tun', 'off') | Out-Null
+    Invoke-Ctl -arguments @('--timeout', '60s', 'disconnect') | Out-Null
+
+    Restart-WithAppSplit -mode 'off' -selectedApp 'curl.exe' -profileId $profileId -engine 'zeltun'
+    $before = Get-FixtureConnectCount
+    $zeltunDefault = Invoke-Target
+    if ($zeltunDefault.Exit -ne 0 -or $zeltunDefault.Code -ne '204' -or (Get-FixtureConnectCount) -le $before) {
+        throw 'Zeltun did not carry TUN traffic through the selected SOCKS profile'
+    }
+    Write-Host 'PASS: Zeltun carried TUN traffic through the selected profile'
+
+    Restart-WithAppSplit -mode 'exclude' -selectedApp 'curl.exe' -profileId $profileId -engine 'zeltun'
+    $before = Get-FixtureConnectCount
+    $zeltunExcluded = Invoke-Target
+    if ($zeltunExcluded.Code -eq '204' -or (Get-FixtureConnectCount) -ne $before) {
+        throw 'Zeltun exclude mode did not bypass the listed curl.exe application'
+    }
+    Write-Host 'PASS: Zeltun exclude mode bypassed the selected profile'
+
+    Restart-WithAppSplit -mode 'include' -selectedApp 'curl.exe' -profileId $profileId -engine 'zeltun'
+    $before = Get-FixtureConnectCount
+    $zeltunIncluded = Invoke-Target
+    if ($zeltunIncluded.Exit -ne 0 -or $zeltunIncluded.Code -ne '204' -or (Get-FixtureConnectCount) -le $before) {
+        throw 'Zeltun include mode did not proxy the listed curl.exe application'
+    }
+    Write-Host 'PASS: Zeltun include mode proxied the listed application'
+
+    Invoke-Ctl -arguments @('--timeout', '90s', 'tun', 'off') | Out-Null
+    Wait-For 'Zeltun adapter removed or down' 30 { (Get-NetAdapter -Name 'throne-zeltun' -ErrorAction SilentlyContinue).Status -ne 'Up' }
+    Invoke-Ctl -arguments @('--timeout', '60s', 'disconnect') | Out-Null
 } catch {
     Write-Warning "TUN smoke failed: $_"
     Write-Host "Headless exit: $(if ($appProcess -and $appProcess.HasExited) { $appProcess.ExitCode } else { 'running' }); --print-connection exit: $lastConnectionCode"

@@ -212,7 +212,7 @@ begin
     RemoveCrashDumpKey('DigiThrone.exe');
     RemoveCrashDumpKey('DigiThroneCore.exe');
     DeleteUserData := SuppressibleMsgBox('Also delete your DigiThrone profiles, settings and logs?' + #13#10#13#10 +
-      'Choose No if you plan to reinstall DigiThrone later and want to keep them.', mbConfirmation, MB_YESNO, IDYES) = IDYES;
+      'Choose No if you plan to reinstall DigiThrone later and want to keep them.', mbConfirmation, MB_YESNO, IDNO) = IDYES;
   end
   else if (CurUninstallStep = usPostUninstall) and DeleteUserData then
   begin
