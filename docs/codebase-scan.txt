@@ -1,0 +1,433 @@
+
+=== DIRECTORY TREE (max depth 3, source files only) ===
+.github
+.github/FUNDING.yml
+.github/ISSUE_TEMPLATE
+.github/ISSUE_TEMPLATE/bug_report.yml
+.github/ISSUE_TEMPLATE/config.yml
+.github/ISSUE_TEMPLATE/feature_request-en.md
+.github/ISSUE_TEMPLATE/routing_issue.yml
+.github/donate
+.github/donate/Donate.md
+.github/donate/evm.png
+.github/donate/monero.png
+.github/donate/tron.png
+.github/pull_request_template.md
+.github/release_template.md
+.github/workflows
+.github/workflows/build.yml
+.github/workflows/checks.yml
+.github/workflows/windows-preview.yml
+.gitignore
+3rdparty
+3rdparty/QThreadCreateThread.hpp
+3rdparty/QrDecoder.cpp
+3rdparty/QrDecoder.h
+3rdparty/QtExtKeySequenceEdit.cpp
+3rdparty/QtExtKeySequenceEdit.h
+3rdparty/SQLiteCpp
+3rdparty/SQLiteCpp/CMakeLists.txt
+3rdparty/SQLiteCpp/LICENSE.txt
+3rdparty/SQLiteCpp/README.md
+3rdparty/SQLiteCpp/include
+3rdparty/SQLiteCpp/include/Assertion.h
+3rdparty/SQLiteCpp/include/Backup.h
+3rdparty/SQLiteCpp/include/Column.h
+3rdparty/SQLiteCpp/include/Database.h
+3rdparty/SQLiteCpp/include/Exception.h
+3rdparty/SQLiteCpp/include/ExecuteMany.h
+3rdparty/SQLiteCpp/include/SQLiteCpp.h
+3rdparty/SQLiteCpp/include/SQLiteCppExport.h
+3rdparty/SQLiteCpp/include/Savepoint.h
+3rdparty/SQLiteCpp/include/Statement.h
+3rdparty/SQLiteCpp/include/Transaction.h
+3rdparty/SQLiteCpp/include/Utils.h
+3rdparty/SQLiteCpp/include/VariadicBind.h
+3rdparty/SQLiteCpp/include/sqlite3.h
+3rdparty/SQLiteCpp/src
+3rdparty/SQLiteCpp/src/Backup.cpp
+3rdparty/SQLiteCpp/src/Column.cpp
+3rdparty/SQLiteCpp/src/Database.cpp
+3rdparty/SQLiteCpp/src/Exception.cpp
+3rdparty/SQLiteCpp/src/Savepoint.cpp
+3rdparty/SQLiteCpp/src/Statement.cpp
+3rdparty/SQLiteCpp/src/Transaction.cpp
+3rdparty/SQLiteCpp/src/sqlite3.c
+3rdparty/WinCommander.cpp
+3rdparty/WinCommander.hpp
+3rdparty/fkYAML
+3rdparty/fkYAML/node.hpp
+3rdparty/monocypher
+3rdparty/monocypher/LICENCE.md
+3rdparty/monocypher/monocypher.c
+3rdparty/monocypher/monocypher.h
+3rdparty/qrcodegen.cpp
+3rdparty/qrcodegen.hpp
+3rdparty/qscopeguard.h
+3rdparty/quirc
+3rdparty/quirc/decode.c
+3rdparty/quirc/identify.c
+3rdparty/quirc/quirc.c
+3rdparty/quirc/quirc.h
+3rdparty/quirc/quirc_internal.h
+3rdparty/quirc/version_db.c
+3rdparty/qv2ray
+3rdparty/qv2ray/v2
+3rdparty/qv2ray/v2/ui
+3rdparty/simple-protobuf
+3rdparty/simple-protobuf/.clang-format
+3rdparty/simple-protobuf/.clang-tidy
+3rdparty/simple-protobuf/.clangd
+3rdparty/simple-protobuf/.github
+3rdparty/simple-protobuf/.github/FUNDING.yml
+3rdparty/simple-protobuf/.github/workflows
+3rdparty/simple-protobuf/.gitignore
+3rdparty/simple-protobuf/CMakeLists.txt
+3rdparty/simple-protobuf/LICENSE
+3rdparty/simple-protobuf/README.md
+3rdparty/simple-protobuf/benchmark
+3rdparty/simple-protobuf/benchmark/CMakeLists.txt
+3rdparty/simple-protobuf/benchmark/gpb
+3rdparty/simple-protobuf/benchmark/img
+3rdparty/simple-protobuf/benchmark/nanobench.h
+3rdparty/simple-protobuf/benchmark/nanopb
+3rdparty/simple-protobuf/benchmark/proto
+3rdparty/simple-protobuf/benchmark/spb
+3rdparty/simple-protobuf/cmake
+3rdparty/simple-protobuf/cmake/fetch-gpb.cmake
+3rdparty/simple-protobuf/cmake/fetch-nanopb.cmake
+3rdparty/simple-protobuf/cmake/spb_compile_options.cmake
+3rdparty/simple-protobuf/cmake/spb_protobuf.cmake
+3rdparty/simple-protobuf/doc
+3rdparty/simple-protobuf/doc/API.md
+3rdparty/simple-protobuf/doc/options.md
+3rdparty/simple-protobuf/example
+3rdparty/simple-protobuf/example/CMakeLists.txt
+3rdparty/simple-protobuf/example/addressbook.cpp
+3rdparty/simple-protobuf/example/etl.cpp
+3rdparty/simple-protobuf/example/options.cpp
+3rdparty/simple-protobuf/example/proto
+3rdparty/simple-protobuf/include
+3rdparty/simple-protobuf/include/spb
+3rdparty/simple-protobuf/scripts
+3rdparty/simple-protobuf/scripts/benchmark-plotter.py
+3rdparty/simple-protobuf/scripts/copy-generated-files.sh
+3rdparty/simple-protobuf/scripts/file-size-plotter.py
+3rdparty/simple-protobuf/scripts/run-benchmark.sh
+3rdparty/simple-protobuf/scripts/run-tests-coverage.sh
+3rdparty/simple-protobuf/src
+3rdparty/simple-protobuf/src/CMakeLists.txt
+3rdparty/simple-protobuf/src/spb-proto-compiler
+3rdparty/simple-protobuf/test
+3rdparty/simple-protobuf/test/CMakeLists.txt
+3rdparty/simple-protobuf/test/base64.cpp
+3rdparty/simple-protobuf/test/cmake
+3rdparty/simple-protobuf/test/custom-output-dir
+3rdparty/simple-protobuf/test/doctest.h
+3rdparty/simple-protobuf/test/etl-compatibility.cpp
+3rdparty/simple-protobuf/test/fuzzer
+3rdparty/simple-protobuf/test/gpb-compatibility.cpp
+3rdparty/simple-protobuf/test/include
+3rdparty/simple-protobuf/test/json.cpp
+3rdparty/simple-protobuf/test/parser.cpp
+3rdparty/simple-protobuf/test/pb.cpp
+3rdparty/simple-protobuf/test/proto
+3rdparty/simple-protobuf/test/protos.cpp
+CHANGELOG.md
+CMakeLists.txt
+CONTRIBUTING.md
+LICENSE
+README.md
+SECURITY.md
+cmake
+cmake/EngineBoundary.cmake
+cmake/NkrVersion.h.in
+cmake/linux
+cmake/linux/linux.cmake
+cmake/macos
+cmake/macos/macos.cmake
+cmake/myproto.cmake
+cmake/nkr.cmake
+cmake/print.cmake
+cmake/windows
+cmake/windows/VersionInfo.in
+cmake/windows/VersionResource.rc
+cmake/windows/generate_product_version.cmake
+cmake/windows/windows.cmake
+core
+core/.gitignore
+core/cmd
+core/cmd/schemagen
+core/cmd/schemagen/main.go
+core/gen
+core/gen/libcore.pb.go
+core/gen/libcore.proto
+core/gen/libcore_grpc.pb.go
+core/go.mod
+core/go.sum
+core/internal
+core/internal/amnezia
+core/internal/amnezia/signature.go
+core/internal/boxmain
+core/internal/boxmain/box.go
+core/internal/boxmain/check.go
+core/internal/boxmain/color.go
+core/internal/boxmain/context.go
+core/internal/boxmain/create.go
+core/internal/boxmain/debug.go
+core/internal/boxmain/debug_linux.go
+core/internal/boxmain/debug_stub.go
+core/internal/capcheck
+core/internal/capcheck/capcheck.go
+core/internal/capcheck/capcheck_darwin.go
+core/internal/capcheck/capcheck_linux.go
+core/internal/capcheck/capcheck_other.go
+core/internal/capcheck/uname_unix.go
+core/internal/diagnostics
+core/internal/diagnostics/diagnostics.go
+core/internal/distro
+core/internal/distro/all
+core/internal/elevation
+core/internal/elevation/attach_windows.go
+core/internal/elevation/elevation.go
+core/internal/elevation/elevation_other.go
+core/internal/elevation/protocol_windows.go
+core/internal/elevation/stub_windows.go
+core/internal/elevation/task_windows.go
+core/internal/elevation/token_windows.go
+core/internal/guard
+core/internal/guard/backend_darwin.go
+core/internal/guard/backend_linux.go
+core/internal/guard/backend_other.go
+core/internal/guard/backend_windows.go
+
+=== STACK DETECTION (manifest files) ===
+
+--- CMakeLists.txt ---
+cmake_minimum_required(VERSION 3.20)
+
+project(Throne VERSION 0.1)
+
+set(CMAKE_INCLUDE_CURRENT_DIR ON)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+if(MSVC)
+    set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+    string(REPLACE "/Zi" "/Z7" CMAKE_CXX_FLAGS_RELWITHDEBINFO "${CMAKE_CXX_FLAGS_RELWITHDEBINFO}")
+    string(REPLACE "/Zi" "/Z7" CMAKE_C_FLAGS_RELWITHDEBINFO "${CMAKE_C_FLAGS_RELWITHDEBINFO}")
+endif()
+
+#### Dead code stripping ####
+# link.exe disables /OPT:REF and /OPT:ICF whenever /DEBUG is passed.
+if (MSVC)
+    add_link_options(
+            $<$<NOT:$<CONFIG:Debug>>:/INCREMENTAL:NO>
+            $<$<NOT:$<CONFIG:Debug>>:/OPT:REF>
+            $<$<NOT:$<CONFIG:Debug>>:/OPT:ICF>
+    )
+else ()
+    add_compile_options(-ffunction-sections -fdata-sections)
+    if (APPLE)
+        add_link_options(-Wl,-dead_strip)
+    else ()
+        add_link_options(-Wl,--gc-sections)
+    endif ()
+endif ()
+
+if (UNIX AND NOT APPLE)
+    set(QT_DBUS_COMPONENT DBus)
+    set(QT_DBUS_LIBRARY Qt6::DBus)
+endif ()
+
+find_package(Qt6 REQUIRED COMPONENTS Widgets Network LinguistTools ${QT_DBUS_COMPONENT})
+
+option(DIGITHRONE_SYSTEM_PROXY_SMOKE "Build the isolated Windows system proxy smoke test" OFF)
+if (WIN32 AND DIGITHRONE_SYSTEM_PROXY_SMOKE)
+    add_executable(DigiThroneSystemProxySmoke
+        script/ci/e2e/windows_system_proxy_smoke.cpp
+        src/sys/windows/SystemProxy.cpp)
+    target_include_directories(DigiThroneSystemProxySmoke PRIVATE "${CMAKE_SOURCE_DIR}")
+    target_link_libraries(DigiThroneSystemProxySmoke PRIVATE Qt6::Core wininet rasapi32)
+    set_target_properties(DigiThroneSystemProxySmoke PROPERTIES CXX_STANDARD 20)
+    add_executable(DigiThroneUpdateChecksumSmoke
+        script/ci/e2e/windows_update_checksum_smoke.cpp
+        src/global/UpdateChecksum.cpp)
+    target_include_directories(DigiThroneUpdateChecksumSmoke PRIVATE "${CMAKE_SOURCE_DIR}")
+    target_link_libraries(DigiThroneUpdateChecksumSmoke PRIVATE Qt6::Core)
+    set_target_properties(DigiThroneUpdateChecksumSmoke PROPERTIES CXX_STANDARD 20)
+endif()
+
+include("cmake/nkr.cmake")
+
+#### Platform Variables ####
+if (APPLE)
+    include("cmake/macos/macos.cmake")
+elseif (WIN32)
+    include("cmake/windows/windows.cmake")
+else ()
+    include("cmake/linux/linux.cmake")
+endif ()
+
+#### For Dumps ####
+if (NOT MSVC)
+    add_compile_options(-fno-omit-frame-pointer)
+endif()
+
+# Qt drops file/line from QMessageLogContext in non-debug builds without this.
+add_compile_definitions(QT_MESSAGELOGCONTEXT)
+
+#### default prefix path ####
+
+message("[CMAKE_PREFIX_PATH] ${CMAKE_PREFIX_PATH}")
+
+# for some cross toolchain
+list(APPEND CMAKE_FIND_ROOT_PATH ${CMAKE_PREFIX_PATH})
+message("[CMAKE_FIND_ROOT_PATH] ${CMAKE_FIND_ROOT_PATH}")
+
+[TRUNCATED] Showing first 80 of 1006 lines.
+
+=== ENTRY POINTS ===
+No common entry points found. Check 'main' or 'scripts.start' in manifest files above.
+
+=== LINTING AND FORMATTING CONFIG ===
+No linting or formatting config files found in project root.
+
+=== ENVIRONMENT VARIABLE TEMPLATES ===
+No .env.example or .env.template found. Identify required environment variables by searching the code and config for environment variable reads.
+
+=== TODO / FIXME / HACK (production code only, test dirs excluded) ===
+src/configs/common/utils.cpp:181: // TODO add setting items and use them here
+src/database/entities/RouteRule.cpp:125: switch (outboundID) { // TODO use constants
+src/sys/macos/AutoRun.cpp:55: // From https://github.com/nextcloud/desktop/blob/master/src/common/utility_mac.cpp — FIXME: duplicates AutoRun_SetEnabled.
+src/ui/profile/ProxyItem.cpp:63: // TODO do remove (or not) -> callback
+3rdparty/SQLiteCpp/src/sqlite3.c:12290: ** WARNING/TODO: This function currently assumes that the input is a valid
+3rdparty/SQLiteCpp/src/sqlite3.c:16360: /* TODO: This definition is just included so other modules compile. It
+3rdparty/SQLiteCpp/src/sqlite3.c:51454: /* FIXME:  If Windows truly always prevents truncating or deleting a
+3rdparty/SQLiteCpp/src/sqlite3.c:59851: ** TODO: This function allocates a single block of memory to load
+3rdparty/SQLiteCpp/src/sqlite3.c:59987: /* TODO: Is it safe to use Pager.dbFileSize here? */
+3rdparty/SQLiteCpp/src/sqlite3.c:60147: ** TODO: Technically the following is an error because it assumes that
+3rdparty/SQLiteCpp/src/sqlite3.c:63187: /* TODO: Check if all of these are really required. */
+3rdparty/SQLiteCpp/src/sqlite3.c:76980: /* TODO: What if the cursor is in CURSOR_REQUIRESEEK but all table entries
+3rdparty/SQLiteCpp/src/sqlite3.c:84433: ** TODO:  Maybe someday promote this interface into a published API so
+3rdparty/SQLiteCpp/src/sqlite3.c:99213: ** (WARNING/TODO: If P1 is a pseudo-cursor and P2 is dynamically
+3rdparty/SQLiteCpp/src/sqlite3.c:102999: /* FIXME: Be smarter about indexes that use expressions */
+3rdparty/SQLiteCpp/src/sqlite3.c:103183: ** TODO: The preupdate-hook is passed SQLITE_DELETE, even though this
+3rdparty/SQLiteCpp/src/sqlite3.c:126304: ** TODO: Issue a warning if two or more columns of the index are identical.
+3rdparty/SQLiteCpp/src/sqlite3.c:126305: ** TODO: Issue a warning if the table primary key is used as part of the
+3rdparty/SQLiteCpp/src/sqlite3.c:129252: /* TODO: Could use temporary registers here. Also could attempt to
+3rdparty/SQLiteCpp/src/sqlite3.c:132441: ** TODO: How should dropping a table be handled? How should renaming a
+3rdparty/SQLiteCpp/src/sqlite3.c:148085: **   (7)  The subquery must have a FROM clause.  TODO:  For subqueries without
+3rdparty/SQLiteCpp/src/sqlite3.c:166353: ** TODO --> Perhaps this is something that could be improved by better
+3rdparty/SQLiteCpp/src/sqlite3.c:187122: ** TODO(shess) It may be useful for blocking decisions to be more
+3rdparty/SQLiteCpp/src/sqlite3.c:187240: ** TODO(shess) That said, it would be nice to have a better query-side
+3rdparty/SQLiteCpp/src/sqlite3.c:187329: /* TODO(shess) Only used for SQLITE_OK and SQLITE_DONE at this time.
+3rdparty/SQLiteCpp/src/sqlite3.c:187431: /* TODO(shess) current implementation requires pInput to be
+3rdparty/SQLiteCpp/src/sqlite3.c:189418: ** database. TODO: For xConnect(), it could verify that said tables exist.
+3rdparty/SQLiteCpp/src/sqlite3.c:195204: ** TODO: Strangely, it is not possible to associate a column specifier
+3rdparty/SQLiteCpp/src/sqlite3.c:197624: /* TODO(shess) Delimiters need to remain the same from run to run,
+3rdparty/SQLiteCpp/src/sqlite3.c:197746: /* TODO(shess) This needs expansion to handle UTF-8
+3rdparty/SQLiteCpp/src/sqlite3.c:199127: /* TODO(shess) Explore whether partially flushing the buffer on
+3rdparty/SQLiteCpp/src/sqlite3.c:224144: /* TODO: Check that both arguments are non-NULL */
+3rdparty/SQLiteCpp/src/sqlite3.c:227206: /* TODO: SQLite does something special to deal with mixed-endian
+3rdparty/SQLiteCpp/src/sqlite3.c:231308: /* TODO */
+3rdparty/SQLiteCpp/src/sqlite3.c:241989: ** TODO: Make this more efficient!
+3rdparty/SQLiteCpp/src/sqlite3.c:243300: /* TODO1: Can use (writer.pgidx.n==0) instead of bFirstTermInPage */
+3rdparty/SQLiteCpp/src/sqlite3.c:243703: /* TODO1: Fix this */
+3rdparty/SQLiteCpp/src/sqlite3.c:244093: /* TODO: Do we need this if the leaf-index is appended? Probably... */
+3rdparty/SQLiteCpp/src/sqlite3.c:246298: ** TODO: Make this more efficient!
+3rdparty/SQLiteCpp/src/sqlite3.c:247282: /* TODO1: Updating pgidx here. */
+3rdparty/SQLiteCpp/src/sqlite3.c:248557: /* TODO2: Doclist terminator written here. */
+3rdparty/SQLiteCpp/src/sqlite3.c:251369: /* TODO: Check there is no doclist index */
+3rdparty/SQLiteCpp/src/sqlite3.c:253366: /* TODO: It would be better to have some system for reusing statement
+3rdparty/SQLiteCpp/include/sqlite3.h:11971: ** WARNING/TODO: This function currently assumes that the input is a valid
+3rdparty/SQLiteCpp/include/Database.h:619: // TODO: perhaps switch to having Statement sharing a pointer to the Connexion
+3rdparty/simple-protobuf/src/spb-proto-compiler/dumper/header.cpp:531: //- TODO: is this used in any way?
+include/database/entities/RouteRule.h:178: // TODO maybe add some of dial fields?
+core/internal/winipcfg/zwinipcfg_windows.go:34: // TODO: add more here, after collecting data on the common
+
+=== GIT RECENT COMMITS (last 20) ===
+b4c904ac Merge pull request #10 from Digitalvps-Ir/inbound-port-e2e-20261226
+19f5b208 Reload active connection after mixed inbound port changes
+09565bc5 Merge pull request #9 from Digitalvps-Ir/audit-all-20261226
+4097fa6a Record Windows audit results and v2.1.7 notes
+d33b0d7c Translate updater failures and finish DigiThrone group branding
+3c95d9ca Audit DigiThrone updater integrity and expand app coverage
+ba07c1a9 Merge pull request #8 from Digitalvps-Ir/windows-proxy-restore-20261226
+6068b595 Document Windows connection-mode quality audit
+b532e63b Disable automatic resume between isolated Zeltun cases
+89a2d0ff Exercise Zeltun TUN and per-app split on disposable Windows
+de4758f1 Exercise per-app split tunneling on disposable Windows
+b729d642 Respect external Windows proxy takeover on reapply
+e709c417 Cover TUN split transitions and preserve data on silent uninstall
+e9010687 Test core-only and split routing on disposable Windows
+9873f65d Document WireGuard icon and proxy restoration release
+d4a039fa Restore previous Windows proxy settings safely
+e2c97af8 Merge pull request #7 from Digitalvps-Ir/wireguard-official-icon-20261226
+17ff01e0 Use WireGuard brand icon for profiles
+1fd22cda Merge pull request #6 from Digitalvps-Ir/wireguard-profile-icon-20261226
+9059fc4b Identify WireGuard profiles with compact WG badge
+
+=== HIGH-CHURN FILES (last 90 days, top 20) ===
+   9 .github/workflows/windows-preview.yml
+   7 script/ci/e2e/windows_tun_smoke.ps1
+   5 docs/RELEASE_NOTES-v2.1.6.md
+   4 CMakeLists.txt
+   3 docs/FULL_APP_AUDIT-2026-12-26.md
+   3 res/translations/fa_IR.ts
+   3 src/sys/windows/SystemProxy.cpp
+   3 src/ui/utils/ProfilesTableModel.cpp
+   3 README.md
+   3 res/theme/digithrone-light.qss
+   3 res/theme/digithrone.qss
+   3 src/ui/mainWindow/mainwindow_setup.cpp
+   2 src/engine/services/SettingsService.cpp
+   2 include/ui/utils/GuiUtils.hpp
+   2 src/engine/services/GroupService.cpp
+   2 src/ui/mainWindow/mainwindow_system.cpp
+   2 script/ci/e2e/windows_system_proxy_smoke.cpp
+   2 script/windows_installer.iss
+   2 include/sys/SystemProxy.hpp
+   2 res/Throne.qrc
+
+=== MONOREPO SIGNALS ===
+No monorepo signals detected.
+
+=== CODE METRICS ===
+Total files scanned: 1636
+Total lines of code: 280414
+
+Files by language:
+  Other: 711
+  C++: 394
+  C Header: 329
+  Go: 185
+  C: 9
+  Python: 5
+  TypeScript: 3
+
+Top 10 largest files:
+3rdparty/SQLiteCpp/src/sqlite3.c: 9016.8KB
+res/font/TwemojiCOLR.ttf: 1420.4KB
+res/zeltun/zeltun.dll: 1275.0KB
+res/font/NotoColorEmoji.ttf: 1121.4KB
+res/translations/ru_RU.ts: 822.0KB
+res/translations/fa_IR.ts: 775.6KB
+3rdparty/fkYAML/node.hpp: 725.6KB
+res/translations/zh_CN.ts: 673.8KB
+3rdparty/SQLiteCpp/include/sqlite3.h: 643.5KB
+res/zeltun/wintun.dll: 417.5KB
+
+=== CI/CD PIPELINES ===
+CI/CD: GitHub Actions
+
+=== CONTAINERS & ORCHESTRATION ===
+No containerization configs detected.
+
+=== SECURITY & COMPLIANCE ===
+Security: SECURITY.md
+
+=== PERFORMANCE & TESTING ===
+No performance testing configs detected.
+
+=== SCAN COMPLETE ===
