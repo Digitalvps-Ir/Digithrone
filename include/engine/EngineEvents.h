@@ -26,6 +26,7 @@ namespace Engine {
         static void ProfilesChanged(const QList<int> &profileIds);
         static void RoutesChanged();
         static void SettingsChanged(const QStringList &keys);
+        static void ReloadRecoveryChanged();
 
     signals:
         void subscriptionNewGroup(int groupId);
@@ -49,6 +50,7 @@ namespace Engine {
         void routesChanged();
         // Database keys a settings commit (Engine::SettingsService) changed, from a window, a menu or the API alike.
         void settingsChanged(const QStringList &keys);
+        void reloadRecoveryChanged();
 
     private:
         explicit EngineEvents(QObject *parent = nullptr);

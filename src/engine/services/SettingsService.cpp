@@ -18,6 +18,35 @@
 namespace Engine::SettingsService {
     namespace Schema = Configs::SettingsSchema;
 
+    namespace {
+        ReloadRecovery reloadRecovery;
+        quint64 reloadGeneration = 0;
+
+        void SetReloadRecovery(const QString &state, int previousPort, int requestedPort, const QString &reason = {}) {
+            reloadRecovery = {state, reason, previousPort, requestedPort};
+            EngineEvents::ReloadRecoveryChanged();
+        }
+
+        QString StartFailureReason(StartOutcome outcome) {
+            switch (outcome) {
+                case StartOutcome::BuildFailed: return QStringLiteral("build_failed");
+                case StartOutcome::TunFailed: return QStringLiteral("tun_failed");
+                case StartOutcome::StrictRouteUnavailable: return QStringLiteral("strict_route_unavailable");
+                case StartOutcome::CoreUnavailable: return QStringLiteral("core_unavailable");
+                case StartOutcome::Superseded: return QStringLiteral("superseded");
+                case StartOutcome::Exiting: return QStringLiteral("exiting");
+                case StartOutcome::Busy: return QStringLiteral("busy");
+                case StartOutcome::Started: return {};
+                default: return QStringLiteral("start_failed");
+            }
+        }
+    }
+
+    ReloadRecovery LastReloadRecovery() {
+        ENGINE_CHECK_MAIN_THREAD();
+        return reloadRecovery;
+    }
+
     std::optional<ServiceError> Apply(const Configs::SettingsValues &proposed, const QStringList &keys, const ApplyOptions &options,
                                       ApplyResult *result) {
         ENGINE_CHECK_MAIN_THREAD();
@@ -76,7 +105,11 @@ namespace Engine::SettingsService {
             if (running != nullptr) {
                 const int profileId = running->id;
                 const int port = settings.inbound_socks_port;
-                QTimer::singleShot(0, engine, [engine, profileId, port, before, next, changed] {
+                const int previousPort = before.inbound_socks_port;
+                const quint64 generation = ++reloadGeneration;
+                SetReloadRecovery(QStringLiteral("reloading"), previousPort, port);
+                QTimer::singleShot(0, engine, [engine, profileId, port, before, next, changed, generation] {
+                    if (generation != reloadGeneration) return;
                     const auto current = engine->runningSnapshot();
                     const auto &settings = Configs::dataManager->settingsRepo;
                     if (current != nullptr && current->id == profileId && settings->inbound_socks_port == port &&
@@ -84,20 +117,41 @@ namespace Engine::SettingsService {
                         const quint64 serial = engine->nextStartSerial();
                         auto completion = std::make_shared<QMetaObject::Connection>();
                         *completion = QObject::connect(engine, &EngineControl::startFinished, engine,
-                            [engine, completion, serial, profileId, before, next, changed]
+                            [engine, completion, serial, profileId, before, next, changed, generation]
                             (quint64 finishedSerial, int finishedProfile, StartOutcome outcome, const QString &error) {
                                 if (finishedSerial != serial || finishedProfile != profileId) return;
                                 QObject::disconnect(*completion);
+                                if (generation != reloadGeneration) return;
+                                const int previousPort = before.inbound_socks_port;
+                                const int requestedPort = next.inbound_socks_port;
+                                if (outcome == StartOutcome::Started) {
+                                    SetReloadRecovery(QStringLiteral("applied"), previousPort, requestedPort);
+                                    return;
+                                }
+                                const QString reason = StartFailureReason(outcome);
                                 if (outcome != StartOutcome::BuildFailed && outcome != StartOutcome::StartFailed &&
-                                    outcome != StartOutcome::StrictRouteUnavailable && outcome != StartOutcome::TunFailed) return;
+                                    outcome != StartOutcome::StrictRouteUnavailable && outcome != StartOutcome::TunFailed) {
+                                    SetReloadRecovery(outcome == StartOutcome::Superseded || outcome == StartOutcome::Exiting ||
+                                                              outcome == StartOutcome::Busy ? QStringLiteral("superseded") : QStringLiteral("failed"),
+                                                      previousPort, requestedPort, reason);
+                                    return;
+                                }
+                                SetReloadRecovery(QStringLiteral("restoring"), previousPort, requestedPort, reason);
                                 // The start completion is queued before endStart; recover on the next event-loop turn.
-                                QTimer::singleShot(0, engine, [engine, profileId, before, next, changed, error] {
+                                QTimer::singleShot(0, engine, [engine, profileId, before, next, changed, error, reason, generation] {
+                                    if (generation != reloadGeneration) return;
                                     auto &settings = *Configs::dataManager->settingsRepo;
                                     // A newer edit or a manual connection change owns the runtime now.
-                                    if (settings.prepare_exit) return;
+                                    if (settings.prepare_exit) {
+                                        SetReloadRecovery(QStringLiteral("superseded"), before.inbound_socks_port, next.inbound_socks_port, reason);
+                                        return;
+                                    }
                                     for (const auto &name : changed) {
                                         const auto *key = Schema::Find(name);
-                                        if (key != nullptr && Schema::Serialize(settings, *key) != Schema::Serialize(next, *key)) return;
+                                        if (key != nullptr && Schema::Serialize(settings, *key) != Schema::Serialize(next, *key)) {
+                                            SetReloadRecovery(QStringLiteral("superseded"), before.inbound_socks_port, next.inbound_socks_port, reason);
+                                            return;
+                                        }
                                     }
                                     // Build errors happen before the old listener is stopped. Put its saved port back
                                     // without probing or reloading the already working connection.
@@ -108,22 +162,42 @@ namespace Engine::SettingsService {
                                         Schema::Copy(before, settings, changed);
                                         settings.Save();
                                         EngineEvents::SettingsChanged(changed);
+                                        SetReloadRecovery(QStringLiteral("retained"), before.inbound_socks_port, next.inbound_socks_port, reason);
                                         LOG_WARN(QStringLiteral("Connection reload failed (%1); retained the previous running port")
                                             .arg(error));
                                         return;
                                     }
-                                    if (engine->connectionState() != ConnectionState::Idle) return;
+                                    if (engine->connectionState() != ConnectionState::Idle) {
+                                        SetReloadRecovery(QStringLiteral("superseded"), before.inbound_socks_port, next.inbound_socks_port, reason);
+                                        return;
+                                    }
                                     if (auto refused = Apply(before, changed); refused) {
+                                        SetReloadRecovery(QStringLiteral("failed"), before.inbound_socks_port, next.inbound_socks_port, reason);
                                         LOG_WARN(QStringLiteral("Could not restore settings after failed connection reload: %1")
                                             .arg(refused->message));
                                         return;
                                     }
                                     LOG_WARN(QStringLiteral("Connection reload failed (%1); restored the previous settings and profile")
                                         .arg(error));
-                                    engine->start(StartRequest{profileId, false});
+                                    const quint64 retrySerial = engine->nextStartSerial();
+                                    auto retry = std::make_shared<QMetaObject::Connection>();
+                                    *retry = QObject::connect(engine, &EngineControl::startFinished, engine,
+                                        [retry, retrySerial, previousPort = before.inbound_socks_port,
+                                         requestedPort = next.inbound_socks_port, reason, generation]
+                                        (quint64 finishedSerial, int, StartOutcome retryOutcome, const QString &) {
+                                            if (finishedSerial != retrySerial) return;
+                                            QObject::disconnect(*retry);
+                                            if (generation != reloadGeneration) return;
+                                            SetReloadRecovery(retryOutcome == StartOutcome::Started ? QStringLiteral("restored")
+                                                                                                 : QStringLiteral("failed"),
+                                                              previousPort, requestedPort, reason);
+                                        });
+                                    engine->start(StartRequest{profileId, false, retrySerial});
                                 });
                             });
                         engine->start(StartRequest{profileId, false, serial});
+                    } else {
+                        SetReloadRecovery(QStringLiteral("superseded"), before.inbound_socks_port, port);
                     }
                 });
             }

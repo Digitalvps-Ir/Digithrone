@@ -67,4 +67,8 @@ namespace Engine {
     void EngineEvents::SettingsChanged(const QStringList &keys) {
         emit instance()->settingsChanged(keys);
     }
+
+    void EngineEvents::ReloadRecoveryChanged() {
+        emit instance()->reloadRecoveryChanged();
+    }
 } // namespace Engine
