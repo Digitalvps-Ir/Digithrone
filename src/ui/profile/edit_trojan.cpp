@@ -7,6 +7,7 @@ EditTrojan::EditTrojan(QWidget *parent)
     : QWidget(parent),
       ui(new Ui::EditTrojan) {
     ui->setupUi(this);
+    ui->network->addItems(Configs::outboundNetworks);
     Language::onRetranslate(this, [this] { if (ui != nullptr) ui->retranslateUi(this); });
 }
 

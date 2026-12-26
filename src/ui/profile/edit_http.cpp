@@ -9,6 +9,8 @@
 EditHttp::EditHttp(QWidget *parent) : QWidget(parent),
       ui(new Ui::EditHttp) {
     ui->setupUi(this);
+    connect(ui->http_version, &QComboBox::currentIndexChanged, this, [this] { if (editor_state_changed) editor_state_changed(); });
+    Disclosure::Setup(ui->advanced_toggle, ui->advanced_box, [this] { if (editor_state_changed) editor_state_changed(); });
     Language::onRetranslate(this, [this] { if (ui != nullptr) ui->retranslateUi(this); });
 }
 
