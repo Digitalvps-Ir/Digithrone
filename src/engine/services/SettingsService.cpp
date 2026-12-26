@@ -33,6 +33,9 @@ namespace Engine::SettingsService {
                 case StartOutcome::TunFailed: return QStringLiteral("tun_failed");
                 case StartOutcome::StrictRouteUnavailable: return QStringLiteral("strict_route_unavailable");
                 case StartOutcome::CoreUnavailable: return QStringLiteral("core_unavailable");
+                case StartOutcome::KillSwitchInactive: return QStringLiteral("kill_switch_inactive");
+                case StartOutcome::NotFound: return QStringLiteral("profile_not_found");
+                case StartOutcome::GroupUnavailable: return QStringLiteral("group_unavailable");
                 case StartOutcome::Superseded: return QStringLiteral("superseded");
                 case StartOutcome::Exiting: return QStringLiteral("exiting");
                 case StartOutcome::Busy: return QStringLiteral("busy");
@@ -129,11 +132,9 @@ namespace Engine::SettingsService {
                                     return;
                                 }
                                 const QString reason = StartFailureReason(outcome);
-                                if (outcome != StartOutcome::BuildFailed && outcome != StartOutcome::StartFailed &&
-                                    outcome != StartOutcome::StrictRouteUnavailable && outcome != StartOutcome::TunFailed) {
-                                    SetReloadRecovery(outcome == StartOutcome::Superseded || outcome == StartOutcome::Exiting ||
-                                                              outcome == StartOutcome::Busy ? QStringLiteral("superseded") : QStringLiteral("failed"),
-                                                      previousPort, requestedPort, reason);
+                                if (outcome == StartOutcome::Superseded || outcome == StartOutcome::Exiting ||
+                                    outcome == StartOutcome::Busy) {
+                                    SetReloadRecovery(QStringLiteral("superseded"), previousPort, requestedPort, reason);
                                     return;
                                 }
                                 SetReloadRecovery(QStringLiteral("restoring"), previousPort, requestedPort, reason);
