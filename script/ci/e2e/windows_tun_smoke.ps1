@@ -217,7 +217,7 @@ try {
         (@{ profiles = @($newProfiles.profile_ids); wait = $true } | ConvertTo-Json -Compress)) | ConvertFrom-Json
     if ($removed.deleted -ne 2) { throw 'Protocol fixtures were not cleaned up' }
     Write-Host 'PASS: IKEv2 and generic MASQUE imported and were removed'
-Set-Content -LiteralPath $profileFile -Value "socks5://127.0.0.1:$socksPort#e2e-windows-tun" -Encoding ascii
+    Set-Content -LiteralPath $profileFile -Value "socks5://127.0.0.1:$socksPort#e2e-windows-tun" -Encoding ascii
     $imported = Invoke-Ctl -arguments @('--json', 'import', $profileFile) | ConvertFrom-Json
     if ($imported.imported -ne 1 -or -not $imported.profile_ids) { throw 'Fixture profile was not imported' }
     $profileId = [int]$imported.profile_ids[0]
