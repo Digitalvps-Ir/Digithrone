@@ -383,6 +383,7 @@ void MainWindow::applySettingsUi(quint32 effects) {
         refresh_proxy_list({}, true);
     }
     if (has(Schema::UiShortcuts)) loadShortcuts();
+    if (has(Schema::UiProfileLook)) ui->profilesTableView->applyLook();
     if (has(Schema::UiLanguage)) GuiStartup::ReloadTranslator();
 }
 

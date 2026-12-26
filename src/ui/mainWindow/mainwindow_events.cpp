@@ -116,6 +116,7 @@ void MainWindow::changeEvent(QEvent *event) {
     }
     if (type == QEvent::WindowStateChange) {
         syncConnectionViewState();
+        if (m_columnRefitPending) refresh_proxy_list_column_size();
         if (ui != nullptr && ui->headerStatusDot != nullptr) ui->headerStatusDot->setMotionEnabled(!isMinimized());
     }
     if (type == QEvent::ActivationChange) {
@@ -131,6 +132,7 @@ void MainWindow::showEvent(QShowEvent *event) {
     applyNativeWindowTitle(this);
     syncConnectionViewState();
     scheduleProxyListRefresh();
+    if (m_columnRefitPending) refresh_proxy_list_column_size();
     ui->headerStatusDot->setMotionEnabled(true);
     if (!m_introPlayed) {
         m_introPlayed = true;
@@ -247,7 +249,17 @@ bool MainWindow::eventFilter(QObject *obj, QEvent *event) {
         return true;
     }
 
-    // The start control keeps its own comfortable target size. It must not borrow
+    if (type == QEvent::Resize && obj == ui->tabWidget->tabBar()) refresh_group_list_button();
+    if (type == QEvent::ToolTip && obj == ui->tabWidget->tabBar()) {
+        auto *bar = ui->tabWidget->tabBar();
+        const auto *help = static_cast<QHelpEvent *>(event);
+        if (const int index = bar->tabAt(help->pos()); index >= 0) {
+            QToolTip::showText(help->globalPos(), groupTabToolTip(bar->tabData(index).toInt()), bar, bar->tabRect(index));
+        } else {
+            QToolTip::hideText();
+        }
+        return true;
+    }    // The start control keeps its own comfortable target size. It must not borrow
     // the Program button height, or a compact top bar makes the primary action tiny.
     // The viewport, not the window: splitter moves and scrollbar toggles change its width too.
     if (type == QEvent::Resize && obj == ui->profilesTableView->viewport()) {
