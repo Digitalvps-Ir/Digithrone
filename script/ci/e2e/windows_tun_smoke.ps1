@@ -213,6 +213,15 @@ try {
     if ($newProfiles.imported -ne 2 -or $newProfiles.profile_ids.Count -ne 2) {
         throw 'Throne 1.4.7 IKEv2 and generic MASQUE profiles did not import'
     }
+    $storedTypes = @()
+    foreach ($fixtureId in @($newProfiles.profile_ids)) {
+        $fixtureConfig = Invoke-Ctl -arguments @('--json', 'call', 'GET', "v1/profiles/$fixtureId/config") | ConvertFrom-Json
+        $storedTypes += $fixtureConfig.type
+        if ($fixtureConfig.outbound.type -ne $fixtureConfig.type) { throw 'Protocol fixture changed type after import' }
+    }
+    if ($storedTypes -notcontains 'ikev2' -or $storedTypes -notcontains 'masque-client') {
+        throw 'Protocol fixtures were not retained as IKEv2 and generic MASQUE'
+    }
     $removed = Invoke-Ctl -arguments @('--json', 'call', 'DELETE', 'v1/profiles', '--body',
         (@{ profiles = @($newProfiles.profile_ids); wait = $true } | ConvertTo-Json -Compress)) | ConvertFrom-Json
     if ($removed.deleted -ne 2) { throw 'Protocol fixtures were not cleaned up' }
