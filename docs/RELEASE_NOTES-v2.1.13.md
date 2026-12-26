@@ -4,7 +4,8 @@ Windows x64 maintenance release.
 
 - Failed automatic inbound-port recovery now checks the running instance's
   revision. A newer manual start of the same profile cannot cause recovery to
-  save the old port over the new running listener.
+  save the old port over the new running listener. A manual stop during recovery
+  also remains in control and is not undone by an automatic retry.
 - Import of HTTP-credential generic MASQUE fields fails explicitly until the
   corresponding protocol and core support are available. IKEv2 remains
   unsupported and is reported as such.
