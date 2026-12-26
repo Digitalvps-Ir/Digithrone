@@ -105,12 +105,10 @@ void MainWindow::UpdateDataView(bool force)
         }
         return;
     }
-    auto content = dataViewHtmlGenerator_.build();
-    runOnUiThread([=, this] {
-        ui->data_view->setHtml(content.html);
-        ui->data_view->setToolTip(content.toolTip);
-        const bool hasActivity = !content.html.trimmed().isEmpty();
-        ui->connectionHint->setVisible(!hasActivity);
+    auto content = dataViewGenerator_.build();
+    runOnUiThread([content = std::move(content), this] {
+        ui->data_view->setContent(content);
+        ui->connectionHint->setVisible(content.isEmpty());
         ui->connectionHintTitle->setVisible(true);
     }, true);
     lastUpdatedMs.store(QDateTime::currentMSecsSinceEpoch());

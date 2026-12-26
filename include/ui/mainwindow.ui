@@ -273,50 +273,7 @@
           </widget>
          </item>
          <item>
-          <widget class="QTextBrowser" name="data_view">
-         <property name="enabled">
-          <bool>true</bool>
-         </property>
-         <property name="sizePolicy">
-          <sizepolicy hsizetype="Expanding" vsizetype="Ignored">
-           <horstretch>0</horstretch>
-           <verstretch>0</verstretch>
-          </sizepolicy>
-         </property>
-         <property name="minimumSize">
-          <size>
-           <width>0</width>
-           <height>0</height>
-          </size>
-         </property>
-         <property name="mouseTracking">
-          <bool>false</bool>
-         </property>
-         <property name="focusPolicy">
-          <enum>Qt::FocusPolicy::NoFocus</enum>
-         </property>
-         <property name="contextMenuPolicy">
-          <enum>Qt::ContextMenuPolicy::NoContextMenu</enum>
-         </property>
-         <property name="acceptDrops">
-          <bool>false</bool>
-         </property>
-         <property name="frameShape">
-          <enum>QFrame::Shape::NoFrame</enum>
-         </property>
-         <property name="frameShadow">
-          <enum>QFrame::Shadow::Sunken</enum>
-         </property>
-         <property name="verticalScrollBarPolicy">
-          <enum>Qt::ScrollBarPolicy::ScrollBarAlwaysOff</enum>
-         </property>
-         <property name="horizontalScrollBarPolicy">
-          <enum>Qt::ScrollBarPolicy::ScrollBarAlwaysOff</enum>
-         </property>
-         <property name="textInteractionFlags">
-          <set>Qt::TextInteractionFlag::LinksAccessibleByKeyboard|Qt::TextInteractionFlag::LinksAccessibleByMouse</set>
-         </property>
-          </widget>
+          <widget class="DataView" name="data_view"/>
          </item>
          <item>
           <widget class="QLabel" name="connectionHint">
@@ -1482,6 +1439,11 @@
    <class>StatusDot</class>
    <extends>QWidget</extends>
    <header>include/ui/widget/StatusDot.hpp</header>
+  </customwidget>
+   <customwidget>
+   <class>DataView</class>
+   <extends>QWidget</extends>
+   <header>include/ui/widget/DataView.hpp</header>
   </customwidget>
  </customwidgets>
  <resources/>

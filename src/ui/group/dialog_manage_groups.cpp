@@ -20,7 +20,8 @@
 
 DialogManageGroups::DialogManageGroups(QWidget *parent) : QDialog(parent), ui(new Ui::DialogManageGroups) {
     ui->setupUi(this);
-    Language::onRetranslate(this, [this] { if (ui != nullptr) ui->retranslateUi(this); });
+    ui->listWidget->setAccessibleName(tr("Groups"));
+    Language::onRetranslate(this, [this] { if (ui != nullptr) { ui->retranslateUi(this); ui->listWidget->setAccessibleName(tr("Groups")); } });
 
     for (auto id: Configs::dataManager->groupsRepo->GetGroupsTabOrder()) {
         addGroupItem(id);
