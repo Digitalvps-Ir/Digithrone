@@ -21,5 +21,6 @@ that a silent uninstall preserves a profile-data marker.
 
 The disposable Windows runner exercises Core Only, TUN startup and teardown,
 proxy/direct/block routing changes, and per-application include/exclude split
-tunneling with a local SOCKS fixture. These tests do not establish that every
+tunneling on both the sing-box and Zeltun TUN engines with a local SOCKS
+fixture. These tests do not establish that every
 remote server, physical LAN, or WireGuard peer is reachable.

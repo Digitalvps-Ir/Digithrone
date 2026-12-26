@@ -73,13 +73,16 @@ function Invoke-Target([int]$timeoutSeconds = 8) {
     return [pscustomobject]@{ Code = $code; Exit = $LASTEXITCODE }
 }
 
-function Restart-WithAppSplit([string]$mode, [string]$selectedApp, [int]$profileId) {
+function Restart-WithAppSplit([string]$mode, [string]$selectedApp, [int]$profileId, [string]$engine = 'sing-box') {
     Invoke-Ctl -arguments @('--timeout', '60s', 'call', 'POST', 'v1/shutdown') | Out-Null
     Wait-For 'headless shutdown' 30 { $appProcess.HasExited }
-    Wait-For 'previous TUN adapter down' 30 { (Get-NetAdapter -Name 'throne-tun' -ErrorAction SilentlyContinue).Status -ne 'Up' }
+    Wait-For 'previous TUN adapters down' 30 {
+        (Get-NetAdapter -Name 'throne-tun' -ErrorAction SilentlyContinue).Status -ne 'Up' -and
+        (Get-NetAdapter -Name 'throne-zeltun' -ErrorAction SilentlyContinue).Status -ne 'Up'
+    }
     $dbPath = Join-Path $dataDir 'config/throne.db'
-    $python = 'import json,sqlite3,sys; db=sqlite3.connect(sys.argv[1]); db.executemany("INSERT INTO settings (key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", [("split_tunnel_mode",sys.argv[2]),("split_tunnel_apps",json.dumps([sys.argv[3]]))]); db.commit(); db.close()'
-    & python -c $python $dbPath $mode $selectedApp
+    $python = 'import json,sqlite3,sys; db=sqlite3.connect(sys.argv[1]); db.executemany("INSERT INTO settings (key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", [("split_tunnel_mode",sys.argv[2]),("split_tunnel_apps",json.dumps([sys.argv[3]])),("tun_engine",sys.argv[4])]); db.commit(); db.close()'
+    & python -c $python $dbPath $mode $selectedApp $engine
     if ($LASTEXITCODE -ne 0) { throw 'Could not set isolated split-tunnel settings' }
     $script:appProcess = Start-Process -FilePath $appExe -ArgumentList @('--headless', '--data-dir', $dataDir) -PassThru -WindowStyle Hidden
     Wait-For 'headless API connection after split change' 30 {
@@ -96,7 +99,8 @@ function Restart-WithAppSplit([string]$mode, [string]$selectedApp, [int]$profile
     Wait-For 'headless API after split change' 30 { try { (Get-Status).core } catch { $false } }
     Invoke-Ctl -arguments @('--timeout', '60s', 'tun', 'on') | Out-Null
     Invoke-Ctl -arguments @('--timeout', '90s', 'connect', "$profileId") | Out-Null
-    Wait-For 'TUN after app split change' 30 { (Get-NetAdapter -Name 'throne-tun' -ErrorAction SilentlyContinue).Status -eq 'Up' }
+    $adapterName = if ($engine -eq 'zeltun') { 'throne-zeltun' } else { 'throne-tun' }
+    Wait-For 'TUN after app split change' 30 { (Get-NetAdapter -Name $adapterName -ErrorAction SilentlyContinue).Status -eq 'Up' }
 }
 
 # DigiThrone is a GUI-subsystem executable on Windows: direct PowerShell invocation does not wait for the client result.
@@ -228,6 +232,34 @@ try {
     Write-Host 'PASS: per-app include mode proxied the listed application'
 
     Invoke-Ctl -arguments @('--timeout', '90s', 'tun', 'off') | Out-Null
+    Invoke-Ctl -arguments @('--timeout', '60s', 'disconnect') | Out-Null
+
+    Restart-WithAppSplit -mode 'off' -selectedApp 'curl.exe' -profileId $profileId -engine 'zeltun'
+    $before = Get-FixtureConnectCount
+    $zeltunDefault = Invoke-Target
+    if ($zeltunDefault.Exit -ne 0 -or $zeltunDefault.Code -ne '204' -or (Get-FixtureConnectCount) -le $before) {
+        throw 'Zeltun did not carry TUN traffic through the selected SOCKS profile'
+    }
+    Write-Host 'PASS: Zeltun carried TUN traffic through the selected profile'
+
+    Restart-WithAppSplit -mode 'exclude' -selectedApp 'curl.exe' -profileId $profileId -engine 'zeltun'
+    $before = Get-FixtureConnectCount
+    $zeltunExcluded = Invoke-Target
+    if ($zeltunExcluded.Code -eq '204' -or (Get-FixtureConnectCount) -ne $before) {
+        throw 'Zeltun exclude mode did not bypass the listed curl.exe application'
+    }
+    Write-Host 'PASS: Zeltun exclude mode bypassed the selected profile'
+
+    Restart-WithAppSplit -mode 'include' -selectedApp 'curl.exe' -profileId $profileId -engine 'zeltun'
+    $before = Get-FixtureConnectCount
+    $zeltunIncluded = Invoke-Target
+    if ($zeltunIncluded.Exit -ne 0 -or $zeltunIncluded.Code -ne '204' -or (Get-FixtureConnectCount) -le $before) {
+        throw 'Zeltun include mode did not proxy the listed curl.exe application'
+    }
+    Write-Host 'PASS: Zeltun include mode proxied the listed application'
+
+    Invoke-Ctl -arguments @('--timeout', '90s', 'tun', 'off') | Out-Null
+    Wait-For 'Zeltun adapter removed or down' 30 { (Get-NetAdapter -Name 'throne-zeltun' -ErrorAction SilentlyContinue).Status -ne 'Up' }
     Invoke-Ctl -arguments @('--timeout', '60s', 'disconnect') | Out-Null
 } catch {
     Write-Warning "TUN smoke failed: $_"
