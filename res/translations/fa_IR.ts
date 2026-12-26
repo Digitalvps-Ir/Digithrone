@@ -9521,6 +9521,14 @@ Grant them once with a Windows confirmation; DigiThrone itself keeps running as 
         <translation>تا زمانی که یک DigiThrone پس‌زمینه (PID %1) از همین نصب اجرا می‌شود، به‌روزرسانی در دسترس نیست؛ ابتدا آن را متوقف کنید.</translation>
     </message>
     <message>
+        <source>Update is unavailable because this release has no SHA256SUMS file.</source>
+        <translation>به‌روزرسانی در دسترس نیست، چون این انتشار فایل SHA256SUMS ندارد.</translation>
+    </message>
+    <message>
+        <source>Update checksum file is missing.</source>
+        <translation>فایل جمع کنترلی به‌روزرسانی موجود نیست.</translation>
+    </message>
+    <message>
         <source>Last download request has not finished yet</source>
         <translation>آخرین درخواست بارگیری هنوز به پایان نرسیده است</translation>
     </message>
@@ -11194,8 +11202,8 @@ How to update?</source>
         <translation>دانلود متوقف شد: به مدت %1 ثانیه داده‌ای دریافت نشد.</translation>
     </message>
     <message>
-        <source>Throne needs at least one group.</source>
-        <translation>Throne دست‌کم به یک گروه نیاز دارد.</translation>
+        <source>DigiThrone needs at least one group.</source>
+        <translation>DigiThrone دست‌کم به یک گروه نیاز دارد.</translation>
     </message>
     <message>
         <source>This group&apos;s subscription is being updated. Try again when it finishes.</source>

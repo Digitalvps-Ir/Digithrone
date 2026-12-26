@@ -149,7 +149,7 @@ namespace Engine::GroupService {
         const auto group = Configs::dataManager->groupsRepo->GetGroup(groupId);
         if (group == nullptr) return groupServiceUnknown(groupId);
         if (const auto tabGroups = groupServiceTabGroups(); tabGroups.size() == 1 && tabGroups.first() == groupId) {
-            return ServiceError{409, QStringLiteral("last_group"), QStringLiteral("Throne needs at least one group")};
+            return ServiceError{409, QStringLiteral("last_group"), QStringLiteral("DigiThrone needs at least one group")};
         }
         if (Subscription::updater()->IsBusy(groupId)) {
             return ServiceError{409, QStringLiteral("busy"), QStringLiteral("The group's subscription is updating")};

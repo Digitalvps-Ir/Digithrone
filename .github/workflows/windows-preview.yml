@@ -137,6 +137,10 @@ jobs:
           @cmake --build build --target DigiThroneSystemProxySmoke --parallel 3
           @if errorlevel 1 exit /b 1
           @build\DigiThroneSystemProxySmoke.exe
+          @if errorlevel 1 exit /b 1
+          @cmake --build build --target DigiThroneUpdateChecksumSmoke --parallel 3
+          @if errorlevel 1 exit /b 1
+          @build\DigiThroneUpdateChecksumSmoke.exe
           "@ | Set-Content -LiteralPath $buildScript -Encoding ascii
           & $buildScript
           if ($LASTEXITCODE -ne 0) { throw 'DigiThrone compilation failed' }

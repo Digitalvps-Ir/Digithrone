@@ -2,7 +2,6 @@
 #include "NkrVersion.h"
 
 #include <QApplication>
-#include <QCryptographicHash>
 #include <QDesktopServices>
 #include <QDir>
 #include <QDirIterator>
@@ -35,6 +34,7 @@
 #include "include/global/HTTPRequestHelper.hpp"
 #include "include/global/LocalNetwork.hpp"
 #include "include/global/Logger.hpp"
+#include "include/global/UpdateChecksum.hpp"
 #include "include/scanner/ScanManager.h"
 #include "include/sys/HostPresence.hpp"
 #include "include/sys/KillSwitch.hpp"
@@ -473,10 +473,10 @@ void MainWindow::CheckUpdate() {
     runOnUiThread([=, this] {
         const auto headless = Sys::HostPresence::OtherHeadless();
         const bool headlessSameInstall = headless && Sys::HostPresence::SameInstall(*headless, QCoreApplication::applicationDirPath());
-        const bool canInstall = !installer_url.isEmpty() && !headlessSameInstall;
+        const bool canInstall = !installer_url.isEmpty() && !checksum_url.isEmpty() && !headlessSameInstall;
         const auto notice = headlessSameInstall
             ? tr("Update is unavailable while a background DigiThrone (PID %1) runs from this installation; stop it first.").arg(headless->pid)
-            : QString();
+            : checksum_url.isEmpty() ? tr("Update is unavailable because this release has no SHA256SUMS file.") : QString();
         auto *dialog = new DialogUpdate(release_tag, pre_release, notes, QUrl(release_url), canInstall, notice, this);
         dialog->setAttribute(Qt::WA_DeleteOnClose);
         connect(dialog, &DialogUpdate::updateRequested, this, [=, this] {
@@ -494,27 +494,18 @@ void MainWindow::CheckUpdate() {
                     const auto res = NetworkRequestHelper::DownloadAsset(installer_url, fileName, false, true);
                     if (!res.isEmpty()) errors += res;
                 }
-                if (errors.isEmpty() && !checksum_url.isEmpty()) {
+                if (errors.isEmpty() && checksum_url.isEmpty()) errors += tr("Update checksum file is missing.");
+                if (errors.isEmpty()) {
                     const QString sumsName = QStringLiteral("DigiThrone-SHA256SUMS.txt");
                     const auto res = NetworkRequestHelper::DownloadAsset(checksum_url, sumsName, false, true);
                     if (!res.isEmpty()) {
                         errors += res;
                     } else {
                         QFile sums(Configs::GetBasePath() + "/" + sumsName);
-                        QFile file(path);
-                        if (!sums.open(QIODevice::ReadOnly | QIODevice::Text) || !file.open(QIODevice::ReadOnly)) {
+                        if (!sums.open(QIODevice::ReadOnly)) {
                             errors += tr("Could not read the downloaded update files.");
-                        } else {
-                            const QString expected = [&] {
-                                for (const QString &line : QString::fromUtf8(sums.readAll()).split('\n')) {
-                                    const QString trimmed = line.trimmed();
-                                    if (trimmed.endsWith(fileName, Qt::CaseInsensitive))
-                                        return trimmed.section(QRegularExpression(QStringLiteral("\\s+")), 0, 0).toLower();
-                                }
-                                return QString();
-                            }();
-                            const QString actual = QString::fromLatin1(QCryptographicHash::hash(file.readAll(), QCryptographicHash::Sha256).toHex());
-                            if (!expected.isEmpty() && expected != actual) errors += tr("Update checksum verification failed.");
+                        } else if (!UpdateChecksum::Verify(sums.readAll(), fileName, path)) {
+                            errors += tr("Update checksum verification failed.");
                         }
                         sums.remove();
                     }
