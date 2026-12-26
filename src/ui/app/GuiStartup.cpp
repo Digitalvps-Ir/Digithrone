@@ -195,6 +195,8 @@ namespace GuiStartup {
         }
 #if !defined(Q_OS_MACOS) && (QT_VERSION >= QT_VERSION_CHECK(6,9,0))
 #ifdef Q_OS_WIN
+        // Windows 7/8: DirectWrite has no colour fonts before 8.1, and Twemoji's plain glyphs are empty.
+        if (!WinVersion::IsBuildNumGreaterOrEqual(BuildNumber::Windows_8_1)) return;
         int fontId = QFontDatabase::addApplicationFont(WinVersion::IsBuildNumGreaterOrEqual(BuildNumber::Windows_11_22H2) ? ":/font/notoEmoji" : ":/font/Twemoji");
 #else
         int fontId = QFontDatabase::addApplicationFont(":/font/notoEmoji");
@@ -291,7 +293,7 @@ namespace GuiStartup {
     void LoadTranslator() {
         const QString locale = languageLocale(Configs::dataManager->settingsRepo->language);
         QGuiApplication::tr("QT_LAYOUT_DIRECTION");
-        guiStartupLoadTranslate(locale);
+        guiStartupLoadTranslate(translation);
     }
 
     void ReloadTranslator() {

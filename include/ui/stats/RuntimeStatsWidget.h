@@ -30,6 +30,9 @@ public:
     explicit RuntimeStatsWidget(QWidget* parent = nullptr);
     ~RuntimeStatsWidget() override;
 
+signals:
+    void runningProfileRequested();
+
 protected:
     void showEvent(QShowEvent *event) override;
     void hideEvent(QHideEvent *event) override;

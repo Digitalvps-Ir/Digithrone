@@ -5800,6 +5800,14 @@ Add a running app, browse for an .exe, or pick a preset.</source>
         <source>Advanced</source>
         <translation>پیشرفته</translation>
     </message>
+    <message>
+        <source>Client Metadata</source>
+        <translation>فراداده‌های کلاینت</translation>
+    </message>
+    <message>
+        <source>Client name sent to the server with the session settings.</source>
+        <translation>نام کلاینت که همراه تنظیمات نشست به سرور فرستاده می‌شود.</translation>
+    </message>
 </context>
 <context>
     <name>EditAutoSelector</name>
@@ -6506,6 +6514,14 @@ Add a running app, browse for an .exe, or pick a preset.</source>
     <message>
         <source>%1 bytes</source>
         <translation>%1 بایت</translation>
+    </message>
+    <message>
+        <source>A tls:// or https:// line takes sni, fp, alpn and insecure options, as in ?sni=dns.example&amp;fp=chrome</source>
+        <translation>خط tls:// یا https:// گزینه‌های sni، fp، alpn و insecure را می‌پذیرد، مانند ?sni=dns.example&amp;fp=chrome</translation>
+    </message>
+    <message>
+        <source>Handshake Timeout</source>
+        <translation>مهلت دست‌دهی</translation>
     </message>
 </context>
 <context>
@@ -7878,6 +7894,10 @@ Add a running app, browse for an .exe, or pick a preset.</source>
         <source>Plugin</source>
         <translation>پلاگین</translation>
     </message>
+    <message>
+        <source>Carry UDP inside TCP connections; multiplex goes unused while this is on.</source>
+        <translation>UDP را درون اتصال‌های TCP حمل می‌کند؛ تا وقتی این روشن است، چندگانه‌سازی استفاده نمی‌شود.</translation>
+    </message>
 </context>
 <context>
     <name>EditShadowTLS</name>
@@ -8029,6 +8049,14 @@ Add a running app, browse for an .exe, or pick a preset.</source>
         <source>Password</source>
         <translation>گذرواژه</translation>
     </message>
+    <message>
+        <source>Restrict this outbound to one network. Empty: both TCP and UDP.</source>
+        <translation>این خروجی را به یک شبکه محدود می‌کند. خالی: هم TCP و هم UDP.</translation>
+    </message>
+    <message>
+        <source>Traffic</source>
+        <translation>ترافیک</translation>
+    </message>
 </context>
 <context>
     <name>EditTrustTunnel</name>
@@ -8154,6 +8182,14 @@ Add a running app, browse for an .exe, or pick a preset.</source>
         <source>Generate UUID</source>
         <translation>تولید شناسه یکتا</translation>
     </message>
+    <message>
+        <source>Restrict this outbound to one network. Empty: both TCP and UDP.</source>
+        <translation>این خروجی را به یک شبکه محدود می‌کند. خالی: هم TCP و هم UDP.</translation>
+    </message>
+    <message>
+        <source>Traffic</source>
+        <translation>ترافیک</translation>
+    </message>
 </context>
 <context>
     <name>EditVless</name>
@@ -8168,6 +8204,14 @@ Add a running app, browse for an .exe, or pick a preset.</source>
     <message>
         <source>Flow</source>
         <translation>جریان (Flow)</translation>
+    </message>
+    <message>
+        <source>Restrict this outbound to one network. Empty: both TCP and UDP.</source>
+        <translation>این خروجی را به یک شبکه محدود می‌کند. خالی: هم TCP و هم UDP.</translation>
+    </message>
+    <message>
+        <source>Traffic</source>
+        <translation>ترافیک</translation>
     </message>
 </context>
 <context>
@@ -9293,6 +9337,22 @@ Error: %1</source>
         <translation>ویرایش گروه</translation>
     </message>
     <message>
+        <source>Go to group</source>
+        <translation>رفتن به گروه</translation>
+    </message>
+    <message>
+        <source>Go to running profile</source>
+        <translation>رفتن به نمایهٔ در حال اجرا</translation>
+    </message>
+    <message>
+        <source>All groups</source>
+        <translation>همه گروه‌ها</translation>
+    </message>
+    <message>
+        <source>Filter groups</source>
+        <translation>فیلتر گروه‌ها</translation>
+    </message>
+    <message>
         <source>Remove %1?</source>
         <translation>حذف %1?</translation>
     </message>
@@ -10141,6 +10201,10 @@ Please try again.</source>
         <translation>در حال اجرای تست IP خروجی</translation>
     </message>
     <message>
+        <source>Running speed test</source>
+        <translation>در حال اجرای تست سرعت</translation>
+    </message>
+    <message>
         <source>Running speed test: %1</source>
         <translation>در حال اجرای تست سرعت: %1</translation>
     </message>
@@ -10159,6 +10223,66 @@ Please try again.</source>
     <message>
         <source>Server: %1%2, %3</source>
         <translation>سرور: %1%2، %3</translation>
+    </message>
+    <message>
+        <source>Downloading %1</source>
+        <translation>در حال دانلود %1</translation>
+    </message>
+    <message>
+        <source>Stopping</source>
+        <translation>در حال توقف</translation>
+    </message>
+    <message>
+        <source>%1 ok</source>
+        <translation>%1 موفق</translation>
+    </message>
+    <message>
+        <source>%1 failed</source>
+        <translation>%1 ناموفق</translation>
+    </message>
+    <message>
+        <source>%1 under 100 ms · %2 under 300 ms · %3 slower · %4 failed</source>
+        <translation>%1 زیر 100 میلی‌ثانیه · %2 زیر 300 میلی‌ثانیه · %3 کندتر · %4 ناموفق</translation>
+    </message>
+    <message>
+        <source>URL test done</source>
+        <translation>تست نشانی به پایان رسید</translation>
+    </message>
+    <message>
+        <source>URL test stopped</source>
+        <translation>تست نشانی متوقف شد</translation>
+    </message>
+    <message>
+        <source>Exit IP test done</source>
+        <translation>تست IP خروجی به پایان رسید</translation>
+    </message>
+    <message>
+        <source>Exit IP test stopped</source>
+        <translation>تست IP خروجی متوقف شد</translation>
+    </message>
+    <message>
+        <source>Service check done</source>
+        <translation>بررسی سرویس‌ها به پایان رسید</translation>
+    </message>
+    <message>
+        <source>Service check stopped</source>
+        <translation>بررسی سرویس‌ها متوقف شد</translation>
+    </message>
+    <message>
+        <source>Speed test done</source>
+        <translation>تست سرعت به پایان رسید</translation>
+    </message>
+    <message>
+        <source>Speed test stopped</source>
+        <translation>تست سرعت متوقف شد</translation>
+    </message>
+    <message>
+        <source>%1 tested</source>
+        <translation>%1 نمایه تست شد</translation>
+    </message>
+    <message>
+        <source>fastest</source>
+        <translation>سریع‌ترین</translation>
     </message>
     <message>
         <source>Speed test failed: %1</source>
@@ -10895,8 +11019,8 @@ Error: %2</source>
         <translation>فیلتر بر اساس کشور یا سرویس...</translation>
     </message>
     <message>
-        <source>Countries or working services, e.g. &quot;!RU gemini+US&quot; (Gemini sees US); &quot;!netflix&quot; finds refusals.</source>
-        <translation>کشورها یا سرویس‌های فعال، مثلاً «!RU gemini+US» (Gemini منطقه را US می‌بیند)؛ «!netflix» موارد ردشده را می‌یابد.</translation>
+        <source>Countries or working services, e.g. &quot;!RU gemini+US&quot; (Gemini sees US); &quot;=netflix&quot; skips partial; &quot;!netflix&quot; finds refusals.</source>
+        <translation>کشورها یا سرویس‌های فعال، مثلاً «!RU gemini+US» (Gemini منطقه را US می‌بیند)؛ «=netflix» موارد نسبی را کنار می‌گذارد؛ «!netflix» موارد ردشده را می‌یابد.</translation>
     </message>
     <message>
         <source>Disable Filter</source>
@@ -13318,6 +13442,14 @@ Deleted %5 Profiles:
         <source>This IP list no longer exists, so it adds no resolvers.</source>
         <translation>این فهرست IP دیگر وجود ندارد، بنابراین ریزالوری اضافه نمی‌کند.</translation>
     </message>
+    <message>
+        <source>Only the first %1 resolvers are used.</source>
+        <translation>فقط %1 ریزالور نخست به کار می‌روند.</translation>
+    </message>
+    <message>
+        <source>Only the first %1 resolvers are used: MasterDNS takes at most %2 pairs of domain and resolver.</source>
+        <translation>فقط %1 ریزالور نخست به کار می‌روند: MasterDNS حداکثر %2 جفت دامنه و ریزالور را به کار می‌گیرد.</translation>
+    </message>
 </context>
 <context>
     <name>RouteDnsEditor</name>
@@ -13727,8 +13859,8 @@ Remove that endpoint from this routing profile as well?</source>
         <translation>هر به‌روزرسانی قوانینی را که از URL آمده‌اند جایگزین می‌کند، پس تغییرات شما در آن‌ها تا به‌روزرسانی بعدی می‌مانند. قوانینی که اینجا اضافه می‌کنید حفظ می‌شوند.</translation>
     </message>
     <message>
-        <source>OpenVPN and OpenConnect profiles started together with this routing profile. Each one adds an endpoint rule to the list, which you can move but not edit.</source>
-        <translation>نمایه‌های OpenVPN و OpenConnect که همراه این نمایهٔ مسیریابی اجرا می‌شوند. هر کدام یک قانون نقطهٔ پایانی به فهرست اضافه می‌کند که می‌توانید جابه‌جایش کنید اما نمی‌توانید ویرایشش کنید.</translation>
+        <source>OpenVPN, OpenConnect and IKEv2 profiles started together with this routing profile. Each one adds an endpoint rule to the list, which you can move but not edit.</source>
+        <translation>نمایه‌های OpenVPN، OpenConnect و IKEv2 که همراه این نمایهٔ مسیریابی اجرا می‌شوند. هر کدام یک قانون نقطهٔ پایانی به فهرست اضافه می‌کند که می‌توانید جابه‌جایش کنید اما نمی‌توانید ویرایشش کنید.</translation>
     </message>
     <message>
         <source>Choose a profile</source>
@@ -13791,8 +13923,8 @@ Remove that endpoint from this routing profile as well?</source>
         <translation>اجازهٔ مسیریابی به هاپ‌های داخلی</translation>
     </message>
     <message>
-        <source>Add a rule for each OpenVPN/OpenConnect hop behind this exit.</source>
-        <translation>برای هر هاپ OpenVPN/OpenConnect پشت این خروجی یک قانون اضافه می‌کند.</translation>
+        <source>Add a rule for each OpenVPN, OpenConnect or IKEv2 hop behind this exit.</source>
+        <translation>برای هر هاپ OpenVPN، OpenConnect یا IKEv2 پشت این خروجی یک قانون اضافه می‌کند.</translation>
     </message>
     <message>
         <source>Remove</source>
@@ -15023,6 +15155,14 @@ Remove that endpoint from this routing profile as well?</source>
         <source>Hide this card; the group&apos;s settings can show it again</source>
         <translation>پنهان کردن این کارت؛ در تنظیمات گروه می‌توان دوباره نمایشش داد</translation>
     </message>
+    <message>
+        <source>Traffic resets</source>
+        <translation>بازنشانی ترافیک</translation>
+    </message>
+    <message>
+        <source>Traffic resets on %1</source>
+        <translation>بازنشانی ترافیک در %1</translation>
+    </message>
 </context>
 <context>
     <name>Sys::CoreDiagnostics</name>
@@ -15424,8 +15564,8 @@ Remove that endpoint from this routing profile as well?</source>
         <translation>ریزالور DoH به &quot;tlsConfig&quot; نیاز دارد، برای مثال &quot;tlsConfig&quot;: {&quot;serverName&quot;: &quot;dns.google&quot;}.</translation>
     </message>
     <message>
-        <source>Over h3 the brutal congestion control crashes Xray; use bbr, reno or force-brutal.</source>
-        <translation>روی h3، کنترل ازدحام brutal باعث از کار افتادن Xray می‌شود؛ از bbr، reno یا force-brutal استفاده کنید.</translation>
+        <source>Xray takes brutal only for Hysteria; use force-brutal, bbr or reno.</source>
+        <translation>Xray گزینهٔ brutal را فقط برای Hysteria می‌پذیرد؛ از force-brutal، bbr یا reno استفاده کنید.</translation>
     </message>
     <message>
         <source>Set &quot;serverName&quot; in tlsConfig: over HTTP/2 Xray does not take it from the URL, so the TLS handshake fails.</source>
@@ -15716,8 +15856,8 @@ Remove that endpoint from this routing profile as well?</source>
         <translation>فقط system و ریزالورهای udp، tcp، tls و https دارای سرور پشتیبانی می‌شوند.</translation>
     </message>
     <message>
-        <source>A TLS server name other than the resolver&apos;s own host is not kept.</source>
-        <translation>نام سرور TLS که با میزبان خود ریزالور فرق دارد نگه داشته نمی‌شود.</translation>
+        <source>These TLS settings of the resolver are not kept: %1.</source>
+        <translation>این تنظیمات TLS ریزالور نگه داشته نمی‌شوند: %1.</translation>
     </message>
     <message>
         <source>Only the first %1 resolvers were kept.</source>
@@ -17635,6 +17775,67 @@ Remove that endpoint from this routing profile as well?</source>
     <message>
         <source>Custom Multiplex</source>
         <translation>Multiplex سفارشی</translation>
+    </message>
+</context>
+<context>
+    <name>EditMieru</name>
+    <message>
+        <source>Advanced</source>
+        <translation>پیشرفته</translation>
+    </message>
+    <message>
+        <source>Extra ports or ranges; add /UDP or /TCP to override Transport.</source>
+        <translation>پورت‌ها یا بازه‌های اضافی؛ برای جایگزینی Transport، پسوند /UDP یا /TCP اضافه کنید.</translation>
+    </message>
+    <message>
+        <source>Fixed Nonce (Mobile DPI)</source>
+        <translation>Nonce ثابت (DPI موبایل)</translation>
+    </message>
+    <message>
+        <source>For DPI that drops new sessions, as on Russian mobile networks.</source>
+        <translation>برای DPI که نشست‌های تازه را قطع می‌کند، مانند شبکه‌های موبایل روسیه.</translation>
+    </message>
+    <message>
+        <source>Fragment First Packet</source>
+        <translation>تکه‌تکه کردن بستهٔ نخست</translation>
+    </message>
+    <message>
+        <source>Splits each connection&apos;s first packet, for DPI that inspects it.</source>
+        <translation>نخستین بستهٔ هر اتصال را تکه‌تکه می‌کند، برای DPI که آن را بررسی می‌کند.</translation>
+    </message>
+    <message>
+        <source>Handshake</source>
+        <translation>دست‌دهی</translation>
+    </message>
+    <message>
+        <source>MTU</source>
+        <translation>MTU</translation>
+    </message>
+    <message>
+        <source>NO_WAIT sends data with the handshake, saving a round trip.</source>
+        <translation>NO_WAIT داده‌ها را همراه دست‌دهی می‌فرستد و یک رفت‌وبرگشت کم می‌کند.</translation>
+    </message>
+    <message>
+        <source>Preset</source>
+        <translation>پیش‌تنظیم</translation>
+    </message>
+    <message>
+        <source>UDP only, 1280 to 1500. Empty: mieru&apos;s default.</source>
+        <translation>فقط UDP، از 1280 تا 1500. خالی: مقدار پیش‌فرض mieru.</translation>
+    </message>
+</context>
+<context>
+    <name>EditSnell</name>
+    <message>
+        <source>Snell v6 traffic shaping, as set on the server; unsafe-raw is unencrypted.</source>
+        <translation>شکل‌دهی ترافیک Snell v6، مطابق تنظیمات سرور؛ unsafe-raw رمزگذاری نمی‌شود.</translation>
+    </message>
+</context>
+<context>
+    <name>XrayMuxSettingsWidget</name>
+    <message>
+        <source>UDP streams per XUDP connection. 0: share the TCP mux; -1: a connection per flow.</source>
+        <translation>تعداد جریان‌های UDP در هر اتصال XUDP. 0: استفادهٔ مشترک از mux با TCP؛ -1: یک اتصال برای هر جریان.</translation>
     </message>
 </context>
 </TS>
