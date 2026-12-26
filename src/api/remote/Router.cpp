@@ -879,11 +879,13 @@ namespace RemoteApi {
         }
 
         const WaiterPtr waiter = options.wait ? makeWaiter(respond, options.timeoutMs, [this] { return accepted(); }) : nullptr;
-        const auto guard = body.value(QStringLiteral("if_run_revision"));
-        const std::optional<quint64> expectedRevision =
-            guard.isString() ? std::optional<quint64>(guard.toString().toULongLong()) : std::nullopt;
-        const auto pick = [this, candidates, requestedAt, age, restart, expectedRevision, waiter] {
-            startBestCandidate(candidates, requestedAt, age, restart, expectedRevision, waiter);
+        const auto pick = [this, body, candidates, requestedAt, age, restart, waiter] {
+            Response guardError;
+            if (!checkControlState(body, &guardError)) {
+                fail(waiter, guardError);
+                return;
+            }
+            startBestCandidate(candidates, requestedAt, age, restart, waiter);
         };
         if (untested.isEmpty()) {
             pick();
@@ -895,13 +897,7 @@ namespace RemoteApi {
         if (waiter == nullptr) respond(accepted());
     }
 
-    void Router::startBestCandidate(const QList<int> &candidates, qint64 requestedAt, qint64 maxAge, bool restart,
-                                    const std::optional<quint64> &expectedRevision, const WaiterPtr &waiter) {
-        if (expectedRevision && *expectedRevision != engine_->runningRevision()) {
-            fail(waiter, Response::Error(409, QStringLiteral("stale_run"),
-                                         QStringLiteral("The running connection changed during the profile test")));
-            return;
-        }
+    void Router::startBestCandidate(const QList<int> &candidates, qint64 requestedAt, qint64 maxAge, bool restart, const WaiterPtr &waiter) {
         std::shared_ptr<Configs::Profile> best;
         for (const auto &profile : Configs::dataManager->profilesRepo->GetProfileBatch(candidates)) {
             if (profile->latency <= 0 || !RouterImpl::resultCounts(*profile, requestedAt, maxAge)) continue;
