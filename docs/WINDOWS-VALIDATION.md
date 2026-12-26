@@ -20,6 +20,8 @@ creation inside the VM for the TUN run.
 | Host outside both rule sets | Follows the configured fallback outbound |
 | DNS for both direct and proxied hosts | Resolution and expected DNS path in each mode. Test structured and Raw route profiles separately for TUN |
 | Stop or restart the application | Local service remains reachable after the stop. Routes, adapter state, and system proxy recover to the expected baseline |
+| Change the mixed inbound port while connected | New listener serves requests, old listener closes, and `/v1/status.reload_recovery.state` is `applied` |
+| Cause a config-build failure during a port reload | The previous listener and route remain usable, the saved port returns to its former value, and reload status is `retained` with `build_failed` |
 
 Mark each result pass, fail, or untested and retain only sanitized logs. If a
 test interrupts connectivity, collect evidence from the VM console and restore
