@@ -9,6 +9,8 @@
 #include "include/global/Configs.hpp"
 #include "include/global/Logger.hpp"
 
+#include <QHostAddress>
+#include <QTcpServer>
 #include <QTimer>
 
 namespace Engine::SettingsService {
@@ -30,6 +32,25 @@ namespace Engine::SettingsService {
 
         const auto changed = Schema::Diff(current, next);
         if (changed.isEmpty()) return std::nullopt;
+        // Check an externally occupied port before saving it or stopping a live connection.
+        // The core still owns the old port, so probe only when the mixed inbound moves.
+        if (changed.contains(QStringLiteral("inbound_socks_port")) && !next.disable_mixed_inbound && !next.random_inbound_port) {
+            QHostAddress address;
+            const auto listenAddress = next.inbound_address.trimmed();
+            if (listenAddress.compare(QStringLiteral("localhost"), Qt::CaseInsensitive) == 0) {
+                address = QHostAddress(QHostAddress::LocalHost);
+            } else {
+                address.setAddress(listenAddress);
+            }
+            if (!address.isNull()) {
+                QTcpServer probe;
+                if (!probe.listen(address, static_cast<quint16>(next.inbound_socks_port))) {
+                    return ServiceError{409, QStringLiteral("port_in_use"),
+                                        QStringLiteral("The mixed inbound port %1 is already in use at %2; choose a free port")
+                                            .arg(next.inbound_socks_port).arg(listenAddress)};
+                }
+            }
+        }
         Schema::Copy(next, settings, changed);
         settings.Save();
 
