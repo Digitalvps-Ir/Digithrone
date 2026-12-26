@@ -14,3 +14,7 @@ proxy, and a later external change.
 This restoration covers normal mode changes and shutdown. It does not claim to
 restore the proxy after an abrupt process termination; that case requires a
 separate recovery mechanism.
+
+Silent uninstall now keeps profiles and settings by default. An interactive
+uninstall still offers an explicit choice to remove them. Windows CI verifies
+that a silent uninstall preserves a profile-data marker.

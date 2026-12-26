@@ -216,7 +216,14 @@ jobs:
             Get-Process -Name DigiThroneCore -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
             $uninstaller = Join-Path $installDir 'unins000.exe'
             if (Test-Path -LiteralPath $uninstaller) {
+              $preservedConfig = Join-Path $installDir 'config'
+              New-Item -ItemType Directory -Force -Path $preservedConfig | Out-Null
+              Set-Content -LiteralPath (Join-Path $preservedConfig 'throne.db') -Value 'preserve-on-silent-uninstall' -Encoding ascii
               Start-Process -FilePath $uninstaller -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait | Out-Null
+              if (-not (Test-Path -LiteralPath (Join-Path $preservedConfig 'throne.db'))) {
+                throw 'Silent uninstall unexpectedly deleted profile data'
+              }
+              Remove-Item -LiteralPath $preservedConfig -Recurse -Force
             }
           }
       - name: Check out the API test client

@@ -10,6 +10,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+$PSNativeCommandUseErrorActionPreference = $false
 if ($env:GITHUB_ACTIONS -ne 'true' -or -not $env:RUNNER_TEMP) {
     throw 'This network-changing test is restricted to an ephemeral GitHub Actions runner'
 }
@@ -156,6 +157,19 @@ try {
         throw 'TUN request did not traverse the selected SOCKS fixture'
     }
     Write-Host 'PASS: direct HTTP request traversed throne-tun and the selected SOCKS profile'
+
+    Set-FixtureRoute -action 'block' -routeId $routeId -profileId $profileId
+    Wait-For 'TUN after split-route restart' 30 { (Get-NetAdapter -Name 'throne-tun' -ErrorAction SilentlyContinue).Status -eq 'Up' }
+    $before = Get-FixtureConnectCount
+    $blockedTun = Invoke-Target
+    if ($blockedTun.Exit -eq 0 -or (Get-FixtureConnectCount) -ne $before) { throw 'TUN block route unexpectedly reached the selected SOCKS profile' }
+    Write-Host 'PASS: TUN block split route rejected traffic before the selected proxy'
+
+    Set-FixtureRoute -action 'proxy' -routeId $routeId -profileId $profileId
+    Wait-For 'TUN after proxy-route restart' 30 { (Get-NetAdapter -Name 'throne-tun' -ErrorAction SilentlyContinue).Status -eq 'Up' }
+    $recoveredTun = Invoke-Target
+    if ($recoveredTun.Exit -ne 0 -or $recoveredTun.Code -ne '204') { throw 'TUN proxy route did not recover after the block route' }
+    Write-Host 'PASS: TUN proxy split route recovered after the block route'
 
     Invoke-Ctl -arguments @('--timeout', '90s', 'tun', 'off') | Out-Null
     Wait-For 'TUN disabled in status' 30 { -not (Get-Status).tun }
