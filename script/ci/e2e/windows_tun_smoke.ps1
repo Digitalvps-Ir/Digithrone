@@ -206,6 +206,16 @@ try {
     if (-not $env:THRONE_ADDR -or -not $env:THRONE_KEY_FILE) { throw 'Missing API connection data' }
     Wait-For 'headless API and TUN capability' 30 { try { $s = Get-Status; $s.core -and $s.capabilities.tun } catch { $false } }
 
+    $unsupportedFile = Join-Path $work 'unsupported-upstream.json'
+    [IO.File]::WriteAllText($unsupportedFile,
+        '{"outbounds":[{"type":"ikev2","tag":"ike-fixture","server":"127.0.0.1"},{"type":"masque","tag":"masque-fixture","server":"127.0.0.1","username":"user","password":"fixture-secret","path":"/vpn"}]}')
+    $refusal = @(& $Thronectl --json import $unsupportedFile 2>&1) -join "`n"
+    if ($LASTEXITCODE -eq 0 -or $refusal -notmatch 'ikev2' -or $refusal -notmatch 'Generic MASQUE' -or
+        $refusal.Contains('fixture-secret')) {
+        throw 'Unsupported IKEv2 or generic MASQUE import was not refused clearly and safely'
+    }
+    Write-Host 'PASS: unsupported upstream protocols were rejected without exposing credentials'
+
     Set-Content -LiteralPath $profileFile -Value "socks5://127.0.0.1:$socksPort#e2e-windows-tun" -Encoding ascii
     $imported = Invoke-Ctl -arguments @('--json', 'import', $profileFile) | ConvertFrom-Json
     if ($imported.imported -ne 1 -or -not $imported.profile_ids) { throw 'Fixture profile was not imported' }
