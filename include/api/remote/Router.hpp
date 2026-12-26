@@ -170,6 +170,7 @@ namespace RemoteApi {
         static bool readInteger(const QJsonObject &body, const QString &key, std::optional<qint64> *out, Response *error);
         static bool readId(const QJsonObject &body, const QString &key, std::optional<int> *out, Response *error);
         static bool readString(const QJsonObject &body, const QString &key, std::optional<QString> *out, Response *error);
+        bool checkControlState(const QJsonObject &body, Response *error) const;
         static bool readWait(const QJsonObject &body, bool defaultWait, int defaultTimeoutSec, WaitOptions *out, Response *error);
         static bool readNameFilter(const QString &pattern, QRegularExpression *out, Response *error);
         // `profiles`, or `group` with an optional `name`; in order, without repeats.
