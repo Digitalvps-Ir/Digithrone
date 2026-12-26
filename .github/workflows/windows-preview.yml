@@ -177,6 +177,9 @@ jobs:
             }
             Get-Process -Name DigiThroneCore -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
           }
+          bash script/fetch_rulesets.sh preview/rule-sets build/srslist.h
+          if ($LASTEXITCODE -ne 0) { throw 'Bundled route rule-sets download failed' }
+          if (-not (Test-Path -LiteralPath preview/rule-sets/geoip-ir.srs)) { throw 'Iran rule-set was not bundled' }
           Compress-Archive -Path preview/* -DestinationPath out/DigiThrone-Windows-x64.zip
       - name: Build the DigiThrone installer
         shell: pwsh
@@ -204,6 +207,7 @@ jobs:
           foreach ($name in 'DigiThrone.exe', 'DigiThroneCore.exe', 'libcronet.dll', 'zeltun.dll', 'wintun.dll', 'unins000.exe') {
             if (-not (Test-Path -LiteralPath (Join-Path $installDir $name))) { throw "Installed file is missing: $name" }
           }
+          if (-not (Test-Path -LiteralPath (Join-Path $installDir 'rule-sets/geoip-ir.srs'))) { throw 'Installed Iran rule-set is missing' }
           $config = Join-Path $env:RUNNER_TEMP 'digithrone-installed-smoke'
           $app = Start-Process -FilePath (Join-Path $installDir 'DigiThrone.exe') -ArgumentList "-appdata `"$config`"" -WindowStyle Hidden -PassThru
           try {

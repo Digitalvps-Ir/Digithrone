@@ -265,6 +265,14 @@ void MainWindow::on_tabWidget_currentChanged(int index) {
     show_group(gid);
 }
 
+void MainWindow::updateTabToolTip(int gid) {
+    for (int index = 0; index < ui->tabWidget->count(); ++index) {
+        if (ui->tabWidget->tabBar()->tabData(index).toInt() == gid) {
+            ui->tabWidget->setTabToolTip(index, groupTabToolTip(gid));
+            return;
+        }
+    }
+}
 QString MainWindow::groupTabToolTip(int gid) const {
     const auto group = Configs::dataManager->groupsRepo->GetGroup(gid);
     if (!group) return {};
