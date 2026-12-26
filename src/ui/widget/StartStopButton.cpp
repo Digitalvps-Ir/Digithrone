@@ -12,6 +12,7 @@
 
 #include "include/sys/KillSwitch.hpp"
 #include "include/ui/utils/ThemedIcon.hpp"
+#include "include/ui/utils/MotionPrefs.h"
 
 StartStopButton::StartStopButton(QWidget *parent) : QToolButton(parent) {
     setFocusPolicy(Qt::StrongFocus);
