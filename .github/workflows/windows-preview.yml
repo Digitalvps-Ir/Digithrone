@@ -88,7 +88,7 @@ jobs:
           Push-Location core
           go test ./internal/zeltun
           if ($LASTEXITCODE -ne 0) { throw 'Zeltun helper tests failed' }
-          $tags = 'with_clash_api,with_quic,with_wireguard,with_utls,with_dhcp,with_tailscale,with_openvpn,with_openconnect,with_purego,with_naive_outbound,badlinkname,tfogo_checklinkname0'
+          $tags = 'with_clash_api,with_quic,with_wireguard,with_utls,with_dhcp,with_tailscale,with_openvpn,with_openconnect,with_ikev2,with_purego,with_naive_outbound,badlinkname,tfogo_checklinkname0'
           $cronetLib = 'github.com/sagernet/cronet-go/lib/windows_amd64'
           go mod download $cronetLib
           if ($LASTEXITCODE -ne 0) { throw 'cronet module download failed' }
