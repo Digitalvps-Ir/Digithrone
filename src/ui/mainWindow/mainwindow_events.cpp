@@ -13,6 +13,7 @@
 
 #include "include/engine/connection/ConnectionManager.h"
 #include "include/ui/utils/Motion.hpp"
+#include "include/ui/utils/ProcessIcon.h"
 #include "include/ui/widget/TrayOtpCodes.hpp"
 #include "include/ui/widget/TrayProfileSelector.hpp"
 

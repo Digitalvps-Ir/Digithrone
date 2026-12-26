@@ -304,6 +304,8 @@ private:
     QTimer *connectionFilterDebounce = nullptr;
     QToolButton *connectionExpandButton = nullptr;
     QToolButton *connectionCloseAllButton = nullptr;
+    QToolButton *profileFilterButton = nullptr;
+    QToolButton *groupListButton = nullptr;
     QToolButton *connectionsFilterButton = nullptr;
     QToolButton *graphOptionsButton = nullptr;
     QIcon connectionCloseIcon;
