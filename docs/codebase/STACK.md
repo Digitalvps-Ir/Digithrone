@@ -15,7 +15,7 @@ CMake/Ninja/MSVC on Windows, Go modules and protobuf generators, Inno Setup for 
 The exact Windows build and smoke commands are in `.github/workflows/windows-preview.yml`; `go test ./internal/zeltun` runs in `core/`.
 
 ### 5) Environment and Config
-The installed app stores its SQLite data in its `config/` directory; CI builds with Qt 6.12.1 and Go 1.27.4. No repository `.env` template was found by the scan.
+The installed app stores its SQLite data in its `config/` directory; CI builds with Qt 6.12.1 and Go 1.27.5. No repository `.env` template was found by the scan.
 
 ### 6) Evidence
 - `CMakeLists.txt`; `core/go.mod`; `core/main.go`

@@ -12,7 +12,7 @@ UI, installer and Zeltun code. This is a compatibility review, not a claim of
 | Generic MASQUE | WARP key-based MASQUE exists. HTTP-credential MASQUE fields are now explicitly rejected rather than discarded. | Port the separate generic client and core support, then test both variants. |
 | Compound test | Separate profile tests exist; no combined action. | Port test orchestration without replacing existing result columns or cancel behavior. |
 | Accessibility | Existing custom DigiThrone UI diverges from upstream. | Audit keyboard focus and screen reader names in the Windows build. |
-| Dependencies | Windows uses Qt 6.12.1 and Go 1.27.4. | Update core/dependencies as one isolated build and network regression, not a blind merge. |
+| Dependencies | Windows uses Qt 6.12.1. The build toolchain is updated to Go 1.27.5; core modules remain at their reviewed versions. | Update core modules as one isolated build and network regression, not a blind merge. |
 
 `windows_service.ps1` exercises an unsupported IKEv2 and generic MASQUE import
 against the built app. Existing Core Only, sing-box TUN and Zeltun TUN tests

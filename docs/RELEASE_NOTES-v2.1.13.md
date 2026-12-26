@@ -8,6 +8,7 @@ Windows x64 maintenance release.
 - Import of HTTP-credential generic MASQUE fields fails explicitly until the
   corresponding protocol and core support are available. IKEv2 remains
   unsupported and is reported as such.
+- Windows release builds use the Go 1.27.5 patch toolchain.
 - Disposable Windows CI checks the unsupported import, installation, Core
   Only, sing-box TUN, Zeltun TUN, routing and failed reload recovery.
 

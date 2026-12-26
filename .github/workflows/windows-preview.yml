@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 env:
-  GO_VERSION: "1.27.4"
+  GO_VERSION: "1.27.5"
   PROTOC_VERSION: "36.2"
 
 jobs:
