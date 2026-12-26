@@ -18,6 +18,7 @@
 ## Highlights
 
 - **Compact desktop design** — zinc surfaces with a rose accent in dark and light themes, restrained controls, real check/radio marks, and consistent menus, tabs, inputs and tables. The profiles table uses 28px rows, subtle theme-aware numbering, a running-profile marker and a pin badge, so more configurations stay visible without scrolling.
+- **WireGuard profile badge** — imported WireGuard and AmneziaWG profiles receive a compact, original `WG` icon in the Type column, based on the stored protocol type rather than the profile name.
 - **Live motion, kept light** — an animated header status indicator (amber connecting ring, green running halo), a one-time staggered reveal of the chrome, soft tab fades and a theme-change wash. Every transition is opacity-only and removes its graphics effect immediately; the status pulse stops while the window is hidden or minimised.
 - **Live Persian / English switch** — the header toggle retranslates and mirrors the window (RTL/LTR) in place, without restarting the app or reconnecting the core. Already-open dialogs and their nested editor widgets retranslate immediately as well.
 - **Per-app Split Tunneling (TUN mode)** — send only chosen apps through the VPN, or let chosen apps bypass it while everything else uses the tunnel. Add apps from:
