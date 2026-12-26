@@ -8,8 +8,8 @@ in `res/branding/WIREGUARD_ICON.md`.
 On Windows, turning off DigiThrone's System Proxy now restores the proxy flags
 and server that were present before DigiThrone took over. If a user or another
 application changes the proxy afterward, DigiThrone leaves that new setting
-untouched. An isolated Windows test covers a previous manual proxy, an empty
-proxy, and a later external change.
+untouched, including on a later profile restart. An isolated Windows test
+covers a previous manual proxy, an empty proxy, and a later external change.
 
 This restoration covers normal mode changes and shutdown. It does not claim to
 restore the proxy after an abrupt process termination; that case requires a

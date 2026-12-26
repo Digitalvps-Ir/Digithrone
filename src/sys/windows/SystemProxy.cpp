@@ -112,23 +112,31 @@ QString SystemProxy_Apply(const QString &host, int port, const QString &windowsF
     QStringList errors;
     auto server = proxyServerString(host, port, windowsFormat);
     for (const auto &connection : proxyConnectionNames(errors)) {
-        if (!proxiedConnections.contains(connection)) {
-            const auto flags = connectionFlags(connection);
-            const auto previousServer = connectionProxyServer(connection);
-            if (!flags || !previousServer) {
-                errors << QString("%1: unable to read the existing proxy settings; left unchanged").arg(connectionLabel(connection));
-                continue;
-            }
-            proxiedConnections.emplace(connection, ProxySnapshot{*flags, *previousServer, server});
+        const auto flags = connectionFlags(connection);
+        const auto previousServer = connectionProxyServer(connection);
+        if (!flags || !previousServer) {
+            errors << QString("%1: unable to read the existing proxy settings; left unchanged").arg(connectionLabel(connection));
+            continue;
         }
-        // A port change keeps the original snapshot, but updates the value we own.
-        proxiedConnections.at(connection).appliedServer = server;
+        const auto owned = proxiedConnections.find(connection);
+        if (owned != proxiedConnections.end() &&
+            (*flags != (PROXY_TYPE_DIRECT | PROXY_TYPE_PROXY) || *previousServer != owned->second.appliedServer)) {
+            errors << QString("%1: the proxy changed outside DigiThrone; left unchanged").arg(connectionLabel(connection));
+            continue;
+        }
         INTERNET_PER_CONN_OPTIONW options[2]{};
         options[0].dwOption = INTERNET_PER_CONN_FLAGS;
         options[0].Value.dwValue = PROXY_TYPE_DIRECT | PROXY_TYPE_PROXY;
         options[1].dwOption = INTERNET_PER_CONN_PROXY_SERVER;
         options[1].Value.pszValue = server.data();
-        if (!setConnectionOptions(connection, options, 2)) {
+        if (setConnectionOptions(connection, options, 2)) {
+            if (owned == proxiedConnections.end()) {
+                proxiedConnections.emplace(connection, ProxySnapshot{*flags, *previousServer, server});
+            } else {
+                // A port change keeps the original snapshot, but updates the value we own.
+                owned->second.appliedServer = server;
+            }
+        } else {
             const auto code = GetLastError();
             errors << QString("%1: InternetSetOption failed (%2)").arg(connectionLabel(connection)).arg(code);
         }

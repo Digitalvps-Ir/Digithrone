@@ -97,7 +97,9 @@ int main(int argc, char **argv) {
 
     if (!SystemProxy_Apply(QStringLiteral("127.0.0.1"), 10808, QStringLiteral("{ip}:{port}")).isEmpty()) return 11;
     if (!writeLan({manual, L"127.0.0.1:29902"})) return 12;
-    if (!SystemProxy_Clear().isEmpty()) return 13;
-    if (!check("preserve external takeover", manual, L"127.0.0.1:29902")) return 14;
-    return writeLan(*initial) ? 0 : 15;
+    if (SystemProxy_Apply(QStringLiteral("127.0.0.1"), 10809, QStringLiteral("{ip}:{port}")).isEmpty()) return 13;
+    if (!check("preserve external takeover on reapply", manual, L"127.0.0.1:29902")) return 14;
+    if (!SystemProxy_Clear().isEmpty()) return 15;
+    if (!check("preserve external takeover on clear", manual, L"127.0.0.1:29902")) return 16;
+    return writeLan(*initial) ? 0 : 17;
 }
