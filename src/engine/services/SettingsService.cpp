@@ -94,11 +94,25 @@ namespace Engine::SettingsService {
                                 QTimer::singleShot(0, engine, [engine, profileId, before, next, changed, error] {
                                     auto &settings = *Configs::dataManager->settingsRepo;
                                     // A newer edit or a manual connection change owns the runtime now.
-                                    if (settings.prepare_exit || engine->connectionState() != ConnectionState::Idle) return;
+                                    if (settings.prepare_exit) return;
                                     for (const auto &name : changed) {
                                         const auto *key = Schema::Find(name);
                                         if (key != nullptr && Schema::Serialize(settings, *key) != Schema::Serialize(next, *key)) return;
                                     }
+                                    // Build errors happen before the old listener is stopped. Put its saved port back
+                                    // without probing or reloading the already working connection.
+                                    const auto stillRunning = engine->runningSnapshot();
+                                    if (engine->connectionState() == ConnectionState::Running &&
+                                        stillRunning != nullptr && stillRunning->id == profileId &&
+                                        changed == QStringList{QStringLiteral("inbound_socks_port")}) {
+                                        Schema::Copy(before, settings, changed);
+                                        settings.Save();
+                                        EngineEvents::SettingsChanged(changed);
+                                        LOG_WARN(QStringLiteral("Connection reload failed (%1); retained the previous running port")
+                                            .arg(error));
+                                        return;
+                                    }
+                                    if (engine->connectionState() != ConnectionState::Idle) return;
                                     if (auto refused = Apply(before, changed); refused) {
                                         LOG_WARN(QStringLiteral("Could not restore settings after failed connection reload: %1")
                                             .arg(refused->message));
