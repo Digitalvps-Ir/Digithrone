@@ -44,6 +44,12 @@ if (WIN32 AND DIGITHRONE_SYSTEM_PROXY_SMOKE)
     target_include_directories(DigiThroneSystemProxySmoke PRIVATE "${CMAKE_SOURCE_DIR}")
     target_link_libraries(DigiThroneSystemProxySmoke PRIVATE Qt6::Core wininet rasapi32)
     set_target_properties(DigiThroneSystemProxySmoke PROPERTIES CXX_STANDARD 20)
+    add_executable(DigiThroneUpdateChecksumSmoke
+        script/ci/e2e/windows_update_checksum_smoke.cpp
+        src/global/UpdateChecksum.cpp)
+    target_include_directories(DigiThroneUpdateChecksumSmoke PRIVATE "${CMAKE_SOURCE_DIR}")
+    target_link_libraries(DigiThroneUpdateChecksumSmoke PRIVATE Qt6::Core)
+    set_target_properties(DigiThroneUpdateChecksumSmoke PROPERTIES CXX_STANDARD 20)
 endif()
 
 include("cmake/nkr.cmake")
@@ -235,6 +241,8 @@ set(PROJECT_SOURCES
         src/ui/mainWindow/mainwindow_profiles.cpp
         src/ui/mainWindow/mainwindow_deeplink.cpp
         src/ui/mainWindow/mainwindow_system.cpp
+        include/global/UpdateChecksum.hpp
+        src/global/UpdateChecksum.cpp
         src/ui/mainWindow/mainwindow_log.cpp
         src/ui/mainWindow/mainwindow_icons.cpp
         src/ui/mainWindow/mainwindow_language.cpp
