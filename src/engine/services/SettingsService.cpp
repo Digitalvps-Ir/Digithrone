@@ -1,12 +1,15 @@
 #include "include/engine/services/SettingsService.h"
 
 #include "include/database/SettingsSchema.h"
+#include "include/database/entities/Profile.h"
 #include "include/engine/EngineEvents.h"
 #include "include/engine/EngineHost.h"
 #include "include/engine/ThreadCheck.h"
 #include "include/engine/services/SettingsRegistry.h"
 #include "include/global/Configs.hpp"
 #include "include/global/Logger.hpp"
+
+#include <QTimer>
 
 namespace Engine::SettingsService {
     namespace Schema = Configs::SettingsSchema;
@@ -41,6 +44,24 @@ namespace Engine::SettingsService {
         }
         if (engine != nullptr) engine->applySettingsEffects(changed, effects, options.interactive);
         EngineEvents::SettingsChanged(changed);
+        // A mixed-inbound port change needs a new core listener. Reload only the running connection;
+        // keep the GUI and its settings process alive. Defer until this settings transaction finishes.
+        if (engine != nullptr && changed.contains(QStringLiteral("inbound_socks_port")) &&
+            (effects & Schema::RestartProgram) == 0) {
+            const auto running = engine->runningSnapshot();
+            if (running != nullptr) {
+                const int profileId = running->id;
+                const int port = settings.inbound_socks_port;
+                QTimer::singleShot(0, engine, [engine, profileId, port] {
+                    const auto current = engine->runningSnapshot();
+                    const auto &settings = Configs::dataManager->settingsRepo;
+                    if (current != nullptr && current->id == profileId && settings->inbound_socks_port == port &&
+                        engine->restartPending()) {
+                        engine->start(StartRequest{profileId, false});
+                    }
+                });
+            }
+        }
         LOG_INFO(QStringLiteral("Settings changed: %1").arg(changed.join(QStringLiteral(", "))));
         return std::nullopt;
     }

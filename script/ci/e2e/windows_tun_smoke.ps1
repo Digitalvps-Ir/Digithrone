@@ -53,6 +53,10 @@ function Get-Status {
     Invoke-Ctl -arguments @('--json', 'status') | ConvertFrom-Json
 }
 
+function Test-InboundListener([int]$port) {
+    return @(Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue).Count -gt 0
+}
+
 # The mode matrix below runs only on a disposable Windows runner.
 function Set-FixtureRoute([string]$action, [int]$routeId, [int]$profileId) {
     $rules = @{ proxy = ''; direct = ''; block = '' }
@@ -71,6 +75,19 @@ function Get-FixtureConnectCount {
 function Invoke-Target([int]$timeoutSeconds = 8) {
     $code = & curl.exe -4 --noproxy '*' --silent --show-error --connect-timeout 3 --max-time $timeoutSeconds --output NUL --write-out '%{http_code}' "http://${target}:$httpPort/" 2>$null
     return [pscustomobject]@{ Code = $code; Exit = $LASTEXITCODE }
+}
+
+function Move-InboundPort([int]$oldPort, [int]$newPort, [string]$tunAdapter = '') {
+    if (-not (Test-InboundListener $oldPort) -or (Test-InboundListener $newPort)) {
+        throw "Unexpected listener state before moving inbound $oldPort -> $newPort"
+    }
+    Invoke-Ctl -arguments @('settings', 'set', "inbound_port=$newPort") | Out-Null
+    Wait-For "inbound moved to $newPort" 40 {
+        $s = Get-Status
+        $adapterReady = -not $tunAdapter -or (Get-NetAdapter -Name $tunAdapter -ErrorAction SilentlyContinue).Status -eq 'Up'
+        $s.state -eq 'running' -and [int]$s.inbound.port -eq $newPort -and -not $s.restart_needed -and
+            (Test-InboundListener $newPort) -and -not (Test-InboundListener $oldPort) -and $adapterReady
+    }
 }
 
 function Restart-WithAppSplit([string]$mode, [string]$selectedApp, [int]$profileId, [string]$engine = 'sing-box') {
@@ -158,6 +175,24 @@ try {
     if ($LASTEXITCODE -ne 0 -or $mixedCode -ne '204' -or (Get-FixtureConnectCount) -lt 1) { throw 'Core-only mixed inbound did not proxy through the selected SOCKS profile' }
     Write-Host 'PASS: core-only mixed inbound traversed the selected profile'
 
+    if ([int]$inbound.port -ne 2080) { throw "Disposable app did not start on the expected old port 2080: $($inbound.port)" }
+    Move-InboundPort -oldPort 2080 -newPort 10808
+    $mixedUrl = 'http://127.0.0.1:10808'
+    $before = Get-FixtureConnectCount
+    $movedCode = & curl.exe -4 --proxy $mixedUrl --noproxy '' --silent --show-error --connect-timeout 5 --max-time 12 --output NUL --write-out '%{http_code}' "http://${target}:$httpPort/"
+    if ($LASTEXITCODE -ne 0 -or $movedCode -ne '204' -or (Get-FixtureConnectCount) -le $before) {
+        throw 'Core-only request did not use the new mixed inbound port'
+    }
+    $oldCode = & curl.exe -4 --proxy 'http://127.0.0.1:2080' --noproxy '' --silent --connect-timeout 2 --max-time 3 --output NUL --write-out '%{http_code}' "http://${target}:$httpPort/" 2>$null
+    if ($LASTEXITCODE -eq 0 -or $oldCode -eq '204') { throw 'Old port 2080 still accepts proxy requests' }
+    Write-Host 'PASS: Core Only automatically moved 2080 to 10808; the old port closed and the new port proxied'
+
+    & $Thronectl settings set 'inbound_port=5533' 2>$null | Out-Null
+    if ($LASTEXITCODE -eq 0 -or [int](Get-Status).inbound.port -ne 10808 -or -not (Test-InboundListener 10808)) {
+        throw 'A conflicting DNS/mixed inbound port was not rejected cleanly'
+    }
+    Write-Host 'PASS: conflicting inbound port was rejected without disturbing the current listener'
+
     Set-FixtureRoute -action 'direct' -routeId $routeId -profileId $profileId
     $before = Get-FixtureConnectCount
     $direct = & curl.exe -4 --proxy $mixedUrl --noproxy '' --silent --connect-timeout 3 --max-time 7 --output NUL --write-out '%{http_code}' "http://${target}:$httpPort/" 2>$null
@@ -191,6 +226,14 @@ try {
         throw 'TUN request did not traverse the selected SOCKS fixture'
     }
     Write-Host 'PASS: direct HTTP request traversed throne-tun and the selected SOCKS profile'
+
+    Move-InboundPort -oldPort 10808 -newPort 19082 -tunAdapter 'throne-tun'
+    $before = Get-FixtureConnectCount
+    $movedTun = Invoke-Target
+    if ($movedTun.Exit -ne 0 -or $movedTun.Code -ne '204' -or (Get-FixtureConnectCount) -le $before) {
+        throw 'sing-box TUN did not use the changed mixed inbound port after restart'
+    }
+    Write-Host 'PASS: sing-box TUN automatically moved 10808 to 19082 without a stale listener or broken traffic'
 
     Set-FixtureRoute -action 'block' -routeId $routeId -profileId $profileId
     Wait-For 'TUN after split-route restart' 30 { (Get-NetAdapter -Name 'throne-tun' -ErrorAction SilentlyContinue).Status -eq 'Up' }
@@ -241,6 +284,14 @@ try {
         throw 'Zeltun did not carry TUN traffic through the selected SOCKS profile'
     }
     Write-Host 'PASS: Zeltun carried TUN traffic through the selected profile'
+
+    Move-InboundPort -oldPort 19082 -newPort 19083 -tunAdapter 'throne-zeltun'
+    $before = Get-FixtureConnectCount
+    $movedZeltun = Invoke-Target
+    if ($movedZeltun.Exit -ne 0 -or $movedZeltun.Code -ne '204' -or (Get-FixtureConnectCount) -le $before) {
+        throw 'Zeltun did not use the changed mixed inbound port after restart'
+    }
+    Write-Host 'PASS: Zeltun moved 19082 to 19083 without a stale listener or broken traffic'
 
     Restart-WithAppSplit -mode 'exclude' -selectedApp 'curl.exe' -profileId $profileId -engine 'zeltun'
     $before = Get-FixtureConnectCount
