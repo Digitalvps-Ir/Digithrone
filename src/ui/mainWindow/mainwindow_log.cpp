@@ -253,6 +253,7 @@ void MainWindow::setupLogView() {
     connect(logJumpLatestButton, &QToolButton::clicked, this, [this] { releaseHeldLogs(); });
     logFilterButton = new QToolButton(this);
     logFilterButton->setIcon(ThemedIcon(QStringLiteral("filter")));
+    logFilterButton->setAccessibleName(tr("Filter logs"));
     logFilterButton->setCheckable(true);
     connect(logFilterButton, &QToolButton::toggled, this, &MainWindow::setLogFilterVisible);
 

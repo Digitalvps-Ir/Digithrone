@@ -707,6 +707,7 @@ void DialogBasicSettings::accept() {
     S_SAVE_BOOL(start_minimal)
     proposed.skip_delete_confirmation = ui->skip_delete_confirm->isChecked();
     S_SAVE_BOOL(show_config_security)
+    proposed.profile_table_style = ui->profile_table_style->currentIndex();
     proposed.theme = ui->theme->currentData().toString();
     proposed.font = CACHE.font;
     proposed.font_size = CACHE.font_size;
