@@ -7,7 +7,7 @@
 #include <QPainter>
 
 namespace {
-    constexpr int kFrameMs = 40;
+    constexpr int kSpinnerFrameMs = 40;
     constexpr int kTurnMs = 900;
     constexpr int kReach = ProfilesTableMotion::kSpinnerRadius + 2;
 }
@@ -17,7 +17,7 @@ BusySpinner::BusySpinner(QWidget *parent) : QWidget(parent) {
     setFixedSize(sizeHint());
     m_clock.start();
     m_timer.setTimerType(Qt::CoarseTimer);
-    m_timer.setInterval(kFrameMs);
+    m_timer.setInterval(kSpinnerFrameMs);
     connect(&m_timer, &QTimer::timeout, this, [this] {
         if (MotionPrefs::enabled()) update();
         else hide();

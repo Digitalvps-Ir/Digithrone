@@ -1579,6 +1579,54 @@ DigiThrone will restart to complete the restore.</source>
     </message>
 </context>
 <context>
+    <name>DialogCompoundTest</name>
+    <message>
+        <source>Compound test</source>
+        <translation>Комплексный тест</translation>
+
+    </message>
+    <message>
+        <source>Each step tests only the profiles that passed the one before.</source>
+        <translation>Каждый шаг проверяет только профили, прошедшие предыдущий.</translation>
+
+    </message>
+    <message>
+        <source>URL test</source>
+        <translation>Тест задержки</translation>
+
+    </message>
+    <message>
+        <source>Remove unavailable</source>
+        <translation>Удалить недоступные</translation>
+
+    </message>
+    <message>
+        <source>Deletes the profiles that fail the URL test.</source>
+        <translation>Удаляет профили, не прошедшие тест задержки.</translation>
+
+    </message>
+    <message>
+        <source>Service check</source>
+        <translation>Проверка сервисов</translation>
+
+    </message>
+    <message>
+        <source>A profile passes only if it reaches every chosen service.</source>
+        <translation>Профиль проходит, только если ему доступны все выбранные сервисы.</translation>
+
+    </message>
+    <message>
+        <source>Speed test</source>
+        <translation>Тест скорости</translation>
+
+    </message>
+    <message>
+        <source>Start</source>
+        <translation>Запустить</translation>
+
+    </message>
+</context>
+<context>
     <name>DialogEditGroup</name>
     <message>
         <source>Edit Group</source>
@@ -10955,10 +11003,6 @@ Name: %1</source>
         <translation>Выключено</translation>
     </message>
     <message>
-        <source>Downloading %1: %2 %3</source>
-        <translation>Загрузка %1: %2 %3</translation>
-    </message>
-    <message>
         <source>Exit IP test failed: %1</source>
         <translation>Не удалось выполнить тест выходного IP: %1</translation>
     </message>
@@ -11269,6 +11313,105 @@ Error: %2</source>
     <message>
         <source>Language</source>
         <translation>Язык</translation>
+    </message>
+    <message>
+        <source>Compound test</source>
+        <translation>Комплексный тест</translation>
+
+    </message>
+    <message>
+        <source>Choose at least one service for the compound test&apos;s service check.</source>
+        <translation>Выберите хотя бы один сервис для проверки сервисов в комплексном тесте.</translation>
+
+    </message>
+    <message>
+        <source>Compound test: %1 of %2 profiles passed the URL test.</source>
+        <translation>Комплексный тест: тест задержки прошли %1 из %2 профилей.</translation>
+
+    </message>
+    <message>
+        <source>Compound test: only the %1 fastest of %2 profiles go on to the service check.</source>
+        <translation>Комплексный тест: к проверке сервисов переходят только %1 самых быстрых из %2 профилей.</translation>
+
+    </message>
+    <message>
+        <source>None of the compound test&apos;s services are in the current service list.</source>
+        <translation>Ни одного из сервисов комплексного теста нет в текущем списке сервисов.</translation>
+
+    </message>
+    <message>
+        <source>Compound test: %1 of %2 profiles reach the chosen services.</source>
+        <translation>Комплексный тест: выбранные сервисы доступны для %1 из %2 профилей.</translation>
+
+    </message>
+    <message>
+        <source>Compound test finished!</source>
+        <translation>Комплексный тест завершён!</translation>
+
+    </message>
+    <message>
+        <source>Filter connections</source>
+        <translation>Фильтр подключений</translation>
+
+    </message>
+    <message>
+        <source>Traffic resets on %1</source>
+        <translation>Сброс трафика: %1</translation>
+
+    </message>
+    <message>
+        <source>Jump to latest logs</source>
+        <translation>Перейти к последним логам</translation>
+
+    </message>
+    <message>
+        <source>Filter profiles</source>
+        <translation>Фильтр профилей</translation>
+
+    </message>
+    <message>
+        <source>Status</source>
+        <translation>Статус</translation>
+
+    </message>
+    <message>
+        <source>Profile Groups</source>
+        <translation>Группы профилей</translation>
+
+    </message>
+    <message>
+        <source>Status and Logs</source>
+        <translation>Статус и логи</translation>
+
+    </message>
+    <message>
+        <source>Search logs</source>
+        <translation>Поиск по логам</translation>
+
+    </message>
+    <message>
+        <source>Update is unavailable because this release has no SHA256SUMS file.</source>
+        <translation>Обновление недоступно: в этом выпуске нет файла SHA256SUMS.</translation>
+    </message>
+    <message>
+        <source>Update checksum file is missing.</source>
+        <translation>Отсутствует файл контрольных сумм обновления.</translation>
+    </message>
+    <message>
+        <source>Core</source>
+        <translation>Ядро</translation>
+    </message>
+    <message>
+        <source> · Last reload restored</source>
+        <translation> · После последней перезагрузки состояние восстановлено</translation>
+    </message>
+    <message>
+        <source> · Previous connection kept</source>
+        <translation> · Предыдущее подключение сохранено</translation>
+    </message>
+    <message>
+        <source> · Last reload failed</source>
+        <translation> · Последняя перезагрузка не удалась</translation>
     </message>
 </context>
 <context>
@@ -11601,6 +11744,10 @@ Error: %2</source>
     <message>
         <source>Filter by test result</source>
         <translation>Фильтр по результату теста</translation>
+    </message>
+    <message>
+        <source>Countries or working services, e.g. &quot;!RU gemini+US&quot; (Gemini sees US); &quot;!netflix&quot; finds refusals.</source>
+        <translation>Страны или доступные сервисы, например "!RU gemini+US" (Gemini определяет США); "!netflix" находит отказы.</translation>
     </message>
 </context>
 <context>
@@ -12970,14 +13117,6 @@ Direct: —</source>
 Напрямую: —</translation>
     </message>
     <message>
-        <source> · %1 found</source>
-        <translation> · найдено: %1</translation>
-    </message>
-    <message>
-        <source>+%1 more</source>
-        <translation>и еще %1</translation>
-    </message>
-    <message>
         <source>Scanning %1</source>
         <translation>Сканирование %1</translation>
     </message>
@@ -13040,10 +13179,6 @@ Direct: —</source>
     <message>
         <source>Download stalled: no data arrived for %1 seconds.</source>
         <translation>Загрузка остановилась: данные не поступали %1 с.</translation>
-    </message>
-    <message>
-        <source>Throne needs at least one group.</source>
-        <translation>Throne нужна хотя бы одна группа.</translation>
     </message>
     <message>
         <source>This group&apos;s subscription is being updated. Try again when it finishes.</source>
@@ -13545,6 +13680,10 @@ Direct: —</source>
         <source>IPsec</source>
         <translation>IPsec</translation>
     </message>
+    <message>
+        <source>DigiThrone needs at least one group.</source>
+        <translation>Для DigiThrone нужна хотя бы одна группа.</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -13756,6 +13895,21 @@ Direct: —</source>
     <message>
         <source>Remove</source>
         <translation>Удалить</translation>
+    </message>
+    <message>
+        <source>%1 (text)</source>
+        <translation>%1 (текст)</translation>
+
+    </message>
+    <message>
+        <source>Add to %1</source>
+        <translation>Добавить: %1</translation>
+
+    </message>
+    <message>
+        <source>Edit %1 as text</source>
+        <translation>Редактировать как текст: %1</translation>
+
     </message>
 </context>
 <context>
@@ -15657,6 +15811,11 @@ Remove that endpoint from this routing profile as well?</source>
         <source>Other</source>
         <translation>Другое</translation>
     </message>
+    <message>
+        <source>Choose services</source>
+        <translation>Выберите сервисы</translation>
+
+    </message>
 </context>
 <context>
     <name>StartStopButton</name>
@@ -17387,22 +17546,6 @@ Remove that endpoint from this routing profile as well?</source>
         <source>Clash proxy &quot;%1&quot;</source>
         <translation>Прокси Clash «%1»</translation>
     </message>
-    <message numerus="yes">
-        <source>Only the first server of %n was imported.</source>
-        <translation>
-            <numerusform>Импортирован только первый сервер из %n.</numerusform>
-            <numerusform>Импортирован только первый сервер из %n.</numerusform>
-            <numerusform>Импортирован только первый сервер из %n.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>Only the first user of %n was imported.</source>
-        <translation>
-            <numerusform>Импортирован только первый пользователь из %n.</numerusform>
-            <numerusform>Импортирован только первый пользователь из %n.</numerusform>
-            <numerusform>Импортирован только первый пользователь из %n.</numerusform>
-        </translation>
-    </message>
     <message>
         <source>A VLESS profile cannot store this setting, so it was ignored. Such an outbound is kept as written only when nothing else in it needs fixing.</source>
         <translation>Профиль VLESS не может хранить этот параметр, поэтому он проигнорирован. Такой outbound сохраняется как есть, только если в нем больше нечего исправлять.</translation>
@@ -18003,14 +18146,6 @@ Remove that endpoint from this routing profile as well?</source>
         <source>Line %1 (&quot;%2&quot;): %3</source>
         <translation>Строка %1 («%2»): %3</translation>
     </message>
-    <message numerus="yes">
-        <source>%n more line(s) have problems.</source>
-        <translation>
-            <numerusform>Еще %n строка с ошибками.</numerusform>
-            <numerusform>Еще %n строки с ошибками.</numerusform>
-            <numerusform>Еще %n строк с ошибками.</numerusform>
-        </translation>
-    </message>
     <message>
         <source>Fix these before saving:</source>
         <translation>Исправьте перед сохранением:</translation>
@@ -18495,14 +18630,6 @@ Remove that endpoint from this routing profile as well?</source>
         <source>A realm link carries the Hysteria password in its auth parameter, and it is missing.</source>
         <translation>Ссылка realm передает пароль Hysteria в параметре auth, а он отсутствует.</translation>
     </message>
-    <message numerus="yes">
-        <source>Add %n linked subscription(s)</source>
-        <translation>
-            <numerusform>Добавить %n связанную подписку</numerusform>
-            <numerusform>Добавить %n связанные подписки</numerusform>
-            <numerusform>Добавить %n связанных подписок</numerusform>
-        </translation>
-    </message>
     <message>
         <source>Add the server&apos;s base64 ECH config here: Xray cannot look it up the way mihomo does.</source>
         <translation>Добавьте сюда конфигурацию ECH сервера в base64: Xray не умеет запрашивать ее так, как mihomo.</translation>
@@ -18583,14 +18710,6 @@ Remove that endpoint from this routing profile as well?</source>
         <source>The SSH key passphrase in the link could not be read; it was ignored.</source>
         <translation>Не удалось прочитать парольную фразу ключа SSH из ссылки; она проигнорирована.</translation>
     </message>
-    <message numerus="yes">
-        <source>The configuration has %n more profile(s); only the active one was imported.</source>
-        <translation>
-            <numerusform>В конфигурации есть еще %n профиль; импортирован только активный.</numerusform>
-            <numerusform>В конфигурации есть еще %n профиля; импортирован только активный.</numerusform>
-            <numerusform>В конфигурации есть еще %n профилей; импортирован только активный.</numerusform>
-        </translation>
-    </message>
     <message>
         <source>The configuration holds only a hashed password; Throne needs the password itself.</source>
         <translation>В конфигурации есть только хеш пароля; Throne нужен сам пароль.</translation>
@@ -18614,14 +18733,6 @@ Remove that endpoint from this routing profile as well?</source>
     <message>
         <source>The private key is neither a PEM block nor base64 of one, so it was ignored.</source>
         <translation>Закрытый ключ не является ни блоком PEM, ни его base64, поэтому проигнорирован.</translation>
-    </message>
-    <message numerus="yes">
-        <source>The profile lists %n more server(s); only the first one was imported.</source>
-        <translation>
-            <numerusform>В профиле указан еще %n сервер; импортирован только первый.</numerusform>
-            <numerusform>В профиле указано еще %n сервера; импортирован только первый.</numerusform>
-            <numerusform>В профиле указано еще %n серверов; импортирован только первый.</numerusform>
-        </translation>
     </message>
     <message>
         <source>The proxy-provider &quot;%1&quot; was not downloaded; add it as a subscription: %2</source>
@@ -19014,6 +19125,10 @@ Remove that endpoint from this routing profile as well?</source>
     <message>
         <source>uTLS is not used with HTTP/3.</source>
         <translation>uTLS не используется с HTTP/3.</translation>
+    </message>
+    <message>
+        <source>Generic MASQUE is not supported by this version; the %1 field cannot be imported.</source>
+        <translation>Эта версия не поддерживает общий MASQUE; поле %1 нельзя импортировать.</translation>
     </message>
 </context>
 <context>

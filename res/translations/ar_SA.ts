@@ -172,10 +172,7 @@ Outbound: %4</source>
         <source>Logs contain visited domains and server addresses.</source>
         <translation>تحتوي السجلات على النطاقات التي تمت زيارتها وعناوين الخوادم.</translation>
     </message>
-    <message>
-        <source>Include Throne logs</source>
-        <translation>تضمين سجلات Throne</translation>
-    </message>
+
     <message>
         <source>Start</source>
         <translation>بدء</translation>
@@ -196,10 +193,7 @@ Outbound: %4</source>
         <source>Logs</source>
         <translation>السجلات</translation>
     </message>
-    <message>
-        <source>Saves the Throne log of this session as one file, including the core output shown in the Logs tab.</source>
-        <translation>يحفظ سجل Throne لهذه الجلسة في ملف واحد، بما في ذلك مخرجات النواة الظاهرة في علامة تبويب السجلات.</translation>
-    </message>
+
     <message>
         <source>Saved %1 (%2)</source>
         <translation>تم حفظ %1 (%2)</translation>
@@ -235,22 +229,13 @@ Outbound: %4</source>
 </context>
 <context>
     <name>DialogAbout</name>
-    <message>
-        <source>About Throne</source>
-        <translation>حول Throne</translation>
-    </message>
+
     <message>
         <source>Version:</source>
         <translation>الإصدار:</translation>
     </message>
-    <message>
-        <source>Open-source and cross platform Desktop Proxy management utility developed as a successor to Nekoray.</source>
-        <translation>أداة مفتوحة المصدر ومتعددة المنصات لإدارة الوكلاء على سطح المكتب، طُوِّرت لتكون خلفًا لـ Nekoray.</translation>
-    </message>
-    <message>
-        <source>Support Throne</source>
-        <translation>دعم Throne</translation>
-    </message>
+
+
     <message>
         <source>Unknown</source>
         <translation>غير معروف</translation>
@@ -556,22 +541,13 @@ Outbound: %4</source>
         <source>Links and Files</source>
         <translation>الروابط والملفات</translation>
     </message>
-    <message>
-        <source>Make Throne the throne:// link handler at every start.</source>
-        <translation>اجعل Throne معالج روابط throne:// عند كل بدء تشغيل.</translation>
-    </message>
-    <message>
-        <source>Remove the throne:// handler Throne registered.</source>
-        <translation>إزالة معالج throne:// الذي سجّله Throne.</translation>
-    </message>
+
+
     <message>
         <source>Uninstall</source>
         <translation>إلغاء التثبيت</translation>
     </message>
-    <message>
-        <source>Add Throne to Open with for JSON and YAML config files at every start.</source>
-        <translation>إضافة Throne إلى «فتح باستخدام» لملفات التكوين بصيغة JSON و YAML عند كل بدء تشغيل.</translation>
-    </message>
+
     <message>
         <source>Register config files at startup</source>
         <translation>تسجيل ملفات التكوين عند بدء التشغيل</translation>
@@ -580,10 +556,7 @@ Outbound: %4</source>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Registers the associations now, without waiting for the next start.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;يسجّل ارتباطات الملفات الآن دون انتظار التشغيل التالي.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
-    <message>
-        <source>Remove the config file associations Throne added.</source>
-        <translation>إزالة ارتباطات ملفات التكوين التي أضافها Throne.</translation>
-    </message>
+
     <message>
         <source>Max log lines</source>
         <translation>الحد الأقصى لأسطر السجل</translation>
@@ -964,10 +937,7 @@ Outbound: %4</source>
         <source>Security</source>
         <translation>الأمان</translation>
     </message>
-    <message>
-        <source>Block all traffic outside Throne while it runs, even with no profile on.</source>
-        <translation>حظر كل حركة البيانات خارج Throne أثناء تشغيله، حتى إن لم يكن أي ملف تعريف مفعّلًا.</translation>
-    </message>
+
     <message>
         <source>Kill switch</source>
         <translation>مفتاح الإيقاف الطارئ</translation>
@@ -1048,10 +1018,7 @@ Outbound: %4</source>
         <source>Select at least one part to include in the backup.</source>
         <translation>حدّد جزءًا واحدًا على الأقل لتضمينه في النسخة الاحتياطية.</translation>
     </message>
-    <message>
-        <source>Throne Backup (*.thrbackup)</source>
-        <translation>نسخة Throne الاحتياطية (*.thrbackup)</translation>
-    </message>
+
     <message>
         <source>Backup failed</source>
         <translation>تعذّر إنشاء النسخة الاحتياطية</translation>
@@ -1100,10 +1067,7 @@ Outbound: %4</source>
         <source>Unknown or malformed parameter &quot;%1&quot;. Use hwid=…, os=…, osVersion=…, model=… separated by commas.</source>
         <translation>معامل غير معروف أو غير صحيح &quot;%1&quot;. استخدم hwid=…, os=…, osVersion=…, model=… مفصولةً بفواصل.</translation>
     </message>
-    <message>
-        <source>Not a valid Throne backup file.</source>
-        <translation>ملف نسخة Throne الاحتياطية غير صالح.</translation>
-    </message>
+
     <message>
         <source>Unsupported backup format version: %1.
 This backup may have been created with a newer version of the application.</source>
@@ -1184,12 +1148,7 @@ Select which parts to restore:</source>
         <source>unknown date</source>
         <translation>تاريخ غير معروف</translation>
     </message>
-    <message>
-        <source>Each selected part replaces the current data. This cannot be undone.
-Throne will restart to complete the restore.</source>
-        <translation>كل جزء محدد يستبدل البيانات الحالية. لا يمكن التراجع عن هذا الإجراء.
-سيعيد Throne تشغيل نفسه لإكمال الاستعادة.</translation>
-    </message>
+
     <message>
         <source>Restore</source>
         <translation>استعادة</translation>
@@ -1370,25 +1329,12 @@ Throne will restart to complete the restore.</source>
         <source>Failed to restore database: %1</source>
         <translation>تعذّر استعادة قاعدة البيانات: %1</translation>
     </message>
-    <message numerus="yes">
-        <source>Skipped %n routing rule(s) that use conditions this version of Throne does not support.</source>
-        <translation>
-            <numerusform>لم يتم تخطّي أي قاعدة توجيهية تستخدم شروطًا لا يدعمها هذا الإصدار من Throne (%n).</numerusform>
-            <numerusform>تم تخطّي قاعدة توجيهية واحدة تستخدم شروطًا لا يدعمها هذا الإصدار من Throne.</numerusform>
-            <numerusform>تم تخطّي قاعدتين توجيهيتين تستخدمان شروطًا لا يدعمها هذا الإصدار من Throne.</numerusform>
-            <numerusform>تم تخطّي %n قواعد توجيهية تستخدم شروطًا لا يدعمها هذا الإصدار من Throne.</numerusform>
-            <numerusform>تم تخطّي %n قاعدةً توجيهية تستخدم شروطًا لا يدعمها هذا الإصدار من Throne.</numerusform>
-            <numerusform>تم تخطّي %n قاعدة توجيهية تستخدم شروطًا لا يدعمها هذا الإصدار من Throne.</numerusform>
-        </translation>
-    </message>
+
     <message>
         <source>Restore complete</source>
         <translation>تمت الاستعادة</translation>
     </message>
-    <message>
-        <source>Backup restored successfully. Throne will now restart for the changes to take effect.</source>
-        <translation>تمت استعادة النسخة الاحتياطية بنجاح. سيعيد Throne تشغيل نفسه الآن لتطبيق التغييرات.</translation>
-    </message>
+
     <message>
         <source>Appearance</source>
         <translation>المظهر</translation>
@@ -1425,10 +1371,7 @@ Throne will restart to complete the restore.</source>
         <source>General</source>
         <translation>عام</translation>
     </message>
-    <message>
-        <source>Ignore TLS errors in Throne&apos;s own requests</source>
-        <translation>تجاهل أخطاء TLS في طلبات Throne الخاصة</translation>
-    </message>
+
     <message>
         <source>Latency</source>
         <translation>زمن الاستجابة</translation>
@@ -1473,10 +1416,7 @@ Throne will restart to complete the restore.</source>
         <source>Restart proxy when the system proxy is turned off</source>
         <translation>إعادة تشغيل الوكيل عند إيقاف وكيل النظام</translation>
     </message>
-    <message>
-        <source>Send Throne&apos;s own requests through the proxy</source>
-        <translation>إرسال طلبات Throne الخاصة عبر الوكيل</translation>
-    </message>
+
     <message>
         <source>Speed Test</source>
         <translation>اختبار السرعة</translation>
@@ -1489,10 +1429,7 @@ Throne will restart to complete the restore.</source>
         <source>Subscriptions</source>
         <translation>الاشتراكات</translation>
     </message>
-    <message>
-        <source>Throne API</source>
-        <translation>Throne API</translation>
-    </message>
+
     <message>
         <source>Updates and Downloads</source>
         <translation>التحديثات والتنزيلات</translation>
@@ -3066,14 +3003,8 @@ Included: %2</source>
         <source>Shortcuts</source>
         <translation>الاختصارات</translation>
     </message>
-    <message>
-        <source>Throne API</source>
-        <translation>Throne API</translation>
-    </message>
-    <message>
-        <source>Enable the Throne API</source>
-        <translation>تفعيل Throne API</translation>
-    </message>
+
+
     <message>
         <source>Listen on</source>
         <translation>الاستماع على</translation>
@@ -3130,10 +3061,7 @@ Included: %2</source>
         <source>Status</source>
         <translation>الحالة</translation>
     </message>
-    <message>
-        <source>Devices on your network can control Throne with this key. Your firewall may ask to allow Throne.</source>
-        <translation>يمكن للأجهزة على شبكتك التحكم في Throne باستخدام هذا المفتاح. وقد يطلب جدار الحماية منك السماح لـ Throne.</translation>
-    </message>
+
     <message>
         <source>Global hotkeys can only be a single key combination.</source>
         <translation>لا يمكن أن يكون الاختصار الشامل إلا توليفة مفاتيح واحدة.</translation>
@@ -3150,10 +3078,7 @@ Included: %2</source>
         <source>&quot;%1&quot; is also assigned to &quot;%2&quot;.</source>
         <translation>&quot;%1&quot; مخصّص أيضًا لـ &quot;%2&quot;.</translation>
     </message>
-    <message>
-        <source>Scripts connect with thronectl or the Throne API library.</source>
-        <translation>تتصل النصوص البرمجية عبر thronectl أو مكتبة Throne API.</translation>
-    </message>
+
     <message>
         <source>Hide</source>
         <translation>إخفاء</translation>
@@ -3925,10 +3850,7 @@ Included: %2</source>
         <source>Import routing profile</source>
         <translation>استيراد ملف تعريف التوجيه</translation>
     </message>
-    <message>
-        <source>Paste a Throne route link, a remoteRoute link, a base64 blob, or a JSON rule array</source>
-        <translation>الصق رابط مسار Throne، أو رابط remoteRoute، أو كتلة base64، أو مصفوفة قواعد JSON</translation>
-    </message>
+
     <message>
         <source>Could not import this routing profile:
 </source>
@@ -4817,10 +4739,7 @@ Close without saving?</source>
         <source>Update</source>
         <translation>تحديث</translation>
     </message>
-    <message>
-        <source>Throne %1 is available, you are using %2.</source>
-        <translation>الإصدار %1 من Throne متاح، وأنت تستخدم %2.</translation>
-    </message>
+
     <message>
         <source>Release notes are unavailable.</source>
         <translation>ملاحظات الإصدار غير متاحة.</translation>
@@ -4952,10 +4871,7 @@ Close without saving?</source>
         <source>Open in browser</source>
         <translation>فتح في المتصفح</translation>
     </message>
-    <message>
-        <source>This server requires single sign-on in a browser, which Throne does not support yet. Cancel here and use a profile with direct credentials, or supply an authentication cookie in the profile&apos;s advanced settings.</source>
-        <translation>يتطلب هذا الخادم تسجيل الدخول الموحّد (SSO) عبر المتصفح، ولا يدعم Throne ذلك بعد. ألغِ هنا، واستخدم ملف تعريف يحتوي على بيانات اعتماد مباشرة، أو زوّد ملف تعريف ارتباط للمصادقة في الإعدادات المتقدمة لملف التعريف.</translation>
-    </message>
+
     <message>
         <source>Unsupported authentication request: %1</source>
         <translation>طلب مصادقة غير مدعوم: %1</translation>
@@ -6005,10 +5921,7 @@ Close without saving?</source>
         <source>Xray outbound JSON, please read the Xray documentation.</source>
         <translation>JSON الصادر لـ Xray، يُرجى قراءة توثيق Xray.</translation>
     </message>
-    <message>
-        <source>Xray full config (Throne adds a socks inbound and uses sing-box for tun/routing).</source>
-        <translation>التكوين الكامل لـ Xray (يضيف Throne واردًا من نوع socks، ويستخدم sing-box لوضع tun والتوجيه).</translation>
-    </message>
+
     <message>
         <source>Please fill the complete config.</source>
         <translation>يُرجى ملء التكوين الكامل.</translation>
@@ -6893,10 +6806,7 @@ Close without saving?</source>
         <source>Local Hostname</source>
         <translation>اسم المضيف المحلي</translation>
     </message>
-    <message>
-        <source>Token the core generates itself; bind Throne OTP entries in the main editor.</source>
-        <translation>الرمز الذي تولّده النواة بنفسها؛ اربط إدخالات OTP في المحرر الرئيسي.</translation>
-    </message>
+
     <message>
         <source>Software Token</source>
         <translation>الرمز البرمجي</translation>
@@ -8275,14 +8185,8 @@ Close without saving?</source>
 </context>
 <context>
     <name>GuiStartup</name>
-    <message>
-        <source>A background Throne (PID %1) is running on this computer (data directory: %2). Tun mode is unavailable here while it runs; stop it or use thronectl.</source>
-        <translation>يعمل Throne في الخلفية على هذا الحاسوب (PID %1، ومجلد البيانات: %2). وضع Tun غير متاح أثناء تشغيله؛ أوقفه أو استخدم thronectl.</translation>
-    </message>
-    <message>
-        <source>Throne is running in the background</source>
-        <translation>Throne يعمل في الخلفية</translation>
-    </message>
+
+
 </context>
 <context>
     <name>IpEntriesModel</name>
@@ -9549,10 +9453,7 @@ Close without saving?</source>
         <source>Please give the core root privileges</source>
         <translation>يرجى منح النواة صلاحيات الجذر (root).</translation>
     </message>
-    <message>
-        <source>Please run Throne as admin</source>
-        <translation>يرجى تشغيل Throne بصفة المسؤول.</translation>
-    </message>
+
     <message>
         <source>Requesting permission</source>
         <translation>جارٍ طلب الصلاحية</translation>
@@ -9561,18 +9462,12 @@ Close without saving?</source>
         <source>Please Enter your password in the opened terminal, then try again</source>
         <translation>يرجى إدخال كلمة المرور في الطرفية المفتوحة، ثم المحاولة مرة أخرى.</translation>
     </message>
-    <message>
-        <source>Restart as administrator was cancelled, Throne keeps running</source>
-        <translation>تم إلغاء إعادة التشغيل بصفة المسؤول، وما زال Throne يعمل.</translation>
-    </message>
+
     <message>
         <source>Disable kill switch</source>
         <translation>تعطيل مفتاح الإيقاف الطارئ</translation>
     </message>
-    <message>
-        <source>Turn off the kill switch? Traffic that does not go through Throne will no longer be blocked.</source>
-        <translation>هل تريد إيقاف مفتاح الإيقاف الطارئ؟ لن تُحجب بعد الآن حركة البيانات التي لا تمر عبر Throne.</translation>
-    </message>
+
     <message>
         <source>The sing-box API is disabled. Set a listen port in Settings &gt; Integration Settings &gt; Core APIs.</source>
         <translation>واجهة sing-box API معطّلة. اضبط منفذ الاستماع في الإعدادات &gt; إعدادات التكامل &gt; واجهات النواة.</translation>
@@ -9605,10 +9500,7 @@ Close without saving?</source>
         <source>Failed to install the dashboard</source>
         <translation>تعذّر تثبيت لوحة التحكم</translation>
     </message>
-    <message>
-        <source>Update is unavailable while a background Throne (PID %1) runs from this installation; stop it first.</source>
-        <translation>التحديث غير متاح ما دام Throne في الخلفية (PID %1) يعمل من هذا التثبيت؛ أوقفه أولًا.</translation>
-    </message>
+
     <message>
         <source>Last download request has not finished yet</source>
         <translation>لم ينتهِ طلب التنزيل الأخير بعد.</translation>
@@ -9789,18 +9681,8 @@ Close without saving?</source>
         <source>The core did not answer the test</source>
         <translation>لم تستجب النواة للاختبار.</translation>
     </message>
-    <message>
-        <source>Tun mode and the kill switch need the core to run with administrator rights.
 
-Grant them once with a Windows confirmation; Throne itself keeps running as a standard user.</source>
-        <translation>يحتاج وضع Tun ومفتاح الإيقاف الطارئ إلى تشغيل النواة بصلاحيات المسؤول.
 
-امنحها مرة واحدة عبر تأكيد Windows؛ يبقى Throne نفسه قيد التشغيل بصلاحيات المستخدم العادي.</translation>
-    </message>
-    <message>
-        <source>The update was cancelled, Throne keeps running</source>
-        <translation>تم إلغاء التحديث، ويبقى Throne قيد التشغيل.</translation>
-    </message>
     <message>
         <source>Service check</source>
         <translation>فحص الخدمات</translation>
@@ -9825,18 +9707,8 @@ Grant them once with a Windows confirmation; Throne itself keeps running as a st
         <source>Service check failed: %1</source>
         <translation>تعذّر فحص الخدمات: %1</translation>
     </message>
-    <message>
-        <source>The core did not get administrator rights, although they were granted. The log shows why.
 
-Restart Throne as administrator to use Tun mode and the kill switch.</source>
-        <translation>لم تحصل النواة على صلاحيات المسؤول، رغم منحها. يوضّح السجل السبب.
 
-أعد تشغيل Throne بصلاحيات المسؤول لاستخدام وضع Tun ومفتاح الإيقاف الطارئ.</translation>
-    </message>
-    <message>
-        <source>Throne can restart as administrator instead.</source>
-        <translation>يمكن لـ Throne إعادة التشغيل بصلاحيات المسؤول بدلًا من ذلك.</translation>
-    </message>
     <message>
         <source>Pin to top</source>
         <translation>تثبيت في الأعلى</translation>
@@ -9910,10 +9782,7 @@ URL: %2</source>
         <source>Disabled</source>
         <translation>معطّل</translation>
     </message>
-    <message>
-        <source>Downloading %1: %2 %3</source>
-        <translation>جارٍ تنزيل %1: %2 %3</translation>
-    </message>
+
     <message>
         <source>Geo assets were downloaded successfully.
 
@@ -11180,32 +11049,17 @@ Deleted %5 Profiles:
         <source>Auto-update: running %1</source>
         <translation>التحديث التلقائي: جارٍ تشغيل %1</translation>
     </message>
-    <message>
-        <source>Throne is running in the background (PID %1). Stop the service or use thronectl.</source>
-        <translation>يعمل Throne في الخلفية (PID %1). أوقف الخدمة أو استخدم thronectl.</translation>
-    </message>
-    <message>
-        <source>Throne is running in the background. Stop the service or use thronectl.</source>
-        <translation>يعمل Throne في الخلفية. أوقف الخدمة أو استخدم thronectl.</translation>
-    </message>
-    <message>
-        <source>Another Throne instance (PID %1)</source>
-        <translation>مثيل آخر من Throne (PID %1)</translation>
-    </message>
-    <message>
-        <source>Another Throne instance</source>
-        <translation>مثيل آخر من Throne</translation>
-    </message>
+
+
+
+
     <message>
         <source>%1 is using this data directory:
 %2</source>
         <translation>%1 يستخدم مجلد البيانات هذا:
 %2</translation>
     </message>
-    <message>
-        <source>[Warn] Throne did not shut down cleanly last time. Diagnostics were saved to: %1</source>
-        <translation>[تحذير] لم يُغلق Throne بشكل سليم في المرة السابقة. حُفظت معلومات التشخيص في: %1</translation>
-    </message>
+
     <message>
         <source>never</source>
         <translation>أبدًا</translation>
@@ -11366,10 +11220,7 @@ How to update?</source>
         <source>Update</source>
         <translation>تحديث</translation>
     </message>
-    <message>
-        <source>Not official support platform</source>
-        <translation>المنصّة غير مدعومة رسميًا</translation>
-    </message>
+
     <message>
         <source>Requesting update error: %1</source>
         <translation>خطأ أثناء طلب التحديث: %1</translation>
@@ -11378,10 +11229,7 @@ How to update?</source>
         <source>No update</source>
         <translation>لا يوجد تحديث</translation>
     </message>
-    <message>
-        <source>Update is ready, restart to install?</source>
-        <translation>التحديث جاهز، هل تريد إعادة التشغيل للتثبيت؟</translation>
-    </message>
+
     <message>
         <source>a profile that no longer exists</source>
         <translation>ملف تعريف لم يعد موجودًا</translation>
@@ -11738,14 +11586,8 @@ How to update?</source>
         <source>%1 scan in progress %2/%3 (%4%)</source>
         <translation>فحص %1 قيد التنفيذ %2/%3 (%4%)</translation>
     </message>
-    <message>
-        <source> · %1 found</source>
-        <translation> · تم العثور على %1</translation>
-    </message>
-    <message>
-        <source>+%1 more</source>
-        <translation>+%1 أخرى</translation>
-    </message>
+
+
     <message>
         <source>Scanning %1</source>
         <translation>جارٍ فحص %1</translation>
@@ -11774,10 +11616,7 @@ How to update?</source>
         <source>Changed: %1</source>
         <translation>تم التغيير: %1</translation>
     </message>
-    <message>
-        <source>Throne needs at least one group.</source>
-        <translation>يحتاج Throne إلى مجموعة واحدة على الأقل.</translation>
-    </message>
+
     <message>
         <source>This group&apos;s subscription is being updated. Try again when it finishes.</source>
         <translation>يتم تحديث اشتراك هذه المجموعة حاليًا. يرجى المحاولة مرة أخرى بعد انتهائه.</translation>
@@ -12072,10 +11911,7 @@ How to update?</source>
         <source>Two of these settings would use the same port. Choose a different port, then try again.</source>
         <translation>اثنان من هذه الإعدادات سيستخدمان المنفذ نفسه. اختر منفذًا مختلفًا، ثم أعِد المحاولة.</translation>
     </message>
-    <message>
-        <source>Throne is shutting down, so the settings were not saved.</source>
-        <translation>Throne يُغلق الآن، لذلك لم يتم حفظ الإعدادات.</translation>
-    </message>
+
     <message>
         <source>the routing profiles are open for editing</source>
         <translation>ملفات تعريف التوجيه مفتوحة للتعديل.</translation>
@@ -12309,10 +12145,7 @@ Throne keeps retrying in the background, and restarting Throne retries as well.<
         <source>Prevent modifications</source>
         <translation>منع التعديلات</translation>
     </message>
-    <message>
-        <source>Use the route object as written, without Throne&apos;s DNS and Xray additions.</source>
-        <translation>استخدم كائن المسار كما هو مكتوب، دون إضافات DNS و Xray الخاصة بـ Throne.</translation>
-    </message>
+
     <message>
         <source>Format JSON</source>
         <translation>تنسيق JSON</translation>
@@ -16118,43 +15951,13 @@ Remove that endpoint from this routing profile as well?</source>
         <source>Client Random Key needs a domain name as the SNI; set Custom SNI or the TLS server name.</source>
         <translation>يحتاج Client Random Key إلى اسم نطاق كـ SNI؛ اضبط Custom SNI أو اسم خادم TLS.</translation>
     </message>
-    <message numerus="yes">
-        <source>%n more line(s) have problems.</source>
-        <translation>
-            <numerusform>%n سطر آخر به مشكلات.</numerusform>
-            <numerusform>يوجد سطر آخر به مشكلات.</numerusform>
-            <numerusform>يوجد سطران آخران بهما مشكلات.</numerusform>
-            <numerusform>%n أسطر أخرى بها مشكلات.</numerusform>
-            <numerusform>%n سطرًا آخر به مشكلات.</numerusform>
-            <numerusform>%n سطر آخر به مشكلات.</numerusform>
-        </translation>
-    </message>
+
     <message>
         <source>Add at least one tier to choose in priority order.</source>
         <translation>أضف مستوى واحدًا على الأقل للاختيار حسب ترتيب الأولوية.</translation>
     </message>
-    <message numerus="yes">
-        <source>Only the first server of %n was imported.</source>
-        <translation>
-            <numerusform>لم يُستورد أي خادم من أصل %n.</numerusform>
-            <numerusform>لم يُستورد سوى الخادم الأول من خادم واحد.</numerusform>
-            <numerusform>لم يُستورد سوى الخادم الأول من خادمين.</numerusform>
-            <numerusform>لم يُستورد سوى الخادم الأول من %n خوادم.</numerusform>
-            <numerusform>لم يُستورد سوى الخادم الأول من %n خادمًا.</numerusform>
-            <numerusform>لم يُستورد سوى الخادم الأول من %n خادم.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>Only the first user of %n was imported.</source>
-        <translation>
-            <numerusform>لم يُستورد أي مستخدم من أصل %n.</numerusform>
-            <numerusform>لم يُستورد سوى المستخدم الأول من مستخدم واحد.</numerusform>
-            <numerusform>لم يُستورد سوى المستخدم الأول من مستخدمين.</numerusform>
-            <numerusform>لم يُستورد سوى المستخدم الأول من %n مستخدمين.</numerusform>
-            <numerusform>لم يُستورد سوى المستخدم الأول من %n مستخدمًا.</numerusform>
-            <numerusform>لم يُستورد سوى المستخدم الأول من %n مستخدم.</numerusform>
-        </translation>
-    </message>
+
+
     <message>
         <source>Pick a group or enter a name pattern for this tier.</source>
         <translation>اختر مجموعة أو أدخل نمط اسم لهذا المستوى.</translation>
@@ -16199,17 +16002,7 @@ Remove that endpoint from this routing profile as well?</source>
         <source>A realm link carries the Hysteria password in its auth parameter, and it is missing.</source>
         <translation>يحمل رابط realm كلمة مرور Hysteria في معامل auth، وهذا المعامل مفقود.</translation>
     </message>
-    <message numerus="yes">
-        <source>Add %n linked subscription(s)</source>
-        <translation>
-            <numerusform>إضافة الاشتراكات المرتبطة (%n)</numerusform>
-            <numerusform>إضافة اشتراك مرتبط واحد</numerusform>
-            <numerusform>إضافة اشتراكين مرتبطين</numerusform>
-            <numerusform>إضافة %n اشتراكات مرتبطة</numerusform>
-            <numerusform>إضافة %n اشتراكًا مرتبطًا</numerusform>
-            <numerusform>إضافة %n اشتراك مرتبط</numerusform>
-        </translation>
-    </message>
+
     <message>
         <source>Add the server&apos;s base64 ECH config here: Xray cannot look it up the way mihomo does.</source>
         <translation>أضف تكوين ECH الخاص بالخادم بترميز base64 هنا: لا يستطيع Xray البحث عنه كما يفعل mihomo.</translation>
@@ -16290,17 +16083,7 @@ Remove that endpoint from this routing profile as well?</source>
         <source>The SSH key passphrase in the link could not be read; it was ignored.</source>
         <translation>تعذّرت قراءة عبارة مرور مفتاح SSH في الرابط؛ لذلك تم تجاهلها.</translation>
     </message>
-    <message numerus="yes">
-        <source>The configuration has %n more profile(s); only the active one was imported.</source>
-        <translation>
-            <numerusform>لا يتضمن التكوين ملفات تعريف إضافية؛ تم استيراد ملف التعريف النشط فقط.</numerusform>
-            <numerusform>يتضمن التكوين ملف تعريف إضافيًا واحدًا؛ تم استيراد ملف التعريف النشط فقط.</numerusform>
-            <numerusform>يتضمن التكوين ملفي تعريف إضافيين؛ تم استيراد ملف التعريف النشط فقط.</numerusform>
-            <numerusform>يتضمن التكوين %n ملفات تعريف إضافية؛ تم استيراد ملف التعريف النشط فقط.</numerusform>
-            <numerusform>يتضمن التكوين %n ملفَ تعريفٍ إضافيًا؛ تم استيراد ملف التعريف النشط فقط.</numerusform>
-            <numerusform>يتضمن التكوين %n ملف تعريف إضافي؛ تم استيراد ملف التعريف النشط فقط.</numerusform>
-        </translation>
-    </message>
+
     <message>
         <source>The configuration holds only a hashed password; Throne needs the password itself.</source>
         <translation>لا يحتوي التكوين إلا على قيمة hash لكلمة المرور؛ ويحتاج Throne إلى كلمة المرور نفسها.</translation>
@@ -16325,17 +16108,7 @@ Remove that endpoint from this routing profile as well?</source>
         <source>The private key is neither a PEM block nor base64 of one, so it was ignored.</source>
         <translation>المفتاح الخاص ليس كتلة PEM ولا ترميز base64 لها، لذلك تم تجاهله.</translation>
     </message>
-    <message numerus="yes">
-        <source>The profile lists %n more server(s); only the first one was imported.</source>
-        <translation>
-            <numerusform>لا يتضمن ملف التعريف خوادم إضافية؛ تم استيراد الخادم الأول فقط.</numerusform>
-            <numerusform>يتضمن ملف التعريف خادمًا إضافيًا واحدًا؛ تم استيراد الخادم الأول فقط.</numerusform>
-            <numerusform>يتضمن ملف التعريف خادمين إضافيين؛ تم استيراد الخادم الأول فقط.</numerusform>
-            <numerusform>يتضمن ملف التعريف %n خوادم إضافية؛ تم استيراد الخادم الأول فقط.</numerusform>
-            <numerusform>يتضمن ملف التعريف %n خادمًا إضافيًا؛ تم استيراد الخادم الأول فقط.</numerusform>
-            <numerusform>يتضمن ملف التعريف %n خادم إضافي؛ تم استيراد الخادم الأول فقط.</numerusform>
-        </translation>
-    </message>
+
     <message>
         <source>The proxy-provider &quot;%1&quot; was not downloaded; add it as a subscription: %2</source>
         <translation>لم يُنزَّل proxy-provider &quot;%1&quot;؛ أضفه كاشتراك: %2</translation>
@@ -16666,18 +16439,9 @@ Remove that endpoint from this routing profile as well?</source>
         <source>The helper was started with invalid arguments.</source>
         <translation>بدأ المساعد بوسائط غير صالحة.</translation>
     </message>
-    <message>
-        <source>Could not copy ThroneCore into its protected folder.</source>
-        <translation>تعذّر نسخ ThroneCore إلى المجلد المحمي الخاص به.</translation>
-    </message>
-    <message>
-        <source>Could not register the scheduled task that starts ThroneCore as administrator.</source>
-        <translation>تعذّر إنشاء المهمة المجدولة التي تشغّل ThroneCore بصلاحيات المسؤول.</translation>
-    </message>
-    <message>
-        <source>Could not remove the scheduled task or the protected copy of ThroneCore.</source>
-        <translation>تعذّر حذف المهمة المجدولة أو النسخة المحمية من ThroneCore.</translation>
-    </message>
+
+
+
     <message>
         <source>Could not prepare or start the updater.</source>
         <translation>تعذّر تحضير أداة التحديث أو تشغيلها.</translation>
@@ -16894,10 +16658,7 @@ Remove that endpoint from this routing profile as well?</source>
         <source>Block</source>
         <translation>حظر</translation>
     </message>
-    <message>
-        <source>Block the rest (Throne)</source>
-        <translation>حظر ما تبقّى (Throne)</translation>
-    </message>
+
     <message>
         <source>Built with %1</source>
         <translation>مبني باستخدام %1</translation>
@@ -16918,14 +16679,8 @@ Remove that endpoint from this routing profile as well?</source>
         <source>Could not build the configuration: %1</source>
         <translation>تعذّر بناء التكوين: %1</translation>
     </message>
-    <message>
-        <source>DNS hijack (Throne)</source>
-        <translation>اعتراض DNS (Throne)</translation>
-    </message>
-    <message>
-        <source>DNS inbound guard (Throne)</source>
-        <translation>حماية DNS الوارد (Throne)</translation>
-    </message>
+
+
     <message>
         <source>Destination: %1</source>
         <translation>الوجهة: %1</translation>
@@ -16946,10 +16701,7 @@ Remove that endpoint from this routing profile as well?</source>
         <source>Domain</source>
         <translation>النطاق</translation>
     </message>
-    <message>
-        <source>Domain resolve (Throne)</source>
-        <translation>تحليل النطاق (Throne)</translation>
-    </message>
+
     <message>
         <source>Domain: %1</source>
         <translation>النطاق: %1</translation>
@@ -16966,10 +16718,7 @@ Remove that endpoint from this routing profile as well?</source>
         <source>Error: %1</source>
         <translation>خطأ: %1</translation>
     </message>
-    <message>
-        <source>Extra Core goes direct (Throne)</source>
-        <translation>النواة الإضافية تذهب مباشرة (Throne)</translation>
-    </message>
+
     <message>
         <source>Found %1, domain %2</source>
         <translation>عُثر على %1، النطاق %2</translation>
@@ -17006,10 +16755,7 @@ Remove that endpoint from this routing profile as well?</source>
         <source>L3 bridge copy of %1</source>
         <translation>نسخة جسر L3 من %1</translation>
     </message>
-    <message>
-        <source>L3 bridge direct (Throne)</source>
-        <translation>جسر L3 مباشر (Throne)</translation>
-    </message>
+
     <message>
         <source>Matched %1</source>
         <translation>تمت المطابقة مع %1</translation>
@@ -17098,18 +16844,12 @@ Remove that endpoint from this routing profile as well?</source>
         <source>Sniff</source>
         <translation>كشف البروتوكول</translation>
     </message>
-    <message>
-        <source>Sniff (Throne)</source>
-        <translation>كشف البروتوكول (Throne)</translation>
-    </message>
+
     <message>
         <source>Sniffed protocol</source>
         <translation>البروتوكول المكتشف</translation>
     </message>
-    <message>
-        <source>System DNS (Throne)</source>
-        <translation>DNS النظام (Throne)</translation>
-    </message>
+
     <message>
         <source>Test</source>
         <translation>اختبار</translation>
@@ -17138,10 +16878,7 @@ Remove that endpoint from this routing profile as well?</source>
         <source>The test failed: %1</source>
         <translation>تعذّر إجراء الاختبار: %1</translation>
     </message>
-    <message>
-        <source>Tunnel gate (Throne)</source>
-        <translation>بوابة النفق (Throne)</translation>
-    </message>
+
     <message>
         <source>Unknown outbound</source>
         <translation>صادر غير معروف</translation>
@@ -17150,10 +16887,7 @@ Remove that endpoint from this routing profile as well?</source>
         <source>What a sniff rule finds in the connection&apos;s first packets.</source>
         <translation>ما تعثر عليه قاعدة كشف البروتوكول في أولى حزم الاتصال.</translation>
     </message>
-    <message>
-        <source>Xray bridge (Throne)</source>
-        <translation>جسر Xray (Throne)</translation>
-    </message>
+
     <message>
         <source>a protocol</source>
         <translation>بروتوكول</translation>
@@ -18195,10 +17929,7 @@ Remove that endpoint from this routing profile as well?</source>
 </context>
 <context>
     <name>Engine::ConnectionManager</name>
-    <message>
-        <source>A background Throne (PID %1) owns Tun on this computer; stop it or use thronectl.</source>
-        <translation>يتحكم Throne آخر يعمل في الخلفية (PID %1) في Tun على هذا الحاسوب؛ أوقفه أو استخدم thronectl.</translation>
-    </message>
+
 </context>
 <context>
     <name>Engine::CoreSupervisor</name>
@@ -18299,10 +18030,7 @@ Remove that endpoint from this routing profile as well?</source>
         <source>The response is too large</source>
         <translation>الاستجابة كبيرة جدًا</translation>
     </message>
-    <message>
-        <source>Throne is shutting down</source>
-        <translation>جارٍ إيقاف Throne</translation>
-    </message>
+
     <message>
         <source>a frame failed authentication, most likely the key is wrong</source>
         <translation>تعذّرت المصادقة على أحد الإطارات، والأرجح أن المفتاح غير صحيح</translation>

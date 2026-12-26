@@ -1575,6 +1575,54 @@ DigiThrone will restart to complete the restore.</source>
     </message>
 </context>
 <context>
+    <name>DialogCompoundTest</name>
+    <message>
+        <source>Compound test</source>
+        <translation>组合测试</translation>
+
+    </message>
+    <message>
+        <source>Each step tests only the profiles that passed the one before.</source>
+        <translation>每一步只测试通过了上一步的配置档。</translation>
+
+    </message>
+    <message>
+        <source>URL test</source>
+        <translation>URL 测试</translation>
+
+    </message>
+    <message>
+        <source>Remove unavailable</source>
+        <translation>移除不可用项</translation>
+
+    </message>
+    <message>
+        <source>Deletes the profiles that fail the URL test.</source>
+        <translation>删除未通过 URL 测试的配置档。</translation>
+
+    </message>
+    <message>
+        <source>Service check</source>
+        <translation>服务检查</translation>
+
+    </message>
+    <message>
+        <source>A profile passes only if it reaches every chosen service.</source>
+        <translation>配置档需能访问所有选定的服务才算通过。</translation>
+
+    </message>
+    <message>
+        <source>Speed test</source>
+        <translation>速度测试</translation>
+
+    </message>
+    <message>
+        <source>Start</source>
+        <translation>开始</translation>
+
+    </message>
+</context>
+<context>
     <name>DialogEditGroup</name>
     <message>
         <source>Edit Group</source>
@@ -10849,10 +10897,6 @@ URL: %2</translation>
         <translation>禁用</translation>
     </message>
     <message>
-        <source>Downloading %1: %2 %3</source>
-        <translation>正在下载 %1: %2 %3</translation>
-    </message>
-    <message>
         <source>Geo assets were downloaded successfully.
 
 Please try again.</source>
@@ -11206,6 +11250,105 @@ Error: %2</source>
         <source>Language</source>
         <translation>语言</translation>
     </message>
+    <message>
+        <source>Compound test</source>
+        <translation>组合测试</translation>
+
+    </message>
+    <message>
+        <source>Choose at least one service for the compound test&apos;s service check.</source>
+        <translation>请为组合测试的服务检查至少选择一项服务。</translation>
+
+    </message>
+    <message>
+        <source>Compound test: %1 of %2 profiles passed the URL test.</source>
+        <translation>组合测试：%2 个配置档中有 %1 个通过了 URL 测试。</translation>
+
+    </message>
+    <message>
+        <source>Compound test: only the %1 fastest of %2 profiles go on to the service check.</source>
+        <translation>组合测试：%2 个配置档中仅最快的 %1 个进入服务检查。</translation>
+
+    </message>
+    <message>
+        <source>None of the compound test&apos;s services are in the current service list.</source>
+        <translation>组合测试所选的服务均不在当前服务列表中。</translation>
+
+    </message>
+    <message>
+        <source>Compound test: %1 of %2 profiles reach the chosen services.</source>
+        <translation>组合测试：%2 个配置档中有 %1 个可访问所选服务。</translation>
+
+    </message>
+    <message>
+        <source>Compound test finished!</source>
+        <translation>组合测试完成！</translation>
+
+    </message>
+    <message>
+        <source>Filter connections</source>
+        <translation>筛选连接</translation>
+
+    </message>
+    <message>
+        <source>Traffic resets on %1</source>
+        <translation>流量将于 %1 重置</translation>
+
+    </message>
+    <message>
+        <source>Jump to latest logs</source>
+        <translation>跳转到最新日志</translation>
+
+    </message>
+    <message>
+        <source>Filter profiles</source>
+        <translation>筛选配置档</translation>
+
+    </message>
+    <message>
+        <source>Status</source>
+        <translation>状态</translation>
+
+    </message>
+    <message>
+        <source>Profile Groups</source>
+        <translation>配置档分组</translation>
+
+    </message>
+    <message>
+        <source>Status and Logs</source>
+        <translation>状态和日志</translation>
+
+    </message>
+    <message>
+        <source>Search logs</source>
+        <translation>搜索日志</translation>
+
+    </message>
+    <message>
+        <source>Update is unavailable because this release has no SHA256SUMS file.</source>
+        <translation>此版本没有 SHA256SUMS 文件，无法更新。</translation>
+    </message>
+    <message>
+        <source>Update checksum file is missing.</source>
+        <translation>缺少更新校验和文件。</translation>
+    </message>
+    <message>
+        <source>Core</source>
+        <translation>核心</translation>
+    </message>
+    <message>
+        <source> · Last reload restored</source>
+        <translation> · 已恢复上次重新加载</translation>
+    </message>
+    <message>
+        <source> · Previous connection kept</source>
+        <translation> · 已保留先前的连接</translation>
+    </message>
+    <message>
+        <source> · Last reload failed</source>
+        <translation> · 上次重新加载失败</translation>
+    </message>
 </context>
 <context>
     <name>MuxSettingsWidget</name>
@@ -11529,6 +11672,10 @@ Error: %2</source>
     <message>
         <source>Filter by test result</source>
         <translation>按测试结果筛选</translation>
+    </message>
+    <message>
+        <source>Countries or working services, e.g. &quot;!RU gemini+US&quot; (Gemini sees US); &quot;!netflix&quot; finds refusals.</source>
+        <translation>国家或可用服务，例如 "!RU gemini+US"（Gemini 识别为美国）；"!netflix" 可查找被拒绝项。</translation>
     </message>
 </context>
 <context>
@@ -13002,14 +13149,6 @@ Direct: —</source>
         <translation>%1 扫描进行中 %2/%3 (%4%)</translation>
     </message>
     <message>
-        <source> · %1 found</source>
-        <translation> · 找到 %1 项</translation>
-    </message>
-    <message>
-        <source>+%1 more</source>
-        <translation>还有 %1 项以上</translation>
-    </message>
-    <message>
         <source>Scanning %1</source>
         <translation>正在扫描 %1</translation>
     </message>
@@ -13036,10 +13175,6 @@ Direct: —</source>
     <message>
         <source>Changed: %1</source>
         <translation>已更改: %1</translation>
-    </message>
-    <message>
-        <source>Throne needs at least one group.</source>
-        <translation>Throne 至少需要一个分组。</translation>
     </message>
     <message>
         <source>This group&apos;s subscription is being updated. Try again when it finishes.</source>
@@ -13465,6 +13600,10 @@ Throne 会在后台持续重试；重启 Throne 也会触发重试。</translati
         <source>IPsec</source>
         <translation>IPsec</translation>
     </message>
+    <message>
+        <source>DigiThrone needs at least one group.</source>
+        <translation>DigiThrone 至少需要一个分组。</translation>
+    </message>
 </context>
 <context>
     <name>QPlatformTheme</name>
@@ -13676,6 +13815,21 @@ Throne 会在后台持续重试；重启 Throne 也会触发重试。</translati
     <message>
         <source>Remove</source>
         <translation>删除</translation>
+    </message>
+    <message>
+        <source>%1 (text)</source>
+        <translation>%1（文本）</translation>
+
+    </message>
+    <message>
+        <source>Add to %1</source>
+        <translation>添加到%1</translation>
+
+    </message>
+    <message>
+        <source>Edit %1 as text</source>
+        <translation>以文本编辑%1</translation>
+
     </message>
 </context>
 <context>
@@ -15530,6 +15684,11 @@ Remove that endpoint from this routing profile as well?</source>
     <message>
         <source>Other</source>
         <translation>其它</translation>
+    </message>
+    <message>
+        <source>Choose services</source>
+        <translation>选择服务</translation>
+
     </message>
 </context>
 <context>
@@ -18255,27 +18414,9 @@ Remove that endpoint from this routing profile as well?</source>
         <source>Client Random Key needs a domain name as the SNI; set Custom SNI or the TLS server name.</source>
         <translation>“客户端随机钥匙”需要一个域名作为 SNI；设置“自定义 SNI”或“TLS 服务器名称”。</translation>
     </message>
-    <message numerus="yes">
-        <source>%n more line(s) have problems.</source>
-        <translation>
-            <numerusform>另有 %n 行存在问题。</numerusform>
-        </translation>
-    </message>
     <message>
         <source>Add at least one tier to choose in priority order.</source>
         <translation>至少添加一个级别以按优先顺序选择。</translation>
-    </message>
-    <message numerus="yes">
-        <source>Only the first server of %n was imported.</source>
-        <translation>
-            <numerusform>%n 个服务器中仅导入了第一个。</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>Only the first user of %n was imported.</source>
-        <translation>
-            <numerusform>%n 个用户中仅导入了第一个。</numerusform>
-        </translation>
     </message>
     <message>
         <source>Pick a group or enter a name pattern for this tier.</source>
@@ -18348,12 +18489,6 @@ Remove that endpoint from this routing profile as well?</source>
     <message>
         <source>A realm link carries the Hysteria password in its auth parameter, and it is missing.</source>
         <translation>realm 链接在其 auth 参数中携带 Hysteria 密码，而该参数缺失。</translation>
-    </message>
-    <message numerus="yes">
-        <source>Add %n linked subscription(s)</source>
-        <translation>
-            <numerusform>添加 %n 个关联订阅</numerusform>
-        </translation>
     </message>
     <message>
         <source>Add the server&apos;s base64 ECH config here: Xray cannot look it up the way mihomo does.</source>
@@ -18435,12 +18570,6 @@ Remove that endpoint from this routing profile as well?</source>
         <source>The SSH key passphrase in the link could not be read; it was ignored.</source>
         <translation>无法读取链接中的 SSH 密钥口令；它已被忽略。</translation>
     </message>
-    <message numerus="yes">
-        <source>The configuration has %n more profile(s); only the active one was imported.</source>
-        <translation>
-            <numerusform>该配置还有另外 %n 个配置档；仅导入了当前活动的那个。</numerusform>
-        </translation>
-    </message>
     <message>
         <source>The configuration holds only a hashed password; Throne needs the password itself.</source>
         <translation>该配置只包含哈希后的密码；Throne 需要原始密码。</translation>
@@ -18464,12 +18593,6 @@ Remove that endpoint from this routing profile as well?</source>
     <message>
         <source>The private key is neither a PEM block nor base64 of one, so it was ignored.</source>
         <translation>该私钥既不是 PEM 块，也不是 PEM 块的 base64，因此已被忽略。</translation>
-    </message>
-    <message numerus="yes">
-        <source>The profile lists %n more server(s); only the first one was imported.</source>
-        <translation>
-            <numerusform>该配置档还列出了另外 %n 个服务器；仅导入了第一个。</numerusform>
-        </translation>
     </message>
     <message>
         <source>The proxy-provider &quot;%1&quot; was not downloaded; add it as a subscription: %2</source>
@@ -18862,6 +18985,10 @@ Remove that endpoint from this routing profile as well?</source>
     <message>
         <source>uTLS is not used with HTTP/3.</source>
         <translation>uTLS 不用于 HTTP/3。</translation>
+    </message>
+    <message>
+        <source>Generic MASQUE is not supported by this version; the %1 field cannot be imported.</source>
+        <translation>此版本不支持通用 MASQUE；无法导入字段 %1。</translation>
     </message>
 </context>
 <context>
