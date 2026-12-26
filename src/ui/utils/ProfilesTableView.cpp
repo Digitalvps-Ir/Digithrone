@@ -10,6 +10,7 @@
 #include "include/ui/setting/ThemeManager.hpp"
 #include <QApplication>
 #include <QBrush>
+#include <QContextMenuEvent>
 #include <QDragMoveEvent>
 #include <QElapsedTimer>
 #include <QHeaderView>

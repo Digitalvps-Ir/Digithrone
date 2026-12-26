@@ -26,6 +26,7 @@ public:
     void applyLook();
 
 protected:
+    bool event(QEvent *event) override;
     void updateGeometries() override;
     void paintEvent(QPaintEvent *event) override;
     void startDrag(Qt::DropActions supportedActions) override;
