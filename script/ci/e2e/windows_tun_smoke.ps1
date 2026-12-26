@@ -193,6 +193,19 @@ try {
     }
     Write-Host 'PASS: conflicting inbound port was rejected without disturbing the current listener'
 
+    $occupied = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 19081)
+    $occupied.Start()
+    try {
+        & $Thronectl settings set 'inbound_port=19081' 2>$null | Out-Null
+        $accepted = $LASTEXITCODE -eq 0
+        if ($accepted -or [int](Get-Status).inbound.port -ne 10808 -or -not (Test-InboundListener 10808)) {
+            throw 'An externally occupied inbound port was accepted or disrupted the active listener'
+        }
+    } finally {
+        $occupied.Stop()
+    }
+    Write-Host 'PASS: externally occupied inbound port was rejected before reloading the active connection'
+
     Set-FixtureRoute -action 'direct' -routeId $routeId -profileId $profileId
     $before = Get-FixtureConnectCount
     $direct = & curl.exe -4 --proxy $mixedUrl --noproxy '' --silent --connect-timeout 3 --max-time 7 --output NUL --write-out '%{http_code}' "http://${target}:$httpPort/" 2>$null
