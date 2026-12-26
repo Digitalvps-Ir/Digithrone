@@ -73,6 +73,32 @@ function Invoke-Target([int]$timeoutSeconds = 8) {
     return [pscustomobject]@{ Code = $code; Exit = $LASTEXITCODE }
 }
 
+function Restart-WithAppSplit([string]$mode, [string]$selectedApp, [int]$profileId) {
+    Invoke-Ctl -arguments @('--timeout', '60s', 'call', 'POST', 'v1/shutdown') | Out-Null
+    Wait-For 'headless shutdown' 30 { $appProcess.HasExited }
+    Wait-For 'previous TUN adapter down' 30 { (Get-NetAdapter -Name 'throne-tun' -ErrorAction SilentlyContinue).Status -ne 'Up' }
+    $dbPath = Join-Path $dataDir 'config/throne.db'
+    $python = 'import json,sqlite3,sys; db=sqlite3.connect(sys.argv[1]); db.executemany("INSERT INTO settings (key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", [("split_tunnel_mode",sys.argv[2]),("split_tunnel_apps",json.dumps([sys.argv[3]]))]); db.commit(); db.close()'
+    & python -c $python $dbPath $mode $selectedApp
+    if ($LASTEXITCODE -ne 0) { throw 'Could not set isolated split-tunnel settings' }
+    $script:appProcess = Start-Process -FilePath $appExe -ArgumentList @('--headless', '--data-dir', $dataDir) -PassThru -WindowStyle Hidden
+    Wait-For 'headless API connection after split change' 30 {
+        if ($appProcess.HasExited) { throw "DigiThrone exited while starting split mode $mode" }
+        $client = Invoke-AppClient '--print-connection'
+        if ($client.Code -ne 0) { return $false }
+        foreach ($line in @($client.Out -split "`r?`n")) {
+            if ($line -match '^export (THRONE_ADDR|THRONE_KEY_FILE)=(.*)$') {
+                [Environment]::SetEnvironmentVariable($Matches[1], $Matches[2].Trim("'"), 'Process')
+            }
+        }
+        $env:THRONE_ADDR -and $env:THRONE_KEY_FILE
+    }
+    Wait-For 'headless API after split change' 30 { try { (Get-Status).core } catch { $false } }
+    Invoke-Ctl -arguments @('--timeout', '60s', 'tun', 'on') | Out-Null
+    Invoke-Ctl -arguments @('--timeout', '90s', 'connect', "$profileId") | Out-Null
+    Wait-For 'TUN after app split change' 30 { (Get-NetAdapter -Name 'throne-tun' -ErrorAction SilentlyContinue).Status -eq 'Up' }
+}
+
 # DigiThrone is a GUI-subsystem executable on Windows: direct PowerShell invocation does not wait for the client result.
 function Invoke-AppClient([string]$mode) {
     $outFile = Join-Path $work 'client.out'
@@ -131,13 +157,17 @@ try {
     Set-FixtureRoute -action 'direct' -routeId $routeId -profileId $profileId
     $before = Get-FixtureConnectCount
     $direct = & curl.exe -4 --proxy $mixedUrl --noproxy '' --silent --connect-timeout 3 --max-time 7 --output NUL --write-out '%{http_code}' "http://${target}:$httpPort/" 2>$null
-    if ($LASTEXITCODE -eq 0 -or (Get-FixtureConnectCount) -ne $before) { throw "Direct split route unexpectedly used the SOCKS profile (HTTP $direct)" }
+    $appLog = Get-Content -LiteralPath (Join-Path $dataDir 'config/logs/throne.log') -Raw
+    if ($direct -eq '204' -or (Get-FixtureConnectCount) -ne $before -or
+        $appLog -notmatch "outbound/direct\[direct\]: outbound connection to $([regex]::Escape($target)):$httpPort") {
+        throw "Direct split route did not use the direct outbound (HTTP $direct)"
+    }
     Write-Host 'PASS: direct split route bypassed the selected proxy'
 
     Set-FixtureRoute -action 'block' -routeId $routeId -profileId $profileId
     $before = Get-FixtureConnectCount
     $blocked = & curl.exe -4 --proxy $mixedUrl --noproxy '' --silent --connect-timeout 3 --max-time 7 --output NUL --write-out '%{http_code}' "http://${target}:$httpPort/" 2>$null
-    if ($LASTEXITCODE -eq 0 -or (Get-FixtureConnectCount) -ne $before) { throw "Block split route unexpectedly used the SOCKS profile (HTTP $blocked)" }
+    if ($blocked -eq '204' -or (Get-FixtureConnectCount) -ne $before) { throw "Block split route unexpectedly used the SOCKS profile (HTTP $blocked)" }
     Write-Host 'PASS: block split route rejected traffic before the selected proxy'
 
     Set-FixtureRoute -action 'proxy' -routeId $routeId -profileId $profileId
@@ -162,7 +192,7 @@ try {
     Wait-For 'TUN after split-route restart' 30 { (Get-NetAdapter -Name 'throne-tun' -ErrorAction SilentlyContinue).Status -eq 'Up' }
     $before = Get-FixtureConnectCount
     $blockedTun = Invoke-Target
-    if ($blockedTun.Exit -eq 0 -or (Get-FixtureConnectCount) -ne $before) { throw 'TUN block route unexpectedly reached the selected SOCKS profile' }
+    if ($blockedTun.Code -eq '204' -or (Get-FixtureConnectCount) -ne $before) { throw 'TUN block route unexpectedly reached the selected SOCKS profile' }
     Write-Host 'PASS: TUN block split route rejected traffic before the selected proxy'
 
     Set-FixtureRoute -action 'proxy' -routeId $routeId -profileId $profileId
@@ -176,6 +206,29 @@ try {
     Wait-For 'TUN adapter removed or down' 30 { (Get-NetAdapter -Name 'throne-tun' -ErrorAction SilentlyContinue).Status -ne 'Up' }
     Invoke-Ctl -arguments @('--timeout', '60s', 'disconnect') | Out-Null
     Write-Host 'PASS: TUN shut down and the adapter is no longer up'
+
+    Restart-WithAppSplit -mode 'exclude' -selectedApp 'curl.exe' -profileId $profileId
+    $before = Get-FixtureConnectCount
+    $excluded = Invoke-Target
+    if ($excluded.Code -eq '204' -or (Get-FixtureConnectCount) -ne $before) { throw 'Per-app exclude mode did not bypass the SOCKS profile for curl.exe' }
+    Write-Host 'PASS: per-app exclude mode bypassed the selected profile'
+
+    Restart-WithAppSplit -mode 'include' -selectedApp 'notepad.exe' -profileId $profileId
+    $before = Get-FixtureConnectCount
+    $notIncluded = Invoke-Target
+    if ($notIncluded.Code -eq '204' -or (Get-FixtureConnectCount) -ne $before) { throw 'Per-app include mode proxied an unlisted application' }
+    Write-Host 'PASS: per-app include mode bypassed an unlisted application'
+
+    Restart-WithAppSplit -mode 'include' -selectedApp 'curl.exe' -profileId $profileId
+    $before = Get-FixtureConnectCount
+    $included = Invoke-Target
+    if ($included.Exit -ne 0 -or $included.Code -ne '204' -or (Get-FixtureConnectCount) -le $before) {
+        throw 'Per-app include mode did not proxy the listed curl.exe application'
+    }
+    Write-Host 'PASS: per-app include mode proxied the listed application'
+
+    Invoke-Ctl -arguments @('--timeout', '90s', 'tun', 'off') | Out-Null
+    Invoke-Ctl -arguments @('--timeout', '60s', 'disconnect') | Out-Null
 } catch {
     Write-Warning "TUN smoke failed: $_"
     Write-Host "Headless exit: $(if ($appProcess -and $appProcess.HasExited) { $appProcess.ExitCode } else { 'running' }); --print-connection exit: $lastConnectionCode"

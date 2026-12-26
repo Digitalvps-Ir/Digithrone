@@ -18,3 +18,8 @@ separate recovery mechanism.
 Silent uninstall now keeps profiles and settings by default. An interactive
 uninstall still offers an explicit choice to remove them. Windows CI verifies
 that a silent uninstall preserves a profile-data marker.
+
+The disposable Windows runner exercises Core Only, TUN startup and teardown,
+proxy/direct/block routing changes, and per-application include/exclude split
+tunneling with a local SOCKS fixture. These tests do not establish that every
+remote server, physical LAN, or WireGuard peer is reachable.
