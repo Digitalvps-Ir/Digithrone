@@ -13,6 +13,8 @@
 #include <QTcpServer>
 #include <QTimer>
 
+#include <memory>
+
 namespace Engine::SettingsService {
     namespace Schema = Configs::SettingsSchema;
 
@@ -24,6 +26,7 @@ namespace Engine::SettingsService {
         if (settings.prepare_exit || settings.noSave) {
             return ServiceError{503, QStringLiteral("exiting"), QStringLiteral("DigiThrone is shutting down")};
         }
+        const Configs::SettingsValues before = settings;
         const Configs::SettingsValues &current = settings;
         auto next = current;
         Schema::Copy(proposed, next, keys);
@@ -73,12 +76,40 @@ namespace Engine::SettingsService {
             if (running != nullptr) {
                 const int profileId = running->id;
                 const int port = settings.inbound_socks_port;
-                QTimer::singleShot(0, engine, [engine, profileId, port] {
+                QTimer::singleShot(0, engine, [engine, profileId, port, before, next, changed] {
                     const auto current = engine->runningSnapshot();
                     const auto &settings = Configs::dataManager->settingsRepo;
                     if (current != nullptr && current->id == profileId && settings->inbound_socks_port == port &&
                         engine->restartPending()) {
-                        engine->start(StartRequest{profileId, false});
+                        const quint64 serial = engine->nextStartSerial();
+                        auto completion = std::make_shared<QMetaObject::Connection>();
+                        *completion = QObject::connect(engine, &EngineControl::startFinished, engine,
+                            [engine, completion, serial, profileId, before, next, changed]
+                            (quint64 finishedSerial, int finishedProfile, StartOutcome outcome, const QString &error) {
+                                if (finishedSerial != serial || finishedProfile != profileId) return;
+                                QObject::disconnect(*completion);
+                                if (outcome != StartOutcome::BuildFailed && outcome != StartOutcome::StartFailed &&
+                                    outcome != StartOutcome::StrictRouteUnavailable && outcome != StartOutcome::TunFailed) return;
+                                // The start completion is queued before endStart; recover on the next event-loop turn.
+                                QTimer::singleShot(0, engine, [engine, profileId, before, next, changed, error] {
+                                    auto &settings = *Configs::dataManager->settingsRepo;
+                                    // A newer edit or a manual connection change owns the runtime now.
+                                    if (settings.prepare_exit || engine->connectionState() != ConnectionState::Idle) return;
+                                    for (const auto &name : changed) {
+                                        const auto *key = Schema::Find(name);
+                                        if (key != nullptr && Schema::Serialize(settings, *key) != Schema::Serialize(next, *key)) return;
+                                    }
+                                    if (auto refused = Apply(before, changed); refused) {
+                                        LOG_WARN(QStringLiteral("Could not restore settings after failed connection reload: %1")
+                                            .arg(refused->message));
+                                        return;
+                                    }
+                                    LOG_WARN(QStringLiteral("Connection reload failed (%1); restored the previous settings and profile")
+                                        .arg(error));
+                                    engine->start(StartRequest{profileId, false});
+                                });
+                            });
+                        engine->start(StartRequest{profileId, false, serial});
                     }
                 });
             }
