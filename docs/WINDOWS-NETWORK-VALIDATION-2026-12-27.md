@@ -8,6 +8,11 @@ package remains Windows 10/11 x64.
 
 - Source commit: `257d7834f47c747d359db0e9881d13ee5b7131ec`
 - [Windows x64 workflow run](https://github.com/Digitalvps-Ir/Digithrone/actions/runs/52092484146): success
+- The same code merged into `main` as `d96581e8` and passed the
+  [main Windows preview workflow](https://github.com/Digitalvps-Ir/Digithrone/actions/runs/52094633221).
+  The tested installer, portable ZIP and `SHA256SUMS` were uploaded to the
+  [rolling prerelease](https://github.com/Digitalvps-Ir/Digithrone/releases/tag/preview-windows-x64)
+  on 2026-12-27. No new stable tag was created.
 - Compiled the desktop and core, ran the Windows System Proxy smoke executable,
   launched a fresh portable profile, installed and launched the installer,
   checked bundled rule-sets and checksums, and uninstalled while preserving
@@ -43,14 +48,19 @@ package remains Windows 10/11 x64.
   artifact against the same directory without connecting a profile.
 - The new GUI remained running, `PRAGMA integrity_check` returned `ok`, and
   the setting remained `19096`. The live proxy, TUN and port 10808 did not
-  change. This proves basic data opening and setting retention, not migration
-  of a populated profile library or an installer upgrade.
+  change.
+- In a separate fresh v2.1.15 headless data directory, imported one synthetic
+  SOCKS profile without connecting it, shut the old process down, and started
+  the new build on the same directory. The profile remained present with its
+  ID and `socks` type; the connection stayed idle and the live workstation
+  network settings stayed unchanged. This tests one simple profile migration,
+  not every protocol or an installer upgrade.
 
 ## Still required before declaring broad Windows compatibility
 
 - A clean Windows 10 x64 client VM with a standard-user account and UAC.
 - Windows 11 x64 client VM checks for installer upgrade from a previous
-  version, populated profile migration, normal shutdown, forced termination, and
+  version, complex profile migration, normal shutdown, forced termination, and
   network changes across Wi-Fi and Ethernet.
 - Controlled dual-stack, DNS, LAN, sleep/resume and real provider tests with
   matched outbound evidence. The isolated fixture tests prove the tested
