@@ -27,3 +27,35 @@ Mark each result pass, fail, or untested and retain only sanitized logs. If a
 test interrupts connectivity, collect evidence from the VM console and restore
 the snapshot. Keep the workstation's live routes, proxy, and remote session
 outside the test environment.
+
+## Public Windows release gate
+
+The supported DigiThrone installer is Windows 10/11 x64. A passing x64 run
+does not certify ARM64, x86, other operating systems, every VPN provider, or
+every network. Publish only supported combinations; label the rest untested.
+
+The automated disposable Windows runner must pass a fresh installer launch
+and uninstall, encrypted System Proxy recovery after a killed process, an
+external-proxy takeover, Core Only HTTP/SOCKS, sing-box and Zeltun TUN,
+direct/proxy/block routing, per-app include/exclude, port moves and failed
+reload retention. It must also exercise a modifiable Raw route with an HTTP
+domain rule and a bundled rule-set whose old absolute path is missing.
+
+Before a stable release, record VM results for Windows 10 and 11 x64 with a
+standard-user account and UAC. Include a Windows account with a non-ASCII
+profile path and a second install under a path containing spaces. Run both installer and portable packages from
+clean profiles, then upgrade a previous profile without losing its servers,
+routes or settings. Repeat connection modes on Wi-Fi and Ethernet, with
+IPv4-only and dual-stack DNS, private LAN hosts, a direct domain, a proxied
+domain, sleep/resume, a network change, normal quit and forced termination.
+Check WinINet and WinHTTP proxy values, routes, adapters, the actual matched
+outbound, and recovery after each stop. Keep provider credentials out of logs.
+
+User-supplied Raw route files are explicit overrides. An existing local
+rule-set is never silently replaced by the bundled copy. A modifiable Raw
+profile can fall back to a bundled built-in rule-set when its old local path
+does not exist; unknown missing files must produce an actionable error. A
+verbatim Raw profile (`prevent_modifications`) remains wholly user-managed.
+
+Any failed supported-combination test blocks the release. A combination that
+has not been exercised must remain marked untested in the release notes.

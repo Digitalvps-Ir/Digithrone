@@ -319,6 +319,29 @@ try {
     }
     Write-Host 'PASS: sing-box TUN automatically moved 10808 to 19082 without a stale listener or broken traffic'
 
+    # --resolve supplies only an IP to TUN. The HTTP Host must be sniffed before
+    # this modifiable Raw route can match its domain rule; otherwise final=direct
+    # hits the unreachable documentation address instead of the SOCKS fixture.
+    $rawJson = @{ rules = @(@{ domain = @('fixture.test'); action = 'route'; outbound = -1 }); final = -2; rule_set = @(@{ type = 'local'; tag = 'geoip-ir'; format = 'binary'; path = 'Z:\missing-old-pc\geoip-ir.srs' }) } | ConvertTo-Json -Compress -Depth 6
+    $rawBody = @{ kind = 'raw'; name = 'e2e-raw-domain'; raw_route = $rawJson; prevent_modifications = $false } | ConvertTo-Json -Compress -Depth 6
+    $rawCreated = Invoke-Ctl -arguments @('--json', 'call', 'POST', 'v1/routes', '--body', $rawBody) | ConvertFrom-Json
+    $rawRouteId = [int]$rawCreated.route.id
+    if ($rawRouteId -lt 0) { throw 'Raw domain routing fixture was not created' }
+    Invoke-Ctl -arguments @('--timeout', '60s', 'route', "$rawRouteId") | Out-Null
+    Invoke-Ctl -arguments @('--timeout', '90s', 'call', 'PUT', 'v1/connection', '--body',
+        (@{ profile = $profileId; restart = $true } | ConvertTo-Json -Compress)) | Out-Null
+    Wait-For 'Raw domain route applied' 30 { (Get-Status).state -eq 'running' -and -not (Get-Status).restart_needed }
+    $before = Get-FixtureConnectCount
+    $rawDomainCode = & curl.exe -4 --resolve "fixture.test:${httpPort}:${target}" --noproxy '*' --silent --show-error --connect-timeout 4 --max-time 10 --output NUL --write-out '%{http_code}' "http://fixture.test:$httpPort/"
+    if ($LASTEXITCODE -ne 0 -or $rawDomainCode -ne '204' -or (Get-FixtureConnectCount) -le $before) {
+        throw 'Raw TUN domain rule did not proxy traffic identified by sniffing'
+    }
+    Write-Host 'PASS: modifiable Raw TUN route sniffed Host and matched the domain rule'
+    Invoke-Ctl -arguments @('--timeout', '60s', 'route', "$routeId") | Out-Null
+    Invoke-Ctl -arguments @('--timeout', '90s', 'call', 'PUT', 'v1/connection', '--body',
+        (@{ profile = $profileId; restart = $true } | ConvertTo-Json -Compress)) | Out-Null
+    Wait-For 'structured route restored' 30 { (Get-Status).state -eq 'running' -and -not (Get-Status).restart_needed }
+
     Set-FixtureRoute -action 'block' -routeId $routeId -profileId $profileId
     Wait-For 'TUN after split-route restart' 30 { (Get-NetAdapter -Name 'throne-tun' -ErrorAction SilentlyContinue).Status -eq 'Up' }
     $before = Get-FixtureConnectCount

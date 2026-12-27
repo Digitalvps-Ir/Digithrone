@@ -384,8 +384,15 @@ namespace Configs {
                 };
             }
 
-            if (!routeChain->isRaw) {
+            // A modifiable raw profile still needs the same early protocol discovery as
+            // a structured profile. Without it, TUN supplies an IP and domain rules
+            // silently fall through. Verbatim raw profiles remain entirely user-owned.
+            const auto rawRules = rawRouteObj.value("rules").toArray();
+            const bool rawStartsWithSniff = !rawRules.isEmpty() &&
+                                            rawRules.first().toObject().value("action").toString() == QLatin1String("sniff");
+            if (!routeChain->isRaw || !rawStartsWithSniff)
                 injected.sniff = QJsonObject{{"action", "sniff"}};
+            if (!routeChain->isRaw) {
                 if (!settings.resolve_domain_strategy.isEmpty()) {
                     QJsonArray resolveInbounds{tags::mixedIn};
                     if (!ctx.zeltunTun) resolveInbounds += tags::tunIn;
@@ -395,6 +402,19 @@ namespace Configs {
                         {"strategy", settings.resolve_domain_strategy},
                     };
                 }
+            }
+            bool rawHandlesDns = false;
+            for (const auto &value : rawRules) {
+                const auto rule = value.toObject();
+                const auto protocol = rule.value("protocol");
+                if (rule.value("action").toString() == QLatin1String("hijack-dns") &&
+                    (protocol.toString() == QLatin1String("dns") ||
+                     protocol.toArray().contains(QJsonValue(QStringLiteral("dns"))))) {
+                    rawHandlesDns = true;
+                    break;
+                }
+            }
+            if (!routeChain->isRaw || !rawHandlesDns) {
                 injected.dnsHijack = QJsonObject{
                     {"protocol", "dns"},
                     {"action", "hijack-dns"},
@@ -481,9 +501,28 @@ namespace Configs {
 
             const auto bridgeRules = ctx.bridges.singRouteRules(BridgeTagScheme::ByIngress);
 
-            // raw profiles bring their own rule_set definitions; merge them after ours.
+            // Raw profiles can be moved to another Windows installation. For a
+            // modifiable profile, recover a missing built-in local rule-set from
+            // this package instead of retaining an absolute path from the old PC.
+            // Existing local files are deliberate overrides and stay untouched.
             if (routeChain->isRaw) {
-                for (const auto& rs : rawRouteObj.value("rule_set").toArray()) ruleSetArray.append(rs);
+                for (const auto &rs : rawRouteObj.value("rule_set").toArray()) {
+                    auto ruleSet = rs.toObject();
+                    if (ruleSet.value("type").toString() == QLatin1String("local")) {
+                        const auto tag = ruleSet.value("tag").toString();
+                        const auto path = ruleSet.value("path").toString();
+                        if (!QFileInfo(path).isFile()) {
+                            const auto bundled = bundledRuleSet(tag);
+                            if (bundled.isEmpty()) {
+                                ctx.error = QStringLiteral("Raw routing profile '%1' uses a missing local rule-set '%2'. "
+                                                           "Update its path or use a built-in rule-set.").arg(routeChain->name, tag);
+                                return;
+                            }
+                            ruleSet["path"] = bundled;
+                        }
+                    }
+                    ruleSetArray.append(ruleSet);
+                }
             }
 
             const int defOut = routeChain->defaultOutboundID;

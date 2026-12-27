@@ -1,6 +1,7 @@
 #include "include/sys/SystemProxy.hpp"
 
 #include <QCoreApplication>
+#include <QProcess>
 #include <QString>
 #include <windows.h>
 #include <wininet.h>
@@ -79,6 +80,13 @@ struct Restore {
 
 int main(int argc, char **argv) {
     QCoreApplication app(argc, argv);
+    if (app.arguments().contains(QStringLiteral("--crash-child"))) {
+        if (!SystemProxy_Apply(QStringLiteral("127.0.0.1"), 10808, QStringLiteral("{ip}:{port}")).isEmpty()) return 20;
+        std::puts("ready");
+        std::fflush(stdout);
+        Sleep(INFINITE);
+        return 21;
+    }
     const auto initial = readLan();
     if (!initial) return 1;
     Restore restore{*initial};
@@ -101,5 +109,24 @@ int main(int argc, char **argv) {
     if (!check("preserve external takeover on reapply", manual, L"127.0.0.1:29902")) return 14;
     if (!SystemProxy_Clear().isEmpty()) return 15;
     if (!check("preserve external takeover on clear", manual, L"127.0.0.1:29902")) return 16;
-    return writeLan(*initial) ? 0 : 17;
+    auto crashChild = []() {
+        QProcess child;
+        child.start(QCoreApplication::applicationFilePath(), {QStringLiteral("--crash-child")});
+        if (!child.waitForReadyRead(10000) || !child.readAllStandardOutput().contains("ready")) return false;
+        if (!check("child applied proxy", manual, L"127.0.0.1:10808")) return false;
+        // A live owner must be left alone, even if a second instance starts.
+        if (!SystemProxy_Recover().isEmpty() || !check("live owner retained", manual, L"127.0.0.1:10808")) return false;
+        child.kill();
+        return child.waitForFinished(10000);
+    };
+
+    if (!writeLan({manual, previous}) || !crashChild()) return 17;
+    if (!SystemProxy_Recover().isEmpty()) return 18;
+    if (!check("crash recovery restored previous proxy", manual, previous)) return 19;
+
+    if (!writeLan({manual, previous}) || !crashChild()) return 22;
+    if (!writeLan({manual, L"127.0.0.1:29903"})) return 23;
+    if (!SystemProxy_Recover().isEmpty()) return 24;
+    if (!check("crash recovery preserved external takeover", manual, L"127.0.0.1:29903")) return 25;
+    return writeLan(*initial) ? 0 : 26;
 }
