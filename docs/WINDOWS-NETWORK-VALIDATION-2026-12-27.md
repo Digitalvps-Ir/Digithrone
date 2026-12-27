@@ -34,11 +34,23 @@ package remains Windows 10/11 x64.
   mixed inbound stayed on its original process, and Windows System Proxy stayed
   disabled. No live connection mode or network adapter was toggled.
 
+## Isolated portable data upgrade
+
+- Verified the v2.1.15 portable ZIP against that release's `SHA256SUMS` and
+  started it with a new data directory containing Persian characters.
+- After stopping that test instance, set the benign `inbound_socks_port`
+  setting in its SQLite database to `19096`, then started the new workflow
+  artifact against the same directory without connecting a profile.
+- The new GUI remained running, `PRAGMA integrity_check` returned `ok`, and
+  the setting remained `19096`. The live proxy, TUN and port 10808 did not
+  change. This proves basic data opening and setting retention, not migration
+  of a populated profile library or an installer upgrade.
+
 ## Still required before declaring broad Windows compatibility
 
 - A clean Windows 10 x64 client VM with a standard-user account and UAC.
 - Windows 11 x64 client VM checks for installer upgrade from a previous
-  version, profile migration, normal shutdown, forced termination, and
+  version, populated profile migration, normal shutdown, forced termination, and
   network changes across Wi-Fi and Ethernet.
 - Controlled dual-stack, DNS, LAN, sleep/resume and real provider tests with
   matched outbound evidence. The isolated fixture tests prove the tested
