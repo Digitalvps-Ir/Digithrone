@@ -42,7 +42,8 @@ reload retention. It must also exercise a modifiable Raw route with an HTTP
 domain rule and a bundled rule-set whose old absolute path is missing.
 
 Before a stable release, record VM results for Windows 10 and 11 x64 with a
-standard-user account and UAC. Run both installer and portable packages from
+standard-user account and UAC. Include a Windows account with a non-ASCII
+profile path and a second install under a path containing spaces. Run both installer and portable packages from
 clean profiles, then upgrade a previous profile without losing its servers,
 routes or settings. Repeat connection modes on Wi-Fi and Ethernet, with
 IPv4-only and dual-stack DNS, private LAN hosts, a direct domain, a proxied

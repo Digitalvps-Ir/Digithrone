@@ -50,6 +50,8 @@ Get-FileHash .\DigiThrone-Setup-x64.exe -Algorithm SHA256
 **Notes**
 
 - **TUN mode, the Zeltun engine and the kill switch** need the core to run with administrator rights. Click **TUN Mode** once and approve the Windows UAC prompt with **Grant privileges**; DigiThrone itself keeps running as a standard user. Split Tunneling and per-app DNS apply to TUN traffic; the Zeltun engine handles split rules and clean DNS at the Wintun layer.
+- **System Proxy recovery** restores the previous Windows proxy settings on the next DigiThrone launch after an unexpected stop, provided the settings still match the value DigiThrone applied. Recovery never overwrites a proxy changed by you or another app in the meantime. The recovery journal is encrypted for the Windows user.
+- **Raw routing profiles** with modifications allowed receive early protocol sniffing and DNS handling. A Raw profile marked **Prevent modifications** remains verbatim and must define its own routing prerequisites. A missing built-in local rule-set in a modifiable Raw profile is resolved from the installed bundle; an existing custom file is preserved.
 - Subscription URLs, account keys and private servers are stored only on your machine. Never attach them to issues or pull requests.
 - For updates, the in-app checker reads the repository Releases API and verifies the downloaded installer against `SHA256SUMS`.
 
@@ -61,7 +63,7 @@ Prerequisites and exact CI steps are in [docs/BUILD.md](docs/BUILD.md). In short
 - Go 1.27+ and `protoc` (36.2) with `protoc-gen-go` / `protoc-gen-go-grpc` to build `core/` as `DigiThroneCore.exe`
 - Windows x64 CI workflow: [`.github/workflows/windows-preview.yml`](.github/workflows/windows-preview.yml)
 
-Pushing a tag such as `v2.0.0` builds the tagged version and publishes a stable GitHub Release. Manual `workflow_dispatch` runs update the rolling `preview-windows-x64` pre-release.
+Pushing a tag such as `v2.0.0` builds the tagged version and publishes a stable GitHub Release. A manual `workflow_dispatch` run updates the rolling `preview-windows-x64` pre-release only on `main`; runs on other branches retain review artifacts without publishing a release.
 
 ## Source layout
 
