@@ -29,6 +29,7 @@
 #include "include/engine/app/InstanceServer.h"
 #include "include/engine/headless/HeadlessMain.h"
 #include "include/sys/Process.hpp"
+#include "include/sys/SystemProxy.hpp"
 #include "include/sys/ServiceManager.hpp"
 #include "include/ui/app/GuiStartup.h"
 #include "include/ui/mainwindow.h"
@@ -174,6 +175,13 @@ int main(int argc, char* argv[]) {
 #endif
     server.setHandlers(GuiStartup::HandleLaunchLine, [](QLocalSocket *) { MW_dialog_message(MwMessage::Raise, {}); });
     server.installQuitCleanup();
+
+#ifdef Q_OS_WIN
+    // A previous GUI may have died while owning WinINet. Recovery is scoped to
+    // its encrypted journal and never overwrites a setting changed afterward.
+    if (const auto recoveryError = SystemProxy_Recover(); !recoveryError.isEmpty())
+        qWarning() << "System Proxy recovery:" << recoveryError;
+#endif
 
     Engine::Bootstrap::OpenDataDir(dataDir, arguments);
     Engine::Bootstrap::PrepareRuntime();

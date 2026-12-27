@@ -10,3 +10,7 @@ QString SystemProxy_Apply(const QString &host, int port, const QString &windowsF
 // Restores the previous proxy flags and server only where this process still owns the setting.
 // Changes made by another app or the user after Apply are left untouched.
 QString SystemProxy_Clear();
+
+// Restores only settings still matching a DigiThrone proxy left by a dead process.
+// Must run once at GUI startup before the proxy is applied again.
+QString SystemProxy_Recover();
