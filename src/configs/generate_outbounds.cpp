@@ -588,7 +588,8 @@ namespace Configs {
                 QList<NetworkPaths::AppRule> rules;
                 if (!NetworkPaths::DecodeRules(settings.app_uplink_rules, rules, ctx.error) ||
                     !NetworkPaths::ValidateInterfaces(settings.vpn_uplink_interface.trimmed(), rules, ctx.error)) return;
-                if (!settings.vpn_uplink_interface.isEmpty() && (ctx.result->isXrayNeeded || !ctx.endpoints.isEmpty())) {
+                if (!settings.vpn_uplink_interface.isEmpty() &&
+                    (ctx.result->isXrayNeeded || !ctx.xrayOutbounds.isEmpty() || !ctx.endpoints.isEmpty())) {
                     ctx.error = "VPN uplink selection currently supports sing-box proxy outbounds only; this profile uses another engine or VPN endpoint";
                     return;
                 }
