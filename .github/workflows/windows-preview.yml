@@ -173,6 +173,14 @@ jobs:
           if ((Get-Item -LiteralPath preview/DigiThrone.exe).VersionInfo.OriginalFilename -ne 'DigiThrone.exe') {
             throw 'DigiThrone executable original filename is wrong'
           }
+          $stdout = Join-Path $env:RUNNER_TEMP 'digithrone-version.stdout'
+          $stderr = Join-Path $env:RUNNER_TEMP 'digithrone-version.stderr'
+          $cli = Start-Process -FilePath (Resolve-Path preview/DigiThrone.exe).Path -ArgumentList '--headless', '--version' `
+            -NoNewWindow -Wait -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+          $reported = (Get-Content -LiteralPath $stdout -Raw).Trim()
+          if ($cli.ExitCode -ne 0 -or $reported -ne "DigiThrone $env:APP_VERSION") {
+            throw "CLI branding/version mismatch: exit=$($cli.ExitCode), stdout='$reported', stderr='$(Get-Content -LiteralPath $stderr -Raw)'"
+          }
           $config = Join-Path $env:RUNNER_TEMP 'digithrone-smoke'
           $app = Start-Process -FilePath (Resolve-Path preview/DigiThrone.exe).Path -ArgumentList "-appdata `"$config`"" -WindowStyle Hidden -PassThru
           try {
@@ -245,6 +253,61 @@ jobs:
               Remove-Item -LiteralPath $preservedConfig -Recurse -Force
             }
           }
+      - name: Verify upgrade from the previous stable Windows installer
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $oldDir = Join-Path $env:RUNNER_TEMP 'digithrone-previous-stable'
+          New-Item -ItemType Directory -Force -Path $oldDir | Out-Null
+          gh release download v2.2.0 --repo Digitalvps-Ir/Digithrone --pattern 'DigiThrone-Setup-x64.exe' --pattern 'SHA256SUMS' --dir $oldDir
+          if ($LASTEXITCODE -ne 0) { throw 'Previous stable installer download failed' }
+          $oldSetup = Join-Path $oldDir 'DigiThrone-Setup-x64.exe'
+          $manifestLine = Get-Content -LiteralPath (Join-Path $oldDir 'SHA256SUMS') |
+            Where-Object { $_ -match '^[0-9a-fA-F]{64}\s+DigiThrone-Setup-x64\.exe$' } | Select-Object -First 1
+          if (-not $manifestLine) { throw 'Previous stable manifest has no installer checksum' }
+          $manifestHash = ($manifestLine -split '\s+')[0].ToLowerInvariant()
+          $pinnedHash = '63b9139593bf0a2117de41ca6a7e2dd5204637338cf3bd57e4cfa3358979e73e'
+          $actualHash = (Get-FileHash -LiteralPath $oldSetup -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($manifestHash -ne $pinnedHash -or $actualHash -ne $pinnedHash) { throw 'Previous stable installer checksum mismatch' }
+          $installDir = Join-Path $env:RUNNER_TEMP 'digithrone-upgrade\DigiThrone'
+          $dataDir = Join-Path $env:RUNNER_TEMP 'digithrone-upgrade-data'
+          foreach ($setup in @($oldSetup, (Resolve-Path out/DigiThrone-Setup-x64.exe).Path)) {
+            $install = Start-Process -FilePath $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/DIR=`"$installDir`"" -Wait -PassThru
+            if ($install.ExitCode -ne 0) { throw "Installer upgrade exited with $($install.ExitCode): $setup" }
+            $exe = Join-Path $installDir 'DigiThrone.exe'
+            if (-not (Test-Path -LiteralPath $exe)) { throw "Installer did not leave $exe" }
+            $app = Start-Process -FilePath $exe -ArgumentList "-appdata `"$dataDir`"" -WindowStyle Hidden -PassThru
+            try {
+              Start-Sleep -Seconds 8
+              if ($app.HasExited) { throw "Upgraded DigiThrone exited with $($app.ExitCode)" }
+              $db = Join-Path $dataDir 'config/throne.db'
+              if (-not (Test-Path -LiteralPath $db)) { throw 'Upgrade data directory was not initialized' }
+            } finally {
+              if (-not $app.HasExited) {
+                if ($app.CloseMainWindow()) { $null = $app.WaitForExit(5000) }
+                if (-not $app.HasExited) { Stop-Process -Id $app.Id -ErrorAction SilentlyContinue }
+              }
+            }
+            if ($setup -eq $oldSetup) {
+              $seed = 'import sqlite3,sys; db=sqlite3.connect(sys.argv[1]); db.execute("INSERT INTO settings (key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", ("inbound_socks_port","19096")); db.commit(); db.close()'
+              & python -c $seed (Join-Path $dataDir 'config/throne.db')
+              if ($LASTEXITCODE -ne 0) { throw 'Could not seed previous stable settings' }
+            }
+          }
+          $newExe = Join-Path $installDir 'DigiThrone.exe'
+          $expected = ($env:APP_VERSION -split '-')[0] -split '\.'
+          $version = (Get-Item -LiteralPath $newExe).VersionInfo
+          if ($version.FileMajorPart -ne [int]$expected[0] -or $version.FileMinorPart -ne [int]$expected[1] -or $version.FileBuildPart -ne [int]$expected[2]) {
+            throw "In-place installer upgrade did not replace the executable: $($version.FileVersion)"
+          }
+          if ((Get-FileHash -LiteralPath $newExe -Algorithm SHA256).Hash -ne (Get-FileHash -LiteralPath preview/DigiThrone.exe -Algorithm SHA256).Hash) {
+            throw 'In-place installer upgrade left a different executable than the tested build'
+          }
+          $verify = 'import sqlite3,sys; db=sqlite3.connect(sys.argv[1]); integrity=db.execute("PRAGMA integrity_check").fetchone()[0]; value=db.execute("SELECT value FROM settings WHERE key=?", ("inbound_socks_port",)).fetchone(); print(integrity + "|" + (value[0] if value else "missing")); db.close()'
+          $result = & python -c $verify (Join-Path $dataDir 'config/throne.db')
+          if ($LASTEXITCODE -ne 0 -or $result -ne 'ok|19096') { throw "Upgrade lost or damaged saved data: $result" }
+          Write-Host 'PASS: v2.2.0 installer upgraded in place, launched, and kept valid settings data'
       - name: Check out the API test client
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -259,6 +322,28 @@ jobs:
           go build -trimpath -o "$env:RUNNER_TEMP\thronectl.exe" ./cmd/thronectl
           if ($LASTEXITCODE -ne 0) { throw 'thronectl build failed' }
           Pop-Location
+      - name: Build a disposable MASQUE IKEv2 OpenVPN protocol server
+        shell: pwsh
+        run: |
+          $fixtureModule = Join-Path $env:RUNNER_TEMP 'digithrone-protocol-module'
+          New-Item -ItemType Directory -Force -Path $fixtureModule | Out-Null
+          Copy-Item -LiteralPath core/go.mod,core/go.sum -Destination $fixtureModule
+          Push-Location $fixtureModule
+          try {
+            go build -mod=mod -trimpath -ldflags '-checklinkname=0' `
+              -tags 'with_quic,with_ikev2,with_openvpn,with_purego,badlinkname,tfogo_checklinkname0' `
+              -o "$env:RUNNER_TEMP\sing-box-protocol-fixture.exe" github.com/sagernet/sing-box/cmd/sing-box
+            if ($LASTEXITCODE -ne 0) { throw 'Disposable protocol server build failed' }
+          } finally {
+            Pop-Location
+          }
+      - name: Test MASQUE IKEv2 and OpenVPN through DigiThrone Core Only
+        shell: pwsh
+        timeout-minutes: 8
+        run: |
+          pwsh -NoProfile -File script/ci/e2e/windows_protocol_smoke.ps1 `
+            -AppDir (Resolve-Path preview).Path -Thronectl "$env:RUNNER_TEMP\thronectl.exe" `
+            -SingBox "$env:RUNNER_TEMP\sing-box-protocol-fixture.exe"
       - name: Test connection modes and split routing on the disposable Windows runner
         shell: pwsh
         timeout-minutes: 9

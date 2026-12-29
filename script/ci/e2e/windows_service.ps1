@@ -556,8 +556,8 @@ function Invoke-W1 {
     $Ctx.OwnInstallDir = $true
     Get-ChildItem -LiteralPath $ThroneDir -Force | Copy-Item -Destination $InstallDir -Recurse -Force
     $r = Invoke-ThroneClient 'version' @('--headless', '--version')
-    Assert-Equal 'Throne.exe --headless --version exit status' $r.Code 0
-    if (-not $r.Out.StartsWith('Throne ')) { Fail "Throne.exe --headless --version printed '$($r.Out)'" }
+    Assert-Equal 'DigiThrone.exe --headless --version exit status' $r.Code 0
+    if (-not $r.Out.StartsWith('DigiThrone ')) { Fail "DigiThrone.exe --headless --version printed '$($r.Out)'" }
     $r = Invoke-ThroneClient 'service-outside-scm' @('--headless', '--service')
     Assert-Equal 'exit status of --service outside the SCM' $r.Code 64
     Assert-Contains '--service outside the SCM stderr' $r.Err 'was not started by the Windows Service Control Manager'
