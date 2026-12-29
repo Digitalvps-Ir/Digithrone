@@ -108,7 +108,7 @@ namespace Engine {
         QString headlessMainDbAdvice(const Configs::DbError &error, const QString &dbPath) {
             const int primary = headlessMainDbPrimary(error);
             if (primary == SQLITE_READONLY || primary == SQLITE_CANTOPEN) {
-                return QStringLiteral("make %1 and its -wal and -shm files writable by the user Throne runs as").arg(dbPath);
+                return QStringLiteral("make %1 and its -wal and -shm files writable by the user DigiThrone runs as").arg(dbPath);
             }
             return QStringLiteral("move %1 and its -wal and -shm files aside to start with an empty database, or restore them from a "
                                   "file backup; if the API listener came from the settings, pass --api-listen until the restore")
@@ -116,7 +116,7 @@ namespace Engine {
         }
 
         // A return before exec() never emits aboutToQuit: without this the socket file stays, the next boot reports a crash,
-        // and once init() ran the core and the guard outlive Throne.
+        // and once init() ran the core and the guard outlive DigiThrone.
         class HeadlessEarlyExit {
         public:
             explicit HeadlessEarlyExit(InstanceServer &server) : m_server(server) {}
@@ -332,7 +332,7 @@ namespace Engine {
         QList<QByteArray> savedArgv;
         for (int i = 0; i < argc; i++) savedArgv << QByteArray(argv[i]);
         const qint64 bootParentPid = ::getppid();
-        // A closed journald or docker log pipe must fail the write, not kill Throne.
+        // A closed journald or docker log pipe must fail the write, not kill DigiThrone.
         ::signal(SIGPIPE, SIG_IGN);
 #else
         const qint64 bootParentPid = 0;
@@ -423,7 +423,7 @@ namespace Engine {
         const auto claim = Bootstrap::ClaimDataDir(lock, dataDir, Bootstrap::InstanceServerName(dataDir.wd), "headless", {},
                                                    relaunchParent, false);
         if (claim.outcome == Bootstrap::ClaimOutcome::HandedOff) {
-            headlessMainPrint(stderr, QString("%1 is in use by an older Throne, which answered on its instance socket").arg(wdText));
+            headlessMainPrint(stderr, QString("%1 is in use by an older DigiThrone, which answered on its instance socket").arg(wdText));
             return ExitCode::DataDirOwned;
         }
         if (claim.outcome != Bootstrap::ClaimOutcome::Owned) {

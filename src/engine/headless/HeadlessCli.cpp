@@ -124,7 +124,7 @@ namespace Engine::HeadlessCli {
             return QString("group gid %1").arg(gid);
         }
 
-        // The dir holds the settings that name the programs Throne starts: root refuses one other users can write. Another owner is
+        // The dir holds the settings that name the programs DigiThrone starts: root refuses one other users can write. Another owner is
         // only warned about, since a bind mount or a sudo run on one's own dir is owned by the invoking user.
         bool headlessCliVetDir(const QString &path, QString *error) {
             const QByteArray encoded = QFile::encodeName(path);
@@ -149,17 +149,17 @@ namespace Engine::HeadlessCli {
                 writable << headlessCliGroupName(st.st_gid) + QStringLiteral(" can write to it");
             }
             if (euid == 0 && !writable.isEmpty()) {
-                *error = QString("refusing to run as root with %1: %2. It holds the settings that name the programs Throne starts, "
+                *error = QString("refusing to run as root with %1: %2. It holds the settings that name the programs DigiThrone starts, "
                                  "so only its owner may write to it (chmod go-w it, or pass another --data-dir)")
                              .arg(path, writable.join("; "));
                 return false;
             }
             if (!writable.isEmpty()) {
-                LOG_WARN(QString("%1: %2, so other users can change Throne's settings, which name the programs it starts")
+                LOG_WARN(QString("%1: %2, so other users can change DigiThrone's settings, which name the programs it starts")
                              .arg(path, writable.join("; ")));
             }
             if (st.st_uid != euid) {
-                LOG_WARN(QString("%1 is owned by uid %2, who controls Throne's settings, which name the programs it starts%3")
+                LOG_WARN(QString("%1 is owned by uid %2, who controls DigiThrone's settings, which name the programs it starts%3")
                              .arg(path, QString::number(st.st_uid), euid == 0 ? QStringLiteral(" as root") : QString()));
             }
             return true;
@@ -337,8 +337,8 @@ namespace Engine::HeadlessCli {
         }
 #else
         if (parser.isSet(kService)) {
-            *message = "--service is for Windows only (it runs Throne under the Windows Service Control Manager); here a systemd "
-                       "unit, a launchd plist or a container runs Throne headless";
+            *message = "--service is for Windows only (it runs DigiThrone under the Windows Service Control Manager); here a systemd "
+                       "unit, a launchd plist or a container runs DigiThrone headless";
             return ParseOutcome::Usage;
         }
 #endif
@@ -496,7 +496,7 @@ namespace Engine::HeadlessCli {
             if (!headlessCliPrepareDir(path, error) || !headlessCliPrepareDir(configDir, error)) return ExitCode::Config;
 #ifdef Q_OS_WIN
             if (const QString who = Sys::ServiceManager::UsersCanWriteDataDir(path); !systemDefault && !who.isEmpty()) {
-                LOG_WARN(QString("%1: %2 can write to it, so other users can change Throne's settings, which name the programs it starts")
+                LOG_WARN(QString("%1: %2 can write to it, so other users can change DigiThrone's settings, which name the programs it starts")
                              .arg(QDir::toNativeSeparators(path), who));
             }
 #endif
@@ -541,7 +541,7 @@ namespace Engine::HeadlessCli {
             *why = "inherited from the previous image";
             return RestartMode::Exec;
         }
-        // getppid() is 0 when Throne itself is PID 1 in a container without an init.
+        // getppid() is 0 when DigiThrone itself is PID 1 in a container without an init.
         if (bootParentPid <= 1) {
             *why = "parent is PID 1 (system manager, container init) or we are PID 1";
             return RestartMode::Exit;
