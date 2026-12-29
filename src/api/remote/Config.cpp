@@ -324,6 +324,7 @@ namespace RemoteApi {
     Effective EffectiveConfig() {
         Effective effective;
         effective.config = ConfigFromSettings();
+        const bool settingsListenerEnabled = effective.config.enabled;
         const auto &overlay = configOverlay();
         if (!overlay.headless) return effective;
 
@@ -339,7 +340,9 @@ namespace RemoteApi {
             effective.source = overlay.listenSource;
             return effective;
         }
-        if (overlay.port.has_value()) {
+        // A runtime fallback must stop overriding settings if the user later
+        // enables a saved listener; a flag or environment value stays explicit.
+        if (overlay.port.has_value() && (!overlay.autoSelectedPort || !settingsListenerEnabled)) {
             effective.config.address = overlay.address.isNull() ? QHostAddress(QHostAddress::LocalHost) : overlay.address;
             effective.config.port = *overlay.port;
             effective.config.lan = !effective.config.address.isLoopback();
