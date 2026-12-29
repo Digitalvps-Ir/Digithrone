@@ -26,6 +26,9 @@ $app = $null
 $secondApp = $null
 $explicitApp = $null
 $envApp = $null
+$savedApp = $null
+$savedBlocker = $null
+$oldSeedKey = [Environment]::GetEnvironmentVariable('DIGITHRONE_CI_KEY', 'Process')
 $oldAddr = [Environment]::GetEnvironmentVariable('THRONE_ADDR', 'Process')
 $oldKey = [Environment]::GetEnvironmentVariable('THRONE_KEY_FILE', 'Process')
 $oldListen = [Environment]::GetEnvironmentVariable('THRONE_API_LISTEN', 'Process')
@@ -41,11 +44,9 @@ function Read-Connection([string]$dataDir, [string]$label) {
         -NoNewWindow -Wait -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
     $address = $null
     $keyFile = $null
-    if ($client.ExitCode -eq 0) {
-        foreach ($line in @(Get-Content -LiteralPath $stdout -ErrorAction SilentlyContinue)) {
-            if ($line -match '^export THRONE_ADDR=(.*)$') { $address = $Matches[1].Trim("'") }
-            if ($line -match '^export THRONE_KEY_FILE=(.*)$') { $keyFile = $Matches[1].Trim("'") }
-        }
+    foreach ($line in @(Get-Content -LiteralPath $stdout -ErrorAction SilentlyContinue)) {
+        if ($line -match '^export THRONE_ADDR=(.*)$') { $address = $Matches[1].Trim("'") }
+        if ($line -match '^export THRONE_KEY_FILE=(.*)$') { $keyFile = $Matches[1].Trim("'") }
     }
     return [pscustomobject]@{ Address = $address; KeyFile = $keyFile; ExitCode = $client.ExitCode }
 }
@@ -215,6 +216,49 @@ try {
     if ($envSelected.Address -ne "127.0.0.1:$envPort") { throw "THRONE_API_LISTEN was changed: $($envSelected.Address)" }
     Stop-TestInstance $envApp
 
+    # A saved port is operator-owned. When it is available, the listener must
+    # use it exactly; when another process owns it, it must not fall back.
+    $savedDir = Join-Path $work 'data-saved'
+    $savedConfig = Join-Path $savedDir 'config'
+    New-Item -ItemType Directory -Path $savedConfig -Force | Out-Null
+    $portProbe = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, 0)
+    $portProbe.Start()
+    $savedPort = ([Net.IPEndPoint]$portProbe.LocalEndpoint).Port
+    $portProbe.Stop()
+    $keyBytes = New-Object byte[] 32
+    [Security.Cryptography.RandomNumberGenerator]::Fill($keyBytes)
+    $testKey = [Convert]::ToBase64String($keyBytes).TrimEnd('=').Replace('+', '-').Replace('/', '_')
+    [Environment]::SetEnvironmentVariable('DIGITHRONE_CI_KEY', $testKey, 'Process')
+    $seed = 'import os,sqlite3,sys; db=sqlite3.connect(sys.argv[1]); db.execute("CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)"); db.executemany("INSERT INTO settings (key,value) VALUES (?,?)", [("remote_api_enable","true"),("remote_api_lan","false"),("remote_api_port",sys.argv[2]),("remote_api_key",os.environ["DIGITHRONE_CI_KEY"])]); db.commit(); db.close()'
+    & python -c $seed (Join-Path $savedConfig 'throne.db') $savedPort
+    if ($LASTEXITCODE -ne 0) { throw 'Could not seed the saved API settings fixture' }
+    [Environment]::SetEnvironmentVariable('DIGITHRONE_CI_KEY', $oldSeedKey, 'Process')
+    $savedApp = Start-Process -FilePath $appExe -ArgumentList "--headless --no-resume --data-dir `"$savedDir`"" -WindowStyle Hidden -PassThru
+    $saved = $null
+    $deadline.Restart()
+    while ($deadline.Elapsed.TotalSeconds -lt 40) {
+        if ($savedApp.HasExited) { throw "Saved-settings DigiThrone exited: $($savedApp.ExitCode)" }
+        $saved = Read-Connection $savedDir 'saved-connection'
+        if ($saved.Address) { break }
+        Start-Sleep -Milliseconds 500
+    }
+    if ($saved.Address -ne "127.0.0.1:$savedPort") { throw "Saved API port was renumbered: $($saved.Address)" }
+    if (-not (Get-NetTCPConnection -LocalAddress '127.0.0.1' -LocalPort $savedPort -State Listen -ErrorAction SilentlyContinue |
+        Where-Object OwningProcess -eq $savedApp.Id)) { throw 'Saved API port is not owned by DigiThrone' }
+    Stop-TestInstance $savedApp
+    $savedBlocker = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, $savedPort)
+    $savedBlocker.Start()
+    $savedApp = Start-Process -FilePath $appExe -ArgumentList "--headless --no-resume --data-dir `"$savedDir`"" -WindowStyle Hidden -PassThru
+    Start-Sleep -Seconds 5
+    if ($savedApp.HasExited) { throw "Saved blocked-port DigiThrone exited: $($savedApp.ExitCode)" }
+    $blocked = Read-Connection $savedDir 'saved-blocked-connection'
+    if ($blocked.Address) { throw "Blocked saved port fell back to $($blocked.Address)" }
+    if (Get-NetTCPConnection -OwningProcess $savedApp.Id -State Listen -ErrorAction SilentlyContinue |
+        Where-Object LocalAddress -eq '127.0.0.1') { throw 'Blocked saved API started an unexpected loopback listener' }
+    Stop-TestInstance $savedApp
+    $savedBlocker.Stop()
+    $savedBlocker = $null
+
     $proxyAfter = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Settings'
     if ($proxyAfter.ProxyEnable -ne $proxyBefore.ProxyEnable -or $proxyAfter.ProxyServer -ne $proxyBefore.ProxyServer) {
         throw 'API fallback changed Windows System Proxy'
@@ -223,11 +267,14 @@ try {
         Where-Object Status -eq 'Up' | Select-Object -ExpandProperty Name)
     if (($tunBefore -join ',') -ne ($tunAfter -join ',')) { throw 'API fallback changed a DigiThrone TUN adapter' }
     if ((Snapshot-Network) -ne $networkBefore) { throw 'API fallback changed default routes or DNS servers' }
-    Write-Host "PASS: default denied=$defaultBindDenied, selected=$addr, second=$($second.Address), restart=$($restarted.Address), explicit and env authoritative"
+    Write-Host "PASS: default denied=$defaultBindDenied, selected=$addr, second=$($second.Address), restart=$($restarted.Address), explicit, env and saved ports authoritative"
 } finally {
     [Environment]::SetEnvironmentVariable('THRONE_ADDR', $oldAddr, 'Process')
     [Environment]::SetEnvironmentVariable('THRONE_KEY_FILE', $oldKey, 'Process')
     [Environment]::SetEnvironmentVariable('THRONE_API_LISTEN', $oldListen, 'Process')
+    [Environment]::SetEnvironmentVariable('DIGITHRONE_CI_KEY', $oldSeedKey, 'Process')
+    Stop-TestInstance $savedApp
+    if ($savedBlocker) { $savedBlocker.Stop() }
     Stop-TestInstance $envApp
     Stop-TestInstance $explicitApp
     Stop-TestInstance $secondApp
