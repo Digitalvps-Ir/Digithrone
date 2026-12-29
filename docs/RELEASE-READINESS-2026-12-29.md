@@ -6,7 +6,8 @@ provider. The stable release gate remains in [WINDOWS-VALIDATION.md](WINDOWS-VAL
 
 | Area | Automated evidence | Still needed for a public stable release |
 | --- | --- | --- |
-| Windows CLI identity | `--headless --version` says DigiThrone in the Windows runner | Check user-visible help and diagnostics on an installed copy |
+| Windows CLI identity | `--headless --version` says DigiThrone in the Windows runner; the next preview checks `--help` for upstream naming | Check diagnostics on an installed copy and any remaining legacy wording |
+| Headless API default port | `--check` probes the configured listener without taking network ownership | The default TCP port 9095 can fall inside a Windows excluded port range; an automatic safe fallback is not implemented. Users must select an available `--api-listen` port on affected hosts |
 | Installer upgrade | Upgrade the pinned v2.2.0 installer in place on the runner; launch both versions and verify SQLite integrity, a retained setting, and the final executable hash | Clean Windows 10 and 11 VM upgrades with real profiles, routes, and subscriptions |
 | System Proxy | Kill/restart and ownership recovery in the disposable Windows runner | Standard-user/UAC and Wi-Fi/Ethernet transitions on both supported Windows versions |
 | Structured and Raw routing | Domain and rule-set, direct/proxy/block, Core Only, sing-box/Zeltun TUN and per-app split tests on the runner | Provider and DNS matrix, IPv4/IPv6, LAN and non-ASCII user/install paths |
