@@ -15,7 +15,7 @@ Copy-Item -Path (Join-Path $SourceDataDir '*') -Destination $data -Recurse -Forc
 
 $nic = Get-NetAdapter | Where-Object {
     $_.Status -eq 'Up' -and $_.Name -notmatch 'throne-(tun|zeltun)' -and
-    (Get-NetIPConfiguration -InterfaceIndex $_.ifIndex).IPv4DefaultGateway
+    @(Get-NetRoute -AddressFamily IPv4 -InterfaceIndex $_.ifIndex -DestinationPrefix '0.0.0.0/0' -ErrorAction SilentlyContinue).Count -gt 0
 } | Select-Object -First 1
 if (-not $nic) { throw 'Runner has no active physical uplink with a gateway' }
 
