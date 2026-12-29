@@ -40,6 +40,7 @@ DialogCompoundTest::DialogCompoundTest(QWidget *parent) : QDialog(parent) {
     layout->addWidget(services_);
 
     servicePicker_ = new ServiceCheckPicker(settings->compound_test_service_ids, this);
+    servicePicker_->setAccessibleDescription(tr("A profile passes only if it reaches every chosen service."));
     auto *servicesBox = new QVBoxLayout;
     servicesBox->setContentsMargins(indent, 0, 0, 0);
     servicesBox->addWidget(servicePicker_);
