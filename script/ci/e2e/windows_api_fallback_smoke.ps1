@@ -1,8 +1,9 @@
 #Requires -Version 7.2
 <#
-Exercise the implicit API listener when Windows excludes its default port.
-Only run on a disposable GitHub Actions runner. The exclusion is active-store
-only and removed in finally; no VPN route, adapter or System Proxy is enabled.
+Exercise the implicit API listener and its client discovery on a disposable
+GitHub Actions runner. If the OS already denies the default port, verify the
+loopback fallback. A manually added netsh exclusion cannot reliably simulate
+that denial because Windows may still allow an explicit bind.
 #>
 param(
     [Parameter(Mandatory)][string]$AppDir,
@@ -21,7 +22,6 @@ foreach ($file in @($appExe, $Thronectl)) {
 $work = Join-Path $env:RUNNER_TEMP 'digithrone-api-fallback-smoke'
 if (Test-Path -LiteralPath $work) { throw "Test directory already exists: $work" }
 New-Item -ItemType Directory -Path $work | Out-Null
-$addedExclusion = $false
 $app = $null
 $oldAddr = [Environment]::GetEnvironmentVariable('THRONE_ADDR', 'Process')
 $oldKey = [Environment]::GetEnvironmentVariable('THRONE_KEY_FILE', 'Process')
@@ -34,15 +34,8 @@ try {
         throw 'Default API port is occupied by a listener, not a Windows exclusion'
     }
     $probe = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, 9095)
-    $free = $false
-    try { $probe.Start(); $free = $true } catch [Net.Sockets.SocketException] {} finally { $probe.Stop() }
-    if ($free) {
-        & netsh interface ipv4 add excludedportrange protocol=tcp startport=9095 numberofports=1 store=active | Out-Null
-        if ($LASTEXITCODE -ne 0) { throw 'Could not reserve the default API port on the disposable runner' }
-        $addedExclusion = $true
-    }
-    try { $probe.Start(); throw 'Default API port remained bindable after exclusion' }
-    catch [Net.Sockets.SocketException] {} finally { $probe.Stop() }
+    $defaultBindDenied = $false
+    try { $probe.Start() } catch [Net.Sockets.SocketException] { $defaultBindDenied = $true } finally { $probe.Stop() }
 
     $dataDir = Join-Path $work 'data'
     $app = Start-Process -FilePath $appExe -ArgumentList "--headless --no-resume --data-dir `"$dataDir`"" -WindowStyle Hidden -PassThru
@@ -64,8 +57,12 @@ try {
         if (-not $addr -or -not $key) { Start-Sleep -Milliseconds 500 }
     }
     if (-not $addr -or -not $key) { throw 'The selected API address or key was not discoverable through --print-connection' }
-    if ($addr -notmatch '^127\.0\.0\.1:(\d+)$' -or [int]$Matches[1] -eq 9095) {
-        throw "Fallback was not a different IPv4 loopback port: $addr"
+    if ($addr -notmatch '^127\.0\.0\.1:(\d+)$') {
+        throw "The API was not bound to IPv4 loopback: $addr"
+    }
+    $selectedPort = [int]$Matches[1]
+    if ($defaultBindDenied -eq ($selectedPort -eq 9095)) {
+        throw "Unexpected API port $selectedPort (default bind denied: $defaultBindDenied)"
     }
     [Environment]::SetEnvironmentVariable('THRONE_ADDR', $addr, 'Process')
     [Environment]::SetEnvironmentVariable('THRONE_KEY_FILE', $key, 'Process')
@@ -80,7 +77,7 @@ try {
     $tunAfter = @(Get-NetAdapter -Name 'throne-tun', 'throne-zeltun' -ErrorAction SilentlyContinue |
         Where-Object Status -eq 'Up' | Select-Object -ExpandProperty Name)
     if (($tunBefore -join ',') -ne ($tunAfter -join ',')) { throw 'API fallback changed a DigiThrone TUN adapter' }
-    Write-Host "PASS: excluded 9095 fell back to $addr; --print-connection and thronectl agree"
+    Write-Host "PASS: default bind denied=$defaultBindDenied, selected $addr; --print-connection and thronectl agree"
 } finally {
     [Environment]::SetEnvironmentVariable('THRONE_ADDR', $oldAddr, 'Process')
     [Environment]::SetEnvironmentVariable('THRONE_KEY_FILE', $oldKey, 'Process')
@@ -88,9 +85,5 @@ try {
         Get-CimInstance Win32_Process -Filter "ParentProcessId = $($app.Id)" -ErrorAction SilentlyContinue |
             Where-Object Name -eq 'DigiThroneCore.exe' | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
         Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
-    }
-    if ($addedExclusion) {
-        & netsh interface ipv4 delete excludedportrange protocol=tcp startport=9095 numberofports=1 store=active | Out-Null
-        if ($LASTEXITCODE -ne 0) { Write-Warning 'Could not remove the temporary active-store TCP exclusion' }
     }
 }
