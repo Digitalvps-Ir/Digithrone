@@ -124,6 +124,15 @@ try {
     }
     Wait-For 'headless API' 20 { try { (Get-Status).core } catch { $false } }
 
+    # Private destinations are direct by default. Force this test destination
+    # through the selected endpoint so a 200 response cannot be a bypass hit.
+    $routeBody = @{ kind = 'rules'; name = 'protocol-smoke'; default_outbound = -1;
+                    simple = @{ proxy = "ip:${target}`n" } } | ConvertTo-Json -Compress
+    $created = Invoke-Ctl -arguments @('--json', 'call', 'POST', 'v1/routes', '--body', $routeBody) | ConvertFrom-Json
+    $routeId = [int]$created.route.id
+    if ($routeId -lt 0) { throw 'Protocol routing fixture was not created' }
+    Invoke-Ctl -arguments @('--timeout', '60s', 'route', "$routeId") | Out-Null
+
     $profiles = @(
         @{ label = 'MASQUE'; type = 'masque-client'; serverTag = 'masque-fixture';
            outbound = @{ type = 'masque-client'; tag = 'masque-smoke'; server = '127.0.0.1'; server_port = 19443;
@@ -159,9 +168,16 @@ try {
                 --write-out '%{http_code}' "http://${target}:$httpPort/" 2>$null
             $LASTEXITCODE -eq 0 -and $code -eq '200'
         }
-        Wait-For "$($profile.label) server-side forwarding evidence" 5 {
-            @((Get-Content -LiteralPath $serverLog -ErrorAction SilentlyContinue) |
-                Where-Object { $_ -match "\[$([regex]::Escape($profile.serverTag))\].*inbound connection to $([regex]::Escape($target)):$httpPort" }).Count -gt 0
+        $serverErr = Join-Path $work 'server.stderr'
+        try {
+            Wait-For "$($profile.label) server-side forwarding evidence" 5 {
+                @((Get-Content -LiteralPath $serverLog,$serverErr -ErrorAction SilentlyContinue) |
+                    Where-Object { $_ -match "\[$([regex]::Escape($profile.serverTag))\].*inbound connection to $([regex]::Escape($target)):$httpPort" }).Count -gt 0
+            }
+        } catch {
+            Write-Host 'Disposable protocol server log (last 30 lines):'
+            Get-Content -LiteralPath $serverLog,$serverErr -Tail 30 -ErrorAction SilentlyContinue | Write-Host
+            throw
         }
         Write-Host "PASS: $($profile.label) authenticated and forwarded HTTP through DigiThrone Core Only"
     }
