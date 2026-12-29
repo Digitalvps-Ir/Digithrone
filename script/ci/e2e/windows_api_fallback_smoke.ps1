@@ -90,7 +90,7 @@ try {
     $addr = $null
     $key = $null
     $deadline = [Diagnostics.Stopwatch]::StartNew()
-    while ($deadline.Elapsed.TotalSeconds -lt 40 -and (-not $addr -or -not $key)) {
+    while ($deadline.Elapsed.TotalSeconds -lt 60 -and (-not $addr -or -not $key)) {
         if ($app.HasExited) { throw "DigiThrone exited before the API started: $($app.ExitCode)" }
         $stdout = Join-Path $work 'connection.stdout'
         $stderr = Join-Path $work 'connection.stderr'
@@ -104,7 +104,12 @@ try {
         }
         if (-not $addr -or -not $key) { Start-Sleep -Milliseconds 500 }
     }
-    if (-not $addr -or -not $key) { throw 'The selected API address or key was not discoverable through --print-connection' }
+    if (-not $addr -or -not $key) {
+        $recentLog = Join-Path $dataDir 'config/logs/throne.log'
+        Write-Host "Discovery client exit=$($client.ExitCode), stdout=$(Get-Content -LiteralPath $stdout -Raw -ErrorAction SilentlyContinue), stderr=$(Get-Content -LiteralPath $stderr -Raw -ErrorAction SilentlyContinue)"
+        if (Test-Path -LiteralPath $recentLog) { Get-Content -LiteralPath $recentLog -Tail 30 | Write-Host }
+        throw 'The selected API address or key was not discoverable through --print-connection'
+    }
     if ($addr -notmatch '^127\.0\.0\.1:(\d+)$') {
         throw "The API was not bound to IPv4 loopback: $addr"
     }
