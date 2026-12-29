@@ -42,3 +42,11 @@ L2TP control is shown until those conditions are met.
 PPTP is legacy and should not be selected for new deployments. L2TP should
 only be used with IPsec and a suitable authentication policy. The existing
 OpenVPN, IKEv2 and WireGuard support are preferable for new connections.
+
+## Open work
+
+- [#30](https://github.com/Digitalvps-Ir/Digithrone/issues/30): Windows 10/11 client VM, real-provider, network-transition, upgrade, accessibility and visual acceptance matrix for a broad stable release.
+- [#27](https://github.com/Digitalvps-Ir/Digithrone/issues/27): guarded Windows-native PPTP/L2TP lifecycle and conflict handling. The Windows client components exist, but DigiThrone does not manage these connections yet.
+- [#29](https://github.com/Digitalvps-Ir/Digithrone/issues/29): automatically choose a safe loopback API port when Windows reserves the implicit default TCP 9095. An explicit `--api-listen` port is the current workaround.
+- [#15](https://github.com/Digitalvps-Ir/Digithrone/issues/15): sign Windows artifacts after a trusted owner-controlled certificate becomes available.
+- [#14](https://github.com/Digitalvps-Ir/Digithrone/issues/14): finish the Throne 1.4.7 compound-test, accessibility, traffic-counter and provider-variant checks.
