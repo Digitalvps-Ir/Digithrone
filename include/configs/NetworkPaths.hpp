@@ -7,11 +7,48 @@
 #include <QSet>
 #include <QStringList>
 
+#ifdef Q_OS_WIN
+#include <winsock2.h>
+#include <iphlpapi.h>
+#include <vector>
+#endif
+
 namespace Configs::NetworkPaths {
     struct AppRule {
         QString app;
         QString interfaceName;
     };
+
+#ifdef Q_OS_WIN
+    inline bool HasDefaultGateway(const QString &interfaceName) {
+        // Qt reports Hyper-V internal switches as Ethernet. A usable address alone
+        // does not make one a routed uplink, so require a Windows default gateway.
+        ULONG bytes = 15 * 1024;
+        std::vector<BYTE> buffer(bytes);
+        DWORD result = ERROR_BUFFER_OVERFLOW;
+        for (int attempt = 0; attempt < 3 && result == ERROR_BUFFER_OVERFLOW; ++attempt) {
+            result = GetAdaptersAddresses(AF_UNSPEC, GAA_FLAG_INCLUDE_GATEWAYS |
+                                                       GAA_FLAG_SKIP_ANYCAST |
+                                                       GAA_FLAG_SKIP_MULTICAST |
+                                                       GAA_FLAG_SKIP_DNS_SERVER,
+                                          nullptr, reinterpret_cast<IP_ADAPTER_ADDRESSES *>(buffer.data()), &bytes);
+            if (result == ERROR_BUFFER_OVERFLOW) buffer.resize(bytes);
+        }
+        if (result != NO_ERROR) return false;
+        for (auto *adapter = reinterpret_cast<IP_ADAPTER_ADDRESSES *>(buffer.data()); adapter;
+             adapter = adapter->Next) {
+            if (adapter->OperStatus != IfOperStatusUp || !adapter->FriendlyName ||
+                QString::fromWCharArray(adapter->FriendlyName).compare(interfaceName, Qt::CaseInsensitive) != 0)
+                continue;
+            for (auto *gateway = adapter->FirstGatewayAddress; gateway; gateway = gateway->Next) {
+                const auto *socketAddress = gateway->Address.lpSockaddr;
+                if (socketAddress && (socketAddress->sa_family == AF_INET || socketAddress->sa_family == AF_INET6))
+                    return true;
+            }
+        }
+        return false;
+    }
+#endif
 
     // sing-box bind_interface uses the Windows friendly name, as do the existing Direct profile editor controls.
     inline QStringList ActivePhysicalInterfaces() {
@@ -30,6 +67,9 @@ namespace Configs::NetworkPaths {
             }
             if (!hasUsableAddress) continue;
             const QString name = nic.humanReadableName().trimmed();
+#ifdef Q_OS_WIN
+            if (!HasDefaultGateway(name)) continue;
+#endif
             if (!name.isEmpty() && !names.contains(name)) names.append(name);
         }
         names.sort(Qt::CaseInsensitive);
