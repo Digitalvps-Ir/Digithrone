@@ -150,7 +150,7 @@ namespace Engine::BackupArchive {
             return columns;
         }
 
-        // Rows of the parts about to be restored that Throne would not accept from a remote client; empty when none.
+        // Rows of the parts about to be restored that DigiThrone would not accept from a remote client; empty when none.
         QString BackupUntrustedRefusal(const QString &dbPath, const Configs::BackupParts &parts) {
             QStringList shown;
             qsizetype count = 0;
@@ -206,14 +206,14 @@ namespace Engine::BackupArchive {
                     }
                 }
             } catch (std::exception &e) {
-                return QStringLiteral("The archive's database could not be checked (%1); restore this archive from Throne's window instead")
+                return QStringLiteral("The archive's database could not be checked (%1); restore this archive from DigiThrone's window instead")
                     .arg(QString::fromUtf8(e.what()));
             }
             if (count == 0) return {};
             QString list = shown.join(QStringLiteral(", "));
             if (count > shown.size()) list += QStringLiteral(" and %1 more").arg(count - shown.size());
-            return QStringLiteral("The archive holds what Throne does not accept from a remote client: %1; "
-                                  "restore this archive from Throne's window instead").arg(list);
+            return QStringLiteral("The archive holds what DigiThrone does not accept from a remote client: %1; "
+                                  "restore this archive from DigiThrone's window instead").arg(list);
         }
     } // namespace
 

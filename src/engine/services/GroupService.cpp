@@ -164,13 +164,13 @@ namespace Engine::GroupService {
         }
         if (editing) {
             return ServiceError{409, QStringLiteral("editing"),
-                                QStringLiteral("The group or one of its profiles is open in an editor in Throne's window")};
+                                QStringLiteral("The group or one of its profiles is open in an editor in DigiThrone's window")};
         }
         // Delete takes the routing profiles its subscription provided along.
         for (const int routeId : Configs::dataManager->routesRepo->OwnedBy(groupId)) {
             if (!IsBeingEdited(EditTarget::Routes, routeId)) continue;
             return ServiceError{409, QStringLiteral("routes_editing"),
-                                QStringLiteral("The group's routing profile is open for editing in Throne's window; close it and try again")};
+                                QStringLiteral("The group's routing profile is open for editing in DigiThrone's window; close it and try again")};
         }
         return std::nullopt;
     }
