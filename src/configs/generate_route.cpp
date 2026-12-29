@@ -502,7 +502,7 @@ namespace Configs {
                 for (int i = 0; i < appNetworkRules.size(); ++i) {
                     const QString app = appNetworkRules.at(i).app;
                     QJsonObject rule{{"action", "route"}, {"outbound", NetworkPaths::OutboundTag(i)}};
-                    rule[app.contains(u'/') || app.contains(u'\\') ? "process_path" : "process_name"] = app;
+                    rule[app.contains(u'/') || app.contains(u'\\') ? "process_path" : "process_name"] = QJsonArray{app};
                     networkPathRules.append(rule);
                 }
             }

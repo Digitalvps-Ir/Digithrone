@@ -36,7 +36,7 @@ foreach ($file in Get-ChildItem -LiteralPath $dump -Filter 'profile-*.tun.json')
     if ($document.error -or -not $document.singbox) { continue }
     $route = $document.singbox.route
     $outbound = @($document.singbox.outbounds | Where-Object tag -eq 'digithrone-uplink-direct-0' | Select-Object -First 1)
-    $rule = @($route.rules | Where-Object { $_.process_name -eq 'curl.exe' -and $_.outbound -eq 'digithrone-uplink-direct-0' })
+    $rule = @($route.rules | Where-Object { @($_.process_name) -contains 'curl.exe' -and $_.outbound -eq 'digithrone-uplink-direct-0' })
     if ($route.default_interface -eq $nic.Name -and -not $route.auto_detect_interface -and
         $outbound.Count -eq 1 -and $outbound[0].bind_interface -eq $nic.Name -and $rule.Count -eq 1) {
         $matched = $true
@@ -45,3 +45,18 @@ foreach ($file in Get-ChildItem -LiteralPath $dump -Filter 'profile-*.tun.json')
 }
 if (-not $matched) { throw 'No generated TUN config contained the VPN and per-app physical path bindings' }
 Write-Host 'PASS: generated TUN config binds the VPN and selected app to the physical uplink'
+
+$missing = 'digithrone-unavailable-test-interface'
+$seedMissing = 'import sqlite3,sys; db=sqlite3.connect(sys.argv[1]); db.execute("UPDATE settings SET value=? WHERE key=?", (sys.argv[2],"vpn_uplink_interface")); db.commit(); db.close()'
+& python -c $seedMissing $db $missing
+if ($LASTEXITCODE -ne 0) { throw 'Could not seed disconnected-interface setting' }
+$missingDump = Join-Path $work 'missing-interface-dump'
+New-Item -ItemType Directory -Path $missingDump | Out-Null
+$process = Start-Process -FilePath $app -ArgumentList @('-dump-configs',"`"$missingDump`"",'-appdata',"`"$data`"") `
+    -Wait -PassThru -NoNewWindow -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+if ($process.ExitCode -ne 0) { throw "Disconnected-interface config dump failed with $($process.ExitCode)" }
+$rejected = @(Get-ChildItem -LiteralPath $missingDump -Filter 'profile-*.tun.json' | Where-Object {
+    (Get-Content -LiteralPath $_.FullName -Raw | ConvertFrom-Json).error -match 'unavailable'
+}).Count -gt 0
+if (-not $rejected) { throw 'Unavailable interface did not fail closed during TUN config generation' }
+Write-Host 'PASS: unavailable physical interface is rejected before a TUN config is accepted'
