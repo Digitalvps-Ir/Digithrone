@@ -284,6 +284,37 @@ namespace Engine::HeadlessApi {
             case RemoteApi::ApplyResult::State::BindFailed:
                 break;
         }
+#ifdef Q_OS_WIN
+        // Windows can reserve the default port without a listening process. Only the
+        // implicit, loopback-only headless default may move: flags, environment and
+        // saved listeners remain authoritative. The instance HEALTH reply exposes
+        // the selected address to --print-connection and thronectl.
+        if (effective.source == RemoteApi::ConfigSource::Default && !effective.explicitListen &&
+            bindAddress == QHostAddress::LocalHost && config.port == RemoteApi::kDefaultPort &&
+            result.error == QAbstractSocket::SocketAccessError) {
+            const auto originalOverlay = RemoteApi::CurrentOverlay();
+            for (int attempt = 0; attempt < 5; ++attempt) {
+                QTcpServer probe;
+                if (!probe.listen(QHostAddress::LocalHost, 0)) break;
+                const auto alternatePort = probe.serverPort();
+                probe.close();
+
+                auto selected = originalOverlay;
+                selected.address = QHostAddress(QHostAddress::LocalHost);
+                selected.port = alternatePort;
+                selected.autoSelectedPort = true;
+                RemoteApi::SetOverlay(selected);
+                const auto fallback = RemoteApi::Server::instance()->applyAndWait(RemoteApi::EffectiveConfig().config);
+                if (fallback.state == RemoteApi::ApplyResult::State::Listening) {
+                    LOG_WARN(QStringLiteral("[API] Windows denied the implicit loopback default %1; listening on 127.0.0.1:%2 instead. "
+                                            "Use --print-connection to discover the current port")
+                                 .arg(listen).arg(alternatePort));
+                    return {};
+                }
+            }
+            RemoteApi::SetOverlay(originalOverlay);
+        }
+#endif
         if (!effective.explicitListen) {
             // At boot the holder is the instance that won the port; a retry could take it in that one's restart gap, for good.
             if (result.error == QAbstractSocket::AddressInUseError && headlessApiThroneAnswers(bindAddress, config.port)) {

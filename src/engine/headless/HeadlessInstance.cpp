@@ -390,6 +390,9 @@ namespace Engine::HeadlessInstance {
     }
 
     int RunPrintConnection(const QDir &wd, const RemoteApi::Overlay &overlay) {
+#ifdef Q_OS_WIN
+        Q_UNUSED(overlay);
+#endif
         QString socketName;
         bool denied = false;
         const auto reply = headlessInstanceAsk(wd, QByteArrayLiteral("HEALTH"), kHeadlessInstanceClientMs, &socketName, &denied);
@@ -426,6 +429,15 @@ namespace Engine::HeadlessInstance {
                 headlessInstanceNote(QStringLiteral("Note: the API is not listening (%1).").arg(error));
             }
         } else {
+#ifdef Q_OS_WIN
+            // The implicit listener can move when Windows denies its default
+            // port. A guessed address before HEALTH answers is not actionable.
+            headlessInstanceNote(reply.answered
+                                     ? QStringLiteral("The headless DigiThrone is still starting; retry --print-connection shortly.")
+                                     : QStringLiteral("No running headless DigiThrone answered on %1; start it and retry "
+                                                      "--print-connection.").arg(headlessInstanceWhere(wd)));
+            return ExitCode::NoInstance;
+#else
             const auto defaultKeyFile = QDir(wd.absoluteFilePath(QStringLiteral("config"))).absoluteFilePath(QStringLiteral("api.key"));
             headlessInstanceNote(reply.answered ? QStringLiteral("The headless DigiThrone is still starting; using the flags, the environment and %1.").arg(defaultKeyFile)
                                                 : QStringLiteral("No headless Throne answered on %1; using the flags, the environment and %2.")
@@ -438,6 +450,7 @@ namespace Engine::HeadlessInstance {
                                                : headlessInstanceConnectAddress(QHostAddress(QHostAddress::LocalHost), RemoteApi::kDefaultPort);
             if (!overlay.keyFile.isEmpty()) keyFile = overlay.keyFile;
             else if (QFileInfo::exists(defaultKeyFile)) keyFile = defaultKeyFile;
+#endif
         }
 
         // Exported: eval of a bare assignment leaves it out of thronectl's environment.

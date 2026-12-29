@@ -28,6 +28,8 @@ namespace RemoteApi {
         // remote_api_allow syntax.
         std::optional<QString> allow;
         ConfigSource listenSource = ConfigSource::Default;
+        // A loopback-only fallback chosen at runtime for an unavailable implicit default.
+        bool autoSelectedPort = false;
         ConfigSource keyFileSource = ConfigSource::Default;
         // Filled by HeadlessApi::CheckExplicitKeyFile (an explicit file, read once) or ResolveKeys.
         QByteArray key;
