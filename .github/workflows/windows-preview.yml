@@ -197,7 +197,7 @@ jobs:
             -NoNewWindow -Wait -PassThru -RedirectStandardOutput $checkOut -RedirectStandardError $checkErr
           $checkText = (Get-Content -LiteralPath $checkOut -Raw) + (Get-Content -LiteralPath $checkErr -Raw)
           if ($checkCli.ExitCode -notin 0, 1 -or [string]::IsNullOrWhiteSpace($checkText) -or $checkText -match '(?<!Digi)\bThrone\b') {
-            throw 'Windows headless diagnostics still expose upstream branding'
+            throw $checkText
           }
           $config = Join-Path $env:RUNNER_TEMP 'digithrone-smoke'
           $app = Start-Process -FilePath (Resolve-Path preview/DigiThrone.exe).Path -ArgumentList "-appdata `"$config`"" -WindowStyle Hidden -PassThru
