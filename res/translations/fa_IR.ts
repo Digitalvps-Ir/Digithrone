@@ -8864,6 +8864,34 @@ Add a running app, browse for an .exe, or pick a preset.</source>
 <context>
     <name>MainWindow</name>
     <message>
+        <source>Filter connections</source>
+        <translation>فیلتر اتصال‌ها</translation>
+    </message>
+    <message>
+        <source>Filter profiles</source>
+        <translation>فیلتر نمایه‌ها</translation>
+    </message>
+    <message>
+        <source>Jump to latest logs</source>
+        <translation>رفتن به تازه‌ترین گزارش‌ها</translation>
+    </message>
+    <message>
+        <source>Profile Groups</source>
+        <translation>گروه‌های نمایه‌ها</translation>
+    </message>
+    <message>
+        <source>Search logs</source>
+        <translation>جست‌وجوی گزارش‌ها</translation>
+    </message>
+    <message>
+        <source>Status</source>
+        <translation>وضعیت</translation>
+    </message>
+    <message>
+        <source>Status and Logs</source>
+        <translation>وضعیت و گزارش‌ها</translation>
+    </message>
+    <message>
         <source>Changing the order will prevent you from restoring the order before sorting. Are you sure you want to change the order?</source>
         <translation>پس از تغییر ترتیب، دیگر نمی‌توانید ترتیب پیش از مرتب‌سازی را بازیابی کنید. آیا مطمئن هستید که می‌خواهید ترتیب را تغییر دهید؟</translation>
     </message>
