@@ -407,7 +407,15 @@ jobs:
             gh release upload preview-windows-x64 $assets --clobber
             if ($LASTEXITCODE -ne 0) { throw 'Preview asset upload failed' }
             gh release edit preview-windows-x64 --title $env:RELEASE_TITLE --notes $env:RELEASE_NOTES --prerelease
+            if ($LASTEXITCODE -ne 0) { throw 'Preview release metadata update failed' }
+            # A release upload does not move its existing tag. Point the rolling
+            # preview at the exact commit whose assets just passed this run.
+            $updated = gh api --method PATCH "repos/$env:GITHUB_REPOSITORY/git/refs/tags/preview-windows-x64" `
+              -f "sha=$env:GITHUB_SHA" -F force=true --jq .object.sha
+            if ($LASTEXITCODE -ne 0 -or $updated.Trim() -ne $env:GITHUB_SHA) { throw 'Preview tag update failed' }
           } else {
             gh release create preview-windows-x64 $assets --target $env:GITHUB_SHA --prerelease --latest=false --title $env:RELEASE_TITLE --notes $env:RELEASE_NOTES
+            if ($LASTEXITCODE -ne 0) { throw 'Preview release creation failed' }
           }
-          if ($LASTEXITCODE -ne 0) { throw 'Preview release update failed' }
+          $tagTarget = gh api "repos/$env:GITHUB_REPOSITORY/git/ref/tags/preview-windows-x64" --jq .object.sha
+          if ($LASTEXITCODE -ne 0 -or $tagTarget.Trim() -ne $env:GITHUB_SHA) { throw 'Preview tag does not match the tested commit' }
