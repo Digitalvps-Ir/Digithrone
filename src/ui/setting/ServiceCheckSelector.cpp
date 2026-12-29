@@ -249,6 +249,7 @@ void ServiceCheckPicker::syncText() {
     const int room = width() - padding - style()->pixelMetric(QStyle::PM_MenuButtonIndicator, &option, this) - fontMetrics().averageCharWidth();
     const QString shown = fontMetrics().elidedText(full, Qt::ElideRight, qMax(room, 0));
     setText(QString(shown).replace(QLatin1Char('&'), QLatin1String("&&")));
+    setAccessibleName(full);
     setToolTip(shown == full ? QString() : full);
 }
 

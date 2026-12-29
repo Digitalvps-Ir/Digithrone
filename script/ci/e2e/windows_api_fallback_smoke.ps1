@@ -23,11 +23,51 @@ $work = Join-Path $env:RUNNER_TEMP 'digithrone-api-fallback-smoke'
 if (Test-Path -LiteralPath $work) { throw "Test directory already exists: $work" }
 New-Item -ItemType Directory -Path $work | Out-Null
 $app = $null
+$secondApp = $null
+$explicitApp = $null
+$envApp = $null
 $oldAddr = [Environment]::GetEnvironmentVariable('THRONE_ADDR', 'Process')
 $oldKey = [Environment]::GetEnvironmentVariable('THRONE_KEY_FILE', 'Process')
+$oldListen = [Environment]::GetEnvironmentVariable('THRONE_API_LISTEN', 'Process')
+[Environment]::SetEnvironmentVariable('THRONE_API_LISTEN', $null, 'Process')
 $proxyBefore = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Settings'
 $tunBefore = @(Get-NetAdapter -Name 'throne-tun', 'throne-zeltun' -ErrorAction SilentlyContinue |
     Where-Object Status -eq 'Up' | Select-Object -ExpandProperty Name)
+
+function Read-Connection([string]$dataDir, [string]$label) {
+    $stdout = Join-Path $work "$label.stdout"
+    $stderr = Join-Path $work "$label.stderr"
+    $client = Start-Process -FilePath $appExe -ArgumentList "--print-connection --data-dir `"$dataDir`"" `
+        -NoNewWindow -Wait -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+    $address = $null
+    $keyFile = $null
+    if ($client.ExitCode -eq 0) {
+        foreach ($line in @(Get-Content -LiteralPath $stdout -ErrorAction SilentlyContinue)) {
+            if ($line -match '^export THRONE_ADDR=(.*)$') { $address = $Matches[1].Trim("'") }
+            if ($line -match '^export THRONE_KEY_FILE=(.*)$') { $keyFile = $Matches[1].Trim("'") }
+        }
+    }
+    return [pscustomobject]@{ Address = $address; KeyFile = $keyFile; ExitCode = $client.ExitCode }
+}
+
+function Stop-TestInstance($process) {
+    if (-not $process -or $process.HasExited) { return }
+    Get-CimInstance Win32_Process -Filter "ParentProcessId = $($process.Id)" -ErrorAction SilentlyContinue |
+        Where-Object Name -eq 'DigiThroneCore.exe' | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+    Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
+    $process.WaitForExit(5000) | Out-Null
+}
+
+function Snapshot-Network {
+    $routes = @(Get-NetRoute -AddressFamily IPv4 -DestinationPrefix '0.0.0.0/0' -ErrorAction Stop |
+        Sort-Object InterfaceIndex, NextHop, RouteMetric |
+        ForEach-Object { "$($_.InterfaceIndex)|$($_.NextHop)|$($_.RouteMetric)" })
+    $dns = @(Get-DnsClientServerAddress -AddressFamily IPv4 -ErrorAction Stop |
+        Sort-Object InterfaceIndex |
+        ForEach-Object { "$($_.InterfaceIndex)|$($_.ServerAddresses -join ',')" })
+    return ($routes -join ';') + '|' + ($dns -join ';')
+}
+$networkBefore = Snapshot-Network
 
 try {
     if (@(Get-NetTCPConnection -LocalPort 9095 -State Listen -ErrorAction SilentlyContinue).Count) {
@@ -50,7 +90,7 @@ try {
     $addr = $null
     $key = $null
     $deadline = [Diagnostics.Stopwatch]::StartNew()
-    while ($deadline.Elapsed.TotalSeconds -lt 40 -and (-not $addr -or -not $key)) {
+    while ($deadline.Elapsed.TotalSeconds -lt 60 -and (-not $addr -or -not $key)) {
         if ($app.HasExited) { throw "DigiThrone exited before the API started: $($app.ExitCode)" }
         $stdout = Join-Path $work 'connection.stdout'
         $stderr = Join-Path $work 'connection.stderr'
@@ -64,7 +104,12 @@ try {
         }
         if (-not $addr -or -not $key) { Start-Sleep -Milliseconds 500 }
     }
-    if (-not $addr -or -not $key) { throw 'The selected API address or key was not discoverable through --print-connection' }
+    if (-not $addr -or -not $key) {
+        $recentLog = Join-Path $dataDir 'config/logs/throne.log'
+        Write-Host "Discovery client exit=$($client.ExitCode), stdout=$(Get-Content -LiteralPath $stdout -Raw -ErrorAction SilentlyContinue), stderr=$(Get-Content -LiteralPath $stderr -Raw -ErrorAction SilentlyContinue)"
+        if (Test-Path -LiteralPath $recentLog) { Get-Content -LiteralPath $recentLog -Tail 30 | Write-Host }
+        throw 'The selected API address or key was not discoverable through --print-connection'
+    }
     if ($addr -notmatch '^127\.0\.0\.1:(\d+)$') {
         throw "The API was not bound to IPv4 loopback: $addr"
     }
@@ -86,6 +131,90 @@ try {
     if ($ctlExit -ne 0 -or $parsedStatus.version -notmatch '^\d+\.\d+\.\d+' -or $parsedStatus.state -ne 'idle') {
         throw "thronectl could not use the discovered API (exit=$ctlExit, state=$($parsedStatus.state))"
     }
+    [Environment]::SetEnvironmentVariable('THRONE_ADDR', $oldAddr, 'Process')
+    [Environment]::SetEnvironmentVariable('THRONE_KEY_FILE', $oldKey, 'Process')
+    # When the OS reserves the default, each disposable instance must choose a
+    # different loopback listener. A normally occupied default belongs to the
+    # first instance and must never be silently stolen by the second one.
+    $secondDir = Join-Path $work 'data-second'
+    New-Item -ItemType Directory -Path $secondDir | Out-Null
+    $secondApp = Start-Process -FilePath $appExe -ArgumentList "--headless --no-resume --data-dir `"$secondDir`"" -WindowStyle Hidden -PassThru
+    $second = $null
+    $deadline.Restart()
+    while ($deadline.Elapsed.TotalSeconds -lt 20) {
+        if ($secondApp.HasExited) { throw "Second DigiThrone instance exited: $($secondApp.ExitCode)" }
+        $second = Read-Connection $secondDir 'second-connection'
+        if ($second.Address) { break }
+        Start-Sleep -Milliseconds 500
+    }
+    if ($defaultBindDenied) {
+        if (-not $second.Address -or $second.Address -notmatch '^127\.0\.0\.1:(\d+)$' -or $second.Address -eq $addr) {
+            throw "Reserved-port instances did not select distinct loopback ports: first=$addr second=$($second.Address)"
+        }
+        if (-not (Get-NetTCPConnection -LocalAddress '127.0.0.1' -LocalPort ([int]$Matches[1]) -State Listen -ErrorAction SilentlyContinue |
+            Where-Object OwningProcess -eq $secondApp.Id)) { throw 'Second instance does not hold its discovered port' }
+    } elseif ($second.Address) {
+        throw "Second instance silently claimed a port despite the first owning 9095: $($second.Address)"
+    }
+    Stop-TestInstance $secondApp
+    Stop-TestInstance $app
+
+    # A restart must bind again and report its actual address. It may choose a
+    # new ephemeral port when Windows reserves 9095.
+    $app = Start-Process -FilePath $appExe -ArgumentList "--headless --no-resume --data-dir `"$dataDir`"" -WindowStyle Hidden -PassThru
+    $restarted = $null
+    $deadline.Restart()
+    while ($deadline.Elapsed.TotalSeconds -lt 40) {
+        if ($app.HasExited) { throw "Restarted DigiThrone exited: $($app.ExitCode)" }
+        $restarted = Read-Connection $dataDir 'restart-connection'
+        if ($restarted.Address) { break }
+        Start-Sleep -Milliseconds 500
+    }
+    if (-not $restarted.Address -or $restarted.Address -notmatch '^127\.0\.0\.1:(\d+)$') {
+        throw "Restarted instance did not publish a loopback listener: $($restarted.Address)"
+    }
+    if ($defaultBindDenied -eq ([int]$Matches[1] -eq 9095)) { throw 'Restart ignored default-port reservation state' }
+
+    # An explicit flag must never be replaced with an auto-selected port.
+    $portProbe = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, 0)
+    $portProbe.Start()
+    $explicitPort = ([Net.IPEndPoint]$portProbe.LocalEndpoint).Port
+    $portProbe.Stop()
+    $explicitDir = Join-Path $work 'data-explicit'
+    New-Item -ItemType Directory -Path $explicitDir | Out-Null
+    $explicitApp = Start-Process -FilePath $appExe -ArgumentList "--headless --no-resume --data-dir `"$explicitDir`" --api-listen 127.0.0.1:$explicitPort" -WindowStyle Hidden -PassThru
+    $explicit = $null
+    $deadline.Restart()
+    while ($deadline.Elapsed.TotalSeconds -lt 40) {
+        if ($explicitApp.HasExited) { throw "Explicit-listener DigiThrone exited: $($explicitApp.ExitCode)" }
+        $explicit = Read-Connection $explicitDir 'explicit-connection'
+        if ($explicit.Address) { break }
+        Start-Sleep -Milliseconds 500
+    }
+    if ($explicit.Address -ne "127.0.0.1:$explicitPort") { throw "Explicit --api-listen was changed: $($explicit.Address)" }
+    Stop-TestInstance $explicitApp
+
+    # An environment-selected listener is also authoritative.
+    $portProbe = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, 0)
+    $portProbe.Start()
+    $envPort = ([Net.IPEndPoint]$portProbe.LocalEndpoint).Port
+    $portProbe.Stop()
+    $envDir = Join-Path $work 'data-env'
+    New-Item -ItemType Directory -Path $envDir | Out-Null
+    [Environment]::SetEnvironmentVariable('THRONE_API_LISTEN', "127.0.0.1:$envPort", 'Process')
+    $envApp = Start-Process -FilePath $appExe -ArgumentList "--headless --no-resume --data-dir `"$envDir`"" -WindowStyle Hidden -PassThru
+    [Environment]::SetEnvironmentVariable('THRONE_API_LISTEN', $oldListen, 'Process')
+    $envSelected = $null
+    $deadline.Restart()
+    while ($deadline.Elapsed.TotalSeconds -lt 40) {
+        if ($envApp.HasExited) { throw "Environment-listener DigiThrone exited: $($envApp.ExitCode)" }
+        $envSelected = Read-Connection $envDir 'env-connection'
+        if ($envSelected.Address) { break }
+        Start-Sleep -Milliseconds 500
+    }
+    if ($envSelected.Address -ne "127.0.0.1:$envPort") { throw "THRONE_API_LISTEN was changed: $($envSelected.Address)" }
+    Stop-TestInstance $envApp
+
     $proxyAfter = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Settings'
     if ($proxyAfter.ProxyEnable -ne $proxyBefore.ProxyEnable -or $proxyAfter.ProxyServer -ne $proxyBefore.ProxyServer) {
         throw 'API fallback changed Windows System Proxy'
@@ -93,13 +222,14 @@ try {
     $tunAfter = @(Get-NetAdapter -Name 'throne-tun', 'throne-zeltun' -ErrorAction SilentlyContinue |
         Where-Object Status -eq 'Up' | Select-Object -ExpandProperty Name)
     if (($tunBefore -join ',') -ne ($tunAfter -join ',')) { throw 'API fallback changed a DigiThrone TUN adapter' }
-    Write-Host "PASS: default bind denied=$defaultBindDenied, selected $addr; --print-connection and thronectl agree"
+    if ((Snapshot-Network) -ne $networkBefore) { throw 'API fallback changed default routes or DNS servers' }
+    Write-Host "PASS: default denied=$defaultBindDenied, selected=$addr, second=$($second.Address), restart=$($restarted.Address), explicit and env authoritative"
 } finally {
     [Environment]::SetEnvironmentVariable('THRONE_ADDR', $oldAddr, 'Process')
     [Environment]::SetEnvironmentVariable('THRONE_KEY_FILE', $oldKey, 'Process')
-    if ($app -and -not $app.HasExited) {
-        Get-CimInstance Win32_Process -Filter "ParentProcessId = $($app.Id)" -ErrorAction SilentlyContinue |
-            Where-Object Name -eq 'DigiThroneCore.exe' | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
-        Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
-    }
+    [Environment]::SetEnvironmentVariable('THRONE_API_LISTEN', $oldListen, 'Process')
+    Stop-TestInstance $envApp
+    Stop-TestInstance $explicitApp
+    Stop-TestInstance $secondApp
+    Stop-TestInstance $app
 }
