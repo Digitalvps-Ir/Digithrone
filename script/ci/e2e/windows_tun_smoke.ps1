@@ -151,18 +151,13 @@ function Restart-WithAppSplit([string]$mode, [string]$selectedApp, [int]$profile
     & python -c $python $dbPath $mode $selectedApp $engine
     if ($LASTEXITCODE -ne 0) { throw 'Could not set isolated split-tunnel settings' }
     $script:appProcess = Start-Process -FilePath $appExe -ArgumentList @('--headless', '--no-resume', '--data-dir', $dataDir) -PassThru -WindowStyle Hidden
-    Wait-For 'headless API connection after split change' 30 {
+    # The API address and key file belong to this disposable data directory and survive a
+    # process restart. Re-launching --print-connection here can hand off to the just-started
+    # instance instead of printing, making the test fail despite a healthy API.
+    Wait-For 'headless API after split change' 60 {
         if ($appProcess.HasExited) { throw "DigiThrone exited while starting split mode $mode" }
-        $client = Invoke-AppClient '--print-connection'
-        if ($client.Code -ne 0) { return $false }
-        foreach ($line in @($client.Out -split "`r?`n")) {
-            if ($line -match '^export (THRONE_ADDR|THRONE_KEY_FILE)=(.*)$') {
-                [Environment]::SetEnvironmentVariable($Matches[1], $Matches[2].Trim("'"), 'Process')
-            }
-        }
-        $env:THRONE_ADDR -and $env:THRONE_KEY_FILE
+        try { (Get-Status).core } catch { $false }
     }
-    Wait-For 'headless API after split change' 30 { try { (Get-Status).core } catch { $false } }
     Invoke-Ctl -arguments @('--timeout', '60s', 'tun', 'on') | Out-Null
     Invoke-Ctl -arguments @('--timeout', '90s', 'connect', "$profileId") | Out-Null
     $adapterName = if ($engine -eq 'zeltun') { 'throne-zeltun' } else { 'throne-tun' }

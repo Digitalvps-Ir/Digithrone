@@ -602,6 +602,12 @@ namespace Configs {
                         if (server.isEmpty() || outbound.contains("detour") ||
                             server == QLatin1String("127.0.0.1") || server == QLatin1String("::1") ||
                             server.compare(QLatin1String("localhost"), Qt::CaseInsensitive) == 0) continue;
+                        if (outbound.contains("network_strategy") || outbound.contains("network_type") ||
+                            outbound.contains("fallback_network_type") || outbound.contains("inet4_bind_address") ||
+                            outbound.contains("inet6_bind_address")) {
+                            ctx.error = "Proxy uplink selection conflicts with an outbound's existing network or source-address binding";
+                            return;
+                        }
                         outbound["bind_interface"] = proxyInterface;
                         ctx.outbounds.replace(index, outbound);
                         ++bound;
