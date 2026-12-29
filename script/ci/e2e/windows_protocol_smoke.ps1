@@ -140,14 +140,32 @@ try {
         @{ label = 'IKEv2'; type = 'ikev2'; serverTag = 'ikev2-fixture';
            outbound = @{ type = 'ikev2-client'; tag = 'ikev2-smoke'; server = '127.0.0.1'; server_port = 19500;
                          nat_traversal_port = 19501; pre_shared_key = $psk; system = $false } },
-        @{ label = 'OpenVPN'; type = 'openvpn'; serverTag = 'openvpn-fixture';
-           outbound = @{ type = 'openvpn-client'; tag = 'openvpn-smoke'; server = '127.0.0.1'; server_port = 11945;
-                         network = 'udp'; username = 'fixture'; password = $userPassword;
-                         tls = @{ server_name = 'localhost'; certificate_path = $cert }; system = $false } }
+        @{ label = 'OpenVPN'; type = 'openvpn'; serverTag = 'openvpn-fixture' }
     )
     foreach ($profile in $profiles) {
-        $file = Join-Path $work ("$($profile.label).json")
-        @{ outbounds = @($profile.outbound) } | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath $file -Encoding utf8
+        if ($profile.label -eq 'OpenVPN') {
+            # Exercise the user-facing .ovpn importer, including embedded CA
+            # and credentials, before testing the actual VPN data path.
+            $file = Join-Path $work 'OpenVPN.ovpn'
+            $ovpn = @"
+client
+dev tun
+proto udp
+remote 127.0.0.1 11945
+remote-cert-tls server
+<ca>
+$(Get-Content -LiteralPath $cert -Raw)
+</ca>
+<auth-user-pass>
+fixture
+$userPassword
+</auth-user-pass>
+"@
+            Set-Content -LiteralPath $file -Value $ovpn -Encoding utf8
+        } else {
+            $file = Join-Path $work ("$($profile.label).json")
+            @{ outbounds = @($profile.outbound) } | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath $file -Encoding utf8
+        }
         $imported = Invoke-Ctl -arguments @('--json', 'import', $file) | ConvertFrom-Json
         if ($imported.imported -ne 1 -or @($imported.profile_ids).Count -ne 1) {
             throw "$($profile.label) import failed"
