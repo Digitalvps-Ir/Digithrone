@@ -255,7 +255,8 @@ namespace Engine::Preflight {
         // ---- 1. build
 
         void preflightBuild(PreflightReport &report) {
-            QStringList fields{QStringLiteral("Throne " NKR_VERSION), QStringLiteral("Qt ") + QString::fromLatin1(qVersion()),
+            QStringList fields{QStringLiteral("%1 " NKR_VERSION).arg(QString::fromLatin1(HeadlessCli::kProgramName)),
+                               QStringLiteral("Qt ") + QString::fromLatin1(qVersion()),
                                QSysInfo::prettyProductName() + QLatin1Char(' ') + QSysInfo::currentCpuArchitecture()};
 #ifdef Q_OS_UNIX
             fields << QStringLiteral("kernel ") + QSysInfo::kernelVersion();

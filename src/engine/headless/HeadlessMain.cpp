@@ -376,10 +376,11 @@ namespace Engine {
                 headlessMainPrint(stdout, HeadlessCli::HelpText(parser).trimmed());
                 return ExitCode::Ok;
             case HeadlessCli::ParseOutcome::Version:
-                headlessMainPrint(stdout, QStringLiteral("Throne " NKR_VERSION));
+                headlessMainPrint(stdout, QStringLiteral("%1 " NKR_VERSION).arg(QString::fromLatin1(HeadlessCli::kProgramName)));
                 return ExitCode::Ok;
             case HeadlessCli::ParseOutcome::Usage:
-                headlessMainPrint(stderr, message + QStringLiteral("\nThe options: Throne --headless --help"));
+                headlessMainPrint(stderr, message + QStringLiteral("\nThe options: %1 --headless --help")
+                                                    .arg(QString::fromLatin1(HeadlessCli::kProgramName)));
                 return ExitCode::Usage;
             case HeadlessCli::ParseOutcome::Run:
                 break;
@@ -505,7 +506,7 @@ namespace Engine {
         QString restartWhy;
         const auto restartMode = HeadlessCli::EffectiveRestartMode(options.restartMode, env, bootParentPid, &restartWhy);
         QStringList bootFields{
-            QStringLiteral("Throne " NKR_VERSION " headless"),
+            QStringLiteral("%1 " NKR_VERSION " headless").arg(QString::fromLatin1(HeadlessCli::kProgramName)),
             "PID " + QString::number(QCoreApplication::applicationPid()),
             "started by " + options.trigger,
             "data dir " + wdText + " (" + options.dataDirSource + ")",

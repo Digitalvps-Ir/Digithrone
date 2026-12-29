@@ -11,6 +11,12 @@
 
 // Command line and environment of "Throne --headless" and its client modes.
 namespace Engine::HeadlessCli {
+#ifdef Q_OS_WIN
+    inline constexpr char kProgramName[] = "DigiThrone";
+#else
+    inline constexpr char kProgramName[] = "Throne";
+#endif
+
     enum class RestartMode { Auto, Exit, Exec };
 
     enum class ClientMode { None, Health, PrintConnection, Check };
