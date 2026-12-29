@@ -38,6 +38,14 @@ try {
     try { $probe.Start() } catch [Net.Sockets.SocketException] { $defaultBindDenied = $true } finally { $probe.Stop() }
 
     $dataDir = Join-Path $work 'data'
+    New-Item -ItemType Directory -Path $dataDir | Out-Null
+    $coldOut = Join-Path $work 'cold.stdout'
+    $coldErr = Join-Path $work 'cold.stderr'
+    $cold = Start-Process -FilePath $appExe -ArgumentList "--print-connection --data-dir `"$dataDir`"" `
+        -NoNewWindow -Wait -PassThru -RedirectStandardOutput $coldOut -RedirectStandardError $coldErr
+    if ($cold.ExitCode -eq 0 -or (Get-Content -LiteralPath $coldOut -Raw -ErrorAction SilentlyContinue) -match 'THRONE_ADDR=') {
+        throw '--print-connection guessed an API address without a running instance'
+    }
     $app = Start-Process -FilePath $appExe -ArgumentList "--headless --no-resume --data-dir `"$dataDir`"" -WindowStyle Hidden -PassThru
     $addr = $null
     $key = $null
@@ -63,6 +71,10 @@ try {
     $selectedPort = [int]$Matches[1]
     if ($defaultBindDenied -eq ($selectedPort -eq 9095)) {
         throw "Unexpected API port $selectedPort (default bind denied: $defaultBindDenied)"
+    }
+    if (-not (Get-NetTCPConnection -LocalAddress '127.0.0.1' -LocalPort $selectedPort -State Listen -ErrorAction SilentlyContinue |
+        Where-Object OwningProcess -eq $app.Id)) {
+        throw "The discovered address is not held by the running DigiThrone process: $addr"
     }
     [Environment]::SetEnvironmentVariable('THRONE_ADDR', $addr, 'Process')
     [Environment]::SetEnvironmentVariable('THRONE_KEY_FILE', $key, 'Process')
