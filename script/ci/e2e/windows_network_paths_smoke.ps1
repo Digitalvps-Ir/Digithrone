@@ -1,0 +1,47 @@
+#Requires -Version 7.2
+<# Generated-config check on a disposable Windows runner. Never changes the runner's routes. #>
+param([Parameter(Mandatory)][string]$AppDir, [Parameter(Mandatory)][string]$SourceDataDir)
+
+$ErrorActionPreference = 'Stop'
+if ($env:GITHUB_ACTIONS -ne 'true' -or -not $env:RUNNER_TEMP) {
+    throw 'This smoke test is restricted to an ephemeral GitHub Actions runner'
+}
+$app = Join-Path $AppDir 'DigiThrone.exe'
+$work = Join-Path $env:RUNNER_TEMP 'digithrone-network-paths'
+$data = Join-Path $work 'data'
+$dump = Join-Path $work 'dump'
+New-Item -ItemType Directory -Force -Path $data,$dump | Out-Null
+Copy-Item -Path (Join-Path $SourceDataDir '*') -Destination $data -Recurse -Force
+
+$nic = Get-NetAdapter | Where-Object {
+    $_.Status -eq 'Up' -and $_.Name -notmatch 'throne-(tun|zeltun)' -and
+    (Get-NetIPConfiguration -InterfaceIndex $_.ifIndex).IPv4DefaultGateway
+} | Select-Object -First 1
+if (-not $nic) { throw 'Runner has no active physical uplink with a gateway' }
+
+$db = Join-Path $data 'config/throne.db'
+$seed = 'import json,sqlite3,sys; db=sqlite3.connect(sys.argv[1]); iface=sys.argv[2]; rule=json.dumps({"app":"curl.exe","interface":iface},separators=(",",":")); data=[("tun_engine","sing-box"),("vpn_uplink_interface",iface),("app_uplink_rules",json.dumps([rule]))]; db.executemany("INSERT INTO settings (key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",data); db.commit(); db.close()'
+& python -c $seed $db $nic.Name
+if ($LASTEXITCODE -ne 0) { throw 'Could not seed network-path settings' }
+
+$stdout = Join-Path $work 'dump.out'
+$stderr = Join-Path $work 'dump.err'
+$process = Start-Process -FilePath $app -ArgumentList @('-dump-configs',"`"$dump`"",'-appdata',"`"$data`"") `
+    -Wait -PassThru -NoNewWindow -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+if ($process.ExitCode -ne 0) { throw "Config dump failed with $($process.ExitCode)" }
+
+$matched = $false
+foreach ($file in Get-ChildItem -LiteralPath $dump -Filter 'profile-*.tun.json') {
+    $document = Get-Content -LiteralPath $file.FullName -Raw | ConvertFrom-Json
+    if ($document.error -or -not $document.singbox) { continue }
+    $route = $document.singbox.route
+    $outbound = @($document.singbox.outbounds | Where-Object tag -eq 'digithrone-uplink-direct-0' | Select-Object -First 1)
+    $rule = @($route.rules | Where-Object { $_.process_name -eq 'curl.exe' -and $_.outbound -eq 'digithrone-uplink-direct-0' })
+    if ($route.default_interface -eq $nic.Name -and -not $route.auto_detect_interface -and
+        $outbound.Count -eq 1 -and $outbound[0].bind_interface -eq $nic.Name -and $rule.Count -eq 1) {
+        $matched = $true
+        break
+    }
+}
+if (-not $matched) { throw 'No generated TUN config contained the VPN and per-app physical path bindings' }
+Write-Host 'PASS: generated TUN config binds the VPN and selected app to the physical uplink'

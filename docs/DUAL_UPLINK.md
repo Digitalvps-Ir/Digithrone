@@ -1,0 +1,18 @@
+# Physical network paths (Windows preview)
+
+DigiThrone can bind the sing-box proxy uplink to a chosen Windows network interface and send selected applications directly through a chosen interface. Find both controls in **Split Tunneling → Network paths**. **Automatic** keeps the existing Windows default-route behavior.
+
+## Scope and precedence
+
+- This setting applies to traffic captured by the built-in sing-box TUN. It does not alter Windows adapter metrics, the default route, Wi-Fi association, or Ethernet settings.
+- An explicit per-app physical path routes that app directly and takes precedence over the existing split-tunneling include/exclude list. Other apps continue to follow the selected routing profile.
+- Interface names are local to this computer. They are stored as host settings and are not moved with portable profile backups.
+- Only active interfaces with a usable address appear. If a selected interface disappears, configuration generation fails with an error instead of silently switching that rule to another interface.
+- Application DNS still follows DigiThrone's DNS rules and Windows resolver behavior. This preview does not guarantee that each app's DNS queries use the same physical interface as its data connection.
+- The proxy uplink selector supports sing-box proxy outbounds. Xray and VPN endpoints, including WireGuard, OpenVPN and IKEv2, are not covered by that selector yet. The Zeltun engine and verbatim Raw routes do not support these physical-path settings.
+
+The app's own System Proxy may redirect a program to the mixed listener before TUN process matching. For accurate per-program physical routing, test that program with System Proxy off on a disposable machine or ensure it does not explicitly use the system proxy.
+
+## Verification
+
+`script/ci/e2e/network_paths_smoke.cpp` tests the persisted rule parser. The Windows preview workflow builds the app, runs the existing disposable TUN fixture, and then checks generated sing-box routing and outbound bindings in `windows_network_paths_smoke.ps1`. A separate two-uplink live test is still required before describing this feature as generally reliable.

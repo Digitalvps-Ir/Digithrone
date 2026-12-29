@@ -371,6 +371,12 @@ jobs:
         timeout-minutes: 9
         run: |
           pwsh -NoProfile -File script/ci/e2e/windows_tun_smoke.ps1 -AppDir (Resolve-Path preview).Path -Thronectl "$env:RUNNER_TEMP\thronectl.exe" -Fixtures (Resolve-Path script/ci/smoke_fixtures.py).Path
+      - name: Check dual-uplink config generation without changing Windows routes
+        shell: pwsh
+        run: |
+          pwsh -NoProfile -File script/ci/e2e/windows_network_paths_smoke.ps1 `
+            -AppDir (Resolve-Path preview).Path `
+            -SourceDataDir "$env:RUNNER_TEMP\digithrone-tun-smoke\data"
       - name: Checksums and tested Windows artifacts
         shell: pwsh
         run: |

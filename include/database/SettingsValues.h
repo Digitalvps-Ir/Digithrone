@@ -252,6 +252,10 @@ namespace Configs {
         QStringList split_tunnel_apps = {};
         // Route DNS per app as well: included apps use remote DNS, excluded/other apps use direct DNS.
         bool split_tunnel_dns = true;
+        // Host-local physical interface choice. Empty means let Windows select the uplink.
+        QString vpn_uplink_interface = "";
+        // Each entry is a JSON object with app and interface strings. Host-only: NIC names differ between PCs.
+        QStringList app_uplink_rules = {};
         // TUN implementation: "sing-box" (built-in) or "zeltun" (lightweight Windows Wintun engine).
         QString tun_engine = "sing-box";
 #ifdef Q_OS_WIN
