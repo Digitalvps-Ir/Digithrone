@@ -25,6 +25,17 @@ void MainWindow::retranslateAll() {
     QStringList groupTabTitles;
     for (int i = 0; i < ui->tabWidget->count(); ++i) groupTabTitles << ui->tabWidget->tabText(i);
     ui->retranslateUi(this);
+    // Names set in code are cached by accessibility clients; refresh them
+    // alongside the visible text when the language changes.
+    ui->data_view->setAccessibleName(tr("Status"));
+    ui->profilesTableView->setAccessibleName(tr("Profiles"));
+    ui->tabWidget->setAccessibleName(tr("Profile Groups"));
+    ui->stats_widget->setAccessibleName(tr("Status and Logs"));
+    ui->connections->setAccessibleName(tr("Connections"));
+    ui->masterLogBrowser->setAccessibleName(tr("Logs"));
+    ui->logSearchEdit->setAccessibleName(tr("Search logs"));
+    ui->logSearchCase->setAccessibleName(tr("Match case"));
+    ui->logSearchRegex->setAccessibleName(tr("Regular expression"));
     for (int i = 0; i < groupTabTitles.size() && i < ui->tabWidget->count(); ++i)
         ui->tabWidget->setTabText(i, groupTabTitles.at(i));
 
@@ -42,20 +53,26 @@ void MainWindow::retranslateAll() {
     if (auto *filterButton = ui->tabWidget->findChild<QToolButton *>(QStringLiteral("profilesFilterButton"))) {
         filterButton->setToolTip(QStringLiteral("%1 (%2)").arg(filterButton->isChecked() ? tr("Disable Filter") : tr("Enable Filter"),
                                                     QKeySequence(QKeySequence::Find).toString(QKeySequence::NativeText)));
+        filterButton->setAccessibleName(tr("Filter profiles"));
     }
 
     // Connections, logs and traffic graph corners.
     if (connectionsFilterButton != nullptr)
         connectionsFilterButton->setToolTip(connectionsFilterButton->isChecked() ? tr("Disable Filter") : tr("Enable Filter"));
+    if (connectionsFilterButton != nullptr) connectionsFilterButton->setAccessibleName(tr("Filter connections"));
     if (connectionCloseAllButton != nullptr)
         connectionCloseAllButton->setToolTip(tr("Close every connection listed below"));
+    if (connectionCloseAllButton != nullptr) connectionCloseAllButton->setAccessibleName(connectionCloseAllButton->toolTip());
     if (graphOptionsButton != nullptr)
         graphOptionsButton->setToolTip(tr("Graph options"));
+    if (graphOptionsButton != nullptr) graphOptionsButton->setAccessibleName(graphOptionsButton->toolTip());
     syncConnectionExpandButton();
     if (logFilterButton != nullptr)
         logFilterButton->setToolTip(logFilterButton->isChecked() ? tr("Disable Filter") : tr("Enable Filter"));
+    if (logFilterButton != nullptr) logFilterButton->setAccessibleName(tr("Filter logs"));
     if (logJumpLatestButton != nullptr)
         logJumpLatestButton->setToolTip(tr("Scroll to the newest logs and keep following them."));
+    if (logJumpLatestButton != nullptr) logJumpLatestButton->setAccessibleName(tr("Jump to latest logs"));
     updateLogStatus();
 
     // Command palette (the popup caches its labels and sections: rebuild it on next open).
