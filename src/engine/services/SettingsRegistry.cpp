@@ -407,7 +407,7 @@ namespace Engine::SettingsRegistryImpl {
             return {};
         }
         return QStringLiteral("\"clash_listen_addr\" %1 would open the Clash API to other hosts without a secret; keep it on 127.0.0.1, "
-                              "or set the Clash API secret in Throne's settings first")
+                              "or set the Clash API secret in DigiThrone's settings first")
             .arg(host);
     }
 } // namespace Engine::SettingsRegistryImpl
@@ -429,7 +429,7 @@ namespace Engine::SettingsRegistry {
             return ServiceError{503, QStringLiteral("exiting"), QStringLiteral("DigiThrone is shutting down")};
         }
         if (IsBeingEdited(EditTarget::Settings)) {
-            return ServiceError{409, QStringLiteral("editing"), QStringLiteral("Throne's settings window is open; close it and try again")};
+            return ServiceError{409, QStringLiteral("editing"), QStringLiteral("DigiThrone's settings window is open; close it and try again")};
         }
 
         SettingsRegistryImpl::Patch pending(settings);
@@ -449,7 +449,7 @@ namespace Engine::SettingsRegistry {
         }
         if (context.systemProxyOn && pending.changes(&Settings::disable_mixed_inbound) && pending.value(&Settings::disable_mixed_inbound)) {
             return ServiceError{409, QStringLiteral("mixed_inbound_disabled"),
-                                QStringLiteral("The system proxy needs Throne's mixed inbound; turn the system proxy off first")};
+                                QStringLiteral("The system proxy needs DigiThrone's mixed inbound; turn the system proxy off first")};
         }
         // The core refuses an empty NTP interval, which would fail every start.
         if ((pending.touches(QStringLiteral("ntp_enabled")) || pending.touches(QStringLiteral("ntp_interval"))) &&
