@@ -215,6 +215,7 @@ namespace Engine::HeadlessCli {
     } // namespace
 
     void AddOptions(QCommandLineParser &parser) {
+        const QString programName = QString::fromLatin1(kProgramName);
         // Before any option: the default compacted mode would split -appdata or -headless into single letters.
         parser.setSingleDashWordOptionMode(QCommandLineParser::ParseAsLongOptions);
         parser.setApplicationDescription(
@@ -241,9 +242,9 @@ namespace Engine::HeadlessCli {
                           "DIR"});
 #endif
         parser.addOption({kRestartMode,
-                          "What a restart request (exit code 75) does: exit leaves it to the service manager, exec re-runs Throne "
-                          "in place (on Windows: starts a new Throne process), auto picks exit under systemd, launchd, a container "
-                          "init or as a Windows service and exec otherwise (THRONE_RESTART_MODE). Default: auto.",
+                          QStringLiteral("What a restart request (exit code 75) does: exit leaves it to the service manager, exec re-runs %1 "
+                                         "in place (on Windows: starts a new %1 process), auto picks exit under systemd, launchd, a container "
+                                         "init or as a Windows service and exec otherwise (THRONE_RESTART_MODE). Default: auto.").arg(programName),
                           "MODE"});
         parser.addOption({kNoResume, "Do not reconnect the last profile at start (THRONE_RESUME=0)."});
         parser.addOption({kNoKillSwitch,
@@ -258,8 +259,8 @@ namespace Engine::HeadlessCli {
                           "127.0.0.1:9095, unless the settings enable the API.",
                           "LISTEN"});
         parser.addOption({kApiKeyFile,
-                          "Throne API key file; it must exist (create it with: thronectl keygen -o FILE) "
-                          "(THRONE_API_KEY_FILE). Default: <data dir>/config/api.key, created on the first start.",
+                          QStringLiteral("%1 API key file; it must exist (create it with: thronectl keygen -o FILE) "
+                                         "(THRONE_API_KEY_FILE). Default: <data dir>/config/api.key, created on the first start.").arg(programName),
                           "FILE"});
         parser.addOption({kApiAdminLan,
                           "Accept management requests from the local network, not only from this device "
@@ -273,8 +274,8 @@ namespace Engine::HeadlessCli {
                           "Ask the running instance for its health and print one JSON line; exit 0 healthy, 1 not healthy "
                           "or starting, 2 no answer."});
         parser.addOption({kPrintConnection,
-                          "Print \"export THRONE_ADDR=...\" and \"export THRONE_KEY_FILE=...\" lines for thronectl: "
-                          "eval \"$(Throne --print-connection)\"."});
+                          QStringLiteral("Print \"export THRONE_ADDR=...\" and \"export THRONE_KEY_FILE=...\" lines for thronectl: "
+                                         "eval \"$(%1 --print-connection)\".").arg(programName)});
         parser.addOption({kCheck, "Check whether this host can run DigiThrone headless (data dir, TLS, core, Tun, kill switch, ports) "
                                   "and print one line per item."});
         // Registered everywhere so that Parse can name the platform instead of reporting an unknown option.
@@ -405,6 +406,7 @@ namespace Engine::HeadlessCli {
     }
 
     QString HelpText(const QCommandLineParser &parser) {
+        const QString programName = QString::fromLatin1(kProgramName);
         QString text = parser.helpText() + QStringLiteral(
             "\n"
             "Environment:\n"
@@ -418,19 +420,19 @@ namespace Engine::HeadlessCli {
             "      never appeared); --health: not healthy or still starting; --check: an item failed\n"
             "  2   --health: no instance answered; --print-connection: the API is off or not listening, or its key is not\n"
             "      in a file\n"
-            "  3   the data directory is in use by another Throne\n"
+            "  3   the data directory is in use by another %1\n"
             "  64  bad option, option value or environment value; --service not started by the Windows service manager\n"
-            "  70  the core kept failing and Throne gave up, or it was not usable for 60 s (see Recovery)\n"
+            "  70  the core kept failing and %1 gave up, or it was not usable for 60 s (see Recovery)\n"
             "  71  the progress watchdog found the engine stuck (a profile connecting for 180 s or stopping for 90 s)\n"
             "  75  restart requested (thronectl restart, SIGHUP, backup restore) with --restart-mode exit, or as a\n"
             "      Windows service\n"
             "  78  configuration error (data directory, API key file, API listener, unusable database file)\n"
             "\n"
             "Recovery:\n"
-            "  If saved settings keep Throne unreachable (kill switch, Tun), start it once with --no-resume\n"
+            "  If saved settings keep %1 unreachable (kill switch, Tun), start it once with --no-resume\n"
             "  --no-kill-switch: no profile starts and the kill switch stays off for that run, so thronectl on this host\n"
-            "  can change the settings. After three boots in a row without a working core, Throne stays up (degraded\n"
-            "  core_gave_up) instead of exiting 70 or 71, so the API stays reachable.\n");
+            "  can change the settings. After three boots in a row without a working core, %1 stays up (degraded\n"
+            "  core_gave_up) instead of exiting 70 or 71, so the API stays reachable.\n").arg(programName);
 #ifdef Q_OS_WIN
         text += QStringLiteral(
             "\n"
@@ -531,7 +533,7 @@ namespace Engine::HeadlessCli {
             *why = "Windows service";
             return RestartMode::Exit;
         }
-        *why = "not a Windows service; a new Throne process starts";
+        *why = "not a Windows service; a new DigiThrone process starts";
         return RestartMode::Exec;
 #else
         // Set by the image that exec'd us: the launching shell may be gone and our new parent says nothing about a supervisor.

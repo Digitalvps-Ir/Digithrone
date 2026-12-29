@@ -774,13 +774,13 @@ namespace Engine::Preflight {
             Q_UNUSED(core)
             Q_UNUSED(corePath)
             if (Configs::KnownAdmin().value_or(false)) {
-                report.ok(QStringLiteral("Tun: available (Throne runs elevated)"));
+                report.ok(QStringLiteral("Tun: available (DigiThrone runs elevated)"));
             } else if (preflightCoreGranted()) {
                 report.ok(QStringLiteral("Tun: available (the core runs elevated through its scheduled task)"));
             } else {
-                report.warn(QStringLiteral("Tun: unavailable: neither Throne nor its core runs elevated") + preflightGrantState() + remembered,
-                            {QStringLiteral("grant the core administrator rights once from the Throne window (Tun mode asks for it), run "
-                                            "Throne from an elevated prompt, or as a Windows service (Throne --headless --service)")});
+                report.warn(QStringLiteral("Tun: unavailable: neither DigiThrone nor its core runs elevated") + preflightGrantState() + remembered,
+                            {QStringLiteral("grant the core administrator rights once from the DigiThrone window (Tun mode asks for it), run "
+                                            "DigiThrone from an elevated prompt, or as a Windows service (DigiThrone --headless --service)")});
             }
 #else
             Q_UNUSED(core)
@@ -866,14 +866,14 @@ namespace Engine::Preflight {
             Q_UNUSED(core)
             Q_UNUSED(corePath)
             if (Configs::KnownAdmin().value_or(false)) {
-                report.ok(QStringLiteral("kill switch: available (Throne runs elevated); ") + setting);
+                report.ok(QStringLiteral("kill switch: available (DigiThrone runs elevated); ") + setting);
             } else if (preflightCoreGranted()) {
                 report.ok(QStringLiteral("kill switch: available (the core runs elevated through its scheduled task); ") + setting);
             } else {
-                report.warn(QStringLiteral("kill switch: unavailable: neither Throne nor its core runs elevated") + preflightGrantState() +
+                report.warn(QStringLiteral("kill switch: unavailable: neither DigiThrone nor its core runs elevated") + preflightGrantState() +
                                 QStringLiteral("; ") + setting,
-                            {QStringLiteral("grant the core administrator rights once from the Throne window, run Throne elevated, or "
-                                            "as a Windows service (Throne --headless --service)")});
+                            {QStringLiteral("grant the core administrator rights once from the DigiThrone window, run DigiThrone elevated, or "
+                                            "as a Windows service (DigiThrone --headless --service)")});
             }
 #else
             Q_UNUSED(core)
@@ -1124,7 +1124,7 @@ namespace Engine::Preflight {
             QList<PreflightListener> listeners;
             if (api.enabled) {
                 PreflightListener listener;
-                listener.label = QStringLiteral("the Throne API, ") + api.source;
+                listener.label = QStringLiteral("the %1 API, ").arg(QString::fromLatin1(HeadlessCli::kProgramName)) + api.source;
                 listener.address = api.bind;
                 listener.port = api.port;
                 listener.change = QStringLiteral("pick another: --api-listen 127.0.0.1:PORT");
@@ -1223,6 +1223,18 @@ namespace Engine::Preflight {
                         break;
                     }
                     case PreflightBind::Denied:
+#ifdef Q_OS_WIN
+                        if (listener.byCore) {
+                            report.warn(QStringLiteral("port %1 (%2): Windows denied the bind (%3); this port may be reserved or excluded")
+                                            .arg(where, listener.label, error),
+                                        listener.fixes);
+                        } else {
+                            report.fail(QStringLiteral("port %1 (%2): Windows denied the bind (%3); this port may be reserved or excluded")
+                                            .arg(where, listener.label, error),
+                                        {QStringLiteral("choose another --api-listen port and check Windows TCP exclusions with "
+                                                        "netsh interface ipv4 show excludedportrange protocol=tcp")});
+                        }
+#else
                         if (listener.byCore) {
                             report.warn(QStringLiteral("port %1 (%2): this user may not listen on it; the core can only as root or with "
                                                        "CAP_NET_BIND_SERVICE")
@@ -1234,6 +1246,7 @@ namespace Engine::Preflight {
                                             .arg(where, listener.label),
                                         listener.fixes);
                         }
+#endif
                         break;
                     case PreflightBind::NoAddress:
                         if (listener.mayWaitForAddress) {
@@ -1282,6 +1295,7 @@ namespace Engine::Preflight {
 
         void preflightHost(PreflightReport &report, const Configs::SettingsValues &settings, const Bootstrap::DataDir &dataDir,
                            const PreflightInstance &instance) {
+            const QString programName = QString::fromLatin1(HeadlessCli::kProgramName);
 #ifdef Q_OS_WIN
             constexpr Qt::CaseSensitivity pathCase = Qt::CaseInsensitive;
 #else
@@ -1289,14 +1303,15 @@ namespace Engine::Preflight {
 #endif
             if (const auto other = Sys::HostPresence::OtherHeadless(); other.has_value()) {
                 if (QDir::cleanPath(other->dataDir).compare(QDir::cleanPath(dataDir.wd.absolutePath()), pathCase) == 0) {
-                    report.info(QStringLiteral("host: the headless Throne of this data dir runs (PID %1)").arg(other->pid));
+                    report.info(QStringLiteral("host: the headless %1 of this data dir runs (PID %2)")
+                                    .arg(programName, QString::number(other->pid)));
                 } else {
-                    report.info(QStringLiteral("host: another headless Throne runs on this computer (PID %1, data dir %2, version %3); only "
-                                               "one Throne can run Tun at a time")
-                                    .arg(QString::number(other->pid), preflightNative(other->dataDir), other->version));
+                    report.info(QStringLiteral("host: another headless %1 runs on this computer (PID %2, data dir %3, version %4); only "
+                                               "one %1 can run Tun at a time")
+                                    .arg(programName, QString::number(other->pid), preflightNative(other->dataDir), other->version));
                 }
             } else {
-                report.info(QStringLiteral("host: no other headless Throne on this computer"));
+                report.info(QStringLiteral("host: no other headless %1 on this computer").arg(programName));
             }
             const QString conflict = Sys::HostTun::Conflict(settings.vpn_tun_ipv4_cidr, 0);
             if (conflict.isEmpty()) {
@@ -1316,8 +1331,8 @@ namespace Engine::Preflight {
                                  .arg(lanOwner)});
             } else {
                 report.warn(QStringLiteral("Tun owner: %1").arg(conflict),
-                            {QStringLiteral("stop the other Throne or VPN before turning Tun on; when it only holds the Tun address, "
-                                            "thronectl settings set tun_ipv4_cidr=CIDR also works")});
+                            {QStringLiteral("stop the other %1 or VPN before turning Tun on; when it only holds the Tun address, "
+                                            "thronectl settings set tun_ipv4_cidr=CIDR also works").arg(programName)});
             }
         }
 
@@ -1353,19 +1368,20 @@ namespace Engine::Preflight {
             if (options.service) {
                 parts << QStringLiteral("the Windows SCM (--service: start progress, RUNNING and the exit code are reported)");
                 mode = HeadlessCli::RestartMode::Exit;
-                why = QStringLiteral("--service: the service's recovery actions start Throne again (sc failure, sc failureflag 1)");
+                why = QStringLiteral("--service: the service's recovery actions start DigiThrone again (sc failure, sc failureflag 1)");
             } else if (parts.isEmpty()) {
-                parts << QStringLiteral("none (Throne --headless --service runs under the Windows SCM, where a restart request exits with 75 "
+                parts << QStringLiteral("none (DigiThrone --headless --service runs under the Windows SCM, where a restart request exits with 75 "
                                         "for the service's recovery actions)");
             }
-            const QString execText = QStringLiteral("starts Throne again as a new process, which waits for this one to exit");
+            const QString execText = QStringLiteral("starts DigiThrone again as a new process, which waits for this one to exit");
 #else
             if (parts.isEmpty()) parts << QStringLiteral("no service manager detected");
             const QString execText = QStringLiteral("re-executes Throne in place");
 #endif
             const QString restart = mode == HeadlessCli::RestartMode::Exec
                                         ? execText
-                                        : QStringLiteral("exits with 75 for the service manager to start Throne again");
+                                        : QStringLiteral("exits with 75 for the service manager to start %1 again")
+                                              .arg(QString::fromLatin1(HeadlessCli::kProgramName));
             report.info(QStringLiteral("supervisor: %1; a restart request %2 (restart mode %3: %4)")
                             .arg(parts.join(QStringLiteral(", ")), restart, HeadlessCli::RestartModeName(mode), why));
         }

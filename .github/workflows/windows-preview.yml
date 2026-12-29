@@ -181,6 +181,14 @@ jobs:
           if ($cli.ExitCode -ne 0 -or $reported -ne "DigiThrone $env:APP_VERSION") {
             throw "CLI branding/version mismatch: exit=$($cli.ExitCode), stdout='$reported', stderr='$(Get-Content -LiteralPath $stderr -Raw)'"
           }
+          $helpOut = Join-Path $env:RUNNER_TEMP 'digithrone-help.stdout'
+          $helpErr = Join-Path $env:RUNNER_TEMP 'digithrone-help.stderr'
+          $helpCli = Start-Process -FilePath (Resolve-Path preview/DigiThrone.exe).Path -ArgumentList '--headless', '--help' `
+            -NoNewWindow -Wait -PassThru -RedirectStandardOutput $helpOut -RedirectStandardError $helpErr
+          $helpText = Get-Content -LiteralPath $helpOut -Raw
+          if ($helpCli.ExitCode -ne 0 -or $helpText -notmatch 'DigiThrone' -or $helpText -match '(?<!Digi)\bThrone\b') {
+            throw 'Windows headless help still exposes upstream branding or failed to start'
+          }
           $config = Join-Path $env:RUNNER_TEMP 'digithrone-smoke'
           $app = Start-Process -FilePath (Resolve-Path preview/DigiThrone.exe).Path -ArgumentList "-appdata `"$config`"" -WindowStyle Hidden -PassThru
           try {
