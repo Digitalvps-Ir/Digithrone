@@ -186,7 +186,7 @@ jobs:
           $helpCli = Start-Process -FilePath (Resolve-Path preview/DigiThrone.exe).Path -ArgumentList '--headless', '--help' `
             -NoNewWindow -Wait -PassThru -RedirectStandardOutput $helpOut -RedirectStandardError $helpErr
           $helpText = Get-Content -LiteralPath $helpOut -Raw
-          if ($helpCli.ExitCode -ne 0 -or $helpText -notmatch 'DigiThrone' -or $helpText -match '(?<!Digi)\bThrone\b') {
+          if ($helpCli.ExitCode -ne 0 -or $helpText -notmatch 'DigiThrone' -or $helpText -cmatch '(?<!Digi)\bThrone\b') {
             throw 'Windows headless help still exposes upstream branding or failed to start'
           }
           $checkOut = Join-Path $env:RUNNER_TEMP 'digithrone-check.stdout'
@@ -196,7 +196,7 @@ jobs:
             -ArgumentList '--headless', '--check', '--data-dir', "`"$checkDir`"" `
             -NoNewWindow -Wait -PassThru -RedirectStandardOutput $checkOut -RedirectStandardError $checkErr
           $checkText = (Get-Content -LiteralPath $checkOut -Raw) + (Get-Content -LiteralPath $checkErr -Raw)
-          if ($checkCli.ExitCode -notin 0, 1 -or [string]::IsNullOrWhiteSpace($checkText) -or $checkText -match '(?<!Digi)\bThrone\b') {
+          if ($checkCli.ExitCode -notin 0, 1 -or [string]::IsNullOrWhiteSpace($checkText) -or $checkText -cmatch '(?<!Digi)\bThrone\b') {
             throw $checkText
           }
           $config = Join-Path $env:RUNNER_TEMP 'digithrone-smoke'
