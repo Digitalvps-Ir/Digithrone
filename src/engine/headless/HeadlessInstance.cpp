@@ -127,7 +127,7 @@ namespace Engine::HeadlessInstance {
                 return QStringLiteral("HEADLESS pid=%1 version=%2").arg(QCoreApplication::applicationPid()).arg(QStringLiteral(NKR_VERSION)).toUtf8();
             }
             if (line.startsWith(QLatin1String("throne://"), Qt::CaseInsensitive) || line.startsWith(QLatin1String("file://"), Qt::CaseInsensitive)) {
-                LOG_WARN(QStringLiteral("[Instance] Refused a %1 link from another launch: headless Throne takes links and files through thronectl.")
+                LOG_WARN(QStringLiteral("[Instance] Refused a %1 link from another launch: headless DigiThrone takes links and files through thronectl.")
                              .arg(headlessInstanceLinkLabel(line)));
                 return QByteArrayLiteral("REJECT headless");
             }
@@ -195,10 +195,10 @@ namespace Engine::HeadlessInstance {
                 // A service's pipe admits SYSTEM and Administrators; any other headless admits only the account it runs as.
                 if (socket.error() == QLocalSocket::SocketAccessError) {
                     if (Sys::ServiceManager::RunningAsLocalSystem() || Sys::ServiceManager::SelfElevated()) {
-                        LOG_WARN(QStringLiteral("[Instance] Not talking to %1: access denied. That headless Throne admits only the "
+                        LOG_WARN(QStringLiteral("[Instance] Not talking to %1: access denied. That headless DigiThrone admits only the "
                                                 "account it runs as.").arg(socketName));
                     } else {
-                        LOG_WARN(QStringLiteral("[Instance] Not talking to %1: access denied. A headless Throne running as a service or "
+                        LOG_WARN(QStringLiteral("[Instance] Not talking to %1: access denied. A headless DigiThrone running as a service or "
                                                 "as LocalSystem admits only Administrators and SYSTEM (run this from an elevated prompt); "
                                                 "any other admits only the account it runs as.").arg(socketName));
                         if (denied != nullptr) *denied = true;
@@ -281,13 +281,13 @@ namespace Engine::HeadlessInstance {
         }
 
         QString headlessInstanceNoAnswerHint(const QString &where) {
-            return QStringLiteral("No headless Throne answered on %1. Pass the service's --data-dir and run as the user it runs as.")
+            return QStringLiteral("No headless DigiThrone answered on %1. Pass the service's --data-dir and run as the user it runs as.")
                 .arg(where);
         }
 
         bool headlessInstanceRefused(const Reply &reply, const QString &where) {
             if (!reply.answered || reply.line.trimmed() != kHeadlessInstanceForbidden) return false;
-            headlessInstanceNote(QStringLiteral("The headless Throne on %1 answers only Administrators and SYSTEM: run this from an "
+            headlessInstanceNote(QStringLiteral("The headless DigiThrone on %1 answers only Administrators and SYSTEM: run this from an "
                                                 "elevated prompt.")
                                      .arg(where));
             return true;
@@ -418,7 +418,7 @@ namespace Engine::HeadlessInstance {
             RemoteApi::Overlay listen;
             QString why;
             if (!RemoteApi::ParseListen(api.value(QStringLiteral("listen")).toString(), &listen, &why) || !listen.port.has_value()) {
-                headlessInstanceNote(QStringLiteral("The running headless Throne reported no API address."));
+                headlessInstanceNote(QStringLiteral("The running headless DigiThrone reported no API address."));
                 return ExitCode::NoInstance;
             }
             address = headlessInstanceConnectAddress(listen.address, *listen.port);
@@ -440,7 +440,7 @@ namespace Engine::HeadlessInstance {
 #else
             const auto defaultKeyFile = QDir(wd.absoluteFilePath(QStringLiteral("config"))).absoluteFilePath(QStringLiteral("api.key"));
             headlessInstanceNote(reply.answered ? QStringLiteral("The headless DigiThrone is still starting; using the flags, the environment and %1.").arg(defaultKeyFile)
-                                                : QStringLiteral("No headless Throne answered on %1; using the flags, the environment and %2.")
+                                                : QStringLiteral("No headless DigiThrone answered on %1; using the flags, the environment and %2.")
                                                       .arg(headlessInstanceWhere(wd), defaultKeyFile));
             if (overlay.enabled.has_value() && !*overlay.enabled) {
                 headlessInstanceNote(QStringLiteral("The DigiThrone API is turned off (--api-listen or THRONE_API_LISTEN)."));

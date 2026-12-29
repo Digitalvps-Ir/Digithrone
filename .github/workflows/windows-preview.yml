@@ -189,6 +189,16 @@ jobs:
           if ($helpCli.ExitCode -ne 0 -or $helpText -notmatch 'DigiThrone' -or $helpText -match '(?<!Digi)\bThrone\b') {
             throw 'Windows headless help still exposes upstream branding or failed to start'
           }
+          $checkOut = Join-Path $env:RUNNER_TEMP 'digithrone-check.stdout'
+          $checkErr = Join-Path $env:RUNNER_TEMP 'digithrone-check.stderr'
+          $checkDir = Join-Path $env:RUNNER_TEMP 'digithrone-diagnostic-smoke'
+          $checkCli = Start-Process -FilePath (Resolve-Path preview/DigiThrone.exe).Path `
+            -ArgumentList '--headless', '--check', '--data-dir', "`"$checkDir`"" `
+            -NoNewWindow -Wait -PassThru -RedirectStandardOutput $checkOut -RedirectStandardError $checkErr
+          $checkText = (Get-Content -LiteralPath $checkOut -Raw) + (Get-Content -LiteralPath $checkErr -Raw)
+          if ($checkCli.ExitCode -notin 0, 1 -or [string]::IsNullOrWhiteSpace($checkText) -or $checkText -match '(?<!Digi)\bThrone\b') {
+            throw 'Windows headless diagnostics still expose upstream branding'
+          }
           $config = Join-Path $env:RUNNER_TEMP 'digithrone-smoke'
           $app = Start-Process -FilePath (Resolve-Path preview/DigiThrone.exe).Path -ArgumentList "-appdata `"$config`"" -WindowStyle Hidden -PassThru
           try {

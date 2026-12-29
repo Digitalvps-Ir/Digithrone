@@ -309,7 +309,7 @@ namespace Engine::Preflight {
                     if (!preflightWritable(path)) {
                         fails << shownPath + QStringLiteral(" is not writable by this user");
 #ifdef Q_OS_UNIX
-                        fixes << QStringLiteral("run Throne (and this check) as the owner of the data dir, or: sudo chown -R %1 %2")
+                        fixes << QStringLiteral("run DigiThrone (and this check) as the owner of the data dir, or: sudo chown -R %1 %2")
                                      .arg(user, preflightQuote(wd));
 #else
                         fixes << QStringLiteral("give this user write access to it, or pass another --data-dir");
@@ -320,15 +320,15 @@ namespace Engine::Preflight {
                     if (const QStringList open = preflightOpenToOthers(path, &owner); !open.isEmpty()) {
                         if (::geteuid() == 0) {
                             fails << shownPath + QStringLiteral(": ") + open.join(QStringLiteral("; ")) +
-                                         QStringLiteral(" (Throne refuses to run as root with it)");
+                                         QStringLiteral(" (DigiThrone refuses to run as root with it)");
                         } else {
                             warns << shownPath + QStringLiteral(": ") + open.join(QStringLiteral("; ")) +
-                                         QStringLiteral(", so other users can change the settings that name the programs Throne starts");
+                                         QStringLiteral(", so other users can change the settings that name the programs DigiThrone starts");
                         }
                         fixes << QStringLiteral("chmod go-w %1").arg(preflightQuote(path));
                     }
                     if (owner != ::geteuid()) {
-                        warns << QStringLiteral("%1 is owned by uid %2, who controls Throne's settings").arg(shownPath).arg(owner);
+                        warns << QStringLiteral("%1 is owned by uid %2, who controls DigiThrone's settings").arg(shownPath).arg(owner);
                     }
 #endif
                 };
@@ -407,7 +407,7 @@ namespace Engine::Preflight {
             const qint64 hello = HeadlessInstance::Hello(dataDir.wd, QStringLiteral("--check"), preflightHelloMs);
             if (hello > 0) {
                 instance.pid = hello;
-                instance.who = QStringLiteral("the headless Throne of this data dir");
+                instance.who = QStringLiteral("the headless DigiThrone of this data dir");
                 preflightAskHealth(dataDir, &instance);
                 QString status;
                 if (instance.health) {
@@ -419,7 +419,7 @@ namespace Engine::Preflight {
                             status);
                 return instance;
             }
-            const QString answered = hello == 0 ? QStringLiteral("; something that is not a headless Throne answered on its instance socket")
+            const QString answered = hello == 0 ? QStringLiteral("; something that is not a headless DigiThrone answered on its instance socket")
                                                 : QString();
             if (ownerPid <= 0) {
                 report.ok(QStringLiteral("instance: none") + answered);
@@ -431,11 +431,11 @@ namespace Engine::Preflight {
             }
             instance.pid = ownerPid;
             const bool gui = ownerMode == QLatin1String("gui");
-            instance.who = gui ? QStringLiteral("the Throne window that uses this data dir") : QStringLiteral("the owner of this data dir");
+            instance.who = gui ? QStringLiteral("the DigiThrone window that uses this data dir") : QStringLiteral("the owner of this data dir");
             if (gui) {
-                report.warn(QStringLiteral("instance: the Throne window holds this data dir: %1; Throne --headless exits 3 while it runs")
+                report.warn(QStringLiteral("instance: the DigiThrone window holds this data dir: %1; DigiThrone --headless exits 3 while it runs")
                                 .arg(described),
-                            {QStringLiteral("quit the Throne window, or pass another --data-dir")});
+                            {QStringLiteral("quit the DigiThrone window, or pass another --data-dir")});
             } else if (ownerMode == QLatin1String("headless")) {
                 report.info(QStringLiteral("instance: %1 holds the data dir but did not answer (still starting, or busy)").arg(described) +
                             answered);
@@ -529,12 +529,12 @@ namespace Engine::Preflight {
             Configs::SettingsValues settings;
             const QString dbFile = QDir(dataDir.configDir).absoluteFilePath(QStringLiteral("throne.db"));
             const QString shown = preflightNative(dbFile);
-            const QString advice = QStringLiteral("make %1 and its -wal and -shm files readable and writable by the user Throne runs as").arg(shown);
+            const QString advice = QStringLiteral("make %1 and its -wal and -shm files readable and writable by the user DigiThrone runs as").arg(shown);
             const QFileInfo info(dbFile);
             if (!info.exists()) {
                 report.info(QStringLiteral("settings: no database yet (%1); the checks below use the defaults").arg(shown));
             } else if (!info.isFile()) {
-                report.fail(QStringLiteral("settings: %1 is not a regular file; Throne --headless cannot open it").arg(shown),
+                report.fail(QStringLiteral("settings: %1 is not a regular file; DigiThrone --headless cannot open it").arg(shown),
                             {QStringLiteral("move it aside")});
             } else {
                 const auto read = preflightReadSettings(dbFile, &settings);
@@ -545,7 +545,7 @@ namespace Engine::Preflight {
                     const QString what = read.read ? QStringLiteral("read from %1").arg(shown)
                                                    : QStringLiteral("none saved yet in %1; the checks below use the defaults").arg(shown);
                     if (denied) {
-                        report.fail(QStringLiteral("settings: %1, but this user cannot write it (or its -wal and -shm files); Throne "
+                        report.fail(QStringLiteral("settings: %1, but this user cannot write it (or its -wal and -shm files); DigiThrone "
                                                    "--headless exits 78")
                                         .arg(what),
                                     {advice});
@@ -553,12 +553,12 @@ namespace Engine::Preflight {
                         report.info(QStringLiteral("settings: ") + what);
                     }
                 } else if (denied) {
-                    report.fail(QStringLiteral("settings: this user cannot read and write %1 (or its -wal and -shm files); Throne --headless "
+                    report.fail(QStringLiteral("settings: this user cannot read and write %1 (or its -wal and -shm files); DigiThrone --headless "
                                                "exits 78; the checks below use the defaults")
                                     .arg(shown),
                                 {advice});
                 } else if ((read.code == SQLITE_CORRUPT || read.code == SQLITE_NOTADB) && instance.pid <= 0) {
-                    report.fail(QStringLiteral("settings: %1 is unusable (%2); Throne --headless exits 78; the checks below use the defaults")
+                    report.fail(QStringLiteral("settings: %1 is unusable (%2); DigiThrone --headless exits 78; the checks below use the defaults")
                                     .arg(shown, read.error),
                                 {QStringLiteral("move %1 and its -wal and -shm files aside to start with an empty database, or restore them "
                                                 "from a backup")
@@ -570,7 +570,7 @@ namespace Engine::Preflight {
             const QString statsFile = QDir(dataDir.configDir).absoluteFilePath(QStringLiteral("throne_stats.db"));
             if (Configs::DbFilesDenied(statsFile)) {
                 report.warn(QStringLiteral("settings: this user cannot read and write %1 (traffic statistics)").arg(preflightNative(statsFile)),
-                            {QStringLiteral("make %1 and its -wal and -shm files readable and writable by the user Throne runs as")
+                            {QStringLiteral("make %1 and its -wal and -shm files readable and writable by the user DigiThrone runs as")
                                  .arg(preflightNative(statsFile))});
             }
             return settings;
@@ -588,11 +588,11 @@ namespace Engine::Preflight {
             QStringList fixes;
 #ifdef Q_OS_LINUX
             fixes << QStringLiteral("install OpenSSL 3 (Debian and Ubuntu: libssl3; Fedora: openssl-libs; Alpine: libssl3), and keep the "
-                                    "release's usr/plugins/tls directory next to Throne");
+                                    "release's usr/plugins/tls directory next to DigiThrone");
 #else
-            fixes << QStringLiteral("reinstall Throne: its TLS plugin is missing");
+            fixes << QStringLiteral("reinstall DigiThrone: its TLS plugin is missing");
 #endif
-            report.fail(QStringLiteral("TLS: no usable TLS backend (%1); subscription updates and the other downloads Throne makes fail")
+            report.fail(QStringLiteral("TLS: no usable TLS backend (%1); subscription updates and the other downloads DigiThrone makes fail")
                             .arg(backends.isEmpty() ? QStringLiteral("none found")
                                                     : QStringLiteral("found: ") + backends.join(QStringLiteral(", "))),
                         fixes);
@@ -649,7 +649,7 @@ namespace Engine::Preflight {
                             {QStringLiteral("chmod +x %1").arg(preflightQuote(core.path))});
 #else
                 report.fail(QStringLiteral("core: %1 is not an executable file").arg(shown),
-                            {QStringLiteral("reinstall Throne")});
+                            {QStringLiteral("reinstall DigiThrone")});
 #endif
                 return core;
             }
@@ -695,7 +695,7 @@ namespace Engine::Preflight {
             if (!core.reported) {
                 const int code = process.exitCode();
                 if (error.contains(QLatin1String("parent check"))) {
-                    report.fail(QStringLiteral("core: %1 refuses to run under this Throne").arg(shown) + errorSuffix,
+                    report.fail(QStringLiteral("core: %1 refuses to run under this DigiThrone").arg(shown) + errorSuffix,
                                 {QStringLiteral("DigiThrone and DigiThroneCore must come from the same release and sit in the same directory")});
                 } else if (code == 0 || error.contains(QLatin1String("THRONE_CORE_SOCKET"))) {
                     report.warn(QStringLiteral("core: %1 does not support --check (an older DigiThroneCore?)").arg(shown) + skipped,
@@ -820,7 +820,7 @@ namespace Engine::Preflight {
                 if (euid != 0) {
                     problems << QStringLiteral("the core does not run as root");
                     fixes << preflightElevationFixes(
-                        {QStringLiteral("run Throne as root (a root systemd unit), or make the core setuid root: sudo chown root:root %1 && "
+                        {QStringLiteral("run DigiThrone as root (a root systemd unit), or make the core setuid root: sudo chown root:root %1 && "
                                         "sudo chmod u+s %1")
                              .arg(corePath)});
                     if (netAdmin == true) fixes << QStringLiteral("a unit that grants capabilities instead of root cannot use it");
@@ -949,7 +949,7 @@ namespace Engine::Preflight {
             switch (api.key) {
                 case PreflightApi::Key::Settings:
                     if (RemoteApi::KeyFromText(settings.remote_api_key).isEmpty()) {
-                        report.warn(QStringLiteral("API key: remote_api_key in the settings is missing or invalid, so the Throne API will not "
+                        report.warn(QStringLiteral("API key: remote_api_key in the settings is missing or invalid, so the DigiThrone API will not "
                                                    "listen (key_invalid)"),
                                     {QStringLiteral("pass --api-key-file FILE (create one with: thronectl keygen -o FILE)")});
                     } else {
@@ -963,7 +963,7 @@ namespace Engine::Preflight {
                     if (file.error.isEmpty()) {
                         report.ok(QStringLiteral("API key: %1 (%2)").arg(shown, source));
                     } else {
-                        report.fail(QStringLiteral("API key: %1 (%2) is not usable: %3; Throne --headless exits 78").arg(shown, source, file.error),
+                        report.fail(QStringLiteral("API key: %1 (%2) is not usable: %3; DigiThrone --headless exits 78").arg(shown, source, file.error),
                                     {QStringLiteral("create one with: thronectl keygen -o %1").arg(preflightQuote(api.keyFile))});
                     }
                     return;
@@ -982,7 +982,7 @@ namespace Engine::Preflight {
                     if (file.error.isEmpty()) {
                         report.ok(QStringLiteral("API key: %1").arg(shown));
                     } else {
-                        report.warn(QStringLiteral("API key: %1 is not usable (%2), so the Throne API may not listen").arg(shown, file.error),
+                        report.warn(QStringLiteral("API key: %1 is not usable (%2), so the DigiThrone API may not listen").arg(shown, file.error),
                                     {QStringLiteral("delete it to have a new key created at the next start, or write one with: thronectl "
                                                     "keygen -o %1")
                                          .arg(preflightQuote(api.keyFile))});
@@ -1000,9 +1000,9 @@ namespace Engine::Preflight {
             // The core binds it, with its own privileges (root, or CAP_NET_BIND_SERVICE through setcap).
             bool byCore = false;
             QStringList fixes;
-            // Its address is gone at times (an explicit API address); Throne waits for it.
+            // Its address is gone at times (an explicit API address); DigiThrone waits for it.
             bool mayWaitForAddress = false;
-            // The Throne API itself, which a running instance holds only while its HEALTH says it listens there.
+            // The DigiThrone API itself, which a running instance holds only while its HEALTH says it listens there.
             bool api = false;
             // How to move it elsewhere, as a fix clause ("pick another: ...").
             QString change;
@@ -1089,7 +1089,7 @@ namespace Engine::Preflight {
 
         // Why a running headless owner is not the holder, for the FAIL line.
         QString preflightNotHeldNote(const PreflightInstance &instance, const PreflightListener &listener) {
-            const QString owner = QStringLiteral("; the headless Throne of this data dir (PID %1)").arg(instance.pid);
+            const QString owner = QStringLiteral("; the headless DigiThrone of this data dir (PID %1)").arg(instance.pid);
             if (!listener.api) return owner + QStringLiteral(" runs no profile now");
             QString note;
             if (instance.apiState == QLatin1String("listening") || instance.apiState == QLatin1String("address_missing")) {
@@ -1136,7 +1136,7 @@ namespace Engine::Preflight {
                 listener.api = true;
                 listeners << listener;
             } else {
-                report.info(QStringLiteral("port: the Throne API is off (%1)").arg(api.source));
+                report.info(QStringLiteral("port: the DigiThrone API is off (%1)").arg(api.source));
             }
 
             if (settings.disable_mixed_inbound) {
@@ -1267,7 +1267,7 @@ namespace Engine::Preflight {
                         break;
                     case PreflightBind::NoAddress:
                         if (listener.mayWaitForAddress) {
-                            report.warn(QStringLiteral("port %1 (%2): the address is not on this computer now; Throne --headless waits up "
+                            report.warn(QStringLiteral("port %1 (%2): the address is not on this computer now; DigiThrone --headless waits up "
                                                        "to 30 s for it at start")
                                             .arg(where, listener.label));
                         } else {
@@ -1300,7 +1300,7 @@ namespace Engine::Preflight {
                     }
                 }
                 if (!carries) continue;
-                // A Throne Tun adapter is ours whatever type the OS gives it (wintun may not report a tun-like one).
+                // A DigiThrone Tun adapter is ours whatever type the OS gives it (wintun may not report a tun-like one).
                 const bool throneTun = netif.name().startsWith(QLatin1String(Sys::HostTun::kTunName), Qt::CaseInsensitive) ||
                                        netif.humanReadableName().startsWith(QLatin1String(Sys::HostTun::kTunName), Qt::CaseInsensitive);
                 // Wifi is Ieee80211.
@@ -1393,7 +1393,7 @@ namespace Engine::Preflight {
             const QString execText = QStringLiteral("starts DigiThrone again as a new process, which waits for this one to exit");
 #else
             if (parts.isEmpty()) parts << QStringLiteral("no service manager detected");
-            const QString execText = QStringLiteral("re-executes Throne in place");
+            const QString execText = QStringLiteral("re-executes DigiThrone in place");
 #endif
             const QString restart = mode == HeadlessCli::RestartMode::Exec
                                         ? execText
