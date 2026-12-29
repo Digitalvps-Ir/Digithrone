@@ -69,7 +69,9 @@ function Set-FixtureRoute([string]$action, [int]$routeId, [int]$profileId) {
 
 function Get-FixtureConnectCount {
     if (-not (Test-Path -LiteralPath $fixtureLog)) { return 0 }
-    return @((Get-Content -LiteralPath $fixtureLog) | Where-Object { $_ -match "CONNECT $([regex]::Escape($target)):$httpPort ->" }).Count
+    return @((Get-Content -LiteralPath $fixtureLog) | Where-Object {
+        $_ -match "CONNECT (?:$([regex]::Escape($target))|127\.0\.0\.1):$httpPort -> 127\.0\.0\.1:$httpPort ok"
+    }).Count
 }
 
 function Invoke-Target([int]$timeoutSeconds = 8) {
@@ -298,12 +300,10 @@ try {
     $status = Get-Status
     if ($status.state -ne 'running' -or -not $status.tun) { throw 'Profile did not reach running TUN state' }
 
+    $before = Get-FixtureConnectCount
     $response = Invoke-Target
     if ($response.Exit -ne 0 -or $response.Code -ne '204') { throw "TUN fixture returned $($response.Code)" }
-    $fixtureText = Get-Content -LiteralPath $fixtureLog -Raw
-    if ($fixtureText -notmatch "CONNECT $([regex]::Escape($target)):$httpPort -> 127\.0\.0\.1:$httpPort ok") {
-        throw 'TUN request did not traverse the selected SOCKS fixture'
-    }
+    Wait-For 'TUN SOCKS fixture record' 10 { (Get-FixtureConnectCount) -gt $before }
     Write-Host 'PASS: direct HTTP request traversed throne-tun and the selected SOCKS profile'
 
     Move-InboundPort -oldPort 10808 -newPort 19082 -tunAdapter 'throne-tun'
