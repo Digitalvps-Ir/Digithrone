@@ -23,6 +23,22 @@ $db = Join-Path $data 'config/throne.db'
 $seed = 'import json,sqlite3,sys; db=sqlite3.connect(sys.argv[1]); iface=sys.argv[2]; rule=json.dumps({"app":"curl.exe","interface":iface},separators=(",",":")); data=[("tun_engine","sing-box"),("vpn_uplink_interface",iface),("app_uplink_rules",json.dumps([rule]))]; db.executemany("INSERT INTO settings (key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",data); db.commit(); db.close()'
 & python -c $seed $db $nic.Name
 if ($LASTEXITCODE -ne 0) { throw 'Could not seed network-path settings' }
+# The preceding TUN fixture uses a loopback SOCKS server, which must never bind to a
+# physical NIC. Move only this disposable database copy to a documentation-range host.
+$proxySeed = @'
+import json, sqlite3, sys
+db = sqlite3.connect(sys.argv[1])
+row = db.execute("SELECT id,outbound_json FROM profiles WHERE type='socks' LIMIT 1").fetchone()
+if row is None:
+    raise SystemExit("No SOCKS fixture profile in the disposable database")
+outbound = json.loads(row[1])
+outbound["server"] = "203.0.113.8"
+db.execute("UPDATE profiles SET outbound_json=? WHERE id=?", (json.dumps(outbound), row[0]))
+db.commit()
+db.close()
+'@
+& python -c $proxySeed $db
+if ($LASTEXITCODE -ne 0) { throw 'Could not prepare the disposable remote SOCKS endpoint' }
 
 $stdout = Join-Path $work 'dump.out'
 $stderr = Join-Path $work 'dump.err'
