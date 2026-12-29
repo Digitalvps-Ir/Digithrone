@@ -173,6 +173,11 @@ namespace Configs {
             }
             if (custom->type == Custom::CustomFullConfig)
             {
+                const auto &settings = *dataManager->settingsRepo;
+                if (settings.spmode_vpn && (!settings.vpn_uplink_interface.isEmpty() || !settings.app_uplink_rules.isEmpty())) {
+                    res->error = "Physical network paths cannot modify a custom full config";
+                    return res;
+                }
                 res->coreConfig = custom->Build().object;
                 // macOS points the system DNS at the TUN address once the core starts; a custom config
                 // brings its own tun inbound, so read the address from there like the generated one.

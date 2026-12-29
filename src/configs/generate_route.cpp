@@ -1,5 +1,6 @@
 #include "include/configs/generate.h"
 #include "include/configs/generate_internal.h"
+#include "include/configs/NetworkPaths.hpp"
 #include "include/api/RPC.h"
 #include "include/configs/AutoSelectorPlan.h"
 #include "include/configs/common/ResolverSource.h"
@@ -339,6 +340,15 @@ namespace Configs {
             routeChain = std::make_shared<RouteProfile>(*routeChain);
             const auto &routeDeps = ctx.prerequisites.routing;
 
+            QList<NetworkPaths::AppRule> appNetworkRules;
+            const bool networkPathsOn = ctx.tunEnabled && !ctx.zeltunTun &&
+                                        (!settings.vpn_uplink_interface.isEmpty() || !settings.app_uplink_rules.isEmpty());
+            if (networkPathsOn && !NetworkPaths::DecodeRules(settings.app_uplink_rules, appNetworkRules, ctx.error)) return;
+            if (networkPathsOn && routeChain->isRaw && routeChain->preventModifications) {
+                ctx.error = "Physical network paths cannot modify a verbatim Raw routing profile";
+                return;
+            }
+
             QJsonObject rawRouteObj;
             if (routeChain->isRaw) {
                 rawRouteObj = QString2QJsonObject(routeChain->rawRoute);
@@ -487,6 +497,16 @@ namespace Configs {
                 }
             }
 
+            QJsonArray networkPathRules;
+            if (networkPathsOn) {
+                for (int i = 0; i < appNetworkRules.size(); ++i) {
+                    const QString app = appNetworkRules.at(i).app;
+                    QJsonObject rule{{"action", "route"}, {"outbound", NetworkPaths::OutboundTag(i)}};
+                    rule[app.contains(u'/') || app.contains(u'\\') ? "process_path" : "process_name"] = QJsonArray{app};
+                    networkPathRules.append(rule);
+                }
+            }
+
             QJsonObject extraCoreDirect;
             if (!ctx.result->extraCoreData->path.isEmpty())
             {
@@ -589,6 +609,8 @@ namespace Configs {
             appendIfSet(injected.resolve, Kind::Resolve);
             appendIfSet(injected.dnsHijack, Kind::DnsHijack);
             appendIfSet(injected.dnsInReject, Kind::DnsInboundReject);
+            // A physical-path choice must precede the split include-mode catch-all Direct rule.
+            for (const auto& r : networkPathRules) append(r, Kind::SplitTunnel);
             for (const auto& r : splitRules) append(r, Kind::SplitTunnel);
             const bool originsKnown = profileOrigins.size() == profileRules.size();
             for (const auto& r : profileRules) routeRules.append(r);
@@ -610,11 +632,14 @@ namespace Configs {
             } else {
                 route["final"] = finalTag;
             }
-            if (settings.enable_stats && !route.contains("find_process"))  route["find_process"] = true;
+            // Process matching is required for per-app physical paths even when statistics are off.
+            if (networkPathsOn && !appNetworkRules.isEmpty()) route["find_process"] = true;
+            else if (settings.enable_stats && !route.contains("find_process")) route["find_process"] = true;
             if (!route.contains("default_domain_resolver"))
                 route["default_domain_resolver"] = directDomainResolver();
             // Zeltun adds its own adapter routes and bypass rules, so sing-box must keep using the physical default adapter.
-            if (settings.spmode_vpn && !ctx.zeltunTun && !route.contains("auto_detect_interface")) route["auto_detect_interface"] = true;
+            if (settings.spmode_vpn && !ctx.zeltunTun && !route.contains("auto_detect_interface") &&
+                !route.contains("default_interface")) route["auto_detect_interface"] = true;
 
             ctx.result->coreConfig["route"] = route;
         }

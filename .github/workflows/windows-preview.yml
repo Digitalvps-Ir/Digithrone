@@ -218,6 +218,12 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Bundled route rule-sets download failed' }
           if (-not (Test-Path -LiteralPath preview/rule-sets/geoip-ir.srs)) { throw 'Iran rule-set was not bundled' }
           Compress-Archive -Path preview/* -DestinationPath out/DigiThrone-Windows-x64.zip
+      - name: Check dual-uplink config generation without changing Windows routes
+        shell: pwsh
+        run: |
+          pwsh -NoProfile -File script/ci/e2e/windows_network_paths_smoke.ps1 `
+            -AppDir (Resolve-Path preview).Path `
+            -SourceDataDir "$env:RUNNER_TEMP\digithrone-smoke"
       - name: Build the DigiThrone installer
         shell: pwsh
         run: |

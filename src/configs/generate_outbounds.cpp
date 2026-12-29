@@ -1,5 +1,6 @@
 #include "include/configs/generate.h"
 #include "include/configs/generate_internal.h"
+#include "include/configs/NetworkPaths.hpp"
 #include "include/api/RPC.h"
 #include "include/configs/AutoSelectorPlan.h"
 #include "include/configs/common/ResolverSource.h"
@@ -415,6 +416,7 @@ namespace Configs {
     namespace gen {
 
         void buildOutboundsSection(BuildContext &ctx) {
+            const auto &settings = *dataManager->settingsRepo;
             auto group = dataManager->groupsRepo->GetGroup(ctx.ent->gid);
             if (group == nullptr)
             {
@@ -575,6 +577,52 @@ namespace Configs {
             {"type", "direct"},
             {"tag", tags::direct}
             });
+
+            // These dedicated Direct outbounds are the only traffic forced onto a second
+            // physical NIC. No Windows route table or adapter metric is changed.
+            if (ctx.tunEnabled && (!settings.app_uplink_rules.isEmpty() || !settings.vpn_uplink_interface.isEmpty())) {
+                if (ctx.zeltunTun) {
+                    ctx.error = "Physical network paths require the sing-box TUN engine";
+                    return;
+                }
+                QList<NetworkPaths::AppRule> rules;
+                if (!NetworkPaths::DecodeRules(settings.app_uplink_rules, rules, ctx.error) ||
+                    !NetworkPaths::ValidateInterfaces(settings.vpn_uplink_interface.trimmed(), rules, ctx.error)) return;
+                if (!settings.vpn_uplink_interface.isEmpty() &&
+                    (!ctx.result->xrayConfig.isEmpty() || !ctx.result->xrayFullConfigs.isEmpty() || !ctx.endpoints.isEmpty())) {
+                    ctx.error = "VPN uplink selection cannot bind a custom Xray full config or VPN endpoint";
+                    return;
+                }
+                const QString proxyInterface = settings.vpn_uplink_interface.trimmed();
+                if (!proxyInterface.isEmpty()) {
+                    int bound = 0;
+                    for (int index = 0; index < ctx.outbounds.size(); ++index) {
+                        QJsonObject outbound = ctx.outbounds.at(index).toObject();
+                        const QString server = outbound.value("server").toString().trimmed();
+                        if (server.isEmpty() || outbound.contains("detour") ||
+                            server == QLatin1String("127.0.0.1") || server == QLatin1String("::1") ||
+                            server.compare(QLatin1String("localhost"), Qt::CaseInsensitive) == 0) continue;
+                        if (outbound.contains("network_strategy") || outbound.contains("network_type") ||
+                            outbound.contains("fallback_network_type") || outbound.contains("inet4_bind_address") ||
+                            outbound.contains("inet6_bind_address")) {
+                            ctx.error = "Proxy uplink selection conflicts with an outbound's existing network or source-address binding";
+                            return;
+                        }
+                        outbound["bind_interface"] = proxyInterface;
+                        ctx.outbounds.replace(index, outbound);
+                        ++bound;
+                    }
+                    if (bound == 0 && ctx.xrayOutbounds.isEmpty()) {
+                        ctx.error = "No proxy dial can use the selected physical interface";
+                        return;
+                    }
+                }
+                for (int i = 0; i < rules.size(); ++i) {
+                    ctx.outbounds.append(QJsonObject{{"type", "direct"},
+                                                      {"tag", NetworkPaths::OutboundTag(i)},
+                                                      {"bind_interface", rules.at(i).interfaceName}});
+                }
+            }
 
             if (ctx.l3Bridge) {
                 // The Linux kill switch recognises the bridge tun by this name prefix.

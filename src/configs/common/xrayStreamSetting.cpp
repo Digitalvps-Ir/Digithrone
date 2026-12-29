@@ -1321,6 +1321,17 @@ namespace Configs {
         });
     }
 
+    void BindXrayOutboundInterface(QJsonObject& outbound, const QString& iface)
+    {
+        if (iface.isEmpty()) return;
+        xrayStreamEditLive(xrayStreamRoot(outbound), QStringLiteral("streamSettings"), true, [&](const QList<XrayStreamNode>& streams) {
+            xrayStreamSetSockopt(streams, QStringLiteral("interface"), iface);
+            xrayStreamEditDownloadLeg(streams, [&](const QList<XrayStreamNode>& leg) {
+                xrayStreamSetSockopt(leg, QStringLiteral("interface"), iface);
+            });
+        });
+    }
+
     bool StripXrayDialerState(QJsonObject& stream)
     {
         return xrayStreamEditNamed(stream, QStringLiteral("sockopt"), xrayStreamStripDialerKeys);

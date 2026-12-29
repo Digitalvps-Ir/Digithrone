@@ -2,6 +2,7 @@
 
 #include <QButtonGroup>
 #include <QCheckBox>
+#include <QComboBox>
 #include <QDialogButtonBox>
 #include <QDir>
 #include <QEvent>
@@ -12,6 +13,7 @@
 #include <QKeySequence>
 #include <QLabel>
 #include <QLineEdit>
+#include <QMessageBox>
 #include <QListWidget>
 #include <QPushButton>
 #include <QRadioButton>
@@ -183,7 +185,16 @@ DialogSplitTunnel::DialogSplitTunnel(QWidget *parent) : QDialog(parent) {
     dnsCheck->setObjectName(QStringLiteral("splitDnsCheck"));
     dnsCheck->setToolTip(tr("Send DNS queries of the selected apps through the matching side: remote DNS for included apps, direct DNS for excluded apps and everything outside the include list."));
     dnsCheck->setCursor(Qt::PointingHandCursor);
-    appsLayout->addWidget(dnsCheck);
+    auto *optionsRow = new QHBoxLayout;
+    optionsRow->addWidget(dnsCheck);
+    optionsRow->addStretch(1);
+    networkPathsButton = new QPushButton(tr("Network paths…"), appsCard);
+    networkPathsButton->setObjectName(QStringLiteral("splitNetworkPaths"));
+    networkPathsButton->setAutoDefault(false);
+    networkPathsButton->setCursor(Qt::PointingHandCursor);
+    optionsRow->addWidget(networkPathsButton);
+    appsLayout->addLayout(optionsRow);
+    connect(networkPathsButton, &QPushButton::clicked, this, &DialogSplitTunnel::editNetworkPaths);
 
     appList = new QListWidget(appsCard);
     appList->setObjectName(QStringLiteral("splitAppList"));
@@ -255,6 +266,13 @@ DialogSplitTunnel::DialogSplitTunnel(QWidget *parent) : QDialog(parent) {
     includeRadio->setChecked(mode != QLatin1String("exclude"));
     excludeRadio->setChecked(mode == QLatin1String("exclude"));
     dnsCheck->setChecked(settings->split_tunnel_dns);
+    vpnUplinkInterface = settings->vpn_uplink_interface.trimmed();
+    originalAppNetworkRules = settings->app_uplink_rules;
+    QString networkError;
+    if (!Configs::NetworkPaths::DecodeRules(settings->app_uplink_rules, appNetworkRules, networkError)) {
+        // Keep malformed data in the settings store until the owner deliberately edits it.
+        networkPathsButton->setToolTip(networkError);
+    }
     addApps(settings->split_tunnel_apps);
     enabledCheck->setChecked(mode == QLatin1String("include") || mode == QLatin1String("exclude"));
     refreshState();
@@ -278,6 +296,7 @@ DialogSplitTunnel::DialogSplitTunnel(QWidget *parent) : QDialog(parent) {
         removeButton->setText(tr("Remove"));
         if (auto *button = findChild<QPushButton *>(QStringLiteral("splitClearButton"))) button->setText(tr("Clear"));
         dnsCheck->setText(tr("Per-app DNS routing"));
+        networkPathsButton->setText(tr("Network paths…"));
         dnsCheck->setToolTip(tr("Send DNS queries of the selected apps through the matching side: remote DNS for included apps, direct DNS for excluded apps and everything outside the include list."));
         if (saveButton != nullptr) saveButton->setText(tr("Save"));
         refreshState();
@@ -533,6 +552,115 @@ void DialogSplitTunnel::refreshState() {
         setNotice(tr("On — the listed apps connect directly; everything else uses the VPN.") + tunSuffix, false);
     }
     if (saveButton != nullptr) saveButton->setEnabled(!enabled || count > 0);
+    if (networkPathsButton != nullptr) {
+        const int paths = appNetworkRules.size() + (vpnUplinkInterface.isEmpty() ? 0 : 1);
+        networkPathsButton->setText(paths ? tr("Network paths (%1)…").arg(paths) : tr("Network paths…"));
+    }
+}
+
+void DialogSplitTunnel::editNetworkPaths() {
+    QDialog dialog(this);
+    dialog.setWindowTitle(tr("Network paths"));
+    dialog.setMinimumSize(570, 470);
+    auto *layout = new QVBoxLayout(&dialog);
+    layout->setContentsMargins(18, 16, 18, 16);
+    layout->setSpacing(10);
+    auto *description = new QLabel(tr("Choose a physical network for sing-box or Xray VLESS proxy traffic, or send selected apps directly over another network. Requires sing-box TUN; Windows routes stay unchanged. Only active interfaces with a usable address and a default gateway appear. DNS continues to follow the current DNS rules."), &dialog);
+    description->setWordWrap(true);
+    layout->addWidget(description);
+
+    const QStringList interfaces = Configs::NetworkPaths::ActivePhysicalInterfaces();
+    auto makeInterfaceCombo = [&](const QString &current, QWidget *parent) {
+        auto *combo = new QComboBox(parent);
+        combo->addItem(tr("Automatic (Windows default)"), QString());
+        for (const QString &name : interfaces) combo->addItem(name, name);
+        if (!current.isEmpty() && !interfaces.contains(current))
+            combo->addItem(tr("Unavailable: %1").arg(current), current);
+        combo->setCurrentIndex(qMax(0, combo->findData(current)));
+        return combo;
+    };
+    auto *vpnLabel = new QLabel(tr("Proxy uplink (sing-box / Xray VLESS)"), &dialog);
+    layout->addWidget(vpnLabel);
+    auto *vpnCombo = makeInterfaceCombo(vpnUplinkInterface, &dialog);
+    layout->addWidget(vpnCombo);
+    auto *appLabel = new QLabel(tr("Apps with a direct physical path"), &dialog);
+    layout->addWidget(appLabel);
+    auto *list = new QListWidget(&dialog);
+    list->setSelectionMode(QAbstractItemView::ExtendedSelection);
+    list->setMinimumHeight(190);
+    layout->addWidget(list, 1);
+    const auto addRule = [&](const Configs::NetworkPaths::AppRule &rule) {
+        auto *item = new QListWidgetItem(displayName(rule.app) + QStringLiteral("  →  ") + rule.interfaceName, list);
+        item->setData(Qt::UserRole, rule.app);
+        item->setData(Qt::UserRole + 1, rule.interfaceName);
+    };
+    for (const auto &rule : appNetworkRules) addRule(rule);
+    auto *appInterface = makeInterfaceCombo({}, &dialog);
+    appInterface->setItemText(0, tr("Select a physical interface"));
+    layout->addWidget(appInterface);
+    connect(list, &QListWidget::itemSelectionChanged, &dialog, [=] {
+        if (const auto selected = list->selectedItems(); selected.size() == 1)
+            appInterface->setCurrentIndex(qMax(0, appInterface->findData(selected.first()->data(Qt::UserRole + 1))));
+    });
+    connect(appInterface, &QComboBox::currentIndexChanged, &dialog, [=](int index) {
+        if (index <= 0) return;
+        for (auto *item : list->selectedItems()) {
+            item->setData(Qt::UserRole + 1, appInterface->currentData());
+            item->setText(displayName(item->data(Qt::UserRole).toString()) + QStringLiteral("  →  ") + appInterface->currentText());
+        }
+    });
+    auto *actions = new QHBoxLayout;
+    auto *running = new QPushButton(tr("Add running app"), &dialog);
+    auto *installed = new QPushButton(tr("All apps"), &dialog);
+    auto *remove = new QPushButton(tr("Remove"), &dialog);
+    actions->addWidget(running);
+    actions->addWidget(installed);
+    actions->addWidget(remove);
+    actions->addStretch(1);
+    layout->addLayout(actions);
+    const auto addAppsToNetwork = [&](const QStringList &apps) {
+        const QString iface = appInterface->currentData().toString();
+        if (iface.isEmpty()) {
+            QMessageBox::warning(&dialog, dialog.windowTitle(), tr("Select a physical interface first."));
+            return;
+        }
+        for (const QString &raw : apps) {
+            const QString app = raw.trimmed();
+            if (app.isEmpty()) continue;
+            bool exists = false;
+            for (int i = 0; i < list->count(); ++i)
+                if (list->item(i)->data(Qt::UserRole).toString().compare(app, Qt::CaseInsensitive) == 0) exists = true;
+            if (!exists) addRule({app, iface});
+        }
+    };
+    connect(running, &QPushButton::clicked, &dialog, [&] {
+        addAppsToNetwork(ProcessPicker::Pick(&dialog, {ProcessPicker::Match::Name, ProcessPicker::Match::Path}));
+    });
+    connect(installed, &QPushButton::clicked, &dialog, [&] { addAppsToNetwork(pickInstalledApps(&dialog)); });
+    connect(remove, &QPushButton::clicked, &dialog, [=] {
+        for (auto *item : list->selectedItems()) delete list->takeItem(list->row(item));
+    });
+    auto *buttons = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel, &dialog);
+    layout->addWidget(buttons);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, [&] {
+        QList<Configs::NetworkPaths::AppRule> next;
+        for (int i = 0; i < list->count(); ++i) {
+            const auto *item = list->item(i);
+            next.append({item->data(Qt::UserRole).toString(), item->data(Qt::UserRole + 1).toString()});
+        }
+        QString error;
+        if (!Configs::NetworkPaths::ValidateInterfaces(vpnCombo->currentData().toString(), next, error)) {
+            QMessageBox::warning(&dialog, dialog.windowTitle(), error);
+            return;
+        }
+        vpnUplinkInterface = vpnCombo->currentData().toString();
+        appNetworkRules = next;
+        networkPathsEdited = true;
+        refreshState();
+        dialog.accept();
+    });
+    dialog.exec();
 }
 
 void DialogSplitTunnel::accept() {
@@ -545,11 +673,30 @@ void DialogSplitTunnel::accept() {
     const QString mode = !enabled ? QStringLiteral("off")
                        : includeRadio->isChecked() ? QStringLiteral("include")
                                                    : QStringLiteral("exclude");
+    const auto *currentSettings = Configs::dataManager->settingsRepo.get();
+    if ((!vpnUplinkInterface.isEmpty() || !appNetworkRules.isEmpty()) &&
+        currentSettings->tun_engine.trimmed().compare(QStringLiteral("zeltun"), Qt::CaseInsensitive) == 0) {
+        setNotice(tr("Network paths require the sing-box TUN engine. Change the TUN engine before saving."), true);
+        return;
+    }
+    QString interfaceError;
+    if (!Configs::NetworkPaths::ValidateInterfaces(vpnUplinkInterface, appNetworkRules, interfaceError)) {
+        setNotice(interfaceError, true);
+        return;
+    }
     Engine::SettingsService::ApplyResult result;
     const auto error = Engine::SettingsService::Update([&](Configs::SettingsValues &values) {
         values.split_tunnel_mode = mode;
         values.split_tunnel_apps = apps;
         values.split_tunnel_dns = dnsCheck->isChecked();
+        values.vpn_uplink_interface = vpnUplinkInterface;
+        if (networkPathsEdited) {
+            values.app_uplink_rules.clear();
+            for (const auto &rule : appNetworkRules)
+                values.app_uplink_rules.append(Configs::NetworkPaths::EncodeRule(rule));
+        } else {
+            values.app_uplink_rules = originalAppNetworkRules;
+        }
     }, {.interactive = true}, &result);
     if (error) {
         MessageBoxWarning(windowTitle(), SettingsApplyErrorText(*error));

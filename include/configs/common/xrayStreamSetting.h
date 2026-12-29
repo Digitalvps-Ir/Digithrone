@@ -59,6 +59,9 @@ namespace Configs {
     // Binds the XHTTP download leg of an Xray outbound to iface unless it names an interface of its own.
     void BindXrayDownloadLeg(QJsonObject& outbound, const QString& iface);
 
+    // Override the physical interface for both Xray's main dial and any XHTTP download dial.
+    void BindXrayOutboundInterface(QJsonObject& outbound, const QString& iface);
+
     // Removes dialerProxy and domainStrategy from every sockopt spelling of a stream object; true when any went.
     bool StripXrayDialerState(QJsonObject& stream);
 

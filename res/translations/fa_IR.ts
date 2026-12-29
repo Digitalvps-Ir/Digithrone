@@ -5115,6 +5115,50 @@ Add a running app, browse for an .exe, or pick a preset.</source>
         <source>On — the listed apps connect directly; everything else uses the VPN.</source>
         <translation>روشن — برنامه‌های فهرست‌شده مستقیم متصل می‌شوند؛ بقیه از VPN استفاده می‌کنند.</translation>
     </message>
+    <message>
+        <source>Network paths…</source>
+        <translation>مسیرهای شبکه…</translation>
+    </message>
+    <message>
+        <source>Network paths (%1)…</source>
+        <translation>مسیرهای شبکه (%1)…</translation>
+    </message>
+    <message>
+        <source>Network paths</source>
+        <translation>مسیرهای شبکه</translation>
+    </message>
+    <message>
+        <source>Choose a physical network for sing-box proxy traffic, or send selected apps directly over another network. Requires sing-box TUN; Windows routes stay unchanged. Only active interfaces with a usable address and a default gateway appear. DNS continues to follow the current DNS rules.</source>
+        <translation>برای ترافیک پروکسی sing-box یک کارت شبکه انتخاب کن، یا برنامه‌های دلخواه را مستقیم از کارت دیگری بفرست. این قابلیت به TUN داخلی sing-box نیاز دارد و مسیرهای ویندوز را تغییر نمی‌دهد. فقط کارت‌های فعال با نشانی معتبر و دروازهٔ اینترنت نمایش داده می‌شوند. DNS همچنان از قوانین فعلی پیروی می‌کند.</translation>
+    </message>
+    <message>
+        <source>Sing-box proxy uplink</source>
+        <translation>مسیر اینترنت پروکسی sing-box</translation>
+    </message>
+    <message>
+        <source>Automatic (Windows default)</source>
+        <translation>خودکار (مسیر پیش‌فرض ویندوز)</translation>
+    </message>
+    <message>
+        <source>Unavailable: %1</source>
+        <translation>در دسترس نیست: %1</translation>
+    </message>
+    <message>
+        <source>Apps with a direct physical path</source>
+        <translation>برنامه‌ها با مسیر مستقیم روی کارت شبکه</translation>
+    </message>
+    <message>
+        <source>Select a physical interface</source>
+        <translation>یک کارت شبکه انتخاب کن</translation>
+    </message>
+    <message>
+        <source>Select a physical interface first.</source>
+        <translation>ابتدا یک کارت شبکه انتخاب کن.</translation>
+    </message>
+    <message>
+        <source>Network paths require the sing-box TUN engine. Change the TUN engine before saving.</source>
+        <translation>مسیرهای شبکه به TUN داخلی sing-box نیاز دارند. پیش از ذخیره، موتور TUN را تغییر بده.</translation>
+    </message>
 </context>
 <context>
     <name>DialogTrafficStats</name>

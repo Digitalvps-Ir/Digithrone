@@ -4,6 +4,7 @@
 #include <QHash>
 #include <QIcon>
 #include <QStringList>
+#include "include/configs/NetworkPaths.hpp"
 
 class QButtonGroup;
 class QCheckBox;
@@ -45,11 +46,17 @@ private:
     QPushButton *addAllAppsButton = nullptr;
     QPushButton *removeButton = nullptr;
     QPushButton *saveButton = nullptr;
+    QPushButton *networkPathsButton = nullptr;
+    QString vpnUplinkInterface;
+    QList<Configs::NetworkPaths::AppRule> appNetworkRules;
+    QStringList originalAppNetworkRules;
+    bool networkPathsEdited = false;
     // Lowercase process name -> installed executable path, used for list icons.
     QHash<QString, QString> m_iconPaths;
 
     void addApps(const QStringList &values);
     void removeSelected();
+    void editNetworkPaths();
     void refreshState();
     void setNotice(const QString &text, bool warning);
     [[nodiscard]] QStringList currentApps() const;

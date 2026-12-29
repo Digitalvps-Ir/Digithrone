@@ -220,6 +220,8 @@ namespace Configs::SettingsSchema {
                 {"split_tunnel_mode", &SettingsValues::split_tunnel_mode, Portable, RestartRouting},
                 {"split_tunnel_apps", &SettingsValues::split_tunnel_apps, Portable, RestartRouting},
                 {"split_tunnel_dns", &SettingsValues::split_tunnel_dns, Portable, RestartRouting},
+                {"vpn_uplink_interface", &SettingsValues::vpn_uplink_interface, Host, RestartRouting},
+                {"app_uplink_rules", &SettingsValues::app_uplink_rules, Host, RestartRouting},
                 {"vpn_strict_route", &SettingsValues::vpn_strict_route, Host, RestartTun | KillSwitch},
                 {"vpn_auto_redirect", &SettingsValues::vpn_auto_redirect, Host, RestartTun | KillSwitch},
                 {"vpn_l3_bridge", &SettingsValues::vpn_l3_bridge, Host, RestartTun | KillSwitch},

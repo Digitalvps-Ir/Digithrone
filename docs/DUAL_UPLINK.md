@@ -1,0 +1,25 @@
+# Physical network paths (Windows preview)
+
+DigiThrone can bind a sing-box or Xray VLESS proxy uplink to a chosen Windows network interface and send selected applications directly through a chosen interface. Find both controls in **Split Tunneling → Network paths**. **Automatic** keeps the existing Windows default-route behavior.
+
+## Scope and precedence
+
+- This setting applies to traffic captured by the built-in sing-box TUN. The proxy uplink binds network-dialing sing-box proxy outbounds or generated Xray VLESS outbounds; unbound Direct traffic follows the ordinary Windows route. It does not alter Windows adapter metrics, the default route, Wi-Fi association, or Ethernet settings.
+- An explicit per-app physical path routes that app directly and takes precedence over the existing split-tunneling include/exclude list. Other apps continue to follow the selected routing profile.
+- Interface names are local to this computer. They are stored as host settings and are not moved with portable profile backups.
+- A selected proxy uplink overrides per-profile interface binding on network-dialing sing-box proxy outbounds and generated Xray VLESS outbounds, including XHTTP download dials. An outbound with a separate network strategy or source-address binding is rejected rather than silently combined with the new setting.
+- Only active interfaces with a usable address and a Windows default gateway appear. This excludes internal WSL switches without a gateway while allowing an external Hyper-V switch that genuinely carries the LAN route. If a selected interface disappears, configuration generation fails with an error instead of silently switching that rule to another interface.
+- Application DNS still follows DigiThrone's DNS rules and Windows resolver behavior. This preview does not guarantee that each app's DNS queries use the same physical interface as its data connection.
+- The proxy uplink selector supports sing-box proxy outbounds and generated Xray VLESS outbounds. Other Xray protocols and VPN endpoints, including WireGuard, OpenVPN and IKEv2, are not covered by that selector yet. The Zeltun engine, custom full configs and verbatim Raw routes do not support these physical-path settings.
+
+The app's own System Proxy may redirect a program to the mixed listener before TUN process matching. For accurate per-program physical routing, test that program with System Proxy off on a disposable machine or ensure it does not explicitly use the system proxy.
+
+## If the second interface is missing
+
+Check that both Ethernet and Wi-Fi are connected, have usable IP addresses and default gateways, and can reach the Internet independently. Windows Connection Manager can disconnect a Wi-Fi connection when Ethernet is active; its [simultaneous-connections policy](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-admx-wcm) and the wireless driver may need attention. DigiThrone does not change that Windows policy or reconnect an interface automatically. Keep **Automatic** selected until both paths are available.
+
+## Verification
+
+`script/ci/e2e/network_paths_smoke.cpp` tests the persisted rule parser. The Windows preview workflow builds the app, runs the existing disposable TUN fixture, and then checks generated sing-box routing and outbound bindings in `windows_network_paths_smoke.ps1`.
+
+On 2026-12-29, preview build 146 was also tested on a Windows workstation with live Ethernet and Wi-Fi Internet connections. With a generated Xray VLESS profile, the Xray server sockets used the selected Ethernet source address. A `curl.exe` rule used the Wi-Fi source address for direct HTTPS traffic and received HTTP 200. An unassigned PowerShell process used the proxy path and received HTTP 204 in three of five attempts; two attempts timed out. The generated TUN configuration contained the `curl.exe` rule and Wi-Fi direct binding, while the Xray outbound contained the Ethernet interface binding. This is one-machine acceptance evidence, not proof across all Windows adapters, networks, servers, or applications.

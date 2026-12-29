@@ -551,21 +551,27 @@ namespace Engine {
                 QMetaObject::invokeMethod(supervisor, [supervisor, gen] { supervisor->onCoreSpawned(gen); }, Qt::QueuedConnection);
             }
         });
-        connect(process, &QProcess::errorOccurred, process, [process, postExit](QProcess::ProcessError error) {
+        connect(process, &QProcess::errorOccurred, process, [self, process, postExit](QProcess::ProcessError error) {
             if (error == QProcess::FailedToStart) {
                 process->failed_to_start = true;
                 MW_show_log("start core error occurred: " + process->errorString() + "\n");
             }
-            LOG_ERROR(QString("core process error %1: %2").arg(static_cast<int>(error)).arg(process->errorString()));
+            const bool expectedRestart = self && self->m_expectedExitGen.load() == process->generation.load();
+            if (expectedRestart && error == QProcess::Crashed) {
+                LOG_INFO("core process stopped for requested restart");
+            } else {
+                LOG_ERROR(QString("core process error %1: %2").arg(static_cast<int>(error)).arg(process->errorString()));
+            }
             // A start failing inside Restart() on Windows reports only here: stateChanged then still sees restarting.
             if (error == QProcess::FailedToStart) postExit(process->generation.load(), true, -1, coreSupervisorOneLine(process->errorString()));
         });
-        connect(process, &QProcess::finished, process, [](int exitCode, QProcess::ExitStatus exitStatus) {
-            const bool crashed = exitStatus == QProcess::CrashExit || exitCode != 0;
+        connect(process, &QProcess::finished, process, [self, process](int exitCode, QProcess::ExitStatus exitStatus) {
+            const bool expectedRestart = self && self->m_expectedExitGen.load() == process->generation.load();
+            const bool crashed = !expectedRestart && (exitStatus == QProcess::CrashExit || exitCode != 0);
             Logging::Write(crashed ? Logging::Level::Error : Logging::Level::Info,
                            QString("core process exited: code=%1 status=%2%3")
                                .arg(exitCode)
-                               .arg(exitStatus == QProcess::CrashExit ? "crash" : "normal")
+                               .arg(expectedRestart ? "requested restart" : exitStatus == QProcess::CrashExit ? "crash" : "normal")
                                .arg(Configs::dataManager->settingsRepo->prepare_exit ? " (during shutdown)" : ""));
         });
         const auto runningGen = std::make_shared<quint64>(0);
