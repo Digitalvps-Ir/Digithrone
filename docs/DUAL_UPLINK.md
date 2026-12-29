@@ -14,6 +14,10 @@ DigiThrone can bind a sing-box or Xray VLESS proxy uplink to a chosen Windows ne
 
 The app's own System Proxy may redirect a program to the mixed listener before TUN process matching. For accurate per-program physical routing, test that program with System Proxy off on a disposable machine or ensure it does not explicitly use the system proxy.
 
+## If the second interface is missing
+
+Check that both Ethernet and Wi-Fi are connected, have usable IP addresses and default gateways, and can reach the Internet independently. Windows Connection Manager can disconnect a Wi-Fi connection when Ethernet is active; its [simultaneous-connections policy](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-admx-wcm) and the wireless driver may need attention. DigiThrone does not change that Windows policy or reconnect an interface automatically. Keep **Automatic** selected until both paths are available.
+
 ## Verification
 
 `script/ci/e2e/network_paths_smoke.cpp` tests the persisted rule parser. The Windows preview workflow builds the app, runs the existing disposable TUN fixture, and then checks generated sing-box routing and outbound bindings in `windows_network_paths_smoke.ps1`.
