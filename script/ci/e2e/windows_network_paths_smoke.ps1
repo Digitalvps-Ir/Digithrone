@@ -36,9 +36,14 @@ foreach ($file in Get-ChildItem -LiteralPath $dump -Filter 'profile-*.tun.json')
     if ($document.error -or -not $document.singbox) { continue }
     $route = $document.singbox.route
     $outbound = @($document.singbox.outbounds | Where-Object tag -eq 'digithrone-uplink-direct-0' | Select-Object -First 1)
+    $boundProxies = @($document.singbox.outbounds | Where-Object {
+        $_.server -and $_.server -notin @('127.0.0.1','::1','localhost') -and
+        $_.bind_interface -eq $nic.Name
+    })
     $rule = @($route.rules | Where-Object { @($_.process_name) -contains 'curl.exe' -and $_.outbound -eq 'digithrone-uplink-direct-0' })
-    if ($route.default_interface -eq $nic.Name -and -not $route.auto_detect_interface -and
-        $outbound.Count -eq 1 -and $outbound[0].bind_interface -eq $nic.Name -and $rule.Count -eq 1) {
+    if ($route.auto_detect_interface -and -not $route.default_interface -and
+        $boundProxies.Count -gt 0 -and $outbound.Count -eq 1 -and
+        $outbound[0].bind_interface -eq $nic.Name -and $rule.Count -eq 1) {
         $matched = $true
         break
     }

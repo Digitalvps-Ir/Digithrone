@@ -565,7 +565,7 @@ void DialogSplitTunnel::editNetworkPaths() {
     auto *layout = new QVBoxLayout(&dialog);
     layout->setContentsMargins(18, 16, 18, 16);
     layout->setSpacing(10);
-    auto *description = new QLabel(tr("Choose a physical network for sing-box proxy traffic, or send selected apps directly over another network. Requires sing-box TUN; Windows routes stay unchanged. DNS continues to follow the current DNS rules."), &dialog);
+    auto *description = new QLabel(tr("Choose a physical network for sing-box proxy traffic, or send selected apps directly over another network. Requires sing-box TUN; Windows routes stay unchanged. Only connected interfaces with a usable address appear. DNS continues to follow the current DNS rules."), &dialog);
     description->setWordWrap(true);
     layout->addWidget(description);
 

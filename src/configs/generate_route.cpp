@@ -638,16 +638,8 @@ namespace Configs {
             if (!route.contains("default_domain_resolver"))
                 route["default_domain_resolver"] = directDomainResolver();
             // Zeltun adds its own adapter routes and bypass rules, so sing-box must keep using the physical default adapter.
-            if (settings.spmode_vpn && !ctx.zeltunTun) {
-                const QString vpnInterface = settings.vpn_uplink_interface.trimmed();
-                if (vpnInterface.isEmpty()) {
-                    if (!route.contains("auto_detect_interface") && !route.contains("default_interface"))
-                        route["auto_detect_interface"] = true;
-                } else {
-                    route.remove("auto_detect_interface");
-                    route["default_interface"] = vpnInterface;
-                }
-            }
+            if (settings.spmode_vpn && !ctx.zeltunTun && !route.contains("auto_detect_interface") &&
+                !route.contains("default_interface")) route["auto_detect_interface"] = true;
 
             ctx.result->coreConfig["route"] = route;
         }

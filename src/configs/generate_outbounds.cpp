@@ -592,6 +592,24 @@ namespace Configs {
                     ctx.error = "VPN uplink selection currently supports sing-box proxy outbounds only; this profile uses another engine or VPN endpoint";
                     return;
                 }
+                const QString proxyInterface = settings.vpn_uplink_interface.trimmed();
+                if (!proxyInterface.isEmpty()) {
+                    int bound = 0;
+                    for (int index = 0; index < ctx.outbounds.size(); ++index) {
+                        QJsonObject outbound = ctx.outbounds.at(index).toObject();
+                        const QString server = outbound.value("server").toString().trimmed();
+                        if (server.isEmpty() || outbound.contains("detour") ||
+                            server == QLatin1String("127.0.0.1") || server == QLatin1String("::1") ||
+                            server.compare(QLatin1String("localhost"), Qt::CaseInsensitive) == 0) continue;
+                        outbound["bind_interface"] = proxyInterface;
+                        ctx.outbounds.replace(index, outbound);
+                        ++bound;
+                    }
+                    if (bound == 0) {
+                        ctx.error = "No sing-box proxy dial can use the selected physical interface";
+                        return;
+                    }
+                }
                 for (int i = 0; i < rules.size(); ++i) {
                     ctx.outbounds.append(QJsonObject{{"type", "direct"},
                                                       {"tag", NetworkPaths::OutboundTag(i)},
