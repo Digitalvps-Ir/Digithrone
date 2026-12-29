@@ -16,4 +16,6 @@ The app's own System Proxy may redirect a program to the mixed listener before T
 
 ## Verification
 
-`script/ci/e2e/network_paths_smoke.cpp` tests the persisted rule parser. The Windows preview workflow builds the app, runs the existing disposable TUN fixture, and then checks generated sing-box routing and outbound bindings in `windows_network_paths_smoke.ps1`. A separate two-uplink live test is still required before describing this feature as generally reliable.
+`script/ci/e2e/network_paths_smoke.cpp` tests the persisted rule parser. The Windows preview workflow builds the app, runs the existing disposable TUN fixture, and then checks generated sing-box routing and outbound bindings in `windows_network_paths_smoke.ps1`.
+
+On 2026-12-29, preview build 146 was also tested on a Windows workstation with live Ethernet and Wi-Fi Internet connections. With a generated Xray VLESS profile, the Xray server sockets used the selected Ethernet source address. A `curl.exe` rule used the Wi-Fi source address for direct HTTPS traffic and received HTTP 200. An unassigned PowerShell process used the proxy path and received HTTP 204 in three of five attempts; two attempts timed out. The generated TUN configuration contained the `curl.exe` rule and Wi-Fi direct binding, while the Xray outbound contained the Ethernet interface binding. This is one-machine acceptance evidence, not proof across all Windows adapters, networks, servers, or applications.
