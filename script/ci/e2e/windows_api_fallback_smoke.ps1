@@ -79,8 +79,12 @@ try {
     [Environment]::SetEnvironmentVariable('THRONE_ADDR', $addr, 'Process')
     [Environment]::SetEnvironmentVariable('THRONE_KEY_FILE', $key, 'Process')
     $status = & $Thronectl --json status 2>&1
-    if ($LASTEXITCODE -ne 0 -or -not (($status -join "`n") | ConvertFrom-Json).core) {
-        throw "thronectl could not use the discovered API: $status"
+    $ctlExit = $LASTEXITCODE
+    $parsedStatus = ($status -join "`n") | ConvertFrom-Json
+    # --no-resume intentionally has no selected profile, so core=false and
+    # state=idle are healthy for this API-only check.
+    if ($ctlExit -ne 0 -or $parsedStatus.version -notmatch '^\d+\.\d+\.\d+' -or $parsedStatus.state -ne 'idle') {
+        throw "thronectl could not use the discovered API (exit=$ctlExit, state=$($parsedStatus.state))"
     }
     $proxyAfter = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Settings'
     if ($proxyAfter.ProxyEnable -ne $proxyBefore.ProxyEnable -or $proxyAfter.ProxyServer -ne $proxyBefore.ProxyServer) {
