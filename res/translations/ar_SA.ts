@@ -8359,6 +8359,34 @@ Close without saving?</source>
 <context>
     <name>MainWindow</name>
     <message>
+        <source>Filter connections</source>
+        <translation>تصفية الاتصالات</translation>
+    </message>
+    <message>
+        <source>Filter profiles</source>
+        <translation>تصفية ملفات التعريف</translation>
+    </message>
+    <message>
+        <source>Jump to latest logs</source>
+        <translation>الانتقال إلى أحدث السجلات</translation>
+    </message>
+    <message>
+        <source>Profile Groups</source>
+        <translation>مجموعات ملفات التعريف</translation>
+    </message>
+    <message>
+        <source>Search logs</source>
+        <translation>البحث في السجلات</translation>
+    </message>
+    <message>
+        <source>Status</source>
+        <translation>الحالة</translation>
+    </message>
+    <message>
+        <source>Status and Logs</source>
+        <translation>الحالة والسجلات</translation>
+    </message>
+    <message>
         <source>Changing the order will prevent you from restoring the order before sorting. Are you sure you want to change the order?</source>
         <translation>سيمنعك تغيير الترتيب من استعادة الترتيب الأصلي قبل الفرز. هل أنت متأكد أنك تريد تغيير الترتيب؟</translation>
     </message>
