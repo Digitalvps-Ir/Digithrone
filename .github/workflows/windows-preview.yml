@@ -37,7 +37,10 @@ jobs:
           } else {
             $baseTag = (git describe --tags --abbrev=0 --match 'v[0-9]*' HEAD).Trim()
             if ($LASTEXITCODE -ne 0 -or $baseTag -notmatch '^v\d+\.\d+\.\d+$') { throw 'No stable version tag found for preview' }
-            $version = "$($baseTag.Substring(1))-ui-preview.$env:GITHUB_RUN_NUMBER"
+            # Preview the next minor version without creating a premature stable tag.
+            $baseVersion = [version]$baseTag.Substring(1)
+            $nextMinor = $baseVersion.Minor + 1
+            $version = "$($baseVersion.Major).$nextMinor.0-ui-preview.$env:GITHUB_RUN_NUMBER"
             $tag = 'preview-windows-x64'
             $pre = 'true'
             $title = 'DigiThrone Windows x64 preview'
