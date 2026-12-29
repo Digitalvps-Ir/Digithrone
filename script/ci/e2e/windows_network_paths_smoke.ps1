@@ -68,6 +68,41 @@ foreach ($file in Get-ChildItem -LiteralPath $dump -Filter 'profile-*.tun.json')
 if (-not $matched) { throw 'No generated TUN config contained the VPN and per-app physical path bindings' }
 Write-Host 'PASS: generated TUN config binds the VPN and selected app to the physical uplink'
 
+$seedXray = @'
+import json, sqlite3, sys
+db = sqlite3.connect(sys.argv[1])
+outbound = {"protocol": "vless", "tag": "network-path-xray-fixture",
+            "settings": {"address": "203.0.113.9", "port": 443,
+                         "id": "00000000-0000-4000-8000-000000000001", "encryption": "none"}}
+group = db.execute("SELECT id FROM groups ORDER BY id LIMIT 1").fetchone()[0]
+db.execute("INSERT INTO profiles(type,name,gid,outbound_json) VALUES (?,?,?,?)",
+           ("xrayvless", "network-path-xray-fixture", group, json.dumps(outbound)))
+db.commit()
+db.close()
+'@
+& python -c $seedXray $db
+if ($LASTEXITCODE -ne 0) { throw 'Could not seed disposable Xray VLESS profile' }
+$xrayDump = Join-Path $work 'xray-dump'
+New-Item -ItemType Directory -Path $xrayDump | Out-Null
+$process = Start-Process -FilePath $app -ArgumentList @('-dump-configs',"`"$xrayDump`"",'-appdata',"`"$data`"") `
+    -Wait -PassThru -NoNewWindow -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+if ($process.ExitCode -ne 0) { throw "Xray config dump failed with $($process.ExitCode)" }
+$xrayBound = $false
+foreach ($file in Get-ChildItem -LiteralPath $xrayDump -Filter 'profile-*.tun.json') {
+    $document = Get-Content -LiteralPath $file.FullName -Raw | ConvertFrom-Json
+    if ($document.error -or -not $document.xray) { continue }
+    $vless = @($document.xray.outbounds | Where-Object {
+        $_.protocol -eq 'vless' -and $_.settings.address -eq '203.0.113.9' -and
+        $_.streamSettings.sockopt.interface -eq $nic.Name
+    })
+    $direct = @($document.singbox.outbounds | Where-Object {
+        $_.tag -eq 'digithrone-uplink-direct-0' -and $_.bind_interface -eq $nic.Name
+    })
+    if ($vless.Count -eq 1 -and $direct.Count -eq 1) { $xrayBound = $true; break }
+}
+if (-not $xrayBound) { throw 'No generated Xray VLESS TUN config bound both the proxy and the per-app direct path' }
+Write-Host 'PASS: generated Xray VLESS TUN config binds the proxy and selected app'
+
 $missing = 'digithrone-unavailable-test-interface'
 $seedMissing = 'import sqlite3,sys; db=sqlite3.connect(sys.argv[1]); db.execute("UPDATE settings SET value=? WHERE key=?", (sys.argv[2],"vpn_uplink_interface")); db.commit(); db.close()'
 & python -c $seedMissing $db $missing

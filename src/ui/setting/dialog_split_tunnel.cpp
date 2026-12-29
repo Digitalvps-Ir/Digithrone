@@ -565,7 +565,7 @@ void DialogSplitTunnel::editNetworkPaths() {
     auto *layout = new QVBoxLayout(&dialog);
     layout->setContentsMargins(18, 16, 18, 16);
     layout->setSpacing(10);
-    auto *description = new QLabel(tr("Choose a physical network for sing-box proxy traffic, or send selected apps directly over another network. Requires sing-box TUN; Windows routes stay unchanged. Only active interfaces with a usable address and a default gateway appear. DNS continues to follow the current DNS rules."), &dialog);
+    auto *description = new QLabel(tr("Choose a physical network for sing-box or Xray VLESS proxy traffic, or send selected apps directly over another network. Requires sing-box TUN; Windows routes stay unchanged. Only active interfaces with a usable address and a default gateway appear. DNS continues to follow the current DNS rules."), &dialog);
     description->setWordWrap(true);
     layout->addWidget(description);
 
@@ -579,7 +579,7 @@ void DialogSplitTunnel::editNetworkPaths() {
         combo->setCurrentIndex(qMax(0, combo->findData(current)));
         return combo;
     };
-    auto *vpnLabel = new QLabel(tr("Sing-box proxy uplink"), &dialog);
+    auto *vpnLabel = new QLabel(tr("Proxy uplink (sing-box / Xray VLESS)"), &dialog);
     layout->addWidget(vpnLabel);
     auto *vpnCombo = makeInterfaceCombo(vpnUplinkInterface, &dialog);
     layout->addWidget(vpnCombo);

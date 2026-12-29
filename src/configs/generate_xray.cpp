@@ -4,6 +4,7 @@
 #include "include/configs/AutoSelectorPlan.h"
 #include "include/configs/common/ResolverSource.h"
 #include "include/configs/common/utils.h"
+#include "include/configs/common/xrayStreamSetting.h"
 #include "include/global/Configs.hpp"
 
 #include <QApplication>
@@ -206,6 +207,33 @@ namespace Configs {
         void buildXrayConfig(BuildContext &ctx) {
             if (ctx.xrayOutbounds.isEmpty()) return;
             ctx.result->isXrayNeeded = true;
+            const QString uplink = dataManager->settingsRepo->vpn_uplink_interface.trimmed();
+            if (ctx.tunEnabled && !uplink.isEmpty()) {
+                if (!ctx.result->xrayConfig.isEmpty()) {
+                    ctx.error = "VPN uplink selection cannot modify a custom Xray full config";
+                    return;
+                }
+                int bound = 0;
+                for (int index = 0; index < ctx.xrayOutbounds.size(); ++index) {
+                    auto outbound = ctx.xrayOutbounds.at(index).toObject();
+                    const QString protocol = outbound.value("protocol").toString().toLower();
+                    const QString address = outbound.value("settings").toObject().value("address").toString();
+                    if (protocol == QLatin1String("socks") &&
+                        (address == QLatin1String("127.0.0.1") || address == QLatin1String("::1") ||
+                         address.compare(QLatin1String("localhost"), Qt::CaseInsensitive) == 0)) continue;
+                    if (protocol != QLatin1String("vless") || !outbound.value("sendThrough").toString().isEmpty()) {
+                        ctx.error = "This Xray outbound cannot use the selected VPN uplink interface";
+                        return;
+                    }
+                    BindXrayOutboundInterface(outbound, uplink);
+                    ctx.xrayOutbounds.replace(index, outbound);
+                    ++bound;
+                }
+                if (bound == 0) {
+                    ctx.error = "No Xray proxy dial can use the selected physical interface";
+                    return;
+                }
+            }
             const auto inbounds = ctx.bridges.xrayInbounds();
             const auto routeRules = ctx.bridges.xrayRouteRules();
 

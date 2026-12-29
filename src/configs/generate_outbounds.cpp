@@ -589,8 +589,8 @@ namespace Configs {
                 if (!NetworkPaths::DecodeRules(settings.app_uplink_rules, rules, ctx.error) ||
                     !NetworkPaths::ValidateInterfaces(settings.vpn_uplink_interface.trimmed(), rules, ctx.error)) return;
                 if (!settings.vpn_uplink_interface.isEmpty() &&
-                    (ctx.result->isXrayNeeded || !ctx.xrayOutbounds.isEmpty() || !ctx.endpoints.isEmpty())) {
-                    ctx.error = "VPN uplink selection currently supports sing-box proxy outbounds only; this profile uses another engine or VPN endpoint";
+                    (!ctx.result->xrayConfig.isEmpty() || !ctx.result->xrayFullConfigs.isEmpty() || !ctx.endpoints.isEmpty())) {
+                    ctx.error = "VPN uplink selection cannot bind a custom Xray full config or VPN endpoint";
                     return;
                 }
                 const QString proxyInterface = settings.vpn_uplink_interface.trimmed();
@@ -612,8 +612,8 @@ namespace Configs {
                         ctx.outbounds.replace(index, outbound);
                         ++bound;
                     }
-                    if (bound == 0) {
-                        ctx.error = "No sing-box proxy dial can use the selected physical interface";
+                    if (bound == 0 && ctx.xrayOutbounds.isEmpty()) {
+                        ctx.error = "No proxy dial can use the selected physical interface";
                         return;
                     }
                 }
