@@ -137,10 +137,10 @@ try {
         @{ label = 'MASQUE'; type = 'masque-client'; serverTag = 'masque-fixture';
            outbound = @{ type = 'masque-client'; tag = 'masque-smoke'; server = '127.0.0.1'; server_port = 19443;
                          version = 2; tls = @{ enabled = $true; insecure = $true }; system = $false } },
-        @{ label = 'IKEv2'; type = 'ikev2-client'; serverTag = 'ikev2-fixture';
+        @{ label = 'IKEv2'; type = 'ikev2'; serverTag = 'ikev2-fixture';
            outbound = @{ type = 'ikev2-client'; tag = 'ikev2-smoke'; server = '127.0.0.1'; server_port = 19500;
                          nat_traversal_port = 19501; pre_shared_key = $psk; system = $false } },
-        @{ label = 'OpenVPN'; type = 'openvpn-client'; serverTag = 'openvpn-fixture';
+        @{ label = 'OpenVPN'; type = 'openvpn'; serverTag = 'openvpn-fixture';
            outbound = @{ type = 'openvpn-client'; tag = 'openvpn-smoke'; server = '127.0.0.1'; server_port = 11945;
                          network = 'udp'; username = 'fixture'; password = $userPassword;
                          tls = @{ server_name = 'localhost'; certificate_path = $cert }; system = $false } }
@@ -154,7 +154,9 @@ try {
         }
         $id = [int]$imported.profile_ids[0]
         $stored = Invoke-Ctl -arguments @('--json', 'call', 'GET', "v1/profiles/$id/config") | ConvertFrom-Json
-        if ($stored.outbound.type -ne $profile.type) { throw "$($profile.label) profile changed type after import" }
+        if ($stored.type -ne $profile.type -or $stored.outbound.type -ne $profile.type) {
+            throw "$($profile.label) profile changed type after import: stored=$($stored.type), outbound=$($stored.outbound.type), expected=$($profile.type)"
+        }
         $body = @{ profile = $id; restart = $true } | ConvertTo-Json -Compress
         Invoke-Ctl -arguments @('--timeout', '90s', 'call', 'PUT', 'v1/connection', '--body', $body) | Out-Null
         Wait-For "$($profile.label) connection" 30 {
