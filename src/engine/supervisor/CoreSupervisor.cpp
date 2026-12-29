@@ -575,7 +575,7 @@ namespace Engine {
                                .arg(Configs::dataManager->settingsRepo->prepare_exit ? " (during shutdown)" : ""));
         });
         const auto runningGen = std::make_shared<quint64>(0);
-        connect(process, &QProcess::stateChanged, process, [process, postExit, stderrTail, runningGen](QProcess::ProcessState state) {
+        connect(process, &QProcess::stateChanged, process, [self, process, postExit, stderrTail, runningGen](QProcess::ProcessState state) {
             if (state == QProcess::Running) {
                 *runningGen = process->generation.load();
                 return;
@@ -595,7 +595,10 @@ namespace Engine {
             if (Configs::dataManager->settingsRepo->prepare_exit || process->restarting) return;
 
             if (!failedToStart) {
-                MW_show_log("[Fatal] " + QObject::tr("Core exited, cleaning up..."));
+                // A privilege change intentionally kills this generation. The profile still needs
+                // its normal stop/cleanup before the supervisor resumes it on the new core.
+                const bool expectedRestart = self && self->m_expectedExitGen.load() == gen;
+                if (!expectedRestart) MW_show_log("[Fatal] " + QObject::tr("Core exited, cleaning up..."));
 
                 Lifecycle::StopRunningProfile(true, true, false);
 #ifdef Q_OS_MACOS
