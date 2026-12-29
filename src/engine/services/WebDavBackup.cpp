@@ -479,7 +479,7 @@ namespace Engine::WebDavBackup {
                 WebDavIndex index;
                 if (auto error = WebDavFetchIndex(session, &index); !error.isEmpty()) return error;
                 if (const int format = index.root.value("format").toInt(kWebDavIndexFormat); format > kWebDavIndexFormat) {
-                    MW_show_log(QStringLiteral("[Backup] The WebDAV backup list uses format %1, newer than this Throne writes; left it unchanged.")
+                    MW_show_log(QStringLiteral("[Backup] The WebDAV backup list uses format %1, newer than this DigiThrone writes; left it unchanged.")
                                     .arg(format));
                     return {};
                 }

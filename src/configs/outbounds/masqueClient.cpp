@@ -244,7 +244,7 @@ namespace Configs {
                 if (value.toBool() || !value.toString().isEmpty() || !value.toArray().isEmpty()) dropped << key;
             }
             if (!dropped.isEmpty()) {
-                ParseDiag::Warn(dropped.join(", "), QCoreApplication::translate("Validation", "Throne cannot store these settings, so they were ignored: %1.").arg(dropped.join(", ")));
+                ParseDiag::Warn(dropped.join(", "), QCoreApplication::translate("Validation", "DigiThrone cannot store these settings, so they were ignored: %1.").arg(dropped.join(", ")));
             }
             // An elevated core would read any file it is pointed at, so only inline material is taken.
             QStringList paths;

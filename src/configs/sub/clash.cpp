@@ -289,7 +289,7 @@ void ReportMistyped(Mistyped& mistyped) {
 bool ReportTlsWrapper(const Proxies& p, const char* protocol) {
     const auto name = QString::fromLatin1(protocol);
     if (p.has_shadow_tls_opts) {
-        Configs::ParseDiag::Error("shadow-tls-opts", QCoreApplication::translate("Validation", "Throne runs %1 over ShadowTLS as a chain: add a ShadowTLS profile for this server, then a chain with that profile first and a %1 profile with TLS off second.").arg(name));
+        Configs::ParseDiag::Error("shadow-tls-opts", QCoreApplication::translate("Validation", "DigiThrone runs %1 over ShadowTLS as a chain: add a ShadowTLS profile for this server, then a chain with that profile first and a %1 profile with TLS off second.").arg(name));
         return true;
     }
     const auto refuse = [&name](const char* field, const char* wrapper) {

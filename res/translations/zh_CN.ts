@@ -9096,8 +9096,8 @@ Add a running app, browse for an .exe, or pick a preset.</source>
         <translation>核心在 %1 内未连接，正在重启。</translation>
     </message>
     <message>
-        <source>Throne could not open the local channel the core connects to (%1), so no profile can start.</source>
-        <translation>Throne 无法打开核心连接到的本地通道 (%1)，所以无法启动任何配置档。</translation>
+        <source>DigiThrone could not open the local channel the core connects to (%1), so no profile can start.</source>
+        <translation>DigiThrone 无法打开核心连接到的本地通道 (%1)，所以无法启动任何配置档。</translation>
     </message>
     <message>
         <source>The core keeps exiting, so it is no longer restarted. Use Restart core to try again.</source>
@@ -12439,8 +12439,8 @@ Deleted %5 Profiles:
         <translation>预期 --form-entry=FORM:OPTION=VALUE，已忽略： %1</translation>
     </message>
     <message>
-        <source>Configure a proxy through Throne&apos;s chain instead, ignored: %1</source>
-        <translation>改为通过 Throne 的链来配置代理，已忽略： %1</translation>
+        <source>Configure a proxy through DigiThrone&apos;s chain instead, ignored: %1</source>
+        <translation>改为通过 DigiThrone 的链来配置代理，已忽略： %1</translation>
     </message>
     <message>
         <source>Unknown OpenConnect option, ignored: %1</source>
@@ -13071,12 +13071,12 @@ How to update?</source>
         <translation>流量统计已暂停</translation>
     </message>
     <message>
-        <source>The statistics database is unusable (%1). Statistics are paused for this session and the file will be rebuilt when Throne restarts.</source>
-        <translation>统计数据库不可用 (%1)。 本次会话将暂停统计功能，将在 Throne 重启时重建该文件。</translation>
+        <source>The statistics database is unusable (%1). Statistics are paused for this session and the file will be rebuilt when DigiThrone restarts.</source>
+        <translation>统计数据库不可用 (%1)。 本次会话将暂停统计功能，将在 DigiThrone 重启时重建该文件。</translation>
     </message>
     <message>
-        <source>Writing statistics keeps failing (%1). Statistics are paused until Throne restarts.</source>
-        <translation>写入统计信息持续失败（%1）。统计功能将暂停，直至 Throne 重启。</translation>
+        <source>Writing statistics keeps failing (%1). Statistics are paused until DigiThrone restarts.</source>
+        <translation>写入统计信息持续失败（%1）。统计功能将暂停，直至 DigiThrone 重启。</translation>
     </message>
     <message>
         <source>Local</source>
@@ -13433,12 +13433,12 @@ Direct: —</source>
         <translation>列为 %1</translation>
     </message>
     <message>
-        <source>The custom Xray config uses the tag &quot;%1&quot;, which Throne also generates for another Xray profile; rename it in the custom config</source>
-        <translation>自定义 Xray 配置使用了标记 &quot;%1&quot;，Throne 也为另一个 Xray 配置档生成了该标记；在自定义配置中重命名它</translation>
+        <source>The custom Xray config uses the tag &quot;%1&quot;, which DigiThrone also generates for another Xray profile; rename it in the custom config</source>
+        <translation>自定义 Xray 配置使用了标记 &quot;%1&quot;，DigiThrone 也为另一个 Xray 配置档生成了该标记；在自定义配置中重命名它</translation>
     </message>
     <message>
-        <source>The custom Xray config&apos;s selector &quot;%1&quot; also matches &quot;%2&quot;, which Throne generates for another Xray profile; make the selector more specific in the custom config</source>
-        <translation>自定义 Xray 配置的选择器 &quot;%1&quot; 也匹配 &quot;%2&quot;，后者是 Throne 为另一个 Xray 配置档生成的；在自定义配置中使选择器更具体</translation>
+        <source>The custom Xray config&apos;s selector &quot;%1&quot; also matches &quot;%2&quot;, which DigiThrone generates for another Xray profile; make the selector more specific in the custom config</source>
+        <translation>自定义 Xray 配置的选择器 &quot;%1&quot; 也匹配 &quot;%2&quot;，后者是 DigiThrone 为另一个 Xray 配置档生成的；在自定义配置中使选择器更具体</translation>
     </message>
     <message>
         <source>These groups use a profile being deleted as their front or landing proxy. It will be removed from them, so they will connect without it:</source>
@@ -13487,12 +13487,12 @@ Direct: —</source>
     <message>
         <source>IPv4 forwarding is on for the network adapter &quot;%1&quot;, usually because Mobile Hotspot or Internet Connection Sharing is sharing it.
 
-Windows then ignores the adapter binding that keeps Throne&apos;s own connections out of the Tun, so they loop back into it and fail.
+Windows then ignores the adapter binding that keeps DigiThrone&apos;s own connections out of the Tun, so they loop back into it and fail.
 
 To fix this, share the hotspot from the throne-tun adapter instead of &quot;%1&quot; (Settings &gt; Mobile hotspot &gt; Share my internet connection from), or turn the hotspot off while using Tun mode.</source>
         <translation>IPv4 转发在网络适配器 &quot;%1&quot; 上开启，这通常是因为“移动热点”或“Internet 连接共享”功能共享它。
 
-然后，导致 Windows 忽略旨在阻止 Throne 自身的连接进入 Tun 模式的适配器绑定，从而使流量回环到其本身而导致连接失败。
+然后，导致 Windows 忽略旨在阻止 DigiThrone 自身的连接进入 Tun 模式的适配器绑定，从而使流量回环到其本身而导致连接失败。
 
 要修复这个问题，从 throne-tun 适配器而不是 &quot;%1&quot; 中共享热点 (设置&gt; 移动热点 &gt; 共享我的互联网连接来自)，或者在运行 Tun 模式时关闭热点。</translation>
     </message>
@@ -13501,12 +13501,12 @@ To fix this, share the hotspot from the throne-tun adapter instead of &quot;%1&q
         <translation>系统 DNS 未恢复</translation>
     </message>
     <message>
-        <source>After Tun stopped, Throne could not put back the DNS servers of these network services: %1. Websites may not load until they are restored.
+        <source>After Tun stopped, DigiThrone could not put back the DNS servers of these network services: %1. Websites may not load until they are restored.
 
-Throne keeps retrying in the background, and restarting Throne retries as well.</source>
-        <translation>TUN 停止后，Throne 无法恢复以下这些网络服务的 DNS 服务器设置: %1。在它们恢复前，网站可能无法加载。
+DigiThrone keeps retrying in the background, and restarting DigiThrone retries as well.</source>
+        <translation>TUN 停止后，DigiThrone 无法恢复以下这些网络服务的 DNS 服务器设置: %1。在它们恢复前，网站可能无法加载。
 
-Throne 会在后台持续重试；重启 Throne 也会触发重试。</translation>
+DigiThrone 会在后台持续重试；重启 DigiThrone 也会触发重试。</translation>
     </message>
     <message>
         <source>No profile can be used to build the routing configuration: add a proxy profile first.</source>
@@ -15964,8 +15964,8 @@ Remove that endpoint from this routing profile as well?</source>
         <translation>急停开关需要核心以管理员身份运行。</translation>
     </message>
     <message>
-        <source>Throne was updated: grant the core administrator rights again to turn the kill switch back on.</source>
-        <translation>Throne 已更新：请重新授予核心管理员权限，以重新启用急停开关。</translation>
+        <source>DigiThrone was updated: grant the core administrator rights again to turn the kill switch back on.</source>
+        <translation>DigiThrone 已更新：请重新授予核心管理员权限，以重新启用急停开关。</translation>
     </message>
     <message>
         <source>The kill switch needs the core to have root privileges.</source>
@@ -16004,8 +16004,8 @@ Remove that endpoint from this routing profile as well?</source>
         <translation>[急停开关] 警告: %1</translation>
     </message>
     <message>
-        <source>[Kill switch] On: only traffic through Throne can leave this device.</source>
-        <translation>[急停开关] 开启: 只有通过 Throne 的流量才能离开这个设备。</translation>
+        <source>[Kill switch] On: only traffic through DigiThrone can leave this device.</source>
+        <translation>[急停开关] 开启: 只有通过 DigiThrone 的流量才能离开这个设备。</translation>
     </message>
     <message>
         <source>[Kill switch] New settings applied.</source>
@@ -16443,8 +16443,8 @@ Remove that endpoint from this routing profile as well?</source>
         <translation>该解析器 IP 列表属于另一个安装，因此它未被导入。</translation>
     </message>
     <message>
-        <source>Throne does not support the Xray transport &quot;%1&quot;. Use raw, xhttp, ws, httpupgrade, grpc, kcp or xdrive.</source>
-        <translation>Throne 不支持 Xray 传输 &quot;%1&quot;。使用 raw, xhttp, ws, httpupgrade, grpc, kcp 或 xdrive 。</translation>
+        <source>DigiThrone does not support the Xray transport &quot;%1&quot;. Use raw, xhttp, ws, httpupgrade, grpc, kcp or xdrive.</source>
+        <translation>DigiThrone 不支持 Xray 传输 &quot;%1&quot;。使用 raw, xhttp, ws, httpupgrade, grpc, kcp 或 xdrive 。</translation>
     </message>
     <message>
         <source>Xray does not support the security &quot;%1&quot;. Use none, tls or reality.</source>
@@ -16711,20 +16711,20 @@ Remove that endpoint from this routing profile as well?</source>
         <translation>已从导入的配置中移除 Clash API：这台计算机上的网页和程序可能会使用它来控制核心，以及其 external_ui 设置下载文件。</translation>
     </message>
     <message>
-        <source>Removed the V2Ray API from the imported configuration: Throne&apos;s core is built without it and would not start, and it would open a statistics port on this computer.</source>
-        <translation>已从导入的配置中移除 V2Ray API：Throne 的核心在没有它的情况下构建，无法启动，并且它会在这台计算机上打开一个统计端口。</translation>
+        <source>Removed the V2Ray API from the imported configuration: DigiThrone&apos;s core is built without it and would not start, and it would open a statistics port on this computer.</source>
+        <translation>已从导入的配置中移除 V2Ray API：DigiThrone 的核心在没有它的情况下构建，无法启动，并且它会在这台计算机上打开一个统计端口。</translation>
     </message>
     <message>
-        <source>Removed the inbounds from the imported configuration: Throne adds its own local inbound, and these could let other devices connect through this computer.</source>
-        <translation>已从导入的配置中删除入站：Throne 会添加它自己的本地入站，而这些入站可能会让其他设备通过这台计算机进行连接。</translation>
+        <source>Removed the inbounds from the imported configuration: DigiThrone adds its own local inbound, and these could let other devices connect through this computer.</source>
+        <translation>已从导入的配置中删除入站：DigiThrone 会添加它自己的本地入站，而这些入站可能会让其他设备通过这台计算机进行连接。</translation>
     </message>
     <message>
-        <source>Removed the environment variables from the imported configuration: they would apply to Throne&apos;s core and to the programs it starts.</source>
-        <translation>已从导入的配置中移除环境变量：它们会应用到 Throne 的核心以及它启动的程序。</translation>
+        <source>Removed the environment variables from the imported configuration: they would apply to DigiThrone&apos;s core and to the programs it starts.</source>
+        <translation>已从导入的配置中移除环境变量：它们会应用到 DigiThrone 的核心以及它启动的程序。</translation>
     </message>
     <message>
-        <source>Removed the geodata updater from the imported configuration: it would download files from addresses the sender chose and replace files in Throne&apos;s folder.</source>
-        <translation>已从导入的配置中移除地理数据更新器：它会从发送者选择的地址下载文件并替换 Throne 的文件夹中的文件。</translation>
+        <source>Removed the geodata updater from the imported configuration: it would download files from addresses the sender chose and replace files in DigiThrone&apos;s folder.</source>
+        <translation>已从导入的配置中移除地理数据更新器：它会从发送者选择的地址下载文件并替换 DigiThrone 的文件夹中的文件。</translation>
     </message>
     <message>
         <source>Removed the webhook from this routing rule: it would send the details of every matching connection to an address the sender chose.</source>
@@ -17337,8 +17337,8 @@ Remove that endpoint from this routing profile as well?</source>
         <translation>在 %1 个 [Peer] 节中只使用一个。</translation>
     </message>
     <message>
-        <source>Ignored; Throne sends all traffic of this profile through the tunnel.</source>
-        <translation>已忽略；Throne 通过隧道发送这个配置档的所有流量。</translation>
+        <source>Ignored; DigiThrone sends all traffic of this profile through the tunnel.</source>
+        <translation>已忽略；DigiThrone 通过隧道发送这个配置档的所有流量。</translation>
     </message>
     <message>
         <source>The [Peer] section has no Endpoint such as vpn.example.com:51820.</source>
@@ -17545,12 +17545,12 @@ Remove that endpoint from this routing profile as well?</source>
         <translation>VLESS 配置档无法存储这个设置，因此已被忽略。只有当其中没有其他需修复的内容时，这样的 outbound (出站连接)才会按书写原样保留。</translation>
     </message>
     <message>
-        <source>Rename this key to &quot;%1&quot;: Throne reads only that spelling, and dropping its value would weaken the connection&apos;s security.</source>
-        <translation>重命名这个键为 &quot;%1&quot;: Throne 只读取该拼写，而丢弃其值会削弱连接的安全性。</translation>
+        <source>Rename this key to &quot;%1&quot;: DigiThrone reads only that spelling, and dropping its value would weaken the connection&apos;s security.</source>
+        <translation>重命名这个键为 &quot;%1&quot;: DigiThrone 只读取该拼写，而丢弃其值会削弱连接的安全性。</translation>
     </message>
     <message>
-        <source>Rename this key to &quot;%1&quot;: Throne reads only that spelling, so its value was ignored.</source>
-        <translation>重命名这个键为 &quot;%1&quot;: Throne 只读取该拼写，因此其值已被忽略。</translation>
+        <source>Rename this key to &quot;%1&quot;: DigiThrone reads only that spelling, so its value was ignored.</source>
+        <translation>重命名这个键为 &quot;%1&quot;: DigiThrone 只读取该拼写，因此其值已被忽略。</translation>
     </message>
     <message>
         <source>Could not be parsed.</source>
@@ -18463,8 +18463,8 @@ Remove that endpoint from this routing profile as well?</source>
         <translation>Xray 在 extra 旁只读取 host、path 和 mode，因此这些键已被忽略。</translation>
     </message>
     <message>
-        <source>sing-box cannot send the raw TCP HTTP header over TLS, and Throne runs %1 only on sing-box.</source>
-        <translation>sing-box 无法通过 TLS 发送原始 TCP HTTP 头部，而 Throne 只在 sing-box 上运行 %1。</translation>
+        <source>sing-box cannot send the raw TCP HTTP header over TLS, and DigiThrone runs %1 only on sing-box.</source>
+        <translation>sing-box 无法通过 TLS 发送原始 TCP HTTP 头部，而 DigiThrone 只在 sing-box 上运行 %1。</translation>
     </message>
     <message>
         <source>sing-box&apos;s SOCKS outbound cannot run over TLS.</source>
@@ -18483,8 +18483,8 @@ Remove that endpoint from this routing profile as well?</source>
         <translation>%1 拒绝了本设备，因为该订阅的设备数已达上限，因此该分组保持不变。请在提供商的面板或机器人中移除一台设备，然后更新该分组。</translation>
     </message>
     <message>
-        <source>%1 serves its profiles only to apps that send this device&apos;s ID (HWID), so the group was left unchanged. Throne sends it only for the subscriptions you allow.</source>
-        <translation>%1 只向发送本设备 ID (HWID) 的应用提供配置档，因此该分组保持不变。Throne 只会为你允许的订阅发送它。</translation>
+        <source>%1 serves its profiles only to apps that send this device&apos;s ID (HWID), so the group was left unchanged. DigiThrone sends it only for the subscriptions you allow.</source>
+        <translation>%1 只向发送本设备 ID (HWID) 的应用提供配置档，因此该分组保持不变。DigiThrone 只会为你允许的订阅发送它。</translation>
     </message>
     <message>
         <source>A realm link carries the Hysteria password in its auth parameter, and it is missing.</source>
@@ -18507,8 +18507,8 @@ Remove that endpoint from this routing profile as well?</source>
         <translation>每个查询将携带 %1 字节，少于隧道所需的 %2 字节：请使用更短的域名。</translation>
     </message>
     <message>
-        <source>Ignored; Throne opens a WARP tunnel with Cloudflare&apos;s own request, without custom headers, host or path.</source>
-        <translation>已忽略；Throne 使用 Cloudflare 自己的请求打开 WARP 隧道，不带自定义标头、主机或路径。</translation>
+        <source>Ignored; DigiThrone opens a WARP tunnel with Cloudflare&apos;s own request, without custom headers, host or path.</source>
+        <translation>已忽略；DigiThrone 使用 Cloudflare 自己的请求打开 WARP 隧道，不带自定义标头、主机或路径。</translation>
     </message>
     <message>
         <source>Its packetSize turns the link&apos;s salamander obfuscation into gecko, as Xray runs it.</source>
@@ -18571,16 +18571,16 @@ Remove that endpoint from this routing profile as well?</source>
         <translation>无法读取链接中的 SSH 密钥口令；它已被忽略。</translation>
     </message>
     <message>
-        <source>The configuration holds only a hashed password; Throne needs the password itself.</source>
-        <translation>该配置只包含哈希后的密码；Throne 需要原始密码。</translation>
+        <source>The configuration holds only a hashed password; DigiThrone needs the password itself.</source>
+        <translation>该配置只包含哈希后的密码；DigiThrone 需要原始密码。</translation>
     </message>
     <message>
         <source>The link has no WARP device key. Create a MASQUE profile and use Generate WARP identity instead.</source>
         <translation>该链接没有 WARP 设备密钥。请改为创建一个 MASQUE 配置档，并使用“生成 WARP 身份标识”。</translation>
     </message>
     <message>
-        <source>The link lets the app pick a WARP endpoint; Throne uses %1:%2. If it does not connect, use Find WARP endpoint in the editor.</source>
-        <translation>该链接让应用自行选择 WARP 端点；Throne 使用 %1:%2。如果无法连接，请在编辑器中使用“查找 WARP 端点”。</translation>
+        <source>The link lets the app pick a WARP endpoint; DigiThrone uses %1:%2. If it does not connect, use Find WARP endpoint in the editor.</source>
+        <translation>该链接让应用自行选择 WARP 端点；DigiThrone 使用 %1:%2。如果无法连接，请在编辑器中使用“查找 WARP 端点”。</translation>
     </message>
     <message>
         <source>The mode is used only by Snell v6; set the version to 6 or remove the mode.</source>
@@ -18631,8 +18631,8 @@ Remove that endpoint from this routing profile as well?</source>
         <translation>这个 %1:// 链接不包含 http 或 https 订阅 URL。</translation>
     </message>
     <message>
-        <source>This %1:// link is encrypted for that app, so Throne cannot read it. Ask your provider for the plain subscription URL.</source>
-        <translation>这个 %1:// 链接是为该应用加密的，因此 Throne 无法读取它。请向你的提供商索取未加密的订阅 URL。</translation>
+        <source>This %1:// link is encrypted for that app, so DigiThrone cannot read it. Ask your provider for the plain subscription URL.</source>
+        <translation>这个 %1:// 链接是为该应用加密的，因此 DigiThrone 无法读取它。请向你的提供商索取未加密的订阅 URL。</translation>
     </message>
     <message>
         <source>This finalmask entry has no mask type, so it was ignored.</source>
@@ -18667,36 +18667,36 @@ Remove that endpoint from this routing profile as well?</source>
         <translation>这个配置档会直接连接服务器，而不是通过“%1”。要保留这一点，请建立一个链式配置档，“%1”在最前，这个配置档在最后。</translation>
     </message>
     <message>
-        <source>Throne always opens the tunnel at https://cloudflareaccess.com, so a server that needs this address refuses it.</source>
-        <translation>Throne 总是在 https://cloudflareaccess.com 打开隧道，因此需要这个地址的服务器会拒绝连接。</translation>
+        <source>DigiThrone always opens the tunnel at https://cloudflareaccess.com, so a server that needs this address refuses it.</source>
+        <translation>DigiThrone 总是在 https://cloudflareaccess.com 打开隧道，因此需要这个地址的服务器会拒绝连接。</translation>
     </message>
     <message>
-        <source>Throne cannot build this masquerade packet, so none is sent; the server does not need it.</source>
-        <translation>Throne 无法构建这个伪装数据包，因此不会发送；服务器并不需要它。</translation>
+        <source>DigiThrone cannot build this masquerade packet, so none is sent; the server does not need it.</source>
+        <translation>DigiThrone 无法构建这个伪装数据包，因此不会发送；服务器并不需要它。</translation>
     </message>
     <message>
-        <source>Throne cannot store these settings, so they were ignored: %1.</source>
-        <translation>Throne 无法存储这些设置，因此它们已被忽略：%1。</translation>
+        <source>DigiThrone cannot store these settings, so they were ignored: %1.</source>
+        <translation>DigiThrone 无法存储这些设置，因此它们已被忽略：%1。</translation>
     </message>
     <message>
-        <source>Throne has no OpenSSL fingerprint, so the default one is used.</source>
-        <translation>Throne 没有 OpenSSL 指纹，因此使用默认指纹。</translation>
+        <source>DigiThrone has no OpenSSL fingerprint, so the default one is used.</source>
+        <translation>DigiThrone 没有 OpenSSL 指纹，因此使用默认指纹。</translation>
     </message>
     <message>
-        <source>Throne has no TCP-only proxy mode, so this runs as a full MASQUE tunnel, UDP included.</source>
-        <translation>Throne 没有仅 TCP 的代理模式，因此它会作为完整的 MASQUE 隧道运行，包括 UDP。</translation>
+        <source>DigiThrone has no TCP-only proxy mode, so this runs as a full MASQUE tunnel, UDP included.</source>
+        <translation>DigiThrone 没有仅 TCP 的代理模式，因此它会作为完整的 MASQUE 隧道运行，包括 UDP。</translation>
     </message>
     <message>
-        <source>Throne runs Shadowsocks over ShadowTLS as a chain: add a ShadowTLS profile for this server, then a chain with that profile first and a Shadowsocks profile with this method and password second.</source>
-        <translation>Throne 以代理链的方式运行基于 ShadowTLS 的 Shadowsocks：请为这个服务器添加一个 ShadowTLS 配置档，再添加一条代理链，第一个是该配置档，第二个是使用此加密方法和密码的 Shadowsocks 配置档。</translation>
+        <source>DigiThrone runs Shadowsocks over ShadowTLS as a chain: add a ShadowTLS profile for this server, then a chain with that profile first and a Shadowsocks profile with this method and password second.</source>
+        <translation>DigiThrone 以代理链的方式运行基于 ShadowTLS 的 Shadowsocks：请为这个服务器添加一个 ShadowTLS 配置档，再添加一条代理链，第一个是该配置档，第二个是使用此加密方法和密码的 Shadowsocks 配置档。</translation>
     </message>
     <message>
-        <source>Throne sends at most five special packets, as I1 to I5; the rest were ignored.</source>
-        <translation>Throne 最多发送五个特殊数据包，即 I1 到 I5；其余的已被忽略。</translation>
+        <source>DigiThrone sends at most five special packets, as I1 to I5; the rest were ignored.</source>
+        <translation>DigiThrone 最多发送五个特殊数据包，即 I1 到 I5；其余的已被忽略。</translation>
     </message>
     <message>
-        <source>Throne&apos;s TrustTunnel has no cwnd or bbr-profile option, so the core&apos;s defaults are used.</source>
-        <translation>Throne 的 TrustTunnel 没有 cwnd 或 bbr-profile 选项，因此使用核心的默认值。</translation>
+        <source>DigiThrone&apos;s TrustTunnel has no cwnd or bbr-profile option, so the core&apos;s defaults are used.</source>
+        <translation>DigiThrone 的 TrustTunnel 没有 cwnd 或 bbr-profile 选项，因此使用核心的默认值。</translation>
     </message>
     <message>
         <source>TrustTunnel subscription</source>
@@ -18767,8 +18767,8 @@ Remove that endpoint from this routing profile as well?</source>
         <translation>sing-box 无法运行这个 Xray 掩码，而服务器需要它。请改为导入服务器的 Xray 配置。</translation>
     </message>
     <message>
-        <source>sing-box cannot verify the REALITY ML-DSA-65 key, and ignoring it would weaken the server check. Throne runs %1 only on sing-box.</source>
-        <translation>sing-box 无法验证 REALITY ML-DSA-65 钥匙，而且忽略它会削弱服务器检查。Throne 只在 sing-box 上运行 %1。</translation>
+        <source>sing-box cannot verify the REALITY ML-DSA-65 key, and ignoring it would weaken the server check. DigiThrone runs %1 only on sing-box.</source>
+        <translation>sing-box 无法验证 REALITY ML-DSA-65 钥匙，而且忽略它会削弱服务器检查。DigiThrone 只在 sing-box 上运行 %1。</translation>
     </message>
     <message>
         <source>sing-box does not read Xray&apos;s QUIC settings, so they were dropped.</source>
@@ -18835,8 +18835,8 @@ Remove that endpoint from this routing profile as well?</source>
         <translation>unsafe-raw 不加密流量；路径上的任何人都能读取或篡改它。</translation>
     </message>
     <message>
-        <source>Throne runs %1 over ShadowTLS as a chain: add a ShadowTLS profile for this server, then a chain with that profile first and a %1 profile with TLS off second.</source>
-        <translation>Throne 以代理链的方式运行基于 ShadowTLS 的 %1：请为这个服务器添加一个 ShadowTLS 配置档，再添加一条代理链，第一个是该配置档，第二个是关闭 TLS 的 %1 配置档。</translation>
+        <source>DigiThrone runs %1 over ShadowTLS as a chain: add a ShadowTLS profile for this server, then a chain with that profile first and a %1 profile with TLS off second.</source>
+        <translation>DigiThrone 以代理链的方式运行基于 ShadowTLS 的 %1：请为这个服务器添加一个 ShadowTLS 配置档，再添加一条代理链，第一个是该配置档，第二个是关闭 TLS 的 %1 配置档。</translation>
     </message>
     <message>
         <source>%1 inside %2 is not supported.</source>

@@ -54,7 +54,7 @@ namespace {
         const auto adapter = QString::fromUtf8(log.mid(from, end < 0 ? -1 : end - from)).trimmed();
         PostNotice({NoticeLevel::Warning, QObject::tr("IPv4 forwarding breaks Tun mode"),
                     QObject::tr("IPv4 forwarding is on for the network adapter \"%1\", usually because Mobile Hotspot or Internet Connection Sharing is sharing it.\n\n"
-                                "Windows then ignores the adapter binding that keeps Throne's own connections out of the Tun, so they loop back into it and fail.\n\n"
+                                "Windows then ignores the adapter binding that keeps DigiThrone's own connections out of the Tun, so they loop back into it and fail.\n\n"
                                 "To fix this, share the hotspot from the throne-tun adapter instead of \"%1\" (Settings > Mobile hotspot > Share my internet connection from), or turn the hotspot off while using Tun mode.")
                         .arg(adapter)});
     }
@@ -70,9 +70,9 @@ namespace {
         const auto end = log.indexOf('\n', from);
         const auto services = QString::fromUtf8(log.mid(from, end < 0 ? -1 : end - from)).trimmed();
         PostNotice({NoticeLevel::Warning, QObject::tr("System DNS not restored"),
-                    QObject::tr("After Tun stopped, Throne could not put back the DNS servers of these network services: %1. "
+                    QObject::tr("After Tun stopped, DigiThrone could not put back the DNS servers of these network services: %1. "
                                 "Websites may not load until they are restored.\n\n"
-                                "Throne keeps retrying in the background, and restarting Throne retries as well.")
+                                "DigiThrone keeps retrying in the background, and restarting DigiThrone retries as well.")
                         .arg(services)});
     }
 
@@ -201,7 +201,7 @@ namespace Engine {
         if (!listening) {
             const QString error = m_server->errorString();
             qWarning() << "Failed to start IPC server:" << error;
-            m_lastFailure = tr("Throne could not open the local channel the core connects to (%1), so no profile can start.").arg(error);
+            m_lastFailure = tr("DigiThrone could not open the local channel the core connects to (%1), so no profile can start.").arg(error);
             setState(CoreState::ListenFailed);
             emit listenFailed(error);
             PostNotice({NoticeLevel::Error, tr("Core unavailable"), m_lastFailure});
