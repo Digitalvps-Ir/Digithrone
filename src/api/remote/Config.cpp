@@ -343,7 +343,7 @@ namespace RemoteApi {
             effective.config.address = overlay.address.isNull() ? QHostAddress(QHostAddress::LocalHost) : overlay.address;
             effective.config.port = *overlay.port;
             effective.config.lan = !effective.config.address.isLoopback();
-            effective.explicitListen = true;
+            effective.explicitListen = !overlay.autoSelectedPort;
             effective.source = overlay.listenSource;
         }
         if (!overlay.keyFile.isEmpty()) {

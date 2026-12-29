@@ -887,6 +887,7 @@ namespace Engine::Preflight {
         struct PreflightApi {
             enum class Key { Settings, ExplicitFile, DefaultFile };
             bool enabled = false;
+            bool implicitDefault = false;
             QHostAddress bind;
             quint16 port = RemoteApi::kDefaultPort;
             QString source;
@@ -914,6 +915,7 @@ namespace Engine::Preflight {
             QHostAddress address;
             if (overlay.headless && !api.enabled) {
                 api.enabled = true;
+                api.implicitDefault = true;
                 lan = false;
                 api.port = RemoteApi::kDefaultPort;
                 api.source = preflightApiSource(RemoteApi::ConfigSource::Default);
@@ -929,6 +931,7 @@ namespace Engine::Preflight {
                 address = overlay.address.isNull() ? QHostAddress(QHostAddress::LocalHost) : overlay.address;
                 api.port = *overlay.port;
                 lan = !address.isLoopback();
+                api.implicitDefault = false;
                 api.source = preflightApiSource(overlay.listenSource);
             }
             if (!overlay.keyFile.isEmpty()) {
@@ -1228,6 +1231,20 @@ namespace Engine::Preflight {
                             report.warn(QStringLiteral("port %1 (%2): Windows denied the bind (%3); this port may be reserved or excluded")
                                             .arg(where, listener.label, error),
                                         listener.fixes);
+                        } else if (listener.api && api.implicitDefault && listener.address == QHostAddress::LocalHost &&
+                                   listener.port == RemoteApi::kDefaultPort) {
+                            QTcpServer alternate;
+                            if (alternate.listen(QHostAddress::LocalHost, 0)) {
+                                const auto port = alternate.serverPort();
+                                alternate.close();
+                                report.warn(QStringLiteral("port %1 (%2): Windows denied the implicit default (%3); DigiThrone will "
+                                                           "select an available loopback port at start (currently 127.0.0.1:%4)")
+                                                .arg(where, listener.label, error).arg(port));
+                            } else {
+                                report.fail(QStringLiteral("port %1 (%2): Windows denied the bind (%3), and no loopback fallback "
+                                                           "port could be probed")
+                                                .arg(where, listener.label, error), listener.fixes);
+                            }
                         } else {
                             report.fail(QStringLiteral("port %1 (%2): Windows denied the bind (%3); this port may be reserved or excluded")
                                             .arg(where, listener.label, error),
