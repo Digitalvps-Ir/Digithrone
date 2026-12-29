@@ -16,6 +16,9 @@ provider. The stable release gate remains in [WINDOWS-VALIDATION.md](WINDOWS-VAL
 The protocol server and application in the automated test use temporary
 profiles, credentials, data directory and ports. No user VPN configuration is
 read. The test only runs when `GITHUB_ACTIONS=true` and `RUNNER_TEMP` is set.
+The [Windows CI run 52455295187](https://github.com/Digitalvps-Ir/Digithrone/actions/runs/52455295187)
+passed the installer upgrade, all three protocol forwarding checks, and the
+connection/TUN/split-routing suite for commit `8c8340fa`.
 
 ## Protocol boundaries
 
