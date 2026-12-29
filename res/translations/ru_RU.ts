@@ -9144,8 +9144,8 @@ Add a running app, browse for an .exe, or pick a preset.</source>
 <context>
     <name>Engine::CoreSupervisor</name>
     <message>
-        <source>Throne could not open the local channel the core connects to (%1), so no profile can start.</source>
-        <translation>Throne не удалось открыть локальный канал, через который подключается ядро (%1), поэтому ни один профиль не может быть запущен.</translation>
+        <source>DigiThrone could not open the local channel the core connects to (%1), so no profile can start.</source>
+        <translation>DigiThrone не удалось открыть локальный канал, через который подключается ядро (%1), поэтому ни один профиль не может быть запущен.</translation>
     </message>
     <message>
         <source>Core unavailable</source>
@@ -12097,12 +12097,12 @@ Deleted %5 Profiles:
     <message>
         <source>IPv4 forwarding is on for the network adapter &quot;%1&quot;, usually because Mobile Hotspot or Internet Connection Sharing is sharing it.
 
-Windows then ignores the adapter binding that keeps Throne&apos;s own connections out of the Tun, so they loop back into it and fail.
+Windows then ignores the adapter binding that keeps DigiThrone&apos;s own connections out of the Tun, so they loop back into it and fail.
 
 To fix this, share the hotspot from the throne-tun adapter instead of &quot;%1&quot; (Settings &gt; Mobile hotspot &gt; Share my internet connection from), or turn the hotspot off while using Tun mode.</source>
         <translation>Для сетевого адаптера «%1» включена пересылка IPv4 — обычно потому, что через него раздаёт интернет мобильный хот-спот или общий доступ к подключению к Интернету (ICS).
 
-В этом случае Windows игнорирует привязку к адаптеру, которая не пускает собственные подключения Throne в Tun, поэтому они зацикливаются обратно в него и не работают.
+В этом случае Windows игнорирует привязку к адаптеру, которая не пускает собственные подключения DigiThrone в Tun, поэтому они зацикливаются обратно в него и не работают.
 
 Чтобы это исправить, раздавайте хот-спот с адаптера throne-tun вместо «%1» (Параметры &gt; Мобильный хот-спот &gt; Совместное использование подключения к Интернету) или отключайте хот-спот на время работы в режиме Tun.</translation>
     </message>
@@ -12111,12 +12111,12 @@ To fix this, share the hotspot from the throne-tun adapter instead of &quot;%1&q
         <translation>Системный DNS не восстановлен</translation>
     </message>
     <message>
-        <source>After Tun stopped, Throne could not put back the DNS servers of these network services: %1. Websites may not load until they are restored.
+        <source>After Tun stopped, DigiThrone could not put back the DNS servers of these network services: %1. Websites may not load until they are restored.
 
-Throne keeps retrying in the background, and restarting Throne retries as well.</source>
-        <translation>После остановки Tun Throne не смог вернуть DNS-серверы следующих сетевых служб: %1. Пока они не восстановлены, сайты могут не открываться.
+DigiThrone keeps retrying in the background, and restarting DigiThrone retries as well.</source>
+        <translation>После остановки Tun DigiThrone не смог вернуть DNS-серверы следующих сетевых служб: %1. Пока они не восстановлены, сайты могут не открываться.
 
-Throne продолжает попытки в фоне; перезапуск Throne тоже повторит попытку.</translation>
+DigiThrone продолжает попытки в фоне; перезапуск DigiThrone тоже повторит попытку.</translation>
     </message>
     <message>
         <source>Core exited, cleaning up...</source>
@@ -12947,8 +12947,8 @@ Throne продолжает попытки в фоне; перезапуск Thr
         <translation>Ожидается --form-entry=FORM:OPTION=VALUE, проигнорировано: %1</translation>
     </message>
     <message>
-        <source>Configure a proxy through Throne&apos;s chain instead, ignored: %1</source>
-        <translation>Вместо этого настройте прокси через цепочку Throne; проигнорировано: %1</translation>
+        <source>Configure a proxy through DigiThrone&apos;s chain instead, ignored: %1</source>
+        <translation>Вместо этого настройте прокси через цепочку DigiThrone; проигнорировано: %1</translation>
     </message>
     <message>
         <source>Unknown OpenConnect option, ignored: %1</source>
@@ -13047,12 +13047,12 @@ Throne продолжает попытки в фоне; перезапуск Thr
         <translation>Статистика трафика приостановлена</translation>
     </message>
     <message>
-        <source>The statistics database is unusable (%1). Statistics are paused for this session and the file will be rebuilt when Throne restarts.</source>
-        <translation>База данных статистики непригодна для использования (%1). Сбор статистики приостановлен на этот сеанс, а файл будет пересоздан при перезапуске Throne.</translation>
+        <source>The statistics database is unusable (%1). Statistics are paused for this session and the file will be rebuilt when DigiThrone restarts.</source>
+        <translation>База данных статистики непригодна для использования (%1). Сбор статистики приостановлен на этот сеанс, а файл будет пересоздан при перезапуске DigiThrone.</translation>
     </message>
     <message>
-        <source>Writing statistics keeps failing (%1). Statistics are paused until Throne restarts.</source>
-        <translation>Запись статистики постоянно завершается ошибкой (%1). Сбор статистики приостановлен до перезапуска Throne.</translation>
+        <source>Writing statistics keeps failing (%1). Statistics are paused until DigiThrone restarts.</source>
+        <translation>Запись статистики постоянно завершается ошибкой (%1). Сбор статистики приостановлен до перезапуска DigiThrone.</translation>
     </message>
     <message>
         <source>Empty</source>
@@ -13541,12 +13541,12 @@ Direct: —</source>
         <translation>Неверное имя пользователя или пароль.</translation>
     </message>
     <message>
-        <source>The custom Xray config uses the tag &quot;%1&quot;, which Throne also generates for another Xray profile; rename it in the custom config</source>
-        <translation>Пользовательская конфигурация Xray использует тег «%1», который Throne также создаёт для другого профиля Xray; переименуйте его в пользовательской конфигурации</translation>
+        <source>The custom Xray config uses the tag &quot;%1&quot;, which DigiThrone also generates for another Xray profile; rename it in the custom config</source>
+        <translation>Пользовательская конфигурация Xray использует тег «%1», который DigiThrone также создаёт для другого профиля Xray; переименуйте его в пользовательской конфигурации</translation>
     </message>
     <message>
-        <source>The custom Xray config&apos;s selector &quot;%1&quot; also matches &quot;%2&quot;, which Throne generates for another Xray profile; make the selector more specific in the custom config</source>
-        <translation>Селектор «%1» пользовательской конфигурации Xray также совпадает с «%2», который Throne создаёт для другого профиля Xray; уточните селектор в пользовательской конфигурации</translation>
+        <source>The custom Xray config&apos;s selector &quot;%1&quot; also matches &quot;%2&quot;, which DigiThrone generates for another Xray profile; make the selector more specific in the custom config</source>
+        <translation>Селектор «%1» пользовательской конфигурации Xray также совпадает с «%2», который DigiThrone создаёт для другого профиля Xray; уточните селектор в пользовательской конфигурации</translation>
     </message>
     <message>
         <source>These groups use a profile being deleted as their front or landing proxy. It will be removed from them, so they will connect without it:</source>
@@ -16092,8 +16092,8 @@ Remove that endpoint from this routing profile as well?</source>
         <translation>Для kill switch ядро должно работать от имени администратора.</translation>
     </message>
     <message>
-        <source>Throne was updated: grant the core administrator rights again to turn the kill switch back on.</source>
-        <translation>Throne обновлён: выдайте ядру права администратора ещё раз, чтобы снова включить kill switch.</translation>
+        <source>DigiThrone was updated: grant the core administrator rights again to turn the kill switch back on.</source>
+        <translation>DigiThrone обновлён: выдайте ядру права администратора ещё раз, чтобы снова включить kill switch.</translation>
     </message>
     <message>
         <source>The kill switch needs the core to have root privileges.</source>
@@ -16132,8 +16132,8 @@ Remove that endpoint from this routing profile as well?</source>
         <translation>[Kill switch] Предупреждение: %1</translation>
     </message>
     <message>
-        <source>[Kill switch] On: only traffic through Throne can leave this device.</source>
-        <translation>[Kill switch] Включен: покинуть это устройство может только трафик через Throne.</translation>
+        <source>[Kill switch] On: only traffic through DigiThrone can leave this device.</source>
+        <translation>[Kill switch] Включен: покинуть это устройство может только трафик через DigiThrone.</translation>
     </message>
     <message>
         <source>[Kill switch] New settings applied.</source>
@@ -16531,8 +16531,8 @@ Remove that endpoint from this routing profile as well?</source>
         <translation>Значение finalmask проигнорировано: оно должно быть объектом JSON.</translation>
     </message>
     <message>
-        <source>Throne does not support the Xray transport &quot;%1&quot;. Use raw, xhttp, ws, httpupgrade, grpc, kcp or xdrive.</source>
-        <translation>Throne не поддерживает транспорт Xray «%1». Используйте raw, xhttp, ws, httpupgrade, grpc, kcp или xdrive.</translation>
+        <source>DigiThrone does not support the Xray transport &quot;%1&quot;. Use raw, xhttp, ws, httpupgrade, grpc, kcp or xdrive.</source>
+        <translation>DigiThrone не поддерживает транспорт Xray «%1». Используйте raw, xhttp, ws, httpupgrade, grpc, kcp или xdrive.</translation>
     </message>
     <message>
         <source>Xray does not support the security &quot;%1&quot;. Use none, tls or reality.</source>
@@ -16715,20 +16715,20 @@ Remove that endpoint from this routing profile as well?</source>
         <translation>Clash API удален из импортированной конфигурации: веб-страницы и программы на этом компьютере могли бы управлять через него ядром, а его параметр external_ui загружает файлы.</translation>
     </message>
     <message>
-        <source>Removed the V2Ray API from the imported configuration: Throne&apos;s core is built without it and would not start, and it would open a statistics port on this computer.</source>
-        <translation>V2Ray API удален из импортированной конфигурации: ядро Throne собрано без него и не запустилось бы, а также он открыл бы на этом компьютере порт статистики.</translation>
+        <source>Removed the V2Ray API from the imported configuration: DigiThrone&apos;s core is built without it and would not start, and it would open a statistics port on this computer.</source>
+        <translation>V2Ray API удален из импортированной конфигурации: ядро DigiThrone собрано без него и не запустилось бы, а также он открыл бы на этом компьютере порт статистики.</translation>
     </message>
     <message>
-        <source>Removed the inbounds from the imported configuration: Throne adds its own local inbound, and these could let other devices connect through this computer.</source>
-        <translation>Inbound удалены из импортированной конфигурации: Throne добавляет собственный локальный inbound, а эти могли бы позволить другим устройствам подключаться через этот компьютер.</translation>
+        <source>Removed the inbounds from the imported configuration: DigiThrone adds its own local inbound, and these could let other devices connect through this computer.</source>
+        <translation>Inbound удалены из импортированной конфигурации: DigiThrone добавляет собственный локальный inbound, а эти могли бы позволить другим устройствам подключаться через этот компьютер.</translation>
     </message>
     <message>
-        <source>Removed the environment variables from the imported configuration: they would apply to Throne&apos;s core and to the programs it starts.</source>
-        <translation>Переменные окружения удалены из импортированной конфигурации: они применялись бы к ядру Throne и запускаемым им программам.</translation>
+        <source>Removed the environment variables from the imported configuration: they would apply to DigiThrone&apos;s core and to the programs it starts.</source>
+        <translation>Переменные окружения удалены из импортированной конфигурации: они применялись бы к ядру DigiThrone и запускаемым им программам.</translation>
     </message>
     <message>
-        <source>Removed the geodata updater from the imported configuration: it would download files from addresses the sender chose and replace files in Throne&apos;s folder.</source>
-        <translation>Обновление геоданных удалено из импортированной конфигурации: оно загружало бы файлы с адресов, выбранных отправителем, и заменяло файлы в папке Throne.</translation>
+        <source>Removed the geodata updater from the imported configuration: it would download files from addresses the sender chose and replace files in DigiThrone&apos;s folder.</source>
+        <translation>Обновление геоданных удалено из импортированной конфигурации: оно загружало бы файлы с адресов, выбранных отправителем, и заменяло файлы в папке DigiThrone.</translation>
     </message>
     <message>
         <source>Removed the webhook from this routing rule: it would send the details of every matching connection to an address the sender chose.</source>
@@ -17339,8 +17339,8 @@ Remove that endpoint from this routing profile as well?</source>
         <translation>Используется только одна из %1 секций [Peer].</translation>
     </message>
     <message>
-        <source>Ignored; Throne sends all traffic of this profile through the tunnel.</source>
-        <translation>Игнорируется; Throne направляет весь трафик этого профиля через туннель.</translation>
+        <source>Ignored; DigiThrone sends all traffic of this profile through the tunnel.</source>
+        <translation>Игнорируется; DigiThrone направляет весь трафик этого профиля через туннель.</translation>
     </message>
     <message>
         <source>The [Peer] section has no Endpoint such as vpn.example.com:51820.</source>
@@ -17551,12 +17551,12 @@ Remove that endpoint from this routing profile as well?</source>
         <translation>Профиль VLESS не может хранить этот параметр, поэтому он проигнорирован. Такой outbound сохраняется как есть, только если в нем больше нечего исправлять.</translation>
     </message>
     <message>
-        <source>Rename this key to &quot;%1&quot;: Throne reads only that spelling, and dropping its value would weaken the connection&apos;s security.</source>
-        <translation>Переименуйте этот ключ в «%1»: Throne понимает только такое написание, а отбрасывание его значения ослабило бы безопасность соединения.</translation>
+        <source>Rename this key to &quot;%1&quot;: DigiThrone reads only that spelling, and dropping its value would weaken the connection&apos;s security.</source>
+        <translation>Переименуйте этот ключ в «%1»: DigiThrone понимает только такое написание, а отбрасывание его значения ослабило бы безопасность соединения.</translation>
     </message>
     <message>
-        <source>Rename this key to &quot;%1&quot;: Throne reads only that spelling, so its value was ignored.</source>
-        <translation>Переименуйте этот ключ в «%1»: Throne понимает только такое написание, поэтому его значение проигнорировано.</translation>
+        <source>Rename this key to &quot;%1&quot;: DigiThrone reads only that spelling, so its value was ignored.</source>
+        <translation>Переименуйте этот ключ в «%1»: DigiThrone понимает только такое написание, поэтому его значение проигнорировано.</translation>
     </message>
     <message>
         <source>Could not be parsed.</source>
@@ -18603,8 +18603,8 @@ Remove that endpoint from this routing profile as well?</source>
         <translation>Рядом с extra Xray читает только host, path и mode, поэтому эти ключи игнорируются.</translation>
     </message>
     <message>
-        <source>sing-box cannot send the raw TCP HTTP header over TLS, and Throne runs %1 only on sing-box.</source>
-        <translation>sing-box не может отправлять необработанный HTTP-заголовок TCP поверх TLS, а Throne запускает %1 только на sing-box.</translation>
+        <source>sing-box cannot send the raw TCP HTTP header over TLS, and DigiThrone runs %1 only on sing-box.</source>
+        <translation>sing-box не может отправлять необработанный HTTP-заголовок TCP поверх TLS, а DigiThrone запускает %1 только на sing-box.</translation>
     </message>
     <message>
         <source>sing-box&apos;s SOCKS outbound cannot run over TLS.</source>
@@ -18623,8 +18623,8 @@ Remove that endpoint from this routing profile as well?</source>
         <translation>Подписка %1 отклонила это устройство: достигнут лимит устройств, поэтому группа оставлена без изменений. Удалите одно из устройств в панели или боте провайдера, затем обновите группу.</translation>
     </message>
     <message>
-        <source>%1 serves its profiles only to apps that send this device&apos;s ID (HWID), so the group was left unchanged. Throne sends it only for the subscriptions you allow.</source>
-        <translation>Подписка %1 отдает профили только приложениям, которые отправляют идентификатор устройства (HWID), поэтому группа оставлена без изменений. Throne отправляет его только для разрешенных вами подписок.</translation>
+        <source>%1 serves its profiles only to apps that send this device&apos;s ID (HWID), so the group was left unchanged. DigiThrone sends it only for the subscriptions you allow.</source>
+        <translation>Подписка %1 отдает профили только приложениям, которые отправляют идентификатор устройства (HWID), поэтому группа оставлена без изменений. DigiThrone отправляет его только для разрешенных вами подписок.</translation>
     </message>
     <message>
         <source>A realm link carries the Hysteria password in its auth parameter, and it is missing.</source>
@@ -18647,8 +18647,8 @@ Remove that endpoint from this routing profile as well?</source>
         <translation>Каждый запрос нес бы %1 байт — меньше %2, нужных туннелю: используйте более короткий домен.</translation>
     </message>
     <message>
-        <source>Ignored; Throne opens a WARP tunnel with Cloudflare&apos;s own request, without custom headers, host or path.</source>
-        <translation>Проигнорировано: Throne открывает туннель WARP стандартным запросом Cloudflare, без пользовательских заголовков, хоста и пути.</translation>
+        <source>Ignored; DigiThrone opens a WARP tunnel with Cloudflare&apos;s own request, without custom headers, host or path.</source>
+        <translation>Проигнорировано: DigiThrone открывает туннель WARP стандартным запросом Cloudflare, без пользовательских заголовков, хоста и пути.</translation>
     </message>
     <message>
         <source>Its packetSize turns the link&apos;s salamander obfuscation into gecko, as Xray runs it.</source>
@@ -18711,16 +18711,16 @@ Remove that endpoint from this routing profile as well?</source>
         <translation>Не удалось прочитать парольную фразу ключа SSH из ссылки; она проигнорирована.</translation>
     </message>
     <message>
-        <source>The configuration holds only a hashed password; Throne needs the password itself.</source>
-        <translation>В конфигурации есть только хеш пароля; Throne нужен сам пароль.</translation>
+        <source>The configuration holds only a hashed password; DigiThrone needs the password itself.</source>
+        <translation>В конфигурации есть только хеш пароля; DigiThrone нужен сам пароль.</translation>
     </message>
     <message>
         <source>The link has no WARP device key. Create a MASQUE profile and use Generate WARP identity instead.</source>
         <translation>В ссылке нет ключа устройства WARP. Вместо этого создайте профиль MASQUE и воспользуйтесь кнопкой «Сгенерировать учётные данные WARP».</translation>
     </message>
     <message>
-        <source>The link lets the app pick a WARP endpoint; Throne uses %1:%2. If it does not connect, use Find WARP endpoint in the editor.</source>
-        <translation>Ссылка оставляет выбор конечной точки WARP приложению; Throne использует %1:%2. Если подключиться не удается, воспользуйтесь кнопкой «Найти конечную точку WARP» в редакторе.</translation>
+        <source>The link lets the app pick a WARP endpoint; DigiThrone uses %1:%2. If it does not connect, use Find WARP endpoint in the editor.</source>
+        <translation>Ссылка оставляет выбор конечной точки WARP приложению; DigiThrone использует %1:%2. Если подключиться не удается, воспользуйтесь кнопкой «Найти конечную точку WARP» в редакторе.</translation>
     </message>
     <message>
         <source>The mode is used only by Snell v6; set the version to 6 or remove the mode.</source>
@@ -18771,8 +18771,8 @@ Remove that endpoint from this routing profile as well?</source>
         <translation>Эта ссылка %1:// не содержит URL подписки http или https.</translation>
     </message>
     <message>
-        <source>This %1:// link is encrypted for that app, so Throne cannot read it. Ask your provider for the plain subscription URL.</source>
-        <translation>Эта ссылка %1:// зашифрована для того приложения, поэтому Throne не может ее прочитать. Попросите у провайдера обычный URL подписки.</translation>
+        <source>This %1:// link is encrypted for that app, so DigiThrone cannot read it. Ask your provider for the plain subscription URL.</source>
+        <translation>Эта ссылка %1:// зашифрована для того приложения, поэтому DigiThrone не может ее прочитать. Попросите у провайдера обычный URL подписки.</translation>
     </message>
     <message>
         <source>This finalmask entry has no mask type, so it was ignored.</source>
@@ -18807,36 +18807,36 @@ Remove that endpoint from this routing profile as well?</source>
         <translation>Этот профиль подключается к серверу напрямую, а не через «%1». Чтобы это сохранить, создайте профиль цепочки: первым — «%1», последним — этот профиль.</translation>
     </message>
     <message>
-        <source>Throne always opens the tunnel at https://cloudflareaccess.com, so a server that needs this address refuses it.</source>
-        <translation>Throne всегда открывает туннель по адресу https://cloudflareaccess.com, поэтому сервер, которому нужен этот адрес, отклонит подключение.</translation>
+        <source>DigiThrone always opens the tunnel at https://cloudflareaccess.com, so a server that needs this address refuses it.</source>
+        <translation>DigiThrone всегда открывает туннель по адресу https://cloudflareaccess.com, поэтому сервер, которому нужен этот адрес, отклонит подключение.</translation>
     </message>
     <message>
-        <source>Throne cannot build this masquerade packet, so none is sent; the server does not need it.</source>
-        <translation>Throne не может собрать этот маскировочный пакет, поэтому он не отправляется; серверу он не нужен.</translation>
+        <source>DigiThrone cannot build this masquerade packet, so none is sent; the server does not need it.</source>
+        <translation>DigiThrone не может собрать этот маскировочный пакет, поэтому он не отправляется; серверу он не нужен.</translation>
     </message>
     <message>
-        <source>Throne cannot store these settings, so they were ignored: %1.</source>
-        <translation>Throne не может сохранить эти настройки, поэтому они проигнорированы: %1.</translation>
+        <source>DigiThrone cannot store these settings, so they were ignored: %1.</source>
+        <translation>DigiThrone не может сохранить эти настройки, поэтому они проигнорированы: %1.</translation>
     </message>
     <message>
-        <source>Throne has no OpenSSL fingerprint, so the default one is used.</source>
-        <translation>В Throne нет отпечатка OpenSSL, поэтому используется отпечаток по умолчанию.</translation>
+        <source>DigiThrone has no OpenSSL fingerprint, so the default one is used.</source>
+        <translation>В DigiThrone нет отпечатка OpenSSL, поэтому используется отпечаток по умолчанию.</translation>
     </message>
     <message>
-        <source>Throne has no TCP-only proxy mode, so this runs as a full MASQUE tunnel, UDP included.</source>
-        <translation>В Throne нет режима прокси только для TCP, поэтому это работает как полный туннель MASQUE, включая UDP.</translation>
+        <source>DigiThrone has no TCP-only proxy mode, so this runs as a full MASQUE tunnel, UDP included.</source>
+        <translation>В DigiThrone нет режима прокси только для TCP, поэтому это работает как полный туннель MASQUE, включая UDP.</translation>
     </message>
     <message>
-        <source>Throne runs Shadowsocks over ShadowTLS as a chain: add a ShadowTLS profile for this server, then a chain with that profile first and a Shadowsocks profile with this method and password second.</source>
-        <translation>Throne запускает Shadowsocks поверх ShadowTLS как цепочку: добавьте профиль ShadowTLS для этого сервера, затем цепочку, где первым идет этот профиль, а вторым — профиль Shadowsocks с этим методом и паролем.</translation>
+        <source>DigiThrone runs Shadowsocks over ShadowTLS as a chain: add a ShadowTLS profile for this server, then a chain with that profile first and a Shadowsocks profile with this method and password second.</source>
+        <translation>DigiThrone запускает Shadowsocks поверх ShadowTLS как цепочку: добавьте профиль ShadowTLS для этого сервера, затем цепочку, где первым идет этот профиль, а вторым — профиль Shadowsocks с этим методом и паролем.</translation>
     </message>
     <message>
-        <source>Throne sends at most five special packets, as I1 to I5; the rest were ignored.</source>
-        <translation>Throne отправляет не более пяти специальных пакетов, I1–I5; остальные проигнорированы.</translation>
+        <source>DigiThrone sends at most five special packets, as I1 to I5; the rest were ignored.</source>
+        <translation>DigiThrone отправляет не более пяти специальных пакетов, I1–I5; остальные проигнорированы.</translation>
     </message>
     <message>
-        <source>Throne&apos;s TrustTunnel has no cwnd or bbr-profile option, so the core&apos;s defaults are used.</source>
-        <translation>У TrustTunnel в Throne нет параметров cwnd и bbr-profile, поэтому используются значения ядра по умолчанию.</translation>
+        <source>DigiThrone&apos;s TrustTunnel has no cwnd or bbr-profile option, so the core&apos;s defaults are used.</source>
+        <translation>У TrustTunnel в DigiThrone нет параметров cwnd и bbr-profile, поэтому используются значения ядра по умолчанию.</translation>
     </message>
     <message>
         <source>TrustTunnel subscription</source>
@@ -18907,8 +18907,8 @@ Remove that endpoint from this routing profile as well?</source>
         <translation>sing-box не может запустить эту маску Xray, а она нужна серверу. Вместо этого импортируйте конфигурацию Xray сервера.</translation>
     </message>
     <message>
-        <source>sing-box cannot verify the REALITY ML-DSA-65 key, and ignoring it would weaken the server check. Throne runs %1 only on sing-box.</source>
-        <translation>sing-box не может проверить ключ REALITY ML-DSA-65, а его игнорирование ослабило бы проверку сервера. Throne запускает %1 только на sing-box.</translation>
+        <source>sing-box cannot verify the REALITY ML-DSA-65 key, and ignoring it would weaken the server check. DigiThrone runs %1 only on sing-box.</source>
+        <translation>sing-box не может проверить ключ REALITY ML-DSA-65, а его игнорирование ослабило бы проверку сервера. DigiThrone запускает %1 только на sing-box.</translation>
     </message>
     <message>
         <source>sing-box does not read Xray&apos;s QUIC settings, so they were dropped.</source>
@@ -18975,8 +18975,8 @@ Remove that endpoint from this routing profile as well?</source>
         <translation>unsafe-raw не шифрует трафик; любой на пути может прочитать или изменить его.</translation>
     </message>
     <message>
-        <source>Throne runs %1 over ShadowTLS as a chain: add a ShadowTLS profile for this server, then a chain with that profile first and a %1 profile with TLS off second.</source>
-        <translation>Throne запускает %1 поверх ShadowTLS как цепочку: добавьте профиль ShadowTLS для этого сервера, затем цепочку, где первым идет этот профиль, а вторым — профиль %1 с выключенным TLS.</translation>
+        <source>DigiThrone runs %1 over ShadowTLS as a chain: add a ShadowTLS profile for this server, then a chain with that profile first and a %1 profile with TLS off second.</source>
+        <translation>DigiThrone запускает %1 поверх ShadowTLS как цепочку: добавьте профиль ShadowTLS для этого сервера, затем цепочку, где первым идет этот профиль, а вторым — профиль %1 с выключенным TLS.</translation>
     </message>
     <message>
         <source>%1 inside %2 is not supported.</source>

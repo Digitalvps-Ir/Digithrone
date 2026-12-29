@@ -199,7 +199,7 @@ namespace Configs {
         if (const auto path = params.value("path"); !path.isEmpty() && path != "/") generic << "path";
         if (const auto host = params.value("host"); !host.isEmpty() && host.compare(QLatin1String("cloudflareaccess.com"), Qt::CaseInsensitive) != 0) generic << "host";
         if (!generic.isEmpty()) {
-            ParseDiag::Warn(generic.join(", "), QCoreApplication::translate("Validation", "Ignored; Throne opens a WARP tunnel with Cloudflare's own request, without custom headers, host or path."));
+            ParseDiag::Warn(generic.join(", "), QCoreApplication::translate("Validation", "Ignored; DigiThrone opens a WARP tunnel with Cloudflare's own request, without custom headers, host or path."));
         }
 
         const bool masksOk = ReportXrayOnlyLinkKeys(query, http_version == 2 ? XrayOnlyLinkLayer::Tcp : XrayOnlyLinkLayer::Quic);
@@ -276,7 +276,7 @@ namespace Configs {
 
         // h3-l4proxy sends one TCP CONNECT per connection to a proxy-only edge; the same WARP device also runs the full tunnel.
         if (object.network == "h3-l4proxy") {
-            ParseDiag::Warn("network", QCoreApplication::translate("Validation", "Throne has no TCP-only proxy mode, so this runs as a full MASQUE tunnel, UDP included."),
+            ParseDiag::Warn("network", QCoreApplication::translate("Validation", "DigiThrone has no TCP-only proxy mode, so this runs as a full MASQUE tunnel, UDP included."),
                             QString::fromStdString(object.network));
             // The proxy mode needs no tunnel address, so the entry may have none.
             if (address.isEmpty()) address << QString::fromLatin1(kMasqueWarpAddress);
@@ -288,7 +288,7 @@ namespace Configs {
             const bool standard = target.host().compare(QLatin1String("cloudflareaccess.com"), Qt::CaseInsensitive) == 0 && target.port(443) == 443 &&
                                   (target.path().isEmpty() || target.path() == "/") && !target.hasQuery();
             if (!standard) {
-                ParseDiag::Warn("uri", QCoreApplication::translate("Validation", "Throne always opens the tunnel at https://cloudflareaccess.com, so a server that needs this address refuses it."), uri);
+                ParseDiag::Warn("uri", QCoreApplication::translate("Validation", "DigiThrone always opens the tunnel at https://cloudflareaccess.com, so a server that needs this address refuses it."), uri);
             }
         }
         return !private_key.isEmpty();

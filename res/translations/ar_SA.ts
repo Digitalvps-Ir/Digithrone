@@ -10890,8 +10890,8 @@ Deleted %5 Profiles:
         <translation>كان المتوقع --form-entry=FORM:OPTION=VALUE، تم تجاهله: %1</translation>
     </message>
     <message>
-        <source>Configure a proxy through Throne&apos;s chain instead, ignored: %1</source>
-        <translation>اضبط وكيلًا عبر سلسلة Throne بدلًا من ذلك، تم تجاهله: %1</translation>
+        <source>Configure a proxy through DigiThrone&apos;s chain instead, ignored: %1</source>
+        <translation>اضبط وكيلًا عبر سلسلة DigiThrone بدلًا من ذلك، تم تجاهله: %1</translation>
     </message>
     <message>
         <source>Unknown OpenConnect option, ignored: %1</source>
@@ -11505,12 +11505,12 @@ How to update?</source>
         <translation>إحصاءات حركة البيانات متوقفة مؤقتًا</translation>
     </message>
     <message>
-        <source>The statistics database is unusable (%1). Statistics are paused for this session and the file will be rebuilt when Throne restarts.</source>
-        <translation>قاعدة بيانات الإحصاءات غير قابلة للاستخدام (%1). الإحصاءات متوقفة مؤقتًا لهذه الجلسة، وسيُعاد إنشاء الملف عند إعادة تشغيل Throne.</translation>
+        <source>The statistics database is unusable (%1). Statistics are paused for this session and the file will be rebuilt when DigiThrone restarts.</source>
+        <translation>قاعدة بيانات الإحصاءات غير قابلة للاستخدام (%1). الإحصاءات متوقفة مؤقتًا لهذه الجلسة، وسيُعاد إنشاء الملف عند إعادة تشغيل DigiThrone.</translation>
     </message>
     <message>
-        <source>Writing statistics keeps failing (%1). Statistics are paused until Throne restarts.</source>
-        <translation>تتكرر أخطاء كتابة الإحصاءات (%1). الإحصاءات متوقفة مؤقتًا حتى إعادة تشغيل Throne.</translation>
+        <source>Writing statistics keeps failing (%1). Statistics are paused until DigiThrone restarts.</source>
+        <translation>تتكرر أخطاء كتابة الإحصاءات (%1). الإحصاءات متوقفة مؤقتًا حتى إعادة تشغيل DigiThrone.</translation>
     </message>
     <message>
         <source>Local</source>
@@ -11880,12 +11880,12 @@ How to update?</source>
         <translation>مُدرَج كـ %1</translation>
     </message>
     <message>
-        <source>The custom Xray config uses the tag &quot;%1&quot;, which Throne also generates for another Xray profile; rename it in the custom config</source>
-        <translation>يستخدم تكوين Xray المخصّص الوسم &quot;%1&quot;، الذي يُنشئه Throne أيضًا لملف تعريف Xray آخر؛ أعِد تسميته في التكوين المخصّص.</translation>
+        <source>The custom Xray config uses the tag &quot;%1&quot;, which DigiThrone also generates for another Xray profile; rename it in the custom config</source>
+        <translation>يستخدم تكوين Xray المخصّص الوسم &quot;%1&quot;، الذي يُنشئه DigiThrone أيضًا لملف تعريف Xray آخر؛ أعِد تسميته في التكوين المخصّص.</translation>
     </message>
     <message>
-        <source>The custom Xray config&apos;s selector &quot;%1&quot; also matches &quot;%2&quot;, which Throne generates for another Xray profile; make the selector more specific in the custom config</source>
-        <translation>المحدِّد &quot;%1&quot; في تكوين Xray المخصّص يطابق أيضًا &quot;%2&quot;، الذي يُنشئه Throne لملف تعريف Xray آخر؛ اجعل المحدِّد أكثر تحديدًا في التكوين المخصّص.</translation>
+        <source>The custom Xray config&apos;s selector &quot;%1&quot; also matches &quot;%2&quot;, which DigiThrone generates for another Xray profile; make the selector more specific in the custom config</source>
+        <translation>المحدِّد &quot;%1&quot; في تكوين Xray المخصّص يطابق أيضًا &quot;%2&quot;، الذي يُنشئه DigiThrone لملف تعريف Xray آخر؛ اجعل المحدِّد أكثر تحديدًا في التكوين المخصّص.</translation>
     </message>
     <message>
         <source>These groups use a profile being deleted as their front or landing proxy. It will be removed from them, so they will connect without it:</source>
@@ -11931,12 +11931,12 @@ How to update?</source>
     <message>
         <source>IPv4 forwarding is on for the network adapter &quot;%1&quot;, usually because Mobile Hotspot or Internet Connection Sharing is sharing it.
 
-Windows then ignores the adapter binding that keeps Throne&apos;s own connections out of the Tun, so they loop back into it and fail.
+Windows then ignores the adapter binding that keeps DigiThrone&apos;s own connections out of the Tun, so they loop back into it and fail.
 
 To fix this, share the hotspot from the throne-tun adapter instead of &quot;%1&quot; (Settings &gt; Mobile hotspot &gt; Share my internet connection from), or turn the hotspot off while using Tun mode.</source>
         <translation>إعادة توجيه IPv4 مفعّلة لمحوِّل الشبكة &quot;%1&quot;، ويحدث ذلك عادةً بسبب مشاركة نقطة الاتصال المحمولة أو مشاركة الاتصال بالإنترنت لهذا المحوِّل.
 
-عندها يتجاهل Windows ربط المحوِّل الذي يُبقي اتصالات Throne نفسها خارج Tun، فتعود هذه الاتصالات إلى Tun وتفشل.
+عندها يتجاهل Windows ربط المحوِّل الذي يُبقي اتصالات DigiThrone نفسها خارج Tun، فتعود هذه الاتصالات إلى Tun وتفشل.
 
 لإصلاح ذلك، شارِك نقطة الاتصال من محوِّل throne-tun بدلًا من &quot;%1&quot; (الإعدادات &gt; نقطة الاتصال المحمولة &gt; مشاركة اتصالي بالإنترنت من)، أو أوقف نقطة الاتصال أثناء استخدام وضع Tun.</translation>
     </message>
@@ -11945,12 +11945,12 @@ To fix this, share the hotspot from the throne-tun adapter instead of &quot;%1&q
         <translation>لم تتم استعادة DNS النظام</translation>
     </message>
     <message>
-        <source>After Tun stopped, Throne could not put back the DNS servers of these network services: %1. Websites may not load until they are restored.
+        <source>After Tun stopped, DigiThrone could not put back the DNS servers of these network services: %1. Websites may not load until they are restored.
 
-Throne keeps retrying in the background, and restarting Throne retries as well.</source>
-        <translation>بعد إيقاف Tun، تعذّر على Throne إعادة خوادم DNS الخاصة بخدمات الشبكة هذه: %1. قد لا تُحمَّل مواقع الويب حتى تتم استعادتها.
+DigiThrone keeps retrying in the background, and restarting DigiThrone retries as well.</source>
+        <translation>بعد إيقاف Tun، تعذّر على DigiThrone إعادة خوادم DNS الخاصة بخدمات الشبكة هذه: %1. قد لا تُحمَّل مواقع الويب حتى تتم استعادتها.
 
-يواصل Throne المحاولة في الخلفية، وتؤدي إعادة تشغيل Throne إلى محاولة الاستعادة أيضًا.</translation>
+يواصل DigiThrone المحاولة في الخلفية، وتؤدي إعادة تشغيل DigiThrone إلى محاولة الاستعادة أيضًا.</translation>
     </message>
     <message>
         <source>No profile can be used to build the routing configuration: add a proxy profile first.</source>
@@ -13507,8 +13507,8 @@ Remove that endpoint from this routing profile as well?</source>
         <translation>يحتاج مفتاح الإيقاف الطارئ إلى أن تعمل النواة بصلاحيات المسؤول.</translation>
     </message>
     <message>
-        <source>Throne was updated: grant the core administrator rights again to turn the kill switch back on.</source>
-        <translation>تم تحديث Throne: امنح النواة صلاحيات المسؤول مجددًا لإعادة تفعيل مفتاح الإيقاف الطارئ.</translation>
+        <source>DigiThrone was updated: grant the core administrator rights again to turn the kill switch back on.</source>
+        <translation>تم تحديث DigiThrone: امنح النواة صلاحيات المسؤول مجددًا لإعادة تفعيل مفتاح الإيقاف الطارئ.</translation>
     </message>
     <message>
         <source>The kill switch needs the core to have root privileges.</source>
@@ -13547,8 +13547,8 @@ Remove that endpoint from this routing profile as well?</source>
         <translation>[مفتاح الإيقاف الطارئ] تحذير: %1</translation>
     </message>
     <message>
-        <source>[Kill switch] On: only traffic through Throne can leave this device.</source>
-        <translation>[مفتاح الإيقاف الطارئ] مفعّل: لا يمكن أن تغادر هذا الجهاز إلا حركة البيانات عبر Throne.</translation>
+        <source>[Kill switch] On: only traffic through DigiThrone can leave this device.</source>
+        <translation>[مفتاح الإيقاف الطارئ] مفعّل: لا يمكن أن تغادر هذا الجهاز إلا حركة البيانات عبر DigiThrone.</translation>
     </message>
     <message>
         <source>[Kill switch] New settings applied.</source>
@@ -13950,8 +13950,8 @@ Remove that endpoint from this routing profile as well?</source>
         <translation>تنتمي قائمة عناوين IP للمحلِّلات إلى تثبيت آخر، لذلك لم تُستورد.</translation>
     </message>
     <message>
-        <source>Throne does not support the Xray transport &quot;%1&quot;. Use raw, xhttp, ws, httpupgrade, grpc, kcp or xdrive.</source>
-        <translation>لا يدعم Throne نقل Xray &quot;%1&quot;. استخدم raw، xhttp، ws، httpupgrade، grpc، kcp أو xdrive.</translation>
+        <source>DigiThrone does not support the Xray transport &quot;%1&quot;. Use raw, xhttp, ws, httpupgrade, grpc, kcp or xdrive.</source>
+        <translation>لا يدعم DigiThrone نقل Xray &quot;%1&quot;. استخدم raw، xhttp، ws، httpupgrade، grpc، kcp أو xdrive.</translation>
     </message>
     <message>
         <source>Xray does not support the security &quot;%1&quot;. Use none, tls or reality.</source>
@@ -14218,20 +14218,20 @@ Remove that endpoint from this routing profile as well?</source>
         <translation>تمت إزالة Clash API من التكوين المستورد: فقد تستخدمه صفحات الويب والبرامج على هذا الحاسوب للتحكم في النواة، كما يقوم إعداد external_ui فيه بتنزيل ملفات.</translation>
     </message>
     <message>
-        <source>Removed the V2Ray API from the imported configuration: Throne&apos;s core is built without it and would not start, and it would open a statistics port on this computer.</source>
-        <translation>تمت إزالة V2Ray API من التكوين المستورد: نواة Throne مبنية بدونه ولن تبدأ التشغيل، وسيفتح منفذًا للإحصاءات على هذا الحاسوب.</translation>
+        <source>Removed the V2Ray API from the imported configuration: DigiThrone&apos;s core is built without it and would not start, and it would open a statistics port on this computer.</source>
+        <translation>تمت إزالة V2Ray API من التكوين المستورد: نواة DigiThrone مبنية بدونه ولن تبدأ التشغيل، وسيفتح منفذًا للإحصاءات على هذا الحاسوب.</translation>
     </message>
     <message>
-        <source>Removed the inbounds from the imported configuration: Throne adds its own local inbound, and these could let other devices connect through this computer.</source>
-        <translation>تمت إزالة الواردات من التكوين المستورد: يضيف Throne واردًا محليًا خاصًا به، وقد تتيح هذه الواردات للأجهزة الأخرى الاتصال عبر هذا الحاسوب.</translation>
+        <source>Removed the inbounds from the imported configuration: DigiThrone adds its own local inbound, and these could let other devices connect through this computer.</source>
+        <translation>تمت إزالة الواردات من التكوين المستورد: يضيف DigiThrone واردًا محليًا خاصًا به، وقد تتيح هذه الواردات للأجهزة الأخرى الاتصال عبر هذا الحاسوب.</translation>
     </message>
     <message>
-        <source>Removed the environment variables from the imported configuration: they would apply to Throne&apos;s core and to the programs it starts.</source>
-        <translation>تمت إزالة متغيرات البيئة من التكوين المستورد: ستنطبق على نواة Throne والبرامج التي تشغّلها.</translation>
+        <source>Removed the environment variables from the imported configuration: they would apply to DigiThrone&apos;s core and to the programs it starts.</source>
+        <translation>تمت إزالة متغيرات البيئة من التكوين المستورد: ستنطبق على نواة DigiThrone والبرامج التي تشغّلها.</translation>
     </message>
     <message>
-        <source>Removed the geodata updater from the imported configuration: it would download files from addresses the sender chose and replace files in Throne&apos;s folder.</source>
-        <translation>تمت إزالة أداة تحديث geodata من التكوين المستورد: فستنزّل ملفات من عناوين اختارها المرسل، وتستبدل ملفات في مجلد Throne.</translation>
+        <source>Removed the geodata updater from the imported configuration: it would download files from addresses the sender chose and replace files in DigiThrone&apos;s folder.</source>
+        <translation>تمت إزالة أداة تحديث geodata من التكوين المستورد: فستنزّل ملفات من عناوين اختارها المرسل، وتستبدل ملفات في مجلد DigiThrone.</translation>
     </message>
     <message>
         <source>Removed the webhook from this routing rule: it would send the details of every matching connection to an address the sender chose.</source>
@@ -14849,8 +14849,8 @@ Remove that endpoint from this routing profile as well?</source>
         <translation>يُستخدم قسم [Peer] واحد فقط، من أصل عدد الأقسام: %1.</translation>
     </message>
     <message>
-        <source>Ignored; Throne sends all traffic of this profile through the tunnel.</source>
-        <translation>يُتجاهل، إذ يرسل Throne كل حركة البيانات الخاصة بملف التعريف هذا عبر النفق.</translation>
+        <source>Ignored; DigiThrone sends all traffic of this profile through the tunnel.</source>
+        <translation>يُتجاهل، إذ يرسل DigiThrone كل حركة البيانات الخاصة بملف التعريف هذا عبر النفق.</translation>
     </message>
     <message>
         <source>The [Peer] section has no Endpoint such as vpn.example.com:51820.</source>
@@ -15077,12 +15077,12 @@ Remove that endpoint from this routing profile as well?</source>
         <translation>ملف تعريف VLESS لا يمكنه تخزين هذا الإعداد، لذلك تم تجاهله. ويُبقى على مثل هذا الاتصال الصادر كما هو مكتوب فقط عندما لا يحتاج أي جزء آخر فيه إلى إصلاح.</translation>
     </message>
     <message>
-        <source>Rename this key to &quot;%1&quot;: Throne reads only that spelling, and dropping its value would weaken the connection&apos;s security.</source>
-        <translation>أعد تسمية هذا المفتاح إلى &quot;%1&quot;: يقرأ Throne هذه الصيغة فقط، وتجاهل قيمته سيُضعف أمان الاتصال.</translation>
+        <source>Rename this key to &quot;%1&quot;: DigiThrone reads only that spelling, and dropping its value would weaken the connection&apos;s security.</source>
+        <translation>أعد تسمية هذا المفتاح إلى &quot;%1&quot;: يقرأ DigiThrone هذه الصيغة فقط، وتجاهل قيمته سيُضعف أمان الاتصال.</translation>
     </message>
     <message>
-        <source>Rename this key to &quot;%1&quot;: Throne reads only that spelling, so its value was ignored.</source>
-        <translation>أعد تسمية هذا المفتاح إلى &quot;%1&quot;: يقرأ Throne هذه الصيغة فقط، لذلك تم تجاهل قيمته.</translation>
+        <source>Rename this key to &quot;%1&quot;: DigiThrone reads only that spelling, so its value was ignored.</source>
+        <translation>أعد تسمية هذا المفتاح إلى &quot;%1&quot;: يقرأ DigiThrone هذه الصيغة فقط، لذلك تم تجاهل قيمته.</translation>
     </message>
     <message>
         <source>Could not be parsed.</source>
@@ -15995,8 +15995,8 @@ Remove that endpoint from this routing profile as well?</source>
         <translation>رفض %1 هذا الجهاز لأن الاشتراك بلغ حدّه الأقصى من الأجهزة، لذلك تُركت المجموعة دون تغيير. أزل جهازًا من لوحة مزوّدك أو من البوت الخاص به، ثم حدّث المجموعة.</translation>
     </message>
     <message>
-        <source>%1 serves its profiles only to apps that send this device&apos;s ID (HWID), so the group was left unchanged. Throne sends it only for the subscriptions you allow.</source>
-        <translation>لا يقدّم %1 ملفات تعريفه إلا للتطبيقات التي ترسل معرّف هذا الجهاز (HWID)، لذلك تُركت المجموعة دون تغيير. لا يرسله Throne إلا للاشتراكات التي تسمح بها.</translation>
+        <source>%1 serves its profiles only to apps that send this device&apos;s ID (HWID), so the group was left unchanged. DigiThrone sends it only for the subscriptions you allow.</source>
+        <translation>لا يقدّم %1 ملفات تعريفه إلا للتطبيقات التي ترسل معرّف هذا الجهاز (HWID)، لذلك تُركت المجموعة دون تغيير. لا يرسله DigiThrone إلا للاشتراكات التي تسمح بها.</translation>
     </message>
     <message>
         <source>A realm link carries the Hysteria password in its auth parameter, and it is missing.</source>
@@ -16020,8 +16020,8 @@ Remove that endpoint from this routing profile as well?</source>
         <translation>يحمل كل استعلام %1 B، أي أقل من الحد الذي يحتاجه النفق (%2 B): استخدم نطاقًا أقصر.</translation>
     </message>
     <message>
-        <source>Ignored; Throne opens a WARP tunnel with Cloudflare&apos;s own request, without custom headers, host or path.</source>
-        <translation>تم تجاهله؛ يفتح Throne نفق WARP بطلب Cloudflare نفسه، من دون ترويسات أو مضيف أو مسار مخصص.</translation>
+        <source>Ignored; DigiThrone opens a WARP tunnel with Cloudflare&apos;s own request, without custom headers, host or path.</source>
+        <translation>تم تجاهله؛ يفتح DigiThrone نفق WARP بطلب Cloudflare نفسه، من دون ترويسات أو مضيف أو مسار مخصص.</translation>
     </message>
     <message>
         <source>Its packetSize turns the link&apos;s salamander obfuscation into gecko, as Xray runs it.</source>
@@ -16085,16 +16085,16 @@ Remove that endpoint from this routing profile as well?</source>
     </message>
 
     <message>
-        <source>The configuration holds only a hashed password; Throne needs the password itself.</source>
-        <translation>لا يحتوي التكوين إلا على قيمة hash لكلمة المرور؛ ويحتاج Throne إلى كلمة المرور نفسها.</translation>
+        <source>The configuration holds only a hashed password; DigiThrone needs the password itself.</source>
+        <translation>لا يحتوي التكوين إلا على قيمة hash لكلمة المرور؛ ويحتاج DigiThrone إلى كلمة المرور نفسها.</translation>
     </message>
     <message>
         <source>The link has no WARP device key. Create a MASQUE profile and use Generate WARP identity instead.</source>
         <translation>لا يحتوي الرابط على مفتاح جهاز WARP. بدلًا من ذلك، أنشئ ملف تعريف MASQUE واستخدم «إنشاء هوية WARP».</translation>
     </message>
     <message>
-        <source>The link lets the app pick a WARP endpoint; Throne uses %1:%2. If it does not connect, use Find WARP endpoint in the editor.</source>
-        <translation>يترك الرابط للتطبيق اختيار نقطة نهاية WARP؛ ويستخدم Throne العنوان %1:%2. إذا لم يتصل، فاستخدم «البحث عن نقطة نهاية WARP» في المحرر.</translation>
+        <source>The link lets the app pick a WARP endpoint; DigiThrone uses %1:%2. If it does not connect, use Find WARP endpoint in the editor.</source>
+        <translation>يترك الرابط للتطبيق اختيار نقطة نهاية WARP؛ ويستخدم DigiThrone العنوان %1:%2. إذا لم يتصل، فاستخدم «البحث عن نقطة نهاية WARP» في المحرر.</translation>
     </message>
     <message>
         <source>The mode is used only by Snell v6; set the version to 6 or remove the mode.</source>
@@ -16146,8 +16146,8 @@ Remove that endpoint from this routing profile as well?</source>
         <translation>لا يحمل رابط %1:// هذا عنوان URL لاشتراك http أو https.</translation>
     </message>
     <message>
-        <source>This %1:// link is encrypted for that app, so Throne cannot read it. Ask your provider for the plain subscription URL.</source>
-        <translation>رابط %1:// هذا مشفّر لذلك التطبيق، لذا لا يستطيع Throne قراءته. اطلب من مزوّدك عنوان URL الاشتراك غير المشفّر.</translation>
+        <source>This %1:// link is encrypted for that app, so DigiThrone cannot read it. Ask your provider for the plain subscription URL.</source>
+        <translation>رابط %1:// هذا مشفّر لذلك التطبيق، لذا لا يستطيع DigiThrone قراءته. اطلب من مزوّدك عنوان URL الاشتراك غير المشفّر.</translation>
     </message>
     <message>
         <source>This finalmask entry has no mask type, so it was ignored.</source>
@@ -16182,36 +16182,36 @@ Remove that endpoint from this routing profile as well?</source>
         <translation>يتصل ملف التعريف هذا بالخادم مباشرةً، لا عبر &quot;%1&quot;. للإبقاء على ذلك، أنشئ ملف تعريف سلسلة يكون فيه &quot;%1&quot; أولًا وملف التعريف هذا أخيرًا.</translation>
     </message>
     <message>
-        <source>Throne always opens the tunnel at https://cloudflareaccess.com, so a server that needs this address refuses it.</source>
-        <translation>يفتح Throne النفق دائمًا على https://cloudflareaccess.com، لذلك سيرفض الخادم الذي يحتاج إلى هذا العنوان الاتصال.</translation>
+        <source>DigiThrone always opens the tunnel at https://cloudflareaccess.com, so a server that needs this address refuses it.</source>
+        <translation>يفتح DigiThrone النفق دائمًا على https://cloudflareaccess.com، لذلك سيرفض الخادم الذي يحتاج إلى هذا العنوان الاتصال.</translation>
     </message>
     <message>
-        <source>Throne cannot build this masquerade packet, so none is sent; the server does not need it.</source>
-        <translation>لا يستطيع Throne بناء حزمة التنكّر هذه، لذلك لا يُرسَل شيء؛ والخادم لا يحتاج إليها.</translation>
+        <source>DigiThrone cannot build this masquerade packet, so none is sent; the server does not need it.</source>
+        <translation>لا يستطيع DigiThrone بناء حزمة التنكّر هذه، لذلك لا يُرسَل شيء؛ والخادم لا يحتاج إليها.</translation>
     </message>
     <message>
-        <source>Throne cannot store these settings, so they were ignored: %1.</source>
-        <translation>لا يستطيع Throne تخزين هذه الإعدادات، لذلك تم تجاهلها: %1.</translation>
+        <source>DigiThrone cannot store these settings, so they were ignored: %1.</source>
+        <translation>لا يستطيع DigiThrone تخزين هذه الإعدادات، لذلك تم تجاهلها: %1.</translation>
     </message>
     <message>
-        <source>Throne has no OpenSSL fingerprint, so the default one is used.</source>
-        <translation>لا يملك Throne بصمة OpenSSL، لذلك تُستخدم البصمة الافتراضية.</translation>
+        <source>DigiThrone has no OpenSSL fingerprint, so the default one is used.</source>
+        <translation>لا يملك DigiThrone بصمة OpenSSL، لذلك تُستخدم البصمة الافتراضية.</translation>
     </message>
     <message>
-        <source>Throne has no TCP-only proxy mode, so this runs as a full MASQUE tunnel, UDP included.</source>
-        <translation>لا يملك Throne وضع وكيل لـ TCP فقط، لذلك يعمل هذا كنفق MASQUE كامل، بما في ذلك UDP.</translation>
+        <source>DigiThrone has no TCP-only proxy mode, so this runs as a full MASQUE tunnel, UDP included.</source>
+        <translation>لا يملك DigiThrone وضع وكيل لـ TCP فقط، لذلك يعمل هذا كنفق MASQUE كامل، بما في ذلك UDP.</translation>
     </message>
     <message>
-        <source>Throne runs Shadowsocks over ShadowTLS as a chain: add a ShadowTLS profile for this server, then a chain with that profile first and a Shadowsocks profile with this method and password second.</source>
-        <translation>يشغّل Throne بروتوكول Shadowsocks فوق ShadowTLS كسلسلة: أضف ملف تعريف ShadowTLS لهذا الخادم، ثم سلسلة يكون فيها ذلك الملف أولًا وملف تعريف Shadowsocks بطريقة التشفير وكلمة المرور هذه ثانيًا.</translation>
+        <source>DigiThrone runs Shadowsocks over ShadowTLS as a chain: add a ShadowTLS profile for this server, then a chain with that profile first and a Shadowsocks profile with this method and password second.</source>
+        <translation>يشغّل DigiThrone بروتوكول Shadowsocks فوق ShadowTLS كسلسلة: أضف ملف تعريف ShadowTLS لهذا الخادم، ثم سلسلة يكون فيها ذلك الملف أولًا وملف تعريف Shadowsocks بطريقة التشفير وكلمة المرور هذه ثانيًا.</translation>
     </message>
     <message>
-        <source>Throne sends at most five special packets, as I1 to I5; the rest were ignored.</source>
-        <translation>يرسل Throne خمس حزم خاصة على الأكثر، هي I1 إلى I5؛ وتم تجاهل البقية.</translation>
+        <source>DigiThrone sends at most five special packets, as I1 to I5; the rest were ignored.</source>
+        <translation>يرسل DigiThrone خمس حزم خاصة على الأكثر، هي I1 إلى I5؛ وتم تجاهل البقية.</translation>
     </message>
     <message>
-        <source>Throne&apos;s TrustTunnel has no cwnd or bbr-profile option, so the core&apos;s defaults are used.</source>
-        <translation>لا يملك TrustTunnel في Throne خيار cwnd أو bbr-profile، لذلك تُستخدم القيم الافتراضية للنواة.</translation>
+        <source>DigiThrone&apos;s TrustTunnel has no cwnd or bbr-profile option, so the core&apos;s defaults are used.</source>
+        <translation>لا يملك TrustTunnel في DigiThrone خيار cwnd أو bbr-profile، لذلك تُستخدم القيم الافتراضية للنواة.</translation>
     </message>
     <message>
         <source>TrustTunnel subscription</source>
@@ -16282,12 +16282,12 @@ Remove that endpoint from this routing profile as well?</source>
         <translation>لا يستطيع sing-box تشغيل قناع Xray هذا، والخادم يحتاج إليه. بدلًا من ذلك، استورد تكوين Xray الخاص بالخادم.</translation>
     </message>
     <message>
-        <source>sing-box cannot send the raw TCP HTTP header over TLS, and Throne runs %1 only on sing-box.</source>
-        <translation>لا يستطيع sing-box إرسال ترويسة HTTP الخام لـ TCP عبر TLS، ولا يشغّل Throne بروتوكول %1 إلا على sing-box.</translation>
+        <source>sing-box cannot send the raw TCP HTTP header over TLS, and DigiThrone runs %1 only on sing-box.</source>
+        <translation>لا يستطيع sing-box إرسال ترويسة HTTP الخام لـ TCP عبر TLS، ولا يشغّل DigiThrone بروتوكول %1 إلا على sing-box.</translation>
     </message>
     <message>
-        <source>sing-box cannot verify the REALITY ML-DSA-65 key, and ignoring it would weaken the server check. Throne runs %1 only on sing-box.</source>
-        <translation>لا يستطيع sing-box التحقق من مفتاح REALITY ML-DSA-65، وتجاهله سيُضعف فحص الخادم. ولا يشغّل Throne بروتوكول %1 إلا على sing-box.</translation>
+        <source>sing-box cannot verify the REALITY ML-DSA-65 key, and ignoring it would weaken the server check. DigiThrone runs %1 only on sing-box.</source>
+        <translation>لا يستطيع sing-box التحقق من مفتاح REALITY ML-DSA-65، وتجاهله سيُضعف فحص الخادم. ولا يشغّل DigiThrone بروتوكول %1 إلا على sing-box.</translation>
     </message>
     <message>
         <source>sing-box does not read Xray&apos;s QUIC settings, so they were dropped.</source>
@@ -16354,8 +16354,8 @@ Remove that endpoint from this routing profile as well?</source>
         <translation>لا يشفّر unsafe-raw حركة البيانات؛ يستطيع أي طرف على المسار قراءتها أو تغييرها.</translation>
     </message>
     <message>
-        <source>Throne runs %1 over ShadowTLS as a chain: add a ShadowTLS profile for this server, then a chain with that profile first and a %1 profile with TLS off second.</source>
-        <translation>يشغّل Throne بروتوكول %1 فوق ShadowTLS كسلسلة: أضف ملف تعريف ShadowTLS لهذا الخادم، ثم سلسلة يكون فيها ذلك الملف أولًا وملف تعريف %1 مع إيقاف TLS ثانيًا.</translation>
+        <source>DigiThrone runs %1 over ShadowTLS as a chain: add a ShadowTLS profile for this server, then a chain with that profile first and a %1 profile with TLS off second.</source>
+        <translation>يشغّل DigiThrone بروتوكول %1 فوق ShadowTLS كسلسلة: أضف ملف تعريف ShadowTLS لهذا الخادم، ثم سلسلة يكون فيها ذلك الملف أولًا وملف تعريف %1 مع إيقاف TLS ثانيًا.</translation>
     </message>
     <message>
         <source>%1 inside %2 is not supported.</source>
@@ -17942,8 +17942,8 @@ Remove that endpoint from this routing profile as well?</source>
         <translation>لم تتصل النواة خلال %1 ث، جارٍ إعادة تشغيلها.</translation>
     </message>
     <message>
-        <source>Throne could not open the local channel the core connects to (%1), so no profile can start.</source>
-        <translation>تعذّر على Throne فتح القناة المحلية التي تتصل بها النواة (%1)، لذلك لا يمكن بدء أي ملف تعريف.</translation>
+        <source>DigiThrone could not open the local channel the core connects to (%1), so no profile can start.</source>
+        <translation>تعذّر على DigiThrone فتح القناة المحلية التي تتصل بها النواة (%1)، لذلك لا يمكن بدء أي ملف تعريف.</translation>
     </message>
     <message>
         <source>The core keeps exiting, so it is no longer restarted. Use Restart core to try again.</source>

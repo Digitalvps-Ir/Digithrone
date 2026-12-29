@@ -128,7 +128,7 @@ namespace Configs {
 
         void wireguardSplitTunnelWarn(const QString& field, const QStringList& allowedIps) {
             if (allowedIps.isEmpty() || wireguardFullTunnel(allowedIps)) return;
-            ParseDiag::Warn(field, QCoreApplication::translate("Validation", "Ignored; Throne sends all traffic of this profile through the tunnel."), allowedIps.join(", "));
+            ParseDiag::Warn(field, QCoreApplication::translate("Validation", "Ignored; DigiThrone sends all traffic of this profile through the tunnel."), allowedIps.join(", "));
         }
 
         // A number, "n" or "lo-hi", or sing-box-extended's {"from": lo, "to": hi}.
@@ -210,7 +210,7 @@ namespace Configs {
                 bean.enable_amnezia = true;
             }
             if (overflow) {
-                ParseDiag::Warn(packetsField, QCoreApplication::translate("Validation", "Throne sends at most five special packets, as I1 to I5; the rest were ignored."));
+                ParseDiag::Warn(packetsField, QCoreApplication::translate("Validation", "DigiThrone sends at most five special packets, as I1 to I5; the rest were ignored."));
             }
 
             // Without both a count and a size, Hiddify sends no junk either.
@@ -283,7 +283,7 @@ namespace Configs {
             // Hiddify scans for a working endpoint on these.
             static const QStringList scans = {"auto", "auto4", "auto6", "random"};
             if (scans.contains(peer.address.toLower())) {
-                ParseDiag::Warn("server", QCoreApplication::translate("Validation", "The link lets the app pick a WARP endpoint; Throne uses %1:%2. If it does not connect, use Find WARP endpoint in the editor.")
+                ParseDiag::Warn("server", QCoreApplication::translate("Validation", "The link lets the app pick a WARP endpoint; DigiThrone uses %1:%2. If it does not connect, use Find WARP endpoint in the editor.")
                                               .arg(QString::fromLatin1(kWireguardWarpEndpoint))
                                               .arg(kWireguardWarpPort),
                                 peer.address);
@@ -806,7 +806,7 @@ namespace Configs {
         const QString prefix = block.isEmpty() ? QString() : block + u'.';
         // Hiddify and sing-box-lx build I1 as a decoy of this protocol before every handshake.
         if (const auto masquerade = source.value("ip").toString().trimmed(); !masquerade.isEmpty()) {
-            ParseDiag::Warn(prefix + "ip", QCoreApplication::translate("Validation", "Throne cannot build this masquerade packet, so none is sent; the server does not need it."), masquerade);
+            ParseDiag::Warn(prefix + "ip", QCoreApplication::translate("Validation", "DigiThrone cannot build this masquerade packet, so none is sent; the server does not need it."), masquerade);
         }
         if (const auto fake = object.value("noise").toObject().value("fake_packet").toObject(); fake.value("enabled").toBool()) {
             wireguardHiddifyNoise(*this, "noise.fake_packet.mode", "noise.fake_packet.packets", wireguardJsonRange(fake.value("count")),

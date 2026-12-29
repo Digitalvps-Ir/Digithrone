@@ -388,7 +388,7 @@ namespace Subscription {
                 if (!tricks[QLatin1String(key)].toString().trimmed().isEmpty()) dropped << QStringLiteral("tls.tls_tricks.") + QLatin1String(key);
             }
             if (dropped.isEmpty()) return;
-            issues << parserWarning(QCoreApplication::translate("Validation", "Throne cannot store these settings, so they were ignored: %1.").arg(dropped.join(", ")));
+            issues << parserWarning(QCoreApplication::translate("Validation", "DigiThrone cannot store these settings, so they were ignored: %1.").arg(dropped.join(", ")));
         }
 
         // Xray tags outbounds with "protocol" where sing-box uses "type".
@@ -533,9 +533,9 @@ namespace Subscription {
                 return parserWarning(QCoreApplication::translate("Validation", "A VLESS profile cannot store this setting, so it was ignored. Such an outbound is kept as written only when nothing else in it needs fixing."), key.path);
             }
             if (key.protects) {
-                return parserError(QCoreApplication::translate("Validation", "Rename this key to \"%1\": Throne reads only that spelling, and dropping its value would weaken the connection's security.").arg(key.spelling), key.path);
+                return parserError(QCoreApplication::translate("Validation", "Rename this key to \"%1\": DigiThrone reads only that spelling, and dropping its value would weaken the connection's security.").arg(key.spelling), key.path);
             }
-            return parserWarning(QCoreApplication::translate("Validation", "Rename this key to \"%1\": Throne reads only that spelling, so its value was ignored.").arg(key.spelling), key.path);
+            return parserWarning(QCoreApplication::translate("Validation", "Rename this key to \"%1\": DigiThrone reads only that spelling, so its value was ignored.").arg(key.spelling), key.path);
         }
 
         // Values the typed parse fixes without a note; a verbatim copy would hand Xray the originals, which it refuses.
@@ -1711,7 +1711,7 @@ namespace Subscription {
         } else if (scheme == QLatin1String("http") || scheme == QLatin1String("https")) {
             return result;
         } else if (cryptRe.match(command).hasMatch()) {
-            result.refusal = QCoreApplication::translate("Validation", "This %1:// link is encrypted for that app, so Throne cannot read it. Ask your provider for the plain subscription URL.").arg(scheme);
+            result.refusal = QCoreApplication::translate("Validation", "This %1:// link is encrypted for that app, so DigiThrone cannot read it. Ask your provider for the plain subscription URL.").arg(scheme);
             return result;
         } else if (command == QLatin1String("add") || command == QLatin1String("import")) {
             // happ://add/<url>, streisand://import/<url>, hiddify://import/<url>#name
