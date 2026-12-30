@@ -141,6 +141,7 @@ namespace Engine {
         std::atomic<CoreState> m_state{CoreState::NotStarted};
         // Written by the DS_cores task right before an intentional Kill(); that exit restarts the core without counting.
         std::atomic<quint64> m_expectedExitGen{0};
+        std::atomic<quint64> m_shutdownGen{0};
 
         // Main thread only.
         int m_startWhenUp = -1;

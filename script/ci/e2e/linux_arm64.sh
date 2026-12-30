@@ -289,7 +289,7 @@ inside_main() {
     # Sanity only: a core Throne leaked exits by itself once its IPC connection closes; the log line below is the check.
     wait_until 10 "no ThroneCore process left" in_no_core
     [ -f "$FILE_LOG" ] || fail "no $FILE_LOG"
-    grep -qE 'core process exited: code=-?[0-9]+ status=(normal|crash) \(during shutdown\)' "$FILE_LOG" ||
+    grep -qE 'core process exited: code=-?[0-9]+ status=(normal|crash|requested shutdown) \(during shutdown\)' "$FILE_LOG" ||
         fail "$FILE_LOG has no 'core process exited ... (during shutdown)' line: Throne did not stop and reap its core"
     grep -qF 'EXIT 0: SIGTERM' "$FILE_LOG" || fail "$FILE_LOG does not log 'EXIT 0: SIGTERM'"
     grep -qF '===== Throne session end (clean) =====' "$FILE_LOG" || fail "$FILE_LOG has no clean session end"

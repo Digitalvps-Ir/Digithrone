@@ -158,7 +158,7 @@ pk_session_clean() {
     grep -qF 'EXIT 0: SIGTERM' "$copy" || fail "$FILE_LOG does not log 'EXIT 0: SIGTERM' after $1"
     grep -qF '===== Throne session end (clean) =====' "$copy" || fail "$FILE_LOG has no clean session end after $1"
     # KillMode=mixed SIGKILLs a leftover core anyway, so only Throne's own log shows that it reaped its core.
-    grep -qE 'core process exited: code=-?[0-9]+ status=(normal|crash) \(during shutdown\)' "$copy" ||
+    grep -qE 'core process exited: code=-?[0-9]+ status=(normal|crash|requested shutdown) \(during shutdown\)' "$copy" ||
         fail "$FILE_LOG has no 'core process exited ... (during shutdown)' line after $1: Throne did not stop and reap its core"
     [ ! -e "$DATA/config/logs/running.marker" ] || fail "running.marker was left behind after $1"
     assert_log_clean "$copy"
