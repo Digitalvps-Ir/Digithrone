@@ -5,10 +5,12 @@
 #include <QHostAddress>
 #include <QNetworkInterface>
 #include <QSet>
+#include <QHash>
 #include <QStringList>
 
 #ifdef Q_OS_WIN
 #include <winsock2.h>
+#include <ws2tcpip.h>
 #include <iphlpapi.h>
 #include <vector>
 #endif
@@ -19,8 +21,24 @@ namespace Configs::NetworkPaths {
         QString interfaceName;
     };
 
+    enum FamilyMask : unsigned { NoneAvailable = 0, HasIPv4 = 1, HasIPv6 = 2 };
+
+    inline unsigned AddressFamilyMask(const QHostAddress &ip) {
+        if (ip.isNull() || ip.isLoopback() || ip.isLinkLocal() || ip.isMulticast() ||
+            ip == QHostAddress::AnyIPv4 || ip == QHostAddress::AnyIPv6 ||
+            ip == QHostAddress::Broadcast) return NoneAvailable;
+        if (ip.protocol() == QAbstractSocket::IPv4Protocol) return HasIPv4;
+        if (ip.protocol() == QAbstractSocket::IPv6Protocol) return HasIPv6;
+        return NoneAvailable;
+    }
+
+    inline bool HasRoutedAddress(unsigned addresses, unsigned gateways) {
+        return (addresses & gateways) != 0;
+    }
+
 #ifdef Q_OS_WIN
-    inline bool HasDefaultGateway(const QString &interfaceName) {
+    inline QHash<QString, unsigned> GatewayFamilies() {
+        QHash<QString, unsigned> families;
         // Qt reports Hyper-V internal switches as Ethernet. A usable address alone
         // does not make one a routed uplink, so require a Windows default gateway.
         ULONG bytes = 15 * 1024;
@@ -34,41 +52,46 @@ namespace Configs::NetworkPaths {
                                           nullptr, reinterpret_cast<IP_ADAPTER_ADDRESSES *>(buffer.data()), &bytes);
             if (result == ERROR_BUFFER_OVERFLOW) buffer.resize(bytes);
         }
-        if (result != NO_ERROR) return false;
+        if (result != NO_ERROR) return {};
         for (auto *adapter = reinterpret_cast<IP_ADAPTER_ADDRESSES *>(buffer.data()); adapter;
              adapter = adapter->Next) {
-            if (adapter->OperStatus != IfOperStatusUp || !adapter->FriendlyName ||
-                QString::fromWCharArray(adapter->FriendlyName).compare(interfaceName, Qt::CaseInsensitive) != 0)
-                continue;
+            if (adapter->OperStatus != IfOperStatusUp || !adapter->FriendlyName) continue;
+            const auto key = QString::fromWCharArray(adapter->FriendlyName).toCaseFolded();
             for (auto *gateway = adapter->FirstGatewayAddress; gateway; gateway = gateway->Next) {
                 const auto *socketAddress = gateway->Address.lpSockaddr;
-                if (socketAddress && (socketAddress->sa_family == AF_INET || socketAddress->sa_family == AF_INET6))
-                    return true;
+                if (!socketAddress) continue;
+                // IPv6 routers normally use link-local next hops.
+                if (socketAddress->sa_family == AF_INET &&
+                    gateway->Address.iSockaddrLength >= int(sizeof(sockaddr_in)) &&
+                    reinterpret_cast<const sockaddr_in *>(socketAddress)->sin_addr.s_addr != 0)
+                    families[key] |= HasIPv4;
+                if (socketAddress->sa_family == AF_INET6 &&
+                    gateway->Address.iSockaddrLength >= int(sizeof(sockaddr_in6)) &&
+                    !IN6_IS_ADDR_UNSPECIFIED(&reinterpret_cast<const sockaddr_in6 *>(socketAddress)->sin6_addr))
+                    families[key] |= HasIPv6;
             }
         }
-        return false;
+        return families;
     }
 #endif
 
     // sing-box bind_interface uses the Windows friendly name, as do the existing Direct profile editor controls.
     inline QStringList ActivePhysicalInterfaces() {
         QStringList names;
+#ifdef Q_OS_WIN
+        const auto gateways = GatewayFamilies();
+#endif
         for (const auto &nic : QNetworkInterface::allInterfaces()) {
             const auto flags = nic.flags();
             if (!flags.testFlag(QNetworkInterface::IsUp) || !flags.testFlag(QNetworkInterface::IsRunning)) continue;
             if (nic.type() != QNetworkInterface::Ethernet && nic.type() != QNetworkInterface::Wifi) continue;
-            bool hasUsableAddress = false;
-            for (const auto &entry : nic.addressEntries()) {
-                const auto ip = entry.ip();
-                if (!ip.isNull() && !ip.isLoopback() && !ip.isLinkLocal() && !ip.isMulticast()) {
-                    hasUsableAddress = true;
-                    break;
-                }
-            }
-            if (!hasUsableAddress) continue;
+            unsigned addresses = NoneAvailable;
+            for (const auto &entry : nic.addressEntries())
+                addresses |= AddressFamilyMask(entry.ip());
+            if (!addresses) continue;
             const QString name = nic.humanReadableName().trimmed();
 #ifdef Q_OS_WIN
-            if (!HasDefaultGateway(name)) continue;
+            if (!HasRoutedAddress(addresses, gateways.value(name.toCaseFolded()))) continue;
 #endif
             if (!name.isEmpty() && !names.contains(name)) names.append(name);
         }
