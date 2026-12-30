@@ -94,6 +94,10 @@ namespace {
     }
 } // namespace
 
+#ifdef Q_OS_WIN
+#include "include/sys/NativeVpn.hpp"
+#endif
+
 namespace Engine {
     StartCoordinator::StartCoordinator(std::shared_ptr<EngineState> state, EnginePolicy *policy, CoreSupervisor *core, StatsService *stats,
                                        const RuntimeOptions &options, ModeHooks hooks, QObject *parent)
@@ -108,6 +112,12 @@ namespace Engine {
 
     void StartCoordinator::requestStart(const StartRequest &request) {
         ENGINE_CHECK_MAIN_THREAD();
+#ifdef Q_OS_WIN
+        if (NativeVpn::reserved()) {
+            failStart(request, StartOutcome::Busy, QStringLiteral("DigiThrone"), MainWindowTr::tr("Windows VPN is busy. Disconnect it before starting a profile."));
+            return;
+        }
+#endif
         const quint64 intent = ++m_intentToken;
         if (Configs::dataManager->settingsRepo->prepare_exit) {
             emit startFinished(request.serial, request.profileId, StartOutcome::Exiting, {});
@@ -204,6 +214,13 @@ namespace Engine {
             return;
         }
 
+#ifdef Q_OS_WIN
+        if (!NativeVpn::claimCore()) {
+            m_startInFlight = false;
+            failStart(resolved, StartOutcome::Busy, QStringLiteral("DigiThrone"), MainWindowTr::tr("Windows VPN is busy."));
+            return;
+        }
+#endif
         // Restart reasons noted after this point are newer than the config this start runs.
         const quint64 hintEpoch = m_state->restartEpoch;
         // Claimed through the build as through the body: another start is refused and a stop is held.
@@ -828,6 +845,9 @@ namespace Engine {
 
     void StartCoordinator::syncState() {
         ENGINE_CHECK_MAIN_THREAD();
+#ifdef Q_OS_WIN
+        if (m_state->connectionState() == ConnectionState::Idle) NativeVpn::releaseCore();
+#endif
         if (const auto connState = m_state->connectionState(); connState != m_state->published) {
             m_state->published = connState;
             emit connectionStateChanged(connState);

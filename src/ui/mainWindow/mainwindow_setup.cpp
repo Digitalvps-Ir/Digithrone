@@ -11,6 +11,9 @@
 #include "include/engine/tests/TestRunner.h"
 
 #include <QMenu>
+#ifdef Q_OS_WIN
+#include "include/sys/NativeVpn.hpp"
+#endif
 #include <array>
 
 #include "include/configs/sub/GroupUpdater.hpp"
@@ -417,6 +420,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
     ui->menuRouting_Menu->installEventFilter(this);
     ui->toolButton_testing->setMenu(ui->menuTesting);
     ui->toolButton_tools->setMenu(ui->menuTools);
+#ifdef Q_OS_WIN
+    if (qEnvironmentVariable("DIGITHRONE_RAS_LAB") == QStringLiteral("1"))
+        NativeVpn::installMenu(ui->menuTools, this, host->connection());
+#endif
     ui->toolButton_program->installEventFilter(this);
 
     designMinimumSize = minimumSize();

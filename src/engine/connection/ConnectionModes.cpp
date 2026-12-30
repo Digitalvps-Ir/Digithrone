@@ -1,5 +1,8 @@
 #include "include/engine/connection/ConnectionManager.h"
 
+#ifdef Q_OS_WIN
+#include "include/sys/NativeVpn.hpp"
+#endif
 #include "include/api/RPC.h"
 #include "include/database/DatabaseManager.h"
 #include "include/database/GroupsRepo.h"
@@ -125,6 +128,13 @@ namespace Engine {
 
     bool ConnectionManager::setSystemProxy(bool enable, const ModeChange &change) {
         ENGINE_CHECK_MAIN_THREAD();
+#ifdef Q_OS_WIN
+        if (enable && NativeVpn::reserved()) {
+            MW_show_log(QStringLiteral("Windows VPN is busy. Disconnect it first."));
+            emit statusChanged();
+            return false;
+        }
+#endif
         const auto &settings = Configs::dataManager->settingsRepo;
         if (!m_options.systemProxy) {
             if (enable) {
@@ -163,6 +173,13 @@ namespace Engine {
 
     bool ConnectionManager::setTun(bool enable, const ModeChange &change) {
         ENGINE_CHECK_MAIN_THREAD();
+#ifdef Q_OS_WIN
+        if (enable && NativeVpn::reserved()) {
+            MW_show_log(QStringLiteral("Windows VPN is busy. Disconnect it first."));
+            emit statusChanged();
+            return false;
+        }
+#endif
         const auto &settings = Configs::dataManager->settingsRepo;
         if (!enable && std::exchange(m_tunRestoreHeld, false)) {
             // A held restore left spmode_vpn off, so the early return below would keep the remembered Tun for the next boot.
