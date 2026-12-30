@@ -28,6 +28,24 @@ test interrupts connectivity, collect evidence from the VM console and restore
 the snapshot. Keep the workstation's live routes, proxy, and remote session
 outside the test environment.
 
+## Windows PowerShell 5.1 discovery check
+
+On a disposable Windows client, extract the tested portable ZIP and use the
+matching thronectl validation client built by the Windows workflow. Run from
+the repository root, adjusting the two paths to the test files.
+
+```powershell
+.\script\ci\e2e\windows_client_discovery.ps1 -AppExe .\preview\DigiThrone.exe -Thronectl .\thronectl.exe
+```
+
+The test starts its own headless process without resuming a profile. It
+checks the UTF-8 key path and listener ownership before any authenticated
+command. It removes its own temporary directory on exit. Record the Windows
+build, token type, UAC state and artifact hashes separately. This local API
+check does not exercise a tunnel or a VPN provider.
+
+[Client results for previews 157 and 158](WINDOWS-CLIENT-2026-12-30.md)
+
 ## Public Windows release gate
 
 The supported DigiThrone installer is Windows 10/11 x64. A passing x64 run
