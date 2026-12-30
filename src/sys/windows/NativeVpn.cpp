@@ -169,6 +169,64 @@ bool entries(std::vector<Entry> &out) {
     return true;
 }
 
+// Stage under an unpredictable name so an existing entry can never be replaced.
+unsigned long createProfile(const std::wstring &name, const std::wstring &host, bool pptp,
+                            const std::wstring &user, const std::wstring &password,
+                            const std::wstring &key, bool full) {
+    if (state != Phase::Idle) return ERROR_BUSY;
+    auto clean = [](const std::wstring &s, size_t max) {
+        return !s.empty() && s.size() <= max &&
+               std::none_of(s.begin(), s.end(), [](wchar_t c) { return c < 32; });
+    };
+    if (!clean(name, RAS_MaxEntryName) || name.find_first_of(L"[]\\/:*?\"<>|") != name.npos ||
+        !clean(host, RAS_MaxPhoneNumber) || host.find_first_not_of(L"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-.:") != host.npos ||
+        !clean(user, UNLEN) || !clean(password, PWLEN) || (!key.empty() && (pptp || !clean(key, PWLEN))))
+        return ERROR_INVALID_PARAMETER;
+    const auto path = book();
+    if (path.empty()) return ERROR_PATH_NOT_FOUND;
+    auto dir = path.substr(0, path.rfind(L'\\'));
+    auto status = SHCreateDirectoryExW(nullptr, dir.c_str(), nullptr);
+    if (status && status != ERROR_ALREADY_EXISTS && status != ERROR_FILE_EXISTS) return status;
+    if (GetFileAttributesW(path.c_str()) != INVALID_FILE_ATTRIBUTES) {
+        auto rc = RasValidateEntryNameW(path.c_str(), name.c_str());
+        if (rc) return rc;
+    }
+    GUID id{};
+    wchar_t tmp[40]{};
+    if (FAILED(CoCreateGuid(&id)) || !StringFromGUID2(id, tmp, 40)) return ERROR_GEN_FAILURE;
+    RASENTRYW e{};
+    e.dwSize = sizeof(e);
+    e.dwType = RASET_Vpn;
+    e.dwVpnStrategy = pptp ? VS_PptpOnly : VS_L2tpOnly;
+    e.dwfNetProtocols = RASNP_Ip;
+    e.dwFramingProtocol = RASFP_Ppp;
+    e.dwfOptions = RASEO_RequireMsCHAP2 | (full ? RASEO_RemoteDefaultGateway : 0);
+    e.dwEncryptionType = ET_Require;
+    if (!key.empty()) e.dwfOptions2 |= RASEO2_UsePreSharedKey;
+    wcscpy_s(e.szDeviceType, L"vpn");
+    wcscpy_s(e.szDeviceName, pptp ? L"WAN Miniport (PPTP)" : L"WAN Miniport (L2TP)");
+    wcscpy_s(e.szLocalPhoneNumber, host.c_str());
+    auto rc = RasSetEntryPropertiesW(path.c_str(), tmp, &e, sizeof(e), nullptr, 0);
+    if (rc) return rc;
+    RASCREDENTIALSW c{};
+    c.dwSize = sizeof(c);
+    c.dwMask = RASCM_UserName | RASCM_Password;
+    wcscpy_s(c.szUserName, user.c_str());
+    wcscpy_s(c.szPassword, password.c_str());
+    rc = RasSetCredentialsW(path.c_str(), tmp, &c, FALSE);
+    SecureZeroMemory(&c, sizeof(c));
+    if (!rc && !key.empty()) {
+        c.dwSize = sizeof(c);
+        c.dwMask = RASCM_PreSharedKey;
+        wcscpy_s(c.szPassword, key.c_str());
+        rc = RasSetCredentialsW(path.c_str(), tmp, &c, FALSE);
+        SecureZeroMemory(&c, sizeof(c));
+    }
+    if (!rc) rc = RasRenameEntryW(path.c_str(), tmp, name.c_str());
+    if (rc && RasDeleteEntryW(path.c_str(), tmp)) return ERROR_CANNOT_WRITE_PHONEBOOK;
+    return rc;
+}
+
 bool claimCore() {
     if (core != INVALID_HANDLE_VALUE) return true;
     core = lease(false);

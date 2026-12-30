@@ -6,8 +6,10 @@ class QMenu;
 class QWidget;
 namespace Engine { class ConnectionManager; }
 namespace NativeVpn {
-    void installMenu(QMenu *, QWidget *, Engine::ConnectionManager *);
-    // No Windows handles, credentials or phonebook paths in the UI.
+    void installMenu(QMenu *, QMenu *, QWidget *, Engine::ConnectionManager *);
+    unsigned long createProfile(const std::wstring &name, const std::wstring &host, bool pptp,
+                            const std::wstring &user, const std::wstring &password,
+                            const std::wstring &key, bool full);
     struct Entry {
         std::wstring name;
         bool pptp;
