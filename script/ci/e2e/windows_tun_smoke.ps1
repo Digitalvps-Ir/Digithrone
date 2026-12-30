@@ -227,6 +227,18 @@ try {
     $imported = Invoke-Ctl -arguments @('--json', 'import', $profileFile) | ConvertFrom-Json
     if ($imported.imported -ne 1 -or -not $imported.profile_ids) { throw 'Fixture profile was not imported' }
     $profileId = [int]$imported.profile_ids[0]
+    # Emulate the exact exclusive RAS lease from another process. No network changes.
+    $leasePath = Join-Path $env:LOCALAPPDATA 'DigiThrone-network-v1.lock'
+    $lease = [IO.File]::Open($leasePath, 'OpenOrCreate', 'ReadWrite', 'None')
+    try {
+        $attempt = & $Thronectl --timeout 15s connect "$profileId" 2>&1
+        if ($LASTEXITCODE -eq 0) { throw 'Profile accepted while RAS reserved the network' }
+        $current = Get-Status
+        if ($current.state -ne 'idle' -or $current.tun) { throw 'Busy profile attempt changed state' }
+        $null = & $Thronectl --timeout 15s tun on 2>&1
+        if ((Get-Status).tun) { throw 'TUN enabled over an exclusive RAS lease' }
+    } finally { $lease.Dispose() }
+    Write-Host 'PASS: external Windows VPN lease excludes profiles and TUN'
     $routeBody = @{ kind = 'rules'; name = 'e2e-split'; default_outbound = -1; simple = @{ proxy = "ip:${target}`n" } } | ConvertTo-Json -Compress
     $created = Invoke-Ctl -arguments @('--json', 'call', 'POST', 'v1/routes', '--body', $routeBody) | ConvertFrom-Json
     $routeId = [int]$created.route.id

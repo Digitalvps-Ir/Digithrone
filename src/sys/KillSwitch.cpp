@@ -1,4 +1,7 @@
 #include "include/sys/KillSwitch.hpp"
+#ifdef Q_OS_WIN
+#include "include/sys/NativeVpn.hpp"
+#endif
 
 #include "include/global/Configs.hpp"
 #include "include/global/Logger.hpp"
@@ -252,6 +255,12 @@ namespace Sys {
             settle();
             return;
         }
+#ifdef Q_OS_WIN
+        if (state() != State::Armed && NativeVpn::reserved()) {
+            fail(kOverridden, QStringLiteral("Disconnect Windows VPN before enabling the kill switch."));
+            return;
+        }
+#endif
         if (overridden_) {
             closeGuard(std::exchange(pending_, nullptr));
             closeGuard(std::exchange(active_, nullptr));

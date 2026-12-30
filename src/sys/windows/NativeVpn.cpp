@@ -26,6 +26,9 @@ namespace {
             ? std::wstring(path) : std::wstring();
     }
     std::wstring book() {
+#ifdef DT_TEST_PHONEBOOK
+        return testPhonebook;
+#endif
         auto dir = folder(CSIDL_APPDATA);
         return dir.empty() ? dir : dir + L"\\Microsoft\\Network\\Connections\\Pbk\\rasphone.pbk";
     }
@@ -46,6 +49,25 @@ namespace {
         DWORD bytes = sizeof(conn), count = 0;
         conn.dwSize = bytes;
         return RasEnumConnectionsW(&conn, &bytes, &count) == ERROR_SUCCESS && count == 0;
+    }
+    bool recoveryNeeded() {
+        auto dir = folder(CSIDL_LOCAL_APPDATA);
+        if (dir.empty()) return true;
+        const auto path = dir + L"\\DigiThrone-ras-pending";
+        if (GetFileAttributesW(path.c_str()) == INVALID_FILE_ATTRIBUTES)
+            return GetLastError() != ERROR_FILE_NOT_FOUND;
+        return !noRas();
+    }
+    bool marker(bool start) {
+        auto dir = folder(CSIDL_LOCAL_APPDATA);
+        if (dir.empty()) return false;
+        const auto path = dir + L"\\DigiThrone-ras-pending";
+        if (!start) return DeleteFileW(path.c_str()) || GetLastError() == ERROR_FILE_NOT_FOUND;
+        HANDLE file = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_ALWAYS,
+                                  FILE_ATTRIBUTE_NORMAL, nullptr);
+        if (file == INVALID_HANDLE_VALUE) return false;
+        CloseHandle(file);
+        return true;
     }
     bool zeroOrAbsent(HKEY root, const wchar_t *key, const wchar_t *name) {
         DWORD value = 0, size = sizeof(value);
@@ -138,7 +160,8 @@ bool entries(std::vector<Entry> &out) {
         auto entry = reinterpret_cast<RASENTRYW *>(data.data());
         entry->dwSize = sizeof(RASENTRYW);
         if (RasGetEntryPropertiesW(path.c_str(), name, entry, &size, nullptr, nullptr) != ERROR_SUCCESS ||
-            entry->dwType != RASET_Vpn || (entry->dwVpnStrategy != VS_PptpOnly && entry->dwVpnStrategy != VS_L2tpOnly)) continue;
+            entry->dwType != RASET_Vpn || (entry->dwfOptions & (RASEO_RequirePAP | RASEO_RequireSPAP | RASEO_UseLogonCredentials)) ||
+            (entry->dwVpnStrategy != VS_PptpOnly && entry->dwVpnStrategy != VS_L2tpOnly)) continue;
         wchar_t guid[40]{};
         if (!StringFromGUID2(entry->guidId, guid, 40)) continue;
         out.push_back({name, entry->dwVpnStrategy == VS_PptpOnly, guid});
@@ -149,6 +172,7 @@ bool entries(std::vector<Entry> &out) {
 bool claimCore() {
     if (core != INVALID_HANDLE_VALUE) return true;
     core = lease(false);
+    if (core != INVALID_HANDLE_VALUE && recoveryNeeded()) release(core);
     return core != INVALID_HANDLE_VALUE;
 }
 void releaseCore() { release(core); }
@@ -157,8 +181,9 @@ bool reserved() {
     if (core != INVALID_HANDLE_VALUE) return false;
     auto probe = lease(false);
     if (probe == INVALID_HANDLE_VALUE) return true;
+    const bool blocked = recoveryNeeded();
     release(probe);
-    return false;
+    return blocked;
 }
 Phase phase() { return state; }
 Result result() { return last; }
@@ -183,13 +208,20 @@ Result dial(const Entry &entry) {
         SecureZeroMemory(&params, sizeof(params));
         return fail(Result::MissingCredentials, rc);
     }
+    if (!noRas() || !safeProxy() || !marker(true)) {
+        SecureZeroMemory(&params, sizeof(params));
+        return fail(Result::Busy);
+    }
     params.szPhoneNumber[0] = 0;
     params.szCallbackNumber[0] = 0;
     state = Phase::Dialing;
     since = GetTickCount64();
     last = Result::Ok;
     code = 0;
-    rc = RasDialW(nullptr, path.c_str(), &params, 0, reinterpret_cast<void *>(&notify), &owned);
+    RASDIALEXTENSIONS options{};
+    options.dwSize = sizeof(options);
+    options.dwfOptions = RDEOPT_DisableReconnect | RDEOPT_DisableReconnectUI | RDEOPT_DisableConnectedUI;
+    rc = RasDialW(&options, path.c_str(), &params, 0, reinterpret_cast<void *>(&notify), &owned);
     SecureZeroMemory(&params, sizeof(params));
     if (rc || !owned) {
         code = rc;
@@ -205,7 +237,7 @@ void disconnect() {
     since = GetTickCount64();
     if (owned) {
         auto rc = RasHangUpW(owned);
-        if (rc && rc != ERROR_INVALID_HANDLE) {
+        if (rc && rc != ERROR_INVALID_HANDLE && rc != ERROR_NO_CONNECTION && rc != ERROR_ALREADY_DISCONNECTING) {
             code = rc;
             last = Result::Error;
             state = Phase::Review;
@@ -220,10 +252,10 @@ void poll() {
     const DWORD rc = owned ? RasGetConnectStatusW(owned, &info) : ERROR_INVALID_HANDLE;
     const auto elapsed = GetTickCount64() - since;
     if (state == Phase::Stopping || state == Phase::Review) {
-        if (rc == ERROR_INVALID_HANDLE) {
+        if (rc == ERROR_INVALID_HANDLE || rc == ERROR_NO_CONNECTION) {
             owned = nullptr;
             Lines after;
-            if (snapshot(after) && after == baseline) {
+            if (snapshot(after) && after == baseline && marker(false)) {
                 state = Phase::Idle;
                 release(vpn);
                 return;
