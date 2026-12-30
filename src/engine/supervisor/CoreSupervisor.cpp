@@ -233,7 +233,9 @@ namespace Engine {
         m_restartTimer->stop();
         m_connectTimer->stop();
         runOnThread([this, killWaitMs] {
-            if (m_process) m_process->Kill(killWaitMs);
+            if (!m_process) return;
+            if (m_process->state() == QProcess::Running) m_shutdownGen = m_process->generation.load();
+            m_process->Kill(killWaitMs);
         }, DS_cores, true);
         if (m_server) m_server->close();
     }
@@ -246,6 +248,7 @@ namespace Engine {
         m_connectTimer->stop();
         runOnThread([this] {
             if (!m_process) return;
+            if (m_process->state() == QProcess::Running) m_shutdownGen = m_process->generation.load();
             Configs_sys::KillChildGroup(m_process);
             m_process->kill();
         }, DS_cores);
@@ -556,8 +559,12 @@ namespace Engine {
                 process->failed_to_start = true;
                 MW_show_log("start core error occurred: " + process->errorString() + "\n");
             }
-            const bool expectedRestart = self && self->m_expectedExitGen.load() == process->generation.load();
-            if (expectedRestart && error == QProcess::Crashed) {
+            const auto gen = process->generation.load();
+            const bool requestedShutdown = self && gen != 0 && self->m_shutdownGen.load() == gen;
+            const bool expectedRestart = self && gen != 0 && self->m_expectedExitGen.load() == gen;
+            if (requestedShutdown && error == QProcess::Crashed) {
+                LOG_INFO("core process stopped for requested shutdown");
+            } else if (expectedRestart && error == QProcess::Crashed) {
                 LOG_INFO("core process stopped for requested restart");
             } else {
                 LOG_ERROR(QString("core process error %1: %2").arg(static_cast<int>(error)).arg(process->errorString()));
@@ -566,12 +573,14 @@ namespace Engine {
             if (error == QProcess::FailedToStart) postExit(process->generation.load(), true, -1, coreSupervisorOneLine(process->errorString()));
         });
         connect(process, &QProcess::finished, process, [self, process](int exitCode, QProcess::ExitStatus exitStatus) {
-            const bool expectedRestart = self && self->m_expectedExitGen.load() == process->generation.load();
-            const bool crashed = !expectedRestart && (exitStatus == QProcess::CrashExit || exitCode != 0);
+            const auto gen = process->generation.load();
+            const bool requestedShutdown = self && gen != 0 && self->m_shutdownGen.load() == gen;
+            const bool expectedRestart = self && gen != 0 && self->m_expectedExitGen.load() == gen;
+            const bool crashed = !requestedShutdown && !expectedRestart && (exitStatus == QProcess::CrashExit || exitCode != 0);
             Logging::Write(crashed ? Logging::Level::Error : Logging::Level::Info,
                            QString("core process exited: code=%1 status=%2%3")
                                .arg(exitCode)
-                               .arg(expectedRestart ? "requested restart" : exitStatus == QProcess::CrashExit ? "crash" : "normal")
+                               .arg(requestedShutdown ? "requested shutdown" : expectedRestart ? "requested restart" : exitStatus == QProcess::CrashExit ? "crash" : "normal")
                                .arg(Configs::dataManager->settingsRepo->prepare_exit ? " (during shutdown)" : ""));
         });
         const auto runningGen = std::make_shared<quint64>(0);

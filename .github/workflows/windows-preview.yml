@@ -351,6 +351,10 @@ jobs:
         shell: pwsh
         run: |
           ./script/ci/e2e/windows_api_fallback_smoke.ps1 -AppDir (Resolve-Path preview).Path -Thronectl "$env:RUNNER_TEMP\thronectl.exe"
+      - name: Check UTF-8 discovery and clean shutdown on Windows PowerShell 5.1
+        shell: powershell
+        run: |
+          ./script/ci/e2e/windows_client_discovery.ps1 -AppExe (Resolve-Path preview\DigiThrone.exe).Path -Thronectl "$env:RUNNER_TEMP\thronectl.exe"
       - name: Build a disposable MASQUE IKEv2 OpenVPN protocol server
         shell: pwsh
         run: |
