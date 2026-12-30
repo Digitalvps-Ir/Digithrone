@@ -421,10 +421,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
     ui->toolButton_testing->setMenu(ui->menuTesting);
     ui->toolButton_tools->setMenu(ui->menuTools);
 #ifdef Q_OS_WIN
-#ifndef DIGITHRONE_RAS_PREVIEW
-    if (qEnvironmentVariable("DIGITHRONE_RAS_LAB") == QStringLiteral("1"))
-#endif
-        NativeVpn::installMenu(ui->menuTools, ui->menu_program, this, host->connection());
+    NativeVpn::installMenu(ui->menuTools, ui->menu_program, this, host->connection());
 #endif
     ui->toolButton_program->installEventFilter(this);
 

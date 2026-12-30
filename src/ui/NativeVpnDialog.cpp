@@ -130,12 +130,12 @@ namespace {
 
 void installMenu(QMenu *menu, QMenu *program, QWidget *parent, Engine::ConnectionManager *manager) {
     auto action = menu->addAction(QObject::tr("Windows VPN · PPTP / L2TP (Lab)"));
-    auto shortcut = new QAction(QObject::tr("Add PPTP / L2TP profile…"), program);
+    auto shortcut = new QAction(QObject::tr("Add PPTP / L2TP profile… (Lab)"), program);
     program->insertAction(program->actions().value(0), shortcut);
     auto dialog = new QDialog(parent);
     dialog->setWindowTitle(action->text());
     auto layout = new QVBoxLayout(dialog);
-    auto explanation = new QLabel(QObject::tr("Windows manages routes and DNS. DigiThrone split rules do not apply. Before connecting, stop TUN, System Proxy and Kill Switch."));
+    auto explanation = new QLabel(QObject::tr("Experimental Windows VPN. Windows manages routes and DNS. DigiThrone split rules do not apply. Before connecting, stop TUN, System Proxy and Kill Switch."));
     explanation->setWordWrap(true);
     layout->addWidget(explanation);
     auto choices = new QComboBox;
@@ -190,7 +190,7 @@ void installMenu(QMenu *menu, QMenu *program, QWidget *parent, Engine::Connectio
         for (int i = 0; i < choices->count(); ++i) {
             if (items->at(i).name == saved.toStdWString()) {
                 choices->setCurrentIndex(i);
-                status->setText(QObject::tr("Profile saved. Ready to connect."));
+                status->setText(QObject::tr("Saved in Windows. Stop other connections before dialing."));
                 return;
             }
         }
@@ -220,7 +220,8 @@ void installMenu(QMenu *menu, QMenu *program, QWidget *parent, Engine::Connectio
                    : QObject::tr("Connect this Windows L2TP/IPsec profile for this session? System routes and DNS may change."),
             QMessageBox::Yes | QMessageBox::No, dialog);
         confirm.setTextFormat(Qt::PlainText);
-        confirm.setInformativeText(QString::fromStdWString(e.name));
+        confirm.setInformativeText(QString::fromStdWString(e.name) + QStringLiteral("\n\n") +
+            QObject::tr("Experimental. Remote access may be interrupted. If the client crashes, disconnect this session in Windows VPN."));
         confirm.setDefaultButton(QMessageBox::No);
         if (confirm.exec() != QMessageBox::Yes) return;
         if (!idle(manager)) {

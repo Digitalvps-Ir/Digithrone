@@ -46,7 +46,6 @@ jobs:
             $title = 'DigiThrone Windows x64 preview'
             $notes = 'Rolling Windows x64 preview built from main and verified to launch in CI. Includes the DigiThrone-Setup-x64.exe installer and the portable DigiThrone-Windows-x64.zip archive.'
           }
-          if ($env:GITHUB_REF_NAME -eq "feature/windows-ras") { "RAS_FLAG=/DDIGITHRONE_RAS_PREVIEW" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append }
           "APP_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           "RELEASE_TAG=$tag" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           "RELEASE_PRERELEASE=$pre" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
@@ -143,7 +142,7 @@ jobs:
           @"
           @call "$vcvars"
           @if errorlevel 1 exit /b 1
-          @cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DINPUT_VERSION=$env:APP_VERSION -DDIGITHRONE_SYSTEM_PROXY_SMOKE=ON "-DCMAKE_CXX_FLAGS_RELEASE=/Od /DNDEBUG $env:RAS_FLAG" "-DCMAKE_C_FLAGS_RELEASE=/Od /DNDEBUG" "-DCMAKE_PREFIX_PATH=%CD%/Qt/lib/cmake" "-DOPENSSL_ROOT_DIR=%CD%/openssl"
+          @cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DINPUT_VERSION=$env:APP_VERSION -DDIGITHRONE_SYSTEM_PROXY_SMOKE=ON "-DCMAKE_CXX_FLAGS_RELEASE=/Od /DNDEBUG" "-DCMAKE_C_FLAGS_RELEASE=/Od /DNDEBUG" "-DCMAKE_PREFIX_PATH=%CD%/Qt/lib/cmake" "-DOPENSSL_ROOT_DIR=%CD%/openssl"
           @if errorlevel 1 exit /b 1
           @cl /nologo /std:c++20 /EHsc /utf-8 /DUNICODE /D_UNICODE /DNOMINMAX /D_WIN32_WINNT=0x600 /I. script\ras_smoke.cpp /Fe:build\ras_smoke.exe /link rasapi32.lib iphlpapi.lib shell32.lib ole32.lib advapi32.lib ws2_32.lib
           @if errorlevel 1 exit /b 1
@@ -300,14 +299,14 @@ jobs:
         run: |
           $oldDir = Join-Path $env:RUNNER_TEMP 'digithrone-previous-stable'
           New-Item -ItemType Directory -Force -Path $oldDir | Out-Null
-          gh release download v2.2.0 --repo Digitalvps-Ir/Digithrone --pattern 'DigiThrone-Setup-x64.exe' --pattern 'SHA256SUMS' --dir $oldDir
+          gh release download v2.3.0 --repo Digitalvps-Ir/Digithrone --pattern 'DigiThrone-Setup-x64.exe' --pattern 'SHA256SUMS' --dir $oldDir
           if ($LASTEXITCODE -ne 0) { throw 'Previous stable installer download failed' }
           $oldSetup = Join-Path $oldDir 'DigiThrone-Setup-x64.exe'
           $manifestLine = Get-Content -LiteralPath (Join-Path $oldDir 'SHA256SUMS') |
             Where-Object { $_ -match '^[0-9a-fA-F]{64}\s+DigiThrone-Setup-x64\.exe$' } | Select-Object -First 1
           if (-not $manifestLine) { throw 'Previous stable manifest has no installer checksum' }
           $manifestHash = ($manifestLine -split '\s+')[0].ToLowerInvariant()
-          $pinnedHash = '63b9139593bf0a2117de41ca6a7e2dd5204637338cf3bd57e4cfa3358979e73e'
+          $pinnedHash = 'ad95ad204485ba7d47d216f841a53491f51a598a1eeac5caf406ba677026f77c'
           $actualHash = (Get-FileHash -LiteralPath $oldSetup -Algorithm SHA256).Hash.ToLowerInvariant()
           if ($manifestHash -ne $pinnedHash -or $actualHash -ne $pinnedHash) { throw 'Previous stable installer checksum mismatch' }
           $installDir = Join-Path $env:RUNNER_TEMP 'digithrone upgrade\DigiThrone'
@@ -323,6 +322,17 @@ jobs:
               if ($app.HasExited) { throw "Upgraded DigiThrone exited with $($app.ExitCode)" }
               $db = Join-Path $dataDir 'config/throne.db'
               if (-not (Test-Path -LiteralPath $db)) { throw 'Upgrade data directory was not initialized' }
+              if ($setup -eq $oldSetup) {
+                $before = (Get-FileHash $exe).Hash
+                $log = Join-Path $env:RUNNER_TEMP 'guard.log'
+                $argsGuard = @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',('/DIR="{0}"' -f $installDir),('/LOG="{0}"' -f $log))
+                $probe = Start-Process -FilePath (Resolve-Path out/DigiThrone-Setup-x64.exe).Path -ArgumentList $argsGuard -Wait -PassThru
+                if ($probe.ExitCode -eq 0 -or $app.HasExited -or (Get-FileHash $exe).Hash -ne $before -or
+                    !(Select-String -Path $log -SimpleMatch 'DigiThrone upgrade deferred: running process' -Quiet)) {
+                  throw 'Upgrade did not safely defer while the old client was running'
+                }
+                Write-Host 'PASS: upgrade deferred without stopping the previous application'
+              }
             } finally {
               if (-not $app.HasExited) {
                 if ($app.CloseMainWindow()) { $null = $app.WaitForExit(5000) }
@@ -345,7 +355,7 @@ jobs:
           }
           & python script/ci/e2e/windows_upgrade_fixture.py verify $db
           if ($LASTEXITCODE -ne 0) { throw 'Upgrade damaged saved data' }
-          Write-Host 'PASS: v2.2.0 upgrade preserved port, proxy, subscription, and linked routing rule'
+          Write-Host 'PASS: v2.3.0 upgrade preserved port, proxy, subscription, and linked routing rule'
       - name: Check out the API test client
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

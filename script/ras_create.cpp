@@ -20,6 +20,16 @@ int main() {
         std::vector<NativeVpn::Entry> list;
         CHECK(NativeVpn::entries(list) && list.size()==1 && list.front().name==name && list.front().pptp==(i==1));
         CHECK(NativeVpn::createProfile(name,L"other.test",true,L"other",secret,L"",true)!=0);
+        RASENTRYW read{};
+        read.dwSize=sizeof(read);
+        DWORD bytes=sizeof(read);
+        CHECK(!RasGetEntryPropertiesW(bookPath,name.c_str(),&read,&bytes,nullptr,nullptr));
+        CHECK(!wcscmp(read.szLocalPhoneNumber,L"vpn.example.test"));
+        CHECK((read.dwfOptions & RASEO_RequireMsCHAP2) != 0);
+        CHECK(!!(read.dwfOptions & RASEO_RemoteDefaultGateway) == (i!=1));
+        CHECK(!!(read.dwfOptions2 & RASEO2_UsePreSharedKey) == (i==0));
+        CHECK(read.dwVpnStrategy == (i==1 ? VS_PptpOnly : VS_L2tpOnly));
+        CHECK(read.dwEncryptionType == ET_Require);
         RASDIALPARAMSW d{};
         d.dwSize=sizeof(d);
         wcscpy_s(d.szEntryName,name.c_str());
@@ -36,6 +46,11 @@ int main() {
         CHECK(!RasDeleteEntryW(bookPath,name.c_str()));
     }
     CHECK(NativeVpn::createProfile(L"bad",L"http://host",true,L"demo",secret,L"",true)==ERROR_INVALID_PARAMETER);
+    for (auto invalid : {L"",L"First\r\nSecond",L"bad[name]",L"bad:name"}) {
+        CHECK(NativeVpn::createProfile(invalid,L"host.test",true,L"demo",secret,L"",true)==ERROR_INVALID_PARAMETER);
+    }
+    CHECK(NativeVpn::createProfile(L"bad",L"host.test",true,L"demo",secret,secret,true)==ERROR_INVALID_PARAMETER);
+    CHECK(NativeVpn::createProfile(L"bad",L"host.test",false,L"demo",L"",secret,true)==ERROR_INVALID_PARAMETER);
     SecureZeroMemory(secret,sizeof(secret));
     DeleteFileW(bookPath);
     RemoveDirectoryW(dir);
