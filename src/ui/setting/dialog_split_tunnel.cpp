@@ -545,7 +545,13 @@ void DialogSplitTunnel::refreshState() {
 
     const bool tunOn = Configs::dataManager->settingsRepo->spmode_vpn;
     const QString tunSuffix = tunOn ? QString() : QStringLiteral(" ") + tr("Turn on TUN Mode in the connection bar to apply it.");
-    if (!enabled) {
+    const bool hasPaths = !vpnUplinkInterface.isEmpty() || !appNetworkRules.isEmpty();
+    if (hasPaths && (!enabled || count > 0)) {
+        const auto summary = !enabled
+            ? tr("Split is off. Network paths still apply in sing-box TUN mode.")
+            : tr("Split and network paths are configured. Check direct app paths before connecting.");
+        setNotice(summary + tunSuffix, false);
+    } else if (!enabled) {
         setNotice(tr("Off — the active routing profile handles all traffic. Split tunneling works in TUN mode."), false);
     } else if (count == 0) {
         setNotice(tr("Add at least one app to continue."), true);
@@ -592,6 +598,7 @@ void DialogSplitTunnel::editNetworkPaths() {
     layout->addWidget(appLabel);
     auto *list = new QListWidget(&dialog);
     list->setSelectionMode(QAbstractItemView::ExtendedSelection);
+    appLabel->setBuddy(list);
     list->setMinimumHeight(190);
     layout->addWidget(list, 1);
     const auto addRule = [&](const Configs::NetworkPaths::AppRule &rule) {
@@ -631,6 +638,10 @@ void DialogSplitTunnel::editNetworkPaths() {
     auto *running = new QPushButton(tr("Add running app"), &dialog);
     auto *installed = new QPushButton(tr("All apps"), &dialog);
     auto *remove = new QPushButton(tr("Remove"), &dialog);
+    remove->setEnabled(false);
+    connect(list, &QListWidget::itemSelectionChanged, &dialog, [list, remove] {
+        remove->setEnabled(!list->selectedItems().isEmpty());
+    });
     actions->addWidget(running);
     actions->addWidget(installed);
     actions->addWidget(remove);
@@ -645,10 +656,21 @@ void DialogSplitTunnel::editNetworkPaths() {
         for (const QString &raw : apps) {
             const QString app = raw.trimmed();
             if (app.isEmpty()) continue;
-            bool exists = false;
-            for (int i = 0; i < list->count(); ++i)
-                if (list->item(i)->data(Qt::UserRole).toString().compare(app, Qt::CaseInsensitive) == 0) exists = true;
-            if (!exists) addRule({app, iface});
+            QListWidgetItem *existing = nullptr;
+            for (int i = 0; i < list->count(); ++i) {
+                if (list->item(i)->data(Qt::UserRole).toString().compare(app, Qt::CaseInsensitive) == 0) {
+                    existing = list->item(i);
+                    break;
+                }
+            }
+            if (!existing) {
+                addRule({app, iface});
+            } else {
+                const auto original = existing->data(Qt::UserRole).toString();
+                existing->setData(Qt::UserRole + 1, iface);
+                existing->setText(displayName(original) + QStringLiteral("  →  ") + iface);
+                list->scrollToItem(existing);
+            }
         }
     };
     connect(running, &QPushButton::clicked, &dialog, [&] {

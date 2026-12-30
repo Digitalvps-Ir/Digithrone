@@ -5100,6 +5100,14 @@ Add a running app, browse for an .exe, or pick a preset.</source>
         <translation>برای اعمال آن، حالت TUN را در نوار اتصال روشن کن.</translation>
     </message>
     <message>
+        <source>Split is off. Network paths still apply in sing-box TUN mode.</source>
+        <translation>تفکیک برنامه‌ها خاموش است. مسیرهای شبکه در حالت TUN با هستهٔ sing-box همچنان اعمال می‌شوند.</translation>
+    </message>
+    <message>
+        <source>Split and network paths are configured. Check direct app paths before connecting.</source>
+        <translation>تفکیک برنامه‌ها و مسیرهای شبکه تنظیم شده‌اند. پیش از اتصال، مسیرهای مستقیم برنامه‌ها را بررسی کن.</translation>
+    </message>
+    <message>
         <source>Off — the active routing profile handles all traffic. Split tunneling works in TUN mode.</source>
         <translation>خاموش — پروفایل مسیریابی فعال همهٔ ترافیک را مدیریت می‌کند. تفکیک ترافیک برنامه‌ها در حالت TUN کار می‌کند.</translation>
     </message>
