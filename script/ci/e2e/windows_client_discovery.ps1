@@ -2,7 +2,8 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$AppExe,
-    [Parameter(Mandatory)][string]$Thronectl
+    [Parameter(Mandatory)][string]$Thronectl,
+    [ValidateCount(2,2)][string[]]$Interfaces
 )
 $ErrorActionPreference = 'Stop'
 $app = (Resolve-Path -LiteralPath $AppExe).ProviderPath
@@ -65,6 +66,10 @@ try {
     $logs = $stdout.GetAwaiter().GetResult() + $stderr.GetAwaiter().GetResult()
     if ($server.ExitCode -ne 0 -or $logs -match 'core process error \d+: Process crashed|core process exited: .*status=crash') {
         throw 'Unexpected process failure during shutdown'
+    }
+    if ($Interfaces) {
+        & python.exe (Join-Path $PSScriptRoot 'windows_cross_uplink.py') $app $dir $Interfaces[0] $Interfaces[1]
+        if ($LASTEXITCODE -ne 0) { throw 'Cross-interface validation failed' }
     }
     Write-Output 'PASS: Unicode discovery, listener ownership, idle status and normal shutdown'
 } finally {

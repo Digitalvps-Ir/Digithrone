@@ -59,3 +59,13 @@ forced termination and sleep/resume. An earlier audit-mode guest returned
 to Windows Setup after suspend. No post-wake data was obtained.
 Source-bound IPv4 HTTPS probes on Ethernet and Wi-Fi each returned HTTP 204
 on one LAN. These probes do not establish independent ISP routing.
+
+## Additional Windows 11 checks
+
+Preview 158 opened a disposable copy of a populated preview 154 database
+with automatic resume disabled. Integrity checks passed. Profile IDs,
+types, names, group assignments, outbound and endpoint data, group URLs,
+routing profiles and all 238 existing settings matched after normal exit.
+The sample included WireGuard, Shadowsocks, VMess and Xray VLESS. No
+standalone route rules were present. This checks local data preservation,
+not a live subscription refresh or an upgrade from 2.2.0.
