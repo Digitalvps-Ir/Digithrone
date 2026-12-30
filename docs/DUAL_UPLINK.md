@@ -27,3 +27,9 @@ Check that both Ethernet and Wi-Fi are connected, have usable IP addresses and d
 `script/ci/e2e/network_paths_smoke.cpp` tests the persisted rule parser. The Windows preview workflow builds the app, runs the existing disposable TUN fixture, and then checks generated sing-box routing and outbound bindings in `windows_network_paths_smoke.ps1`.
 
 On 2026-12-29, preview build 146 was also tested on a Windows workstation with live Ethernet and Wi-Fi Internet connections. With a generated Xray VLESS profile, the Xray server sockets used the selected Ethernet source address. A `curl.exe` rule used the Wi-Fi source address for direct HTTPS traffic and received HTTP 200. An unassigned PowerShell process used the proxy path and received HTTP 204 in three of five attempts; two attempts timed out. The generated TUN configuration contained the `curl.exe` rule and Wi-Fi direct binding, while the Xray outbound contained the Ethernet interface binding. This is one-machine acceptance evidence, not proof across all Windows adapters, networks, servers, or applications.
+
+## Manual two-adapter validation
+
+On Windows with Python 3.10+, run `python script/ci/e2e/windows_uplink_probe.py` to list IPv4 candidates. Append `INDEX_A INDEX_B HOSTNAME` with two distinct indexes and a controlled HTTPS host accepting HEAD on its root path. This sends direct traffic on each selected network individually and concurrently. The probe resolves the host once through system DNS and checks TCP, TLS and HTTP for that address. Redact local addresses before sharing results.
+
+Repeat with TUN on and off in a disposable environment. Verify the actual DigiThrone proxy path separately by switching the proxy uplink and checking the local source address of new core connections. Cover two routers, a shared router, DHCP renewal, a missing gateway and disconnect/reconnect with the picker open. Confirm an unavailable selection is preserved. Restore the original selection.
