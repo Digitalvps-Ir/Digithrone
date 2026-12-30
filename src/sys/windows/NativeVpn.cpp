@@ -90,6 +90,21 @@ namespace {
             line.append(reinterpret_cast<const char *>(&reinterpret_cast<const sockaddr_in6 *>(addr)->sin6_addr), 16);
     }
     // Compare the effective state in memory. Never replay a stale route table over DHCP or another VPN.
+    bool conflictingAdapter(const IP_ADAPTER_ADDRESSES &adapter) {
+        if (adapter.OperStatus != IfOperStatusUp) return false;
+        if (adapter.IfType == IF_TYPE_PPP || adapter.IfType == IF_TYPE_TUNNEL) return true;
+        // Wintun can report IF_TYPE_PROP_VIRTUAL (53), including on older builds
+        // which have no shared network lease. Don't block unrelated virtual NICs.
+        for (auto field : {adapter.Description, adapter.FriendlyName}) {
+            if (!field) continue;
+            for (auto token : {L"sing-tun", L"throne-tun", L"Wintun", L"WireGuard", L"TAP-Windows", L"ZelTun"}) {
+                const auto length = wcslen(token);
+                for (auto p = field; *p; ++p)
+                    if (_wcsnicmp(p, token, length) == 0) return true;
+            }
+        }
+        return false;
+    }
     bool snapshot(Lines &lines) {
         lines.clear();
         if (!noRas() || !safeProxy()) return false;
@@ -105,9 +120,7 @@ namespace {
         if (status != NO_ERROR) return false;
         for (auto a = adapters; a; a = a->Next) {
             if (a->OperStatus != IfOperStatusUp) continue;
-            if (a->IfType == IF_TYPE_PPP || a->IfType == IF_TYPE_TUNNEL ||
-                (a->Description && (wcsstr(a->Description,L"Wintun") || wcsstr(a->Description,L"WireGuard") ||
-                                    wcsstr(a->Description,L"TAP-Windows") || wcsstr(a->Description,L"ZelTun")))) return false;
+            if (conflictingAdapter(*a)) return false;
             auto line = std::string(a->AdapterName) + ":" + std::to_string(a->Ipv4Metric) + ":" + std::to_string(a->Ipv6Metric);
             for (auto d = a->FirstDnsServerAddress; d; d = d->Next) addAddress(line, d->Address.lpSockaddr);
             lines.push_back(line);

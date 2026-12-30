@@ -1,6 +1,6 @@
 # Windows VPN lab
 
-DigiThrone 2.4.0 includes an experimental Windows VPN manager. Its connections are outside stable support pending [issue 27](https://github.com/Digitalvps-Ir/Digithrone/issues/27). No native VPN is started automatically.
+DigiThrone 2.4.1 includes an experimental Windows VPN manager. Its connections are outside stable support pending [issue 27](https://github.com/Digitalvps-Ir/Digithrone/issues/27). No native VPN is started automatically.
 
 ## Using the lab
 
