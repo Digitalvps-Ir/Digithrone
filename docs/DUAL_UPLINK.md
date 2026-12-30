@@ -2,6 +2,10 @@
 
 DigiThrone can bind a sing-box or Xray VLESS proxy uplink to a chosen Windows network interface and send selected applications directly through a chosen interface. Find both controls in **Split Tunneling → Network paths**. **Automatic** keeps the existing Windows default-route behavior.
 
+**Automatic** follows Windows. Two connected adapters do not imply two independent Internet providers or automatic load balancing. If both adapters reach the same router, use the local source address of the core connection to check the selected interface. A public IP check alone cannot distinguish the two paths.
+
+The open network picker refreshes every three seconds while focused. It waits for open menus to close and preserves unavailable selections until you reconnect or choose another path. A usable address and gateway must share an IP family. This checks local routing prerequisites, not Internet reachability. It does not change a running session automatically.
+
 ## Scope and precedence
 
 - This setting applies to traffic captured by the built-in sing-box TUN. The proxy uplink binds network-dialing sing-box proxy outbounds or generated Xray VLESS outbounds; unbound Direct traffic follows the ordinary Windows route. It does not alter Windows adapter metrics, the default route, Wi-Fi association, or Ethernet settings.

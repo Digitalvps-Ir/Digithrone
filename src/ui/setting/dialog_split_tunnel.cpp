@@ -18,6 +18,9 @@
 #include <QPushButton>
 #include <QRadioButton>
 #include <QShortcut>
+#include <QSignalBlocker>
+#include <QTimer>
+#include <QAbstractItemView>
 #include <QSizePolicy>
 #include <QStyle>
 #include <QVBoxLayout>
@@ -565,23 +568,25 @@ void DialogSplitTunnel::editNetworkPaths() {
     auto *layout = new QVBoxLayout(&dialog);
     layout->setContentsMargins(18, 16, 18, 16);
     layout->setSpacing(10);
-    auto *description = new QLabel(tr("Choose a physical network for sing-box or Xray VLESS proxy traffic, or send selected apps directly over another network. Requires sing-box TUN; Windows routes stay unchanged. Only active interfaces with a usable address and a default gateway appear. DNS continues to follow the current DNS rules."), &dialog);
+    auto *description = new QLabel(tr("Automatic follows Windows and does not combine connections. Choose a proxy interface for sing-box or Xray VLESS, or send apps directly over a specific interface. Requires sing-box TUN. DNS follows your existing rules."), &dialog);
     description->setWordWrap(true);
     layout->addWidget(description);
 
-    const QStringList interfaces = Configs::NetworkPaths::ActivePhysicalInterfaces();
-    auto makeInterfaceCombo = [&](const QString &current, QWidget *parent) {
-        auto *combo = new QComboBox(parent);
-        combo->addItem(tr("Automatic (Windows default)"), QString());
+    QStringList interfaces = Configs::NetworkPaths::ActivePhysicalInterfaces();
+    auto populateInterfaces = [&](QComboBox *combo, const QString &current, const QString &placeholder) {
+        const QSignalBlocker blocker(combo);
+        combo->clear();
+        combo->addItem(placeholder, QString());
         for (const QString &name : interfaces) combo->addItem(name, name);
         if (!current.isEmpty() && !interfaces.contains(current))
             combo->addItem(tr("Unavailable: %1").arg(current), current);
         combo->setCurrentIndex(qMax(0, combo->findData(current)));
-        return combo;
     };
     auto *vpnLabel = new QLabel(tr("Proxy uplink (sing-box / Xray VLESS)"), &dialog);
     layout->addWidget(vpnLabel);
-    auto *vpnCombo = makeInterfaceCombo(vpnUplinkInterface, &dialog);
+    auto *vpnCombo = new QComboBox(&dialog);
+    vpnLabel->setBuddy(vpnCombo);
+    populateInterfaces(vpnCombo, vpnUplinkInterface, tr("Automatic (Windows default)"));
     layout->addWidget(vpnCombo);
     auto *appLabel = new QLabel(tr("Apps with a direct physical path"), &dialog);
     layout->addWidget(appLabel);
@@ -595,12 +600,25 @@ void DialogSplitTunnel::editNetworkPaths() {
         item->setData(Qt::UserRole + 1, rule.interfaceName);
     };
     for (const auto &rule : appNetworkRules) addRule(rule);
-    auto *appInterface = makeInterfaceCombo({}, &dialog);
-    appInterface->setItemText(0, tr("Select a physical interface"));
+    auto *appInterface = new QComboBox(&dialog);
+    appInterface->setAccessibleName(tr("Select a physical interface"));
+    populateInterfaces(appInterface, {}, tr("Select a physical interface"));
+    // Refresh only while editing. Never rewrite a rule as a side effect of discovery.
+    QTimer refresh;
+    connect(&refresh, &QTimer::timeout, &dialog, [&] {
+        if (!dialog.isActiveWindow() || vpnCombo->view()->isVisible() || appInterface->view()->isVisible()) return;
+        const auto next = Configs::NetworkPaths::ActivePhysicalInterfaces();
+        if (interfaces == next) return;
+        interfaces = next;
+        for (auto *combo : {vpnCombo, appInterface})
+            populateInterfaces(combo, combo->currentData().toString(), combo->itemText(0));
+    });
+    refresh.start(3000);
     layout->addWidget(appInterface);
     connect(list, &QListWidget::itemSelectionChanged, &dialog, [=] {
-        if (const auto selected = list->selectedItems(); selected.size() == 1)
-            appInterface->setCurrentIndex(qMax(0, appInterface->findData(selected.first()->data(Qt::UserRole + 1))));
+        const auto selected = list->selectedItems();
+        const auto current = selected.size() == 1 ? selected.first()->data(Qt::UserRole + 1).toString() : QString();
+        populateInterfaces(appInterface, current, tr("Select a physical interface"));
     });
     connect(appInterface, &QComboBox::currentIndexChanged, &dialog, [=](int index) {
         if (index <= 0) return;
@@ -620,7 +638,7 @@ void DialogSplitTunnel::editNetworkPaths() {
     layout->addLayout(actions);
     const auto addAppsToNetwork = [&](const QStringList &apps) {
         const QString iface = appInterface->currentData().toString();
-        if (iface.isEmpty()) {
+        if (!interfaces.contains(iface)) {
             QMessageBox::warning(&dialog, dialog.windowTitle(), tr("Select a physical interface first."));
             return;
         }
