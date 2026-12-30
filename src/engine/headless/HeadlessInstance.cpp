@@ -454,13 +454,13 @@ namespace Engine::HeadlessInstance {
         }
 
         // Exported: eval of a bare assignment leaves it out of thronectl's environment.
-        headlessInstancePrint(stdout, (QStringLiteral("export THRONE_ADDR=") + headlessInstanceShellValue(address)).toLocal8Bit());
+        headlessInstancePrint(stdout, (QStringLiteral("export THRONE_ADDR=") + headlessInstanceShellValue(address)).toUtf8());
         if (keyFile.isEmpty()) {
             headlessInstanceNote(QStringLiteral("The API key is not in a file (it comes from the settings, or none was created yet); "
                                                 "give thronectl THRONE_KEY or --key-file."));
             return ExitCode::NoInstance;
         }
-        headlessInstancePrint(stdout, (QStringLiteral("export THRONE_KEY_FILE=") + headlessInstanceShellValue(keyFile)).toLocal8Bit());
+        headlessInstancePrint(stdout, (QStringLiteral("export THRONE_KEY_FILE=") + headlessInstanceShellValue(keyFile)).toUtf8());
         return ExitCode::Ok;
     }
 } // namespace Engine::HeadlessInstance

@@ -44,7 +44,7 @@ function Read-Connection([string]$dataDir, [string]$label) {
         -NoNewWindow -Wait -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
     $address = $null
     $keyFile = $null
-    foreach ($line in @(Get-Content -LiteralPath $stdout -ErrorAction SilentlyContinue)) {
+    foreach ($line in @(Get-Content -LiteralPath $stdout -Encoding UTF8 -ErrorAction SilentlyContinue)) {
         if ($line -match '^export THRONE_ADDR=(.*)$') { $address = $Matches[1].Trim("'") }
         if ($line -match '^export THRONE_KEY_FILE=(.*)$') { $keyFile = $Matches[1].Trim("'") }
     }
@@ -78,7 +78,7 @@ try {
     $defaultBindDenied = $false
     try { $probe.Start() } catch [Net.Sockets.SocketException] { $defaultBindDenied = $true } finally { $probe.Stop() }
 
-    $dataDir = Join-Path $work 'data'
+    $dataDir = Join-Path $work ('data ' + [char]0x645 + [char]0x633 + [char]0x6F22)
     New-Item -ItemType Directory -Path $dataDir | Out-Null
     $coldOut = Join-Path $work 'cold.stdout'
     $coldErr = Join-Path $work 'cold.stderr'
@@ -98,7 +98,7 @@ try {
         $client = Start-Process -FilePath $appExe -ArgumentList "--print-connection --data-dir `"$dataDir`"" `
             -NoNewWindow -Wait -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
         if ($client.ExitCode -eq 0) {
-            foreach ($line in @(Get-Content -LiteralPath $stdout -ErrorAction SilentlyContinue)) {
+            foreach ($line in @(Get-Content -LiteralPath $stdout -Encoding UTF8 -ErrorAction SilentlyContinue)) {
                 if ($line -match '^export THRONE_ADDR=(.*)$') { $addr = $Matches[1].Trim("'") }
                 if ($line -match '^export THRONE_KEY_FILE=(.*)$') { $key = $Matches[1].Trim("'") }
             }
@@ -121,6 +121,11 @@ try {
     if (-not (Get-NetTCPConnection -LocalAddress '127.0.0.1' -LocalPort $selectedPort -State Listen -ErrorAction SilentlyContinue |
         Where-Object OwningProcess -eq $app.Id)) {
         throw "The discovered address is not held by the running DigiThrone process: $addr"
+    }
+    # Reject lossy ANSI conversion even when the API listener is healthy.
+    if (-not (Test-Path -LiteralPath $key -PathType Leaf) -or
+        [IO.Path]::GetFullPath($key) -ne [IO.Path]::GetFullPath((Join-Path $dataDir 'config/api.key'))) {
+        throw 'Discovery did not preserve the Unicode API key path'
     }
     [Environment]::SetEnvironmentVariable('THRONE_ADDR', $addr, 'Process')
     [Environment]::SetEnvironmentVariable('THRONE_KEY_FILE', $key, 'Process')
