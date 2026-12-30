@@ -297,8 +297,8 @@ jobs:
           $pinnedHash = '63b9139593bf0a2117de41ca6a7e2dd5204637338cf3bd57e4cfa3358979e73e'
           $actualHash = (Get-FileHash -LiteralPath $oldSetup -Algorithm SHA256).Hash.ToLowerInvariant()
           if ($manifestHash -ne $pinnedHash -or $actualHash -ne $pinnedHash) { throw 'Previous stable installer checksum mismatch' }
-          $installDir = Join-Path $env:RUNNER_TEMP 'digithrone-upgrade\DigiThrone'
-          $dataDir = Join-Path $env:RUNNER_TEMP 'digithrone-upgrade-data'
+          $installDir = Join-Path $env:RUNNER_TEMP 'digithrone upgrade\DigiThrone'
+          $dataDir = Join-Path $env:RUNNER_TEMP 'upgrade data مسیر'
           foreach ($setup in @($oldSetup, (Resolve-Path out/DigiThrone-Setup-x64.exe).Path)) {
             $install = Start-Process -FilePath $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/DIR=`"$installDir`"" -Wait -PassThru
             if ($install.ExitCode -ne 0) { throw "Installer upgrade exited with $($install.ExitCode): $setup" }
@@ -317,8 +317,7 @@ jobs:
               }
             }
             if ($setup -eq $oldSetup) {
-              $seed = 'import sqlite3,sys; db=sqlite3.connect(sys.argv[1]); db.execute("INSERT INTO settings (key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", ("inbound_socks_port","19096")); db.commit(); db.close()'
-              & python -c $seed (Join-Path $dataDir 'config/throne.db')
+              & python script/ci/e2e/windows_upgrade_fixture.py seed $db
               if ($LASTEXITCODE -ne 0) { throw 'Could not seed previous stable settings' }
             }
           }
@@ -331,10 +330,9 @@ jobs:
           if ((Get-FileHash -LiteralPath $newExe -Algorithm SHA256).Hash -ne (Get-FileHash -LiteralPath preview/DigiThrone.exe -Algorithm SHA256).Hash) {
             throw 'In-place installer upgrade left a different executable than the tested build'
           }
-          $verify = 'import sqlite3,sys; db=sqlite3.connect(sys.argv[1]); integrity=db.execute("PRAGMA integrity_check").fetchone()[0]; value=db.execute("SELECT value FROM settings WHERE key=?", ("inbound_socks_port",)).fetchone(); print(integrity + "|" + (value[0] if value else "missing")); db.close()'
-          $result = & python -c $verify (Join-Path $dataDir 'config/throne.db')
-          if ($LASTEXITCODE -ne 0 -or $result -ne 'ok|19096') { throw "Upgrade lost or damaged saved data: $result" }
-          Write-Host 'PASS: v2.2.0 installer upgraded in place, launched, and kept valid settings data'
+          & python script/ci/e2e/windows_upgrade_fixture.py verify $db
+          if ($LASTEXITCODE -ne 0) { throw 'Upgrade damaged saved data' }
+          Write-Host 'PASS: v2.2.0 upgrade preserved port, proxy, subscription, and linked routing rule'
       - name: Check out the API test client
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
