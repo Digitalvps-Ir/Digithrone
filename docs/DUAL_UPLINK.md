@@ -33,3 +33,19 @@ On 2026-12-29, preview build 146 was also tested on a Windows workstation with l
 On Windows with Python 3.10+, run `python script/ci/e2e/windows_uplink_probe.py` to list IPv4 candidates. Append `INDEX_A INDEX_B HOSTNAME` with two distinct indexes and a controlled HTTPS host accepting HEAD on its root path. This sends direct traffic on each selected network individually and concurrently. The probe resolves the host once through system DNS and checks TCP, TLS and HTTP for that address. Redact local addresses before sharing results.
 
 Repeat with TUN on and off in a disposable environment. Verify the actual DigiThrone proxy path separately by switching the proxy uplink and checking the local source address of new core connections. Cover two routers, a shared router, DHCP renewal, a missing gateway and disconnect/reconnect with the picker open. Confirm an unavailable selection is preserved. Restore the original selection.
+
+### Cross-interface configuration test
+
+Use the [PowerShell discovery test](WINDOWS-VALIDATION.md) on a Windows desktop
+with Python 3.10+ and append `-Interfaces 'Wi-Fi','Ethernet'`, replacing
+the example names with two active Windows adapter names. The script uses
+a fresh data directory. It compares sing-box and generated Xray VLESS
+configurations in both directions, checks missing interfaces on each side,
+and checks Automatic after the manual selections. No tunnel is started.
+
+On 30 December 2026, preview 158 passed all ten generated configurations
+with Windows PowerShell 5.1 and PowerShell 7. Both physical adapters also
+passed separate and concurrent IPv4 HTTPS requests with IP_UNICAST_IF.
+Both shared a gateway. These checks establish local adapter reachability
+and configuration generation. They do not measure independent providers,
+failover or live TUN egress.
