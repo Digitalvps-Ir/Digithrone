@@ -446,7 +446,7 @@ void MainWindow::refresh_startstop_button() {
 
     auto mode = StartStopButton::Mode::Off;
     if (running != nullptr) {
-        if (settings->spmode_vpn) mode = StartStopButton::Mode::Tun;
+        if (connection()->runningTun()) mode = StartStopButton::Mode::Tun;
         else if (settings->spmode_system_proxy) mode = StartStopButton::Mode::SystemProxy;
         else mode = StartStopButton::Mode::Core;
     }
@@ -483,7 +483,7 @@ void MainWindow::refresh_startstop_button() {
             case Sys::KillSwitch::State::Disabled: break;
             case Sys::KillSwitch::State::Arming: lock = StartStopButton::Lock::Pending; break;
             case Sys::KillSwitch::State::Armed:
-                lock = running != nullptr && settings->spmode_vpn ? StartStopButton::Lock::Passing : StartStopButton::Lock::Blocking;
+                lock = running != nullptr && connection()->runningTun() ? StartStopButton::Lock::Passing : StartStopButton::Lock::Blocking;
                 break;
             case Sys::KillSwitch::State::Failed: lock = StartStopButton::Lock::Fault; break;
         }

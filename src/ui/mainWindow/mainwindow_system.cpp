@@ -254,9 +254,16 @@ void MainWindow::toggle_system_proxy() {
 }
 
 void MainWindow::toggle_tun() {
-    const auto state = connection()->connectionState();
-    if (state == ConnectionState::Connecting || state == ConnectionState::Stopping) return;
-    connection()->setTun(!Configs::dataManager->settingsRepo->spmode_vpn);
+    request_tun(!Configs::dataManager->settingsRepo->spmode_vpn);
+}
+
+void MainWindow::request_tun(bool enabled) {
+    if (select_mode) {
+        refresh_status();
+        return;
+    }
+    const auto selected = get_now_selected_list();
+    connection()->toggleGuiTun(enabled, selected.size() == 1 ? selected.first() : -1);
 }
 
 bool MainWindow::StopVPNProcess() {

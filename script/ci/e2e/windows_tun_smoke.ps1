@@ -362,6 +362,25 @@ try {
     if ($recoveredTun.Exit -ne 0 -or $recoveredTun.Code -ne '204') { throw 'TUN proxy route did not recover after the block route' }
     Write-Host 'PASS: TUN proxy split route recovered after the block route'
 
+    foreach ($cycle in 1..3) {
+        Invoke-Ctl -arguments @('--timeout', '60s', 'tun', 'off') | Out-Null
+        Wait-For 'TUN stopped between toggles' 30 {
+            -not (Get-Status).tun -and (Get-NetAdapter -Name 'throne-tun' -ErrorAction SilentlyContinue).Status -ne 'Up'
+        }
+        Invoke-Ctl -arguments @('--timeout', '60s', 'tun', 'on') | Out-Null
+        Wait-For 'TUN restored without another connect' 30 {
+            $current = Get-Status
+            $current.state -eq 'running' -and $current.tun -and (Get-NetAdapter -Name 'throne-tun' -ErrorAction SilentlyContinue).Status -eq 'Up'
+        }
+        $baselineCount = Get-FixtureConnectCount
+        $afterToggle = Invoke-Target
+        if ($afterToggle.Exit -ne 0 -or $afterToggle.Code -ne '204') {
+            throw "TUN toggle $cycle did not carry traffic through the selected SOCKS profile"
+        }
+        Wait-For "SOCKS fixture after toggle $cycle" 10 { (Get-FixtureConnectCount) -gt $baselineCount }
+        Write-Host "PASS: TUN toggle $cycle carried traffic without another connect"
+    }
+
     Invoke-Ctl -arguments @('--timeout', '90s', 'tun', 'off') | Out-Null
     Wait-For 'TUN disabled in status' 30 { -not (Get-Status).tun }
     Wait-For 'TUN adapter removed or down' 30 { (Get-NetAdapter -Name 'throne-tun' -ErrorAction SilentlyContinue).Status -ne 'Up' }

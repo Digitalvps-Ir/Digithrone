@@ -90,6 +90,8 @@ namespace Engine {
         // ConnectionModes.cpp. Each returns whether it restarted the profile.
         bool setSystemProxy(bool enable, const ModeChange &change = {});
 
+        void toggleGuiTun(bool enable, int selected);
+        void toggleGuiTun(bool enable, int selected);
         bool setTun(bool enable, const ModeChange &change = {});
 
         bool chooseRoute(int routeId, bool interactive = true, quint64 restartSerial = 0);
@@ -154,6 +156,10 @@ namespace Engine {
         bool m_killSwitchWasArmed = false;
 
         RuntimeOptions m_options;
+        void applyGuiTun(bool enable, int selected, quint64 revision, quint64 sequence, int remaining);
+        quint64 m_guiTunSequence = 0;
+        void applyGuiTun(bool enable, int selected, quint64 revision, quint64 sequence, int remaining);
+        quint64 m_guiTunSequence = 0;
         GuiTunResume m_guiTunResume;
         bool m_tunRestoreHeld = false;
         QString m_tunBlockedCache;

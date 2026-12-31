@@ -4,6 +4,13 @@
 #define CHECK(condition) do { if (!(condition)) { printf("Failed at line %d\n", __LINE__); return 1; } } while (false)
 
 int main() {
+    using Policy = Engine::GuiTunResume;
+    static_assert(Policy::toggleTarget(true, 7, -1) == 7);
+    static_assert(Policy::toggleTarget(true, 0, 7) == 0);
+    static_assert(Policy::toggleTarget(true, -1, 7) == 7);
+    static_assert(Policy::toggleTarget(false, 8, 7) == 7);
+    static_assert(Policy::toggleTarget(false, 8, -1) == -1);
+    static_assert(Policy::toggleTarget(true, -1, -1) == -1);
     Engine::GuiTunResume resume;
     CHECK(resume.requestGrant() == 0);
     auto request = [&] {
@@ -27,6 +34,13 @@ int main() {
     CHECK(resume.requestGrant() == 0);
     resume.finishGrant(fresh, false);
     CHECK(resume.take(-1, 12) == -1);
+
+    resume.begin(8, 12, 4);
+    resume.finishGrant(resume.requestGrant(), true);
+    CHECK(resume.take(4, 12) == 8);
+    resume.begin(8, 12, 4);
+    resume.finishGrant(resume.requestGrant(), true);
+    CHECK(resume.take(4, 13) == -1);
 
     // Exactly once, and only after a successful grant.
     resume.finishGrant(request(), true);

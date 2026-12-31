@@ -13,9 +13,24 @@ namespace Engine {
             return sameIntent && (!requested || enabled);
         }
 
-        void begin(int profile, Ticket revision) {
+        // A mode change must never select an arbitrary first or remembered row.
+        static constexpr int toggleTarget(bool enable, int selected, int active) {
+            return enable && selected >= 0 ? selected : active;
+        }
+
+        bool awaitingGrant() const { return pending; }
+
+        // A mode change must never select an arbitrary first or remembered row.
+        static constexpr int toggleTarget(bool enable, int selected, int active) {
+            return enable && selected >= 0 ? selected : active;
+        }
+
+        bool awaitingGrant() const { return pending; }
+
+        void begin(int profile, Ticket revision, int previous = -1) {
             cancel();
             target = profile;
+            prior = previous;
             intent = revision;
         }
 
@@ -36,7 +51,7 @@ namespace Engine {
         }
 
         int take(int incoming, Ticket revision) {
-            const int result = ready && incoming < 0 && revision == intent ? target : -1;
+            const int result = ready && (incoming < 0 || incoming == prior || incoming == target) && revision == intent ? target : -1;
             cancel();
             return result;
         }
@@ -51,6 +66,7 @@ namespace Engine {
         Ticket generation = 0;
         Ticket intent = 0;
         int target = -1;
+        int prior = -1;
         bool pending = false;
         bool ready = false;
     };
