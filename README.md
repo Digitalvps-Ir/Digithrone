@@ -35,6 +35,8 @@
 
 ## Download
 
+[Verify release provenance and checksums](docs/VERIFY.md)
+
 Get the latest stable build from the [Releases page](https://github.com/Digitalvps-Ir/Digithrone/releases/latest):
 
 | File | Use |
@@ -80,5 +82,7 @@ Pushing a tag such as `v2.0.0` builds the tagged version and publishes a stable 
 | `.github/` | CI workflows and issue / PR templates |
 
 ## Credits and license
+
+Original DigitalVPS code contributions are also available under [Apache-2.0](Apache-2.0.txt). See [scope and exclusions](LICENSING.md).
 
 DigiThrone is a modified distribution of [Throne](https://github.com/throneproj/Throne) and is licensed under **GPL-3.0** — see [LICENSE](LICENSE) and [docs/UPSTREAM.md](docs/UPSTREAM.md). It builds on sing-box, Xray-core, Qt, Go and their vendored dependencies; see the upstream credits and the notices shipped with those projects. Application icons come from [DigitalVPS Motion Studio](https://github.com/Digitalvps-Ir/Digitalvps-Motion-Studio) (DV Precision family and desktop supplements); fonts include Vazirmatn, Vazir, Inter and emoji fallbacks under their own licenses. The optional Windows TUN engine uses [Zeltun](https://github.com/devlsam/Zeltun) 2.5.0 and Wintun under their MIT licences (see `res/zeltun/LICENSE`). Reach a private security report through [SECURITY.md](SECURITY.md); general contribution notes are in [CONTRIBUTING.md](CONTRIBUTING.md).

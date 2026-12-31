@@ -41,6 +41,8 @@
 | `DigiThrone-Windows-x64.zip` | نسخهٔ قابل‌حمل — استخراج و اجرای `DigiThrone.exe` |
 | `SHA256SUMS` | بررسی سلامت فایل‌ها قبل از اجرا |
 
+[راهنمای بررسی منشأ و سلامت فایل‌ها](VERIFY.md)
+
 **نکات**
 
 - **حالت TUN، موتور Zeltun و Kill Switch** نیاز دارند هسته با دسترسی مدیر اجرا شود. یک‌بار روی **TUN Mode** بزن و در پنجرهٔ UAC ویندوز **Grant privileges** را تأیید کن؛ خود DigiThrone به‌صورت کاربر عادی اجرا می‌شود. Split Tunneling و DNS به‌ازای برنامه روی ترافیک TUN اعمال می‌شوند؛ موتور Zeltun قوانین تفکیک و DNS پاک را در لایهٔ Wintun مدیریت می‌کند.
@@ -71,6 +73,8 @@
 | `.github/` | ورک‌فلوهای CI و قالب‌های Issue / PR |
 
 ## اعتبارها و مجوز
+
+برای کد اختصاصی تحت اختیار DigitalVPS امکان استفاده از [Apache-2.0](../Apache-2.0.txt) هم وجود دارد. [دامنهٔ مجوز و استثناها](../LICENSING.md) را ببینید.
 
 دیجی‌ترون یک توزیع تغییریافته از [Throne](https://github.com/throneproj/Throne) است و تحت مجوز **GPL-3.0** منتشر می‌شود — [LICENSE](../LICENSE) و [docs/UPSTREAM.md](UPSTREAM.md). این پروژه بر sing-box، Xray-core، Qt، Go و وابستگی‌های همراه آن‌ها بنا شده است؛ اعتبارها و اعلان‌های upstream را ببینید. آیکون‌های برنامه از [DigitalVPS Motion Studio](https://github.com/Digitalvps-Ir/Digitalvps-Motion-Studio) (خانوادهٔ DV Precision و افزوده‌های دسکتاپ) آمده‌اند و فونت‌ها شامل Vazirmatn، Vazir، Inter و فونت‌های ایموجی با مجوزهای خودشان هستند. موتور اختیاری TUN ویندوز از [Zeltun](https://github.com/devlsam/Zeltun) 2.5.0 و Wintun تحت مجوز MIT استفاده می‌کند (`res/zeltun/LICENSE`). گزارش امنیتی از طریق [SECURITY.md](../SECURITY.md) و راهنمای مشارکت در [CONTRIBUTING.md](../CONTRIBUTING.md) در دسترس است.
 

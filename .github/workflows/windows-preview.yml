@@ -191,7 +191,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          Copy-Item -LiteralPath build/DigiThrone.exe,core-artifact/ThroneCore.exe,core-artifact/libcronet.dll,LICENSE,res/zeltun/zeltun.dll,res/zeltun/wintun.dll -Destination preview
+          Copy-Item -LiteralPath build/DigiThrone.exe,core-artifact/ThroneCore.exe,core-artifact/libcronet.dll,LICENSE,Apache-2.0.txt,LICENSING.md,res/zeltun/zeltun.dll,res/zeltun/wintun.dll -Destination preview
           Copy-Item -LiteralPath res/zeltun/LICENSE -Destination preview/ZELTUN-LICENSE.txt
           Move-Item -LiteralPath preview/ThroneCore.exe -Destination preview/DigiThroneCore.exe -Force
           if ((Get-Item -LiteralPath preview/DigiThrone.exe).VersionInfo.FileDescription -ne 'DigiThrone') {
@@ -274,7 +274,7 @@ jobs:
           $installDir = Join-Path $env:RUNNER_TEMP 'digithrone-installed\DigiThrone'
           $install = Start-Process -FilePath $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/DIR=`"$installDir`"" -Wait -PassThru
           if ($install.ExitCode -ne 0) { throw "Installer exited with $($install.ExitCode)" }
-          foreach ($name in 'DigiThrone.exe', 'DigiThroneCore.exe', 'libcronet.dll', 'zeltun.dll', 'wintun.dll', 'unins000.exe') {
+          foreach ($name in 'DigiThrone.exe', 'DigiThroneCore.exe', 'libcronet.dll', 'zeltun.dll', 'wintun.dll', 'LICENSE', 'Apache-2.0.txt', 'LICENSING.md', 'unins000.exe') {
             if (-not (Test-Path -LiteralPath (Join-Path $installDir $name))) { throw "Installed file is missing: $name" }
           }
           if (-not (Test-Path -LiteralPath (Join-Path $installDir 'rule-sets/geoip-ir.srs'))) { throw 'Installed Iran rule-set is missing' }
@@ -433,13 +433,13 @@ jobs:
             "$setup  DigiThrone-Setup-x64.exe"
           ) | Set-Content -LiteralPath out/SHA256SUMS -Encoding ascii
       - name: Keep the isolated Qt control renders
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: windows-controls-${{ github.run_number }}
           path: build/controls-*.png
           if-no-files-found: error
       - name: Keep the Windows preview for review
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: DigiThrone-UI-preview-${{ github.run_number }}
           path: |
@@ -447,22 +447,6 @@ jobs:
             out/DigiThrone-Setup-x64.exe
             out/SHA256SUMS
           if-no-files-found: error
-      - name: Publish tested stable release
-        if: github.ref_type == 'tag'
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          git merge-base --is-ancestor HEAD origin/main
-          if ($LASTEXITCODE -ne 0) { throw 'Stable release tag is not on main' }
-          $assets = @('out/DigiThrone-Setup-x64.exe', 'out/DigiThrone-Windows-x64.zip', 'out/SHA256SUMS')
-          $notesFile = "docs/RELEASE_NOTES-$env:RELEASE_TAG.md"
-          if (Test-Path -LiteralPath $notesFile) {
-            gh release create $env:RELEASE_TAG $assets --verify-tag --title $env:RELEASE_TITLE --notes-file $notesFile --latest
-          } else {
-            gh release create $env:RELEASE_TAG $assets --verify-tag --title $env:RELEASE_TITLE --notes $env:RELEASE_NOTES --latest
-          }
-          if ($LASTEXITCODE -ne 0) { throw 'GitHub release publication failed' }
       - name: Update rolling preview release
         if: github.event_name == 'workflow_dispatch' && github.ref_name == 'main'
         shell: pwsh
@@ -487,3 +471,54 @@ jobs:
           }
           $tagTarget = gh api "repos/$env:GITHUB_REPOSITORY/git/ref/tags/preview-windows-x64" --jq .object.sha
           if ($LASTEXITCODE -ne 0 -or $tagTarget.Trim() -ne $env:GITHUB_SHA) { throw 'Preview tag does not match the tested commit' }
+
+  stable:
+    if: github.ref_type == 'tag'
+    needs: windows
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - name: Check out release notes and history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Require a stable tag from main
+        run: |
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          git merge-base --is-ancestor HEAD origin/main
+      - name: Download the tested Windows artifacts from this run
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: DigiThrone-UI-preview-${{ github.run_number }}
+          path: ${{ runner.temp }}/release
+      - name: Match both binaries against the tested manifest
+        working-directory: ${{ runner.temp }}/release
+        run: |
+          sha256sum DigiThrone-Windows-x64.zip DigiThrone-Setup-x64.exe > expected
+          diff -u expected <(sed 's/\r$//' SHA256SUMS)
+      - name: Sign release provenance with GitHub and Sigstore
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        with:
+          create-storage-record: false
+          subject-path: |
+            ${{ runner.temp }}/release/DigiThrone-Windows-x64.zip
+            ${{ runner.temp }}/release/DigiThrone-Setup-x64.exe
+            ${{ runner.temp }}/release/SHA256SUMS
+      - name: Publish tested stable release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="$GITHUB_REF_NAME"
+          notes="docs/RELEASE_NOTES-$tag.md"
+          if [[ ! -f "$notes" ]]; then
+            notes="$RUNNER_TEMP/notes.md"
+            echo "DigiThrone $tag for Windows x64. Includes the installer and portable archive." > "$notes"
+          fi
+          dir="$RUNNER_TEMP/release"
+          gh release create "$tag" --verify-tag --title "DigiThrone $tag" --notes-file "$notes" --latest \
+            "$dir/DigiThrone-Setup-x64.exe" "$dir/DigiThrone-Windows-x64.zip" "$dir/SHA256SUMS"
