@@ -481,10 +481,9 @@ void MainWindow::setupConnectionSortMenu()
 
 void MainWindow::refreshConnectionIcons()
 {
-    const QColor color = palette().color(QPalette::ButtonText);
-    connectionCloseIcon = ThemedIcon(QStringLiteral("close"), color);
-    connectionExpandIcon = ThemedIcon(QStringLiteral("expand"), color);
-    connectionCollapseIcon = ThemedIcon(QStringLiteral("collapse"), color);
+    connectionCloseIcon = ThemedIcon(QStringLiteral("close"));
+    connectionExpandIcon = ThemedIcon(QStringLiteral("expand"));
+    connectionCollapseIcon = ThemedIcon(QStringLiteral("collapse"));
     if (connectionCloseAllButton != nullptr) connectionCloseAllButton->setIcon(connectionCloseIcon);
     syncConnectionExpandButton();
 }

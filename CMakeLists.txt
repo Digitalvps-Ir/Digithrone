@@ -59,13 +59,15 @@ if (WIN32 AND DIGITHRONE_SYSTEM_PROXY_SMOKE)
     set_target_properties(DigiThroneConnectionModelSmoke PROPERTIES AUTOMOC ON CXX_STANDARD 20)
     qt_add_executable(DigiThroneControlsSmoke MANUAL_FINALIZATION
         script/ci/e2e/windows_controls_smoke.cpp
+        res/Throne.qrc
+        src/ui/utils/ThemedIcon.cpp
         include/ui/widget/StatusDot.hpp
         src/ui/widget/StatusDot.cpp
         src/ui/widget/ConnectionModeControl.cpp)
     target_include_directories(DigiThroneControlsSmoke PRIVATE "${CMAKE_SOURCE_DIR}")
     target_link_libraries(DigiThroneControlsSmoke PRIVATE Qt6::Widgets)
     target_compile_options(DigiThroneControlsSmoke PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/utf-8>)
-    set_target_properties(DigiThroneControlsSmoke PROPERTIES AUTOMOC ON CXX_STANDARD 20)
+    set_target_properties(DigiThroneControlsSmoke PROPERTIES AUTOMOC ON AUTORCC ON CXX_STANDARD 20)
     qt_finalize_executable(DigiThroneControlsSmoke)
 endif()
 

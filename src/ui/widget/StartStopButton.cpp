@@ -177,6 +177,8 @@ void StartStopButton::changeEvent(QEvent *e) {
         case QEvent::ThemeChange:
             // The cached chrome was rendered through the old style/palette.
             m_chromeCache = QPixmap();
+            if (m_ringColorAnim) m_ringColorAnim->stop();
+            setRingColor(targetRingColor());
             break;
         case QEvent::LanguageChange:
             updateToolTip();
@@ -188,6 +190,11 @@ void StartStopButton::changeEvent(QEvent *e) {
 }
 
 QColor StartStopButton::modeColor(Mode m) const {
+    if (palette().color(QPalette::Window).lightness() >= 128) {
+        if (m == Mode::Core) return QColor("#147647");
+        if (m == Mode::SystemProxy) return QColor("#ac224a");
+        if (m == Mode::Tun) return QColor("#c31442");
+    }
     switch (m) {
         case Mode::Core: return {0x22C55E};                  // green-500
         case Mode::SystemProxy: return {0xFB7185};           // rose-400
@@ -210,7 +217,8 @@ QColor StartStopButton::glyphColor() const {
 QColor StartStopButton::targetRingColor() const {
     switch (m_state) {
         case State::Connecting:
-        case State::Disconnecting: return {0xFF, 0xB3, 0x2C}; // amber "working"
+        case State::Disconnecting: return palette().color(QPalette::Window).lightness() < 128
+                ? QColor("#ffb32c") : QColor("#a14c08");
         case State::Running: return modeColor(m_mode);
         default: return idleRingColor();
     }

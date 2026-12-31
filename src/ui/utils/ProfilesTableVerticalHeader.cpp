@@ -2,6 +2,7 @@
 #include "include/ui/utils/ProfilesFilterProxyModel.h"
 #include "include/ui/utils/ProfilesTableModel.h"
 #include "include/ui/utils/ProfilesTableMotion.h"
+#include "include/ui/utils/ThemedIcon.hpp"
 #include "include/ui/setting/ThemeManager.hpp"
 #include <QFontMetrics>
 #include <QIcon>
@@ -160,12 +161,7 @@ void ProfilesTableVerticalHeader::paintSection(QPainter *painter, const QRect &r
 
         const int iconSide = 9;
         const QRect iconRect(qRound(badge.center().x() - iconSide / 2.0), qRound(badge.center().y() - iconSide / 2.0), iconSide, iconSide);
-        QPixmap pin = QIcon(QStringLiteral(":/motion/pin.png")).pixmap(QSize(iconSide, iconSide), devicePixelRatioF());
-        QPainter tint(&pin);
-        tint.setCompositionMode(QPainter::CompositionMode_SourceIn);
-        tint.fillRect(pin.rect(), tokens.success);
-        tint.end();
-        painter->drawPixmap(iconRect, pin);
+        ThemedIcon(QStringLiteral("pin"), tokens.success).paint(painter, iconRect);
     }
 
     if (running) {
@@ -224,12 +220,7 @@ void ProfilesTableVerticalHeader::paintMovingSection(QPainter *painter, const QR
     if (m_pinnedVisible && m_model && m_model->isPinnedRow(sourceRow)) {
         const int side = fontMetrics().height();
         const QRect iconRect(rect.left() + 3, rect.center().y() - side / 2, side, side);
-        QPixmap pin = QIcon(QStringLiteral(":/icon/material/keep.png")).pixmap(iconRect.size(), devicePixelRatioF());
-        QPainter tint(&pin);
-        tint.setCompositionMode(QPainter::CompositionMode_SourceIn);
-        tint.fillRect(pin.rect(), mark > 0.5 ? tokens.onRunningMark : tokens.accent);
-        tint.end();
-        painter->drawPixmap(iconRect, pin);
+        ThemedIcon(QStringLiteral("pin"), mark > 0.5 ? tokens.onRunningMark : tokens.accent).paint(painter, iconRect);
     }
     if (rect.width() > 1) {
         painter->setPen(palette().color(QPalette::Mid));

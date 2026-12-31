@@ -190,7 +190,7 @@ static const QMap<QString, ThemeColors> &customThemes() {
             .highlight = "#27272A", .highlightedText = "#FAFAFA",
             .link = "#F43F5E",
             .tooltipBase = "#18181B", .tooltipText = "#F4F4F5",
-            .placeholder = "#71717A", .disabledText = "#52525B",
+            .placeholder = "#71717A", .disabledText = "#858590",
             .runningRow = "#2B101B",
         };
 
@@ -204,7 +204,7 @@ static const QMap<QString, ThemeColors> &customThemes() {
             .highlight = "#F4F4F5", .highlightedText = "#09090B",
             .link = "#E11D48",
             .tooltipBase = "#18181B", .tooltipText = "#FAFAFA",
-            .placeholder = "#A1A1AA", .disabledText = "#A1A1AA",
+            .placeholder = "#A1A1AA", .disabledText = "#797982",
             .runningRow = "#FFE4E6",
         };
 

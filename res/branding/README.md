@@ -1,5 +1,10 @@
 # DigiThrone artwork
 
+The compact menu and overflow assets follow the studio's 24-unit paths with
+slightly wider strokes for small desktop controls. The light chevron and
+overflow variants are dark ink for Qt stylesheet URLs, which bypass ThemedIcon.
+Keep those variants when syncing the upstream masks.
+
 The mark uses the charcoal and red palette of DigitalVPS and DigitalDNS.
 The desktop action icons draw from the **DV Precision** collection in
 [DigitalVPS Motion Studio](https://github.com/Digitalvps-Ir/Digitalvps-Motion-Studio).

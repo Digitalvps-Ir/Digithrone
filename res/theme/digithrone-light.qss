@@ -78,7 +78,7 @@ QToolButton:pressed { background: #e4e4e7; }
 QToolButton:focus { border-color: #e11d48; }
 QToolButton:disabled { color: #a1a1aa; }
 QToolButton::menu-indicator {
-    image: url(:/motion/menu-dots.png);
+    image: url(:/motion/menu-dots-light.png);
     width: 14px; height: 14px;
     subcontrol-origin: padding;
     subcontrol-position: center right;
@@ -229,7 +229,7 @@ QLineEdit:disabled, QAbstractSpinBox:disabled, QComboBox:disabled {
     color: #a1a1aa; border-color: #f4f4f5; background: #fafafa;
 }
 QComboBox::drop-down { border: none; width: 26px; }
-QComboBox::down-arrow { image: url(:/motion/chev.png); width: 12px; height: 12px; }
+QComboBox::down-arrow { image: url(:/motion/chev-light.png); width: 12px; height: 12px; }
 QComboBox QAbstractItemView {
     background: #ffffff;
     border: 1px solid #e4e4e7;
@@ -468,8 +468,8 @@ QTableView::indicator:disabled, QTreeView::indicator:disabled, QListView::indica
 }
 QCheckBox::indicator:checked:disabled, QGroupBox::indicator:checked:disabled,
 QTableView::indicator:checked:disabled, QTreeView::indicator:checked:disabled, QListView::indicator:checked:disabled {
-    border-color: #fb7185;
-    background: #fb7185;
+    border-color: #996071;
+    background: #996071;
 }
 QRadioButton::indicator {
     width: 16px; height: 16px;
@@ -480,7 +480,10 @@ QRadioButton::indicator {
 QRadioButton::indicator:hover { border-color: #e11d48; }
 QRadioButton::indicator:checked { background: #e11d48; border-color: #e11d48; image: url(:/motion/control-dot.png); }
 QRadioButton::indicator:disabled { border-color: #e4e4e7; background: #fafafa; }
-QRadioButton::indicator:checked:disabled { background: #fb7185; border-color: #fb7185; }
+QRadioButton::indicator:checked:disabled { background: #996071; border-color: #996071; }
+QCheckBox::indicator:indeterminate:disabled, QGroupBox::indicator:indeterminate:disabled,
+QTableView::indicator:indeterminate:disabled, QTreeView::indicator:indeterminate:disabled,
+QListView::indicator:indeterminate:disabled { background: #996071; border-color: #996071; }
 
 /* ---------- Progress ---------- */
 QProgressBar {

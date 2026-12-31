@@ -486,6 +486,9 @@ QRadioButton::indicator:hover { border-color: #f43f5e; }
 QRadioButton::indicator:checked { background: #f43f5e; border-color: #f43f5e; image: url(:/motion/control-dot.png); }
 QRadioButton::indicator:disabled { border-color: #18181b; background: #0f0f12; }
 QRadioButton::indicator:checked:disabled { background: #4c0519; border-color: #3f3f46; }
+QCheckBox::indicator:indeterminate:disabled, QGroupBox::indicator:indeterminate:disabled,
+QTableView::indicator:indeterminate:disabled, QTreeView::indicator:indeterminate:disabled,
+QListView::indicator:indeterminate:disabled { background: #4c0519; border-color: #3f3f46; }
 
 /* ---------- Progress ---------- */
 QProgressBar {

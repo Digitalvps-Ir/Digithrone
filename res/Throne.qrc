@@ -61,6 +61,8 @@
     <qresource prefix="/motion">
         <file alias="alert.png">branding/motion/alert.png</file>
         <file alias="chev.png">branding/motion/chev.png</file>
+        <file alias="chev-light.png">branding/motion/chev-light.png</file>
+        <file alias="menu-dots-light.png">branding/motion/menu-dots-light.png</file>
         <file alias="clock.png">branding/motion/clock.png</file>
         <file alias="close.png">branding/motion/close.png</file>
         <file alias="control-check.png">branding/motion/control-check.png</file>
@@ -78,8 +80,8 @@
         <file alias="hide.png">branding/motion/hide.png</file>
         <file alias="info.png">branding/motion/info.png</file>
         <file alias="lock.png">branding/motion/lock.png</file>
-        <file alias="menu-dots.png">branding/motion/menu-dots.png</file>
-        <file alias="menu.png">branding/motion/menu.png</file>
+        <file alias="menu-dots.png">branding/motion/menu-dots-compact.png</file>
+        <file alias="menu.png">branding/motion/menu-compact.png</file>
         <file alias="moon.png">branding/motion/moon.png</file>
         <file alias="sun.png">branding/motion/sun.png</file>
         <file alias="message.png">branding/motion/message.png</file>
