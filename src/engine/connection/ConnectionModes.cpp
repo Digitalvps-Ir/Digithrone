@@ -209,44 +209,6 @@ namespace Engine {
         else emit statusChanged();
     }
 
-    void ConnectionManager::toggleGuiTun(bool enable, int selected) {
-        ENGINE_CHECK_MAIN_THREAD();
-        applyGuiTun(enable, selected, startIntentRevision(), ++m_guiTunSequence, 100);
-    }
-
-    void ConnectionManager::applyGuiTun(bool enable, int selected, quint64 revision, quint64 sequence, int remaining) {
-        const auto &settings = Configs::dataManager->settingsRepo;
-        if (sequence != m_guiTunSequence || settings->prepare_exit) return;
-        if (revision != startIntentRevision() || (enable && m_guiTunResume.awaitingGrant())) {
-            emit statusChanged();
-            return;
-        }
-        const auto state = connectionState();
-        if (state == ConnectionState::Connecting || state == ConnectionState::Stopping || stopPending()) {
-            if (remaining > 0) {
-                QTimer::singleShot(100, this, [=, this] {
-                    applyGuiTun(enable, selected, revision, sequence, remaining - 1);
-                });
-            } else {
-                MW_show_log(QStringLiteral("[Tun] Connection still busy. Please retry the mode change."));
-                emit statusChanged();
-            }
-            return;
-        }
-
-        const auto active = runningSnapshot();
-        const int target = GuiTunResume::toggleTarget(enable, selected, active ? active->id : -1);
-        if (enable && target >= 0) m_guiTunResume.begin(target, revision);
-        // Dispatch exactly once, after the privilege, native VPN and host checks.
-        setTun(enable, ModeChange{.restart = false});
-        if (enable) m_guiTunResume.endAttempt();
-        if (sequence != m_guiTunSequence || revision != startIntentRevision() ||
-            settings->prepare_exit || settings->spmode_vpn != enable) return;
-        if (target >= 0 && (!active || active->id != target || runningTun() != enable))
-            m_coordinator->restart(target, true, 0);
-        else emit statusChanged();
-    }
-
     bool ConnectionManager::setTun(bool enable, const ModeChange &change) {
         ENGINE_CHECK_MAIN_THREAD();
 #ifdef Q_OS_WIN

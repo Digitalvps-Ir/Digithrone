@@ -20,13 +20,6 @@ namespace Engine {
 
         bool awaitingGrant() const { return pending; }
 
-        // A mode change must never select an arbitrary first or remembered row.
-        static constexpr int toggleTarget(bool enable, int selected, int active) {
-            return enable && selected >= 0 ? selected : active;
-        }
-
-        bool awaitingGrant() const { return pending; }
-
         void begin(int profile, Ticket revision, int previous = -1) {
             cancel();
             target = profile;

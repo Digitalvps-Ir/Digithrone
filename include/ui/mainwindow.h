@@ -568,7 +568,6 @@ private:
 
     void toggle_tun();
     void request_tun(bool enabled);
-    void request_tun(bool enabled);
 
     void RegisterHiddenMenuShortcuts(bool unregister = false);
     void registerMenuShortcuts(QMenu *menu, QSet<QKeySequence> &claimed);
