@@ -21,6 +21,9 @@ namespace {
     DWORD code = 0;
     ULONGLONG since = 0;
     Lines baseline;
+    Entry retryEntry{};
+    bool retryArmed = false, pending = false;
+    ULONGLONG stableSince = 0;
     std::wstring folder(int which) {
         wchar_t path[MAX_PATH]{};
         return SUCCEEDED(SHGetFolderPathW(nullptr, which, nullptr, SHGFP_TYPE_CURRENT, path))
@@ -188,7 +191,8 @@ bool entries(std::vector<Entry> &out) {
             (entry->dwVpnStrategy != VS_PptpOnly && entry->dwVpnStrategy != VS_L2tpOnly)) continue;
         wchar_t guid[40]{};
         if (!StringFromGUID2(entry->guidId, guid, 40)) continue;
-        out.push_back({name, entry->dwVpnStrategy == VS_PptpOnly, guid});
+        out.push_back({name, entry->dwVpnStrategy == VS_PptpOnly, guid, entry->szLocalPhoneNumber,
+                       entry->dwfOptions, entry->dwfOptions2, entry->dwEncryptionType});
     }
     return true;
 }
@@ -271,11 +275,8 @@ Phase phase() { return state; }
 Result result() { return last; }
 DWORD errorCode() { return code; }
 
-Result dial(const Entry &entry) {
-    if (state != Phase::Idle || core != INVALID_HANDLE_VALUE) return Result::Busy;
-    vpn = lease(true);
-    if (vpn == INVALID_HANDLE_VALUE) return fail(Result::Busy);
-    if (!snapshot(baseline)) return fail(Result::Busy);
+// Called only under the exclusive lease, also for a single opted-in retry.
+static Result startDialLocked(const Entry &entry) {
     std::vector<Entry> current;
     if (!entries(current) || std::find(current.begin(), current.end(), entry) == current.end() ||
         (!entry.pptp && !zeroOrAbsent(HKEY_LOCAL_MACHINE, L"SYSTEM\\CurrentControlSet\\Services\\RasMan\\Parameters", L"ProhibitIpSec")))
@@ -316,7 +317,31 @@ Result dial(const Entry &entry) {
     return last;
 }
 
+Result dial(const Entry &entry, bool retryOnce) {
+    if (state != Phase::Idle || core != INVALID_HANDLE_VALUE) return Result::Busy;
+    vpn = lease(true);
+    if (vpn == INVALID_HANDLE_VALUE) return fail(Result::Busy);
+    if (!snapshot(baseline)) return fail(Result::Busy);
+    retryArmed = pending = false;
+    const auto outcome = startDialLocked(entry);
+    if (retryOnce && outcome == Result::Ok) {
+        retryEntry = entry;
+        retryArmed = true;
+    }
+    return outcome;
+}
+
+bool retryPending() { return pending; }
+void cancelRetry() {
+    retryArmed = pending = false;
+    if (state == Phase::RetryWait) {
+        state = Phase::Stopping;
+        last = Result::Ok;
+        code = 0;
+    }
+}
 void disconnect() {
+    cancelRetry();
     if (state != Phase::Connected && state != Phase::Dialing) return;
     state = Phase::Stopping;
     since = GetTickCount64();
@@ -336,17 +361,32 @@ void poll() {
     info.dwSize = sizeof(info);
     const DWORD rc = owned ? RasGetConnectStatusW(owned, &info) : ERROR_INVALID_HANDLE;
     const auto elapsed = GetTickCount64() - since;
-    if (state == Phase::Stopping || state == Phase::Review) {
+    if (state == Phase::Stopping || state == Phase::Review || state == Phase::RetryWait) {
+        if (elapsed > 30000) cancelRetry();
         if (rc == ERROR_INVALID_HANDLE || rc == ERROR_NO_CONNECTION) {
             owned = nullptr;
             Lines after;
-            if (snapshot(after) && after == baseline && marker(false)) {
+            const bool restored = snapshot(after) && after == baseline;
+            if (!restored && state == Phase::RetryWait) cancelRetry();
+            if (restored && pending) {
+                if (state != Phase::RetryWait) {
+                    stableSince = GetTickCount64();
+                    state = Phase::RetryWait;
+                } else if (GetTickCount64() - stableSince >= 6000 && marker(false)) {
+                    pending = false;
+                    state = Phase::Idle;
+                    startDialLocked(retryEntry);
+                }
+                return;
+            }
+            if (restored && marker(false)) {
                 state = Phase::Idle;
                 release(vpn);
                 return;
             }
         }
         if (elapsed > 15000) {
+            cancelRetry();
             state = Phase::Review;
             last = Result::Changed;
         }
@@ -356,7 +396,11 @@ void poll() {
         last = Result::Error;
         const auto firstError = static_cast<DWORD>(notification.load());
         code = firstError ? firstError : (rc ? rc : info.dwError);
+        const bool retry = retryArmed && state == Phase::Connected &&
+            (code == ERROR_INVALID_HANDLE || code == ERROR_NO_CONNECTION || code == 0 ||
+             code == ERROR_PORT_DISCONNECTED || code == ERROR_REMOTE_DISCONNECTION);
         disconnect();
+        pending = retry && state == Phase::Stopping;
     } else if (info.rasconnstate == RASCS_Connected) {
         state = Phase::Connected;
     } else if (elapsed > 60000) {

@@ -134,6 +134,53 @@ int main(int argc, char **argv) {
             releaseCore();
         }
         std::puts("8 simulated lifecycle cases + missing credentials PASS");
+        for (int scenario = 0; scenario < 8; ++scenario) {
+            reject = delayed = gone = false;
+            reported = 0;
+            progress = RASCS_Connected;
+            CHECK(dial(item, true) == Result::Ok);
+            const auto first = generation;
+            if (scenario != 1) {
+                poll();
+                CHECK(phase() == Phase::Connected);
+            }
+            if (scenario == 0) disconnect();
+            else {
+                reported = scenario == 2 ? 691 : ERROR_PORT_DISCONNECTED;
+                poll();
+                reported = 0;
+            }
+            poll();
+            if (scenario < 3) {
+                CHECK(!retryPending() && phase() == Phase::Idle && first == generation);
+                continue;
+            }
+            CHECK(phase() == Phase::RetryWait && retryPending() && !claimCore());
+            poll();
+            CHECK(generation == first);
+            if (scenario == 3) disconnect();
+            if (scenario == 4) since -= 31000;
+            if (scenario == 5) retryEntry.server += L".changed";
+            if (scenario == 6) baseline.push_back("changed during retry wait");
+            stableSince -= 6100;
+            poll();
+            if (scenario == 6) {
+                CHECK(!retryPending() && !claimCore());
+                baseline.pop_back();
+                poll();
+            }
+            if (scenario == 7) {
+                CHECK(phase() == Phase::Dialing && generation == first + 1);
+                poll();
+                CHECK(phase() == Phase::Connected);
+                reported = ERROR_PORT_DISCONNECTED;
+                poll();
+                poll();
+                CHECK(generation == first + 1);
+            } else CHECK(first == generation);
+            CHECK(phase() == Phase::Idle && !reserved() && !retryPending());
+        }
+        std::puts("PASS: one retry only, no retry after manual stop, authentication, cancellation, timeout, profile or network change");
     }
     CHECK(DeleteFileW(testPhonebook.c_str()));
     RemoveDirectoryW(dir);

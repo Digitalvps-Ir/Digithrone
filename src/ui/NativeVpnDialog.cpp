@@ -106,6 +106,7 @@ namespace {
         case Phase::Connected: return QObject::tr("Connected through Windows VPN. Other profiles are paused.");
         case Phase::Dialing: return QObject::tr("Connecting through Windows…");
         case Phase::Stopping: return QObject::tr("Waiting for Windows to release the VPN and restore routes and DNS…");
+        case Phase::RetryWait: return QObject::tr("Original network restored. Retrying once after 6 seconds. You can cancel now.");
         case Phase::Review: return QObject::tr("Network state differs. Check Windows VPN, DNS and routes. Other profiles remain blocked.");
         case Phase::Idle: break;
         }
@@ -144,6 +145,9 @@ void installMenu(QMenu *menu, QMenu *program, QWidget *parent, Engine::Connectio
     layout->addWidget(explanation);
     auto choices = new QComboBox;
     layout->addWidget(choices);
+    auto retry = new QCheckBox(QObject::tr("Retry once if Windows ends this connection"));
+    retry->setToolTip(QObject::tr("Only after the original routes and DNS return. Use Disconnect here to prevent a retry."));
+    layout->addWidget(retry);
     auto status = new QLabel;
     status->setWordWrap(true);
     status->setTextFormat(Qt::PlainText);
@@ -173,12 +177,13 @@ void installMenu(QMenu *menu, QMenu *program, QWidget *parent, Engine::Connectio
     auto update = [=] {
         const bool free = phase() == Phase::Idle;
         choices->setEnabled(free);
+        retry->setEnabled(free);
         add->setEnabled(free);
         shortcut->setEnabled(free);
         settings->setEnabled(free);
         refresh->setEnabled(free);
-        toggle->setText(free ? QObject::tr("Connect") : QObject::tr("Disconnect"));
-        toggle->setEnabled(free ? choices->currentIndex() >= 0 : phase() == Phase::Connected || phase() == Phase::Dialing);
+        toggle->setText(retryPending() ? QObject::tr("Cancel retry") : free ? QObject::tr("Connect") : QObject::tr("Disconnect"));
+        toggle->setEnabled(free ? choices->currentIndex() >= 0 : retryPending() || phase() == Phase::Connected || phase() == Phase::Dialing);
         action->setText(free ? dialog->windowTitle() : QObject::tr("Windows VPN · Manage active session"));
         if (!free || choices->count()) status->setText(message());
     };
@@ -227,17 +232,22 @@ void installMenu(QMenu *menu, QMenu *program, QWidget *parent, Engine::Connectio
         confirm.setInformativeText(QString::fromStdWString(e.name) + QStringLiteral("\n\n") +
             QObject::tr("Experimental. Remote access may be interrupted. If the client crashes, disconnect this session in Windows VPN."));
         confirm.setDefaultButton(QMessageBox::No);
+        if (retry->isChecked())
+            confirm.setInformativeText(confirm.informativeText() + QStringLiteral("\n") +
+                QObject::tr("One retry is enabled, even if Windows closes the session. Disconnect here to cancel it."));
         if (confirm.exec() != QMessageBox::Yes) return;
         if (!idle(manager)) {
             status->setText(QObject::tr("Stop all profiles and disable TUN, System Proxy and Kill Switch first."));
             return;
         }
-        dial(e);
+        dial(e, retry->isChecked());
+        retry->setChecked(false);
         update();
     });
     auto timer = new QTimer(dialog);
     QObject::connect(timer, &QTimer::timeout, dialog, [=] {
         if (phase() == Phase::Idle) return;
+        if (retryPending() && !idle(manager)) cancelRetry();
         poll();
         update();
     });
