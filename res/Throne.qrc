@@ -59,6 +59,10 @@
         <file alias="icon/b-system-software-update.png">icon/system-software-update.png</file>
     </qresource>
     <qresource prefix="/motion">
+        <file alias="groups.png">branding/motion/groups.png</file>
+        <file alias="testing.png">branding/motion/testing.png</file>
+        <file alias="tun.png">branding/motion/tun.png</file>
+        <file alias="split.png">branding/motion/split.png</file>
         <file alias="alert.png">branding/motion/alert.png</file>
         <file alias="chev.png">branding/motion/chev.png</file>
         <file alias="chev-light.png">branding/motion/chev-light.png</file>
@@ -99,6 +103,7 @@
         <file alias="trash.png">branding/motion/trash.png</file>
     </qresource>
     <qresource prefix="/Throne">
+        <file alias="Core.png">branding/motion/tray-core.png</file>
         <file alias="Throne.png">branding/digithrone-mark.png</file>
         <file alias="DigiThrone.png">branding/digithrone-mark.png</file>
         <file alias="Off.png">branding/motion/tray-off.png</file>

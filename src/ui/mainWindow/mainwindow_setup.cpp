@@ -374,7 +374,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
             btnFilter, [btnFilter] { btnFilter->setChecked(false); });
     profileFilterButton = btnFilter;
     groupListButton = new QToolButton(this);
-    groupListButton->setIcon(ThemedIcon(QStringLiteral("folder")));
+    groupListButton->setIcon(ThemedIcon(QStringLiteral("groups")));
     groupListButton->setContextMenuPolicy(Qt::PreventContextMenu);
     groupListButton->hide();
     const auto syncGroupListTip = [this] {

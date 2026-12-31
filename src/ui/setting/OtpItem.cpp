@@ -1,21 +1,12 @@
+#include "include/ui/utils/ThemedIcon.hpp"
 #include "include/ui/utils/Language.hpp"
 #include "include/ui/setting/OtpItem.h"
 
 #include <QCursor>
-#include <QPainter>
 
 namespace {
     constexpr int READONLY_CODE_WIDTH = 110;
 
-    QIcon RecolorOtpItemIcon(const QString &path, const QColor &color) {
-        QPixmap pixmap(path);
-        if (pixmap.isNull()) return QIcon(path);
-        QPainter painter(&pixmap);
-        painter.setCompositionMode(QPainter::CompositionMode_SourceIn);
-        painter.fillRect(pixmap.rect(), color);
-        painter.end();
-        return QIcon(pixmap);
-    }
 }
 
 OtpItem::OtpItem(QWidget *parent, std::shared_ptr<Configs::OtpProfile> profile_, QListWidgetItem *item_,
@@ -66,10 +57,9 @@ void OtpItem::setActionsVisible(const bool visible) const {
 }
 
 void OtpItem::applyIconColors() const {
-    const auto color = palette().color(QPalette::ButtonText);
-    ui->edit->setIcon(RecolorOtpItemIcon(":/motion/edit.png", color));
-    ui->share->setIcon(RecolorOtpItemIcon(":/motion/qr.png", color));
-    ui->remove->setIcon(RecolorOtpItemIcon(":/motion/trash.png", color));
+    ui->edit->setIcon(ThemedIcon(QStringLiteral("edit")));
+    ui->share->setIcon(ThemedIcon(QStringLiteral("qr")));
+    ui->remove->setIcon(ThemedIcon(QStringLiteral("trash")));
 }
 
 void OtpItem::changeEvent(QEvent *event) {

@@ -51,10 +51,17 @@ static bool visibleInk(const QImage &image, QColor bg) {
 int main(int argc, char **argv) {
     QApplication app(argc, argv);
     app.setStyle("Fusion");
+    app.setProperty("digithroneRelay", true);
+    QList<QImage> trayStates;
+    for (const QString &name : QStringList{"Off","Connecting","Core","Proxy","Tun"}) {
+        const auto image = QIcon(":/Throne/" + name + ".png").pixmap(16,16).toImage();
+        if (image.isNull() || trayStates.contains(image)) return 9;
+        trayStates.append(image);
+    }
     app.setFont(QFont("Segoe UI", 10));
     // Reuse the same engines through dark -> light -> dark to catch stale cache entries.
     const auto proxyIcon = ThemedIcon("switch");
-    const auto tunIcon = ThemedIcon("network");
+    const auto tunIcon = ThemedIcon("tun");
     for (int pass = 0; pass < 3; ++pass) {
         const bool dark = pass != 1;
         const bool rtl = pass == 2;
@@ -71,8 +78,20 @@ int main(int argc, char **argv) {
         pal.setColor(QPalette::Disabled, QPalette::ButtonText, QColor(dark ? "#858590" : "#797982"));
         app.setPalette(pal);
         app.setStyleSheet(QString::fromUtf8(sheet.readAll()));
+        for (auto mode : {QIcon::Normal, QIcon::Disabled}) {
+            const auto ink = tunIcon.pixmap(32,32,mode).toImage();
+            bool rose = false;
+            for (int y = 0; y < ink.height(); ++y)
+                for (int x = 0; x < ink.width(); ++x) {
+                    const auto pixel = ink.pixelColor(x,y);
+                    if (pixel.alpha() > 150 && pixel.red() > pixel.green()+60) rose = true;
+                }
+            if (rose != (mode == QIcon::Normal)) return 10;
+        }
         for (const QString &name : QStringList{"menu","switch","network","folder","compare","settings","filter",
-                "pin","route","terminal","server","moon","sun","expand","collapse","close","trash","play","stop"}) {
+                "pin","route","terminal","server","moon","sun","expand","collapse","close","trash","play","stop",
+                "groups","testing","tun","split","alert","clock","copy","edit","eye","globe","hide","info",
+                "lock","message","qr","refresh","menu-dots","chev","control-check","control-minus","control-dot"}) {
             const auto icon = name == "switch" ? proxyIcon : name == "network" ? tunIcon : ThemedIcon(name);
             for (auto mode : {QIcon::Normal, QIcon::Active, QIcon::Disabled, QIcon::Selected}) {
                 for (qreal dpr : {1., 1.5, 2.}) {
@@ -112,7 +131,7 @@ int main(int argc, char **argv) {
             auto *b = new QToolButton;
             b->setObjectName("toolButton_" + name.toLower());
             b->setText(name);
-            b->setIcon(ThemedIcon(name == "Program" ? "menu" : name == "Routing" ? "route" : "folder"));
+            b->setIcon(ThemedIcon(name == "Program" ? "menu" : name == "Routing" ? "route" : "testing"));
             b->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
             head->addWidget(b);
         }
@@ -132,7 +151,7 @@ int main(int argc, char **argv) {
         auto *split = new QToolButton;
         split->setObjectName("toolButton_split");
         split->setText("Split");
-        split->setIcon(ThemedIcon("compare"));
+        split->setIcon(ThemedIcon("split"));
         split->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
         line->addWidget(split);
         line->addStretch();
@@ -182,5 +201,5 @@ int main(int argc, char **argv) {
         root.hide();
         tun->setChecked(false);
     }
-    std::puts("PASS: Qt switches, rapid reversal, tab marker, light, dark and RTL reduced motion");
+    std::puts("PASS: 40 Relay icons, five tray states, two inks, Qt switches, rapid reversal, tab marker, light, dark and RTL reduced motion");
 }

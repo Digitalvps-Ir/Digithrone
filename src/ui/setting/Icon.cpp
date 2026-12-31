@@ -81,7 +81,8 @@ QIcon Icon::GetTrayIcon(TrayIconStatus status) {
 
     // A custom set without Connecting.png keeps its own Off icon rather than mixing in the bundled one.
     const QString customFallback = status == TrayIconStatus::Connecting ? statusName(TrayIconStatus::None) : QString();
-    const QIcon icon = loadNamedIcon(statusName(status), useCustom, customFallback);
+    const auto name = !useCustom && status == TrayIconStatus::Running ? QStringLiteral("Core") : statusName(status);
+    const QIcon icon = loadNamedIcon(name, useCustom, customFallback);
     g_trayIcons.insert(status, icon);
     return icon;
 }

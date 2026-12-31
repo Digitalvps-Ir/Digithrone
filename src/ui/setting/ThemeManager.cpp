@@ -524,6 +524,7 @@ void ThemeManager::ApplyTheme(const QString &theme, bool force) {
     }
 
     const auto lowerTheme = theme.toLower();
+    qApp->setProperty("digithroneRelay", lowerTheme == "digithrone" || lowerTheme == "digithrone light");
     const auto &themes = customThemes();
     const bool leavingCustom = themes.contains(current_theme.toLower());
     const bool enteringCustom = themes.contains(lowerTheme);

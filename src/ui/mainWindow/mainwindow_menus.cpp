@@ -264,7 +264,7 @@ void MainWindow::setupRoutingMenu() {
     moreRoutesMenu->installEventFilter(this);
 
     connect(ui->actionSplit_Tunneling, &QAction::triggered, this, &MainWindow::openSplitTunnelDialog);
-    ui->toolButton_split->setIcon(ThemedIcon(QStringLiteral("compare")));
+    ui->toolButton_split->setIcon(ThemedIcon(QStringLiteral("split")));
     ui->toolButton_split->setCursor(Qt::PointingHandCursor);
     connect(ui->toolButton_split, &QToolButton::clicked, ui->actionSplit_Tunneling, &QAction::trigger);
 

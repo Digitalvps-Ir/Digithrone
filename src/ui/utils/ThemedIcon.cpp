@@ -24,24 +24,43 @@ namespace {
 
         QPixmap scaledPixmap(const QSize &size, QIcon::Mode mode, QIcon::State, qreal scale) override {
             const QColor paintColor = tint(mode);
-            const QString key = QStringLiteral("themed-icon/%1/%2x%3/%4/%5")
+            // Relay masks encode the second stroke in red. Keep explicit semantic
+            // colors, disabled states and high-contrast selections monochrome.
+            const auto background = QGuiApplication::palette().color(QPalette::Button);
+            const bool dark = background.lightness() < 128;
+            const bool duo = !color.isValid() && mode != QIcon::Disabled && mode != QIcon::Selected &&
+                             qApp->property("digithroneRelay").toBool();
+            const QColor accent = duo ? (dark ? QColor(255,128,151) : QColor(190,18,69)) : paintColor;
+            const QString key = QStringLiteral("relay/%1/%2x%3/%4/%5/%6")
                                     .arg(name)
                                     .arg(size.width())
                                     .arg(size.height())
                                     .arg(scale)
-                                    .arg(paintColor.rgba());
+                                    .arg(paintColor.rgba()).arg(accent.rgba());
             QPixmap tinted;
             if (QPixmapCache::find(key, &tinted)) return tinted;
 
             const QPixmap source = mask.pixmap(size, scale);
             if (source.isNull()) return source;
-            QImage image = source.toImage().convertToFormat(QImage::Format_ARGB32_Premultiplied);
+            QImage image = source.toImage().convertToFormat(QImage::Format_ARGB32);
             const qreal ratio = image.devicePixelRatio();
             image.setDevicePixelRatio(1);
-            QPainter painter(&image);
-            painter.setCompositionMode(QPainter::CompositionMode_SourceIn);
-            painter.fillRect(image.rect(), paintColor);
-            painter.end();
+            // Work once per size and palette, preserving antialiased edge coverage.
+            for (int y = 0; y < image.height(); ++y) {
+                auto *pixels = reinterpret_cast<QRgb *>(image.scanLine(y));
+                for (int x = 0; x < image.width(); ++x) {
+                    const QRgb pixel = pixels[x];
+                    if (!qAlpha(pixel)) continue;
+                    const int weight = qGreen(pixel);
+                    const auto mix = [weight](int primary, int secondary) {
+                        return (weight * primary + (255 - weight) * secondary + 127) / 255;
+                    };
+                    pixels[x] = qRgba(mix(paintColor.red(), accent.red()),
+                                      mix(paintColor.green(), accent.green()),
+                                      mix(paintColor.blue(), accent.blue()),
+                                      (qAlpha(pixel) * paintColor.alpha() + 127) / 255);
+                }
+            }
             image.setDevicePixelRatio(ratio);
             tinted = QPixmap::fromImage(image);
             QPixmapCache::insert(key, tinted);

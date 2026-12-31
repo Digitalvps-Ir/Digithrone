@@ -1,3 +1,4 @@
+#include "include/ui/utils/ThemedIcon.hpp"
 #include "include/ui/scanner/IpListItem.h"
 
 #include <QDateTime>
@@ -5,7 +6,6 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLocale>
-#include <QPainter>
 #include <QTextDocument>
 #include <QToolButton>
 #include <QUrl>
@@ -15,15 +15,6 @@
 #include "include/ui/setting/ThemeManager.hpp"
 
 namespace {
-    QIcon RecolorIpListItemIcon(const QString &path, const QColor &color) {
-        QPixmap pixmap(path);
-        if (pixmap.isNull()) return QIcon(path);
-        QPainter painter(&pixmap);
-        painter.setCompositionMode(QPainter::CompositionMode_SourceIn);
-        painter.fillRect(pixmap.rect(), color);
-        painter.end();
-        return QIcon(pixmap);
-    }
 
     QString ipListIntervalText(const int minutes) {
         if (minutes % 1440 == 0) return IpListItem::tr("%1 d").arg(minutes / 1440);
@@ -202,13 +193,10 @@ void IpListItem::applyColors() const {
 }
 
 void IpListItem::applyIconColors() const {
-    const auto color = palette().color(QPalette::ButtonText);
-    refreshButton->setIcon(RecolorIpListItemIcon(QStringLiteral(":/motion/refresh.png"), color));
-    editButton->setIcon(RecolorIpListItemIcon(list->role == Configs::IpList::Role::User
-                                                  ? QStringLiteral(":/motion/edit.png")
-                                                  : QStringLiteral(":/motion/eye.png"),
-                                              color));
-    deleteButton->setIcon(RecolorIpListItemIcon(QStringLiteral(":/motion/trash.png"), color));
+    refreshButton->setIcon(ThemedIcon(QStringLiteral("refresh")));
+    editButton->setIcon(ThemedIcon(list->role == Configs::IpList::Role::User
+                                    ? QStringLiteral("edit") : QStringLiteral("eye")));
+    deleteButton->setIcon(ThemedIcon(QStringLiteral("trash")));
 }
 
 void IpListItem::changeEvent(QEvent *event) {
