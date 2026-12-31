@@ -60,13 +60,14 @@ class NetworkSession:
    vals.update(url_scheme_auto_register='false',file_assoc_auto_register='false',core_dns_in_lan='false',windows_set_admin='false',remember_id=str(self.i))
    d.executemany('update settings set value=? where key=?',[(v,k) for k,v in vals.items()])
   if blocked():raise RuntimeError('conflict')
-  self.host=Desktop(self.home)
+  self.host=Desktop(self.home,self.settings.get("pulse_port",0))
   self.host.start()
   self.host.api('PUT','connection',dict(profile=self.i))
   self.host.modes(self.mode)
   status=self.host.api('GET','status')
   if status['state']!='running' or status['tun']!=(self.mode=='tun') or status['system_proxy']!=(self.mode=='system'):raise RuntimeError('mode')
   self.port=status['inbound']['port']
+  if self.host.fixed and self.host.fixed!=self.port:raise RuntimeError('port mismatch')
   deadline=time.monotonic()+6
   while time.monotonic()<deadline:
    try:

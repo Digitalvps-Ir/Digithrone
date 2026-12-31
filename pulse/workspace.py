@@ -144,7 +144,18 @@ def change(db,source,q):
     op=q['op']
     i=int(q.get('id',0))
     edits=state.setdefault('profiles',{})
-    if op=='resolver':
+    if op=='split':
+        import advanced
+        state['split']=advanced.split(q,advanced.interfaces())
+    elif op=='expert':
+        import advanced
+        state.setdefault('expert',{}).update(advanced.validate(q['values']))
+    elif op=='listener':
+        import advanced
+        state['listener']=advanced.port_check(q['port'])
+    elif op=='resetexpert':
+        for name in ('expert','split','listener'):state.pop(name,None)
+    elif op=='resolver':
         from urllib.parse import urlsplit
         value=q['remote'].strip()
         address=q['direct'].strip()

@@ -5,7 +5,7 @@ base=Path(sys.executable if getattr(sys,"frozen",False) else __file__).resolve()
 if not getattr(sys,"frozen",False):sys.path.insert(0,str(base))
 import controller as ctl
 import workspace as ws,base64
-import subscriptions as feeds,defaults
+import subscriptions as feeds,defaults,advanced
 original=Path(os.environ['LOCALAPPDATA'])/'Programs'/'DigiThrone'
 install=base/'engine' if (base/'engine/DigiThrone.exe').is_file() else original
 loop='127.0.0.1'
@@ -33,9 +33,11 @@ def load():
  if 'db' in globals():db.close()
  db=fresh
  settings=dict(db.execute('select key,value from settings'))
- settings.update(changes.get('resolver',{}))
- if changes.get('resolver'):
-  with db:db.executemany('insert or replace into settings(key,value) values (?,?)',changes['resolver'].items())
+ overrides={**changes.get('resolver',{}),**changes.get('split',{}),**changes.get('expert',{})}
+ settings.update(overrides)
+ settings['pulse_port']=changes.get('listener',0)
+ if overrides:
+  with db:db.executemany('insert or replace into settings(key,value) values (?,?)',overrides.items())
  groups=dict(db.execute('select id,name from groups'))
  rows={r['id']:dict(r) for r in db.execute('select * from profiles order by id')}
  routes={r['id']:dict(r) for r in db.execute('select * from route_profiles')}
@@ -49,7 +51,7 @@ def rule_count(i,r):
 def summary():
  safe='current_route_id remember_id remember_enable inbound_socks_port core_dns_in_port tun_mode_enabled system_proxy_enabled vpn_mtu vpn_strict_route enable_tun_routing random_inbound_port enable_dns_routing dns_disable_cache test_concurrent url_test_timeout_ms xray_mux_default_on mux_default_on'.split()
  safe+=list(ctl.choices)+ctl.switches+list(ctl.limits)+[k for k in settings if k.startswith("wg_")]
- return dict(resolver=changes.get('resolver',{}),feeds=feeds.inventory(db,changes),customRules={k:v["items"] for k,v in changes.get("rules",{}).items()},choices=ctl.choices,skipped=skipped,modified=[k for k,v in changes.get('profiles',{}).items() if v['source'] is not None],groupNames=groups,routeInfo=[dict(id=i,name=r['name'],raw=bool(r['is_raw']),rules=rule_count(i,r)) for i,r in routes.items()],blocked=ctl.blocked(),limits=ctl.limits,switches=ctl.switches,keys=sorted(k for k in settings if not k.startswith("wg_")),profiles=[dict(id=i,name=r['name'] or 'Profile '+str(i),gid=r['gid'],group=groups.get(r['gid'],''),type=r['type'],country=r['test_country'] or '') for i,r in rows.items()],settings={k:settings[k] for k in safe if k in settings},count=db.execute("select count(*) from settings").fetchone()[0],groups=len(groups),routes=len(routes))
+ return dict(listener=settings['pulse_port'],resolver=changes.get('resolver',{}),feeds=feeds.inventory(db,changes),customRules={k:v["items"] for k,v in changes.get("rules",{}).items()},choices=ctl.choices,skipped=skipped,modified=[k for k,v in changes.get('profiles',{}).items() if v['source'] is not None],groupNames=groups,routeInfo=[dict(id=i,name=r['name'],raw=bool(r['is_raw']),rules=rule_count(i,r)) for i,r in routes.items()],blocked=ctl.blocked(),limits=ctl.limits,switches=ctl.switches,keys=sorted(k for k in settings if not k.startswith("wg_")),profiles=[dict(id=i,name=r['name'] or 'Profile '+str(i),gid=r['gid'],group=groups.get(r['gid'],''),type=r['type'],country=r['test_country'] or '') for i,r in rows.items()],settings={k:settings[k] for k in safe if k in settings},count=db.execute("select count(*) from settings").fetchone()[0],groups=len(groups),routes=len(routes))
 def port():
  with socket.socket() as s:
   s.bind((loop,0));return s.getsockname()[1]
@@ -115,9 +117,9 @@ class Session:
    ready.put(b'')
   threading.Thread(target=drain,daemon=True).start()
   if ready.get(timeout=12).strip()!=b'READY':raise RuntimeError(engine)
- def start(self):
+ def start(self,isolated=False):
   r=rows[self.i];d=json.loads(r['outbound_json']);d['tag']='proxy'
-  cfg={'log':{'disabled':True},'route':route(),'outbounds':[{'type':'direct','tag':'direct'}]}
+  cfg={'log':{'disabled':True},'route':({'final':'proxy','rules':[]} if isolated else route()),'outbounds':[{'type':'direct','tag':'direct'}]}
   if r['type']=='xrayvless':
    x=port()
    self.child('xray',{'log':{'loglevel':'none'},'inbounds':[dict(listen=loop,port=x,protocol='socks',settings=dict(udp=True))],'outbounds':[d]})
@@ -128,7 +130,8 @@ class Session:
    cfg['endpoints']=[d];d=None
   elif r['type'] not in ('vmess','shadowsocks'):raise ValueError()
   if d:cfg['outbounds'].insert(0,d)
-  self.port=port();self.api=port()
+  self.port=advanced.port_check(settings.get('pulse_port',0)) or port();self.api=port()
+  while self.api==self.port:self.api=port()
   u=urllib.parse.urlsplit(settings['remote_dns'])
   if u.scheme!='https' or not u.hostname or settings['use_dns_object']=='true':raise ValueError()
   remote=dict(type='https',tag='remote',server=u.hostname,server_port=u.port or 443,path=u.path or '/dns-query',detour='proxy')
@@ -136,7 +139,14 @@ class Session:
   if settings['direct_dns'] not in ['localhost','local','local_dns']:
    local.update(type='udp',server=str(ipaddress.ip_address(settings['direct_dns'])))
   cfg['dns']=dict(servers=[local,remote],final='remote' if settings['dns_final_out']=='remote' else 'directDNS',disable_cache=settings['dns_disable_cache']=='true',cache_capacity=int(settings['dns_cache_capacity']),reverse_mapping=settings['dns_reverse_mapping']=='true')
-  if r['type']=='wireguard' and settings.get('wg_'+str(self.i))=='true':remote.pop('detour',None)
+  if settings.get('dns_query_timeout'):cfg['dns']['timeout']=settings['dns_query_timeout']
+  if settings.get('domain_strategy'):cfg['dns']['strategy']=settings['domain_strategy']
+  if settings.get('dns_disable_expire')=='true':cfg['dns']['disable_expire']=True
+  if settings.get('dns_optimistic')=='true':
+   t=settings.get('dns_optimistic_timeout')
+   cfg['dns']['optimistic']={'enabled':True,'timeout':t} if t else True
+  if r['type']=='wireguard' and (isolated or settings.get('wg_'+str(self.i))=='true'):remote.pop('detour',None)
+  if isolated:cfg['dns']['final']='remote'
   cfg['route']['default_domain_resolver']='directDNS'
   cfg['inbounds']=[dict(type='mixed',listen=loop,listen_port=self.port)]
   cfg['experimental']={'clash_api':dict(external_controller=loop+':'+str(self.api),secret=self.secret)}
@@ -147,6 +157,18 @@ class Session:
    c.set_tunnel(target,443)
    c.request('GET','/generate_204');return c.getresponse().status==204
   except Exception:return False
+  finally:c.close()
+ def probe(self,host):
+  c=http.client.HTTPSConnection(loop,self.port,timeout=6,context=ssl.create_default_context())
+  try:
+   c.set_tunnel(host,443)
+   c.request('GET','/generate_204' if host=='www.gstatic.com' else '/')
+   response=c.getresponse()
+   response.read(256)
+   return response.status
+  except ssl.SSLError:return 'TLS'
+  except TimeoutError:return 'Timeout'
+  except Exception:return 'Failed'
   finally:c.close()
  def totals(self):
   c=http.client.HTTPConnection(loop,self.api,timeout=1)
@@ -175,6 +197,25 @@ def main():
      if current or pending:emit(waitForIdle=True);continue
      if len(line)>131072:raise ValueError()
      q=json.loads(base64.b64decode(a[1],validate=True))
+     if q['op']=='wgProbe':
+      i=int(q['id'])
+      if rows[i]['type']!='wireguard':raise ValueError()
+      candidate=Session(i)
+      try:
+       candidate.start(isolated=True)
+       with cf.ThreadPoolExecutor(4) as checks:
+        hosts=['www.digikala.com','www.aparat.com','www.gstatic.com','www.microsoft.com']
+        result=dict(zip(hosts,checks.map(candidate.probe,hosts)))
+       limited=any(isinstance(v,int) and 200<=v<400 for v in result.values())
+       if q.get('connect') is True and limited:
+        current=candidate
+        emit(active=i,port=candidate.port,isolated=True)
+       emit(wgReport=result,id=i,connected=current is candidate,handshake=candidate.handshake)
+      finally:
+       if current is not candidate:candidate.close()
+      continue
+     if q['op']=='viewSplit':emit(splitView=advanced.current(settings));continue
+     if q['op']=='viewExpert':emit(expertView=advanced.view(settings));continue
      if q['op']=='inspect':
       r=rows[int(q['id'])];o,h,p=ws.target(r['type'],json.loads(r['outbound_json']))
       emit(editor=dict(id=r['id'],host=o[h],port=o[p]))
@@ -182,7 +223,11 @@ def main():
      if q['op'] in ('addfeed','refreshfeed','resetfeed'):
       try:i=feeds.update(db,q)
       except Exception:emit(fault='feed');continue
-     else:i=ws.change(db,source,q)
+     else:
+      try:i=ws.change(db,source,q)
+      except OSError:
+       if q['op']=='listener':emit(fault='port');continue
+       raise
      load();emit(snapshot=summary(),changed=i,action=q['op'])
     elif op=='check':emit(blocked=ctl.blocked())
     elif op=='test':
@@ -200,9 +245,13 @@ def main():
      emit(saved=k,value=v)
     elif op=='start':
      i=int(a[1]);mode=a[2] if len(a)>2 else 'local'
-     if i not in rows or mode not in ('local','system','tun'):raise ValueError()
+     if i not in rows or mode not in ('local','native','system','tun'):raise ValueError()
      if mode!='local' and ctl.blocked():emit(conflict=True);continue
      if current and (mode!='local' or isinstance(current,ctl.NetworkSession)):emit(conflict=True);continue
+     if settings['pulse_port']:
+      if current:emit(fault='fixed');continue
+      try:advanced.port_check(settings['pulse_port'])
+      except OSError:emit(fault='port');continue
      candidate=Session(i) if mode=='local' else ctl.NetworkSession(i,mode,db,install,settings)
      try:
       candidate.start()

@@ -38,3 +38,9 @@
 #edit .chips{margin-top:16px}
 .pref select{width:auto}
 #edit option,.pref option{color:CanvasText;background:Canvas}
+.network details{border-bottom:1px solid #8794ab44;margin-bottom:12px;padding:8px 0}
+.network summary{cursor:pointer;font-weight:600;padding:6px 0}
+.network .netrow{display:grid;grid-template-columns:1fr 1fr 36px;gap:6px;align-items:center;margin-bottom:6px}
+.network .netrow>*{min-width:0}
+#edit.network textarea{min-height:75px}
+.tools-grid{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}

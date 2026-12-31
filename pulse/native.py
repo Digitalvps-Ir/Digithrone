@@ -6,13 +6,19 @@ def port():
   s.bind(('127.0.0.1',0))
   return s.getsockname()[1]
 class Desktop:
- def __init__(self,home):
+ def __init__(self,home,fixed=0):
+  self.fixed=fixed
   self.home=Path(home)
   self.key=secrets.token_urlsafe(32)
   self.port=port()
+  while self.port==fixed:self.port=port()
  def start(self):
   with sqlite3.connect(self.home/'config'/'throne.db') as d:
-   opts=dict(remote_api_enable='true',remote_api_key=self.key,remote_api_port=str(self.port),remote_api_lan='false',remote_api_admin_lan='false',inbound_address='127.0.0.1',inbound_socks_port=str(port()),core_dns_in_port=str(port()),remember_enable='false',system_proxy_enabled='false',tun_mode_enabled='false',sub_auto_update='false',route_auto_update='false',start_minimal='true',kill_switch='false',enable_auto_update='false')
+   mixed=self.fixed or port()
+   while mixed==self.port:mixed=port()
+   dns=port()
+   while dns in (mixed,self.port):dns=port()
+   opts=dict(random_inbound_port='false',remote_api_enable='true',remote_api_key=self.key,remote_api_port=str(self.port),remote_api_lan='false',remote_api_admin_lan='false',inbound_address='127.0.0.1',inbound_socks_port=str(mixed),core_dns_in_port=str(dns),remember_enable='false',system_proxy_enabled='false',tun_mode_enabled='false',sub_auto_update='false',route_auto_update='false',start_minimal='true',kill_switch='false',enable_auto_update='false')
    d.executemany('insert or replace into settings(key,value) values (?,?)',opts.items())
   d.close()
   self.process=subprocess.Popen([str(self.home/'DigiThrone.exe'),'-appdata',str(self.home),'-tray'],cwd=self.home,stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)

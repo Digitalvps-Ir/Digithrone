@@ -61,3 +61,17 @@ with tempfile.TemporaryDirectory() as root:
     finally:
         p.stdin.close();p.wait(timeout=10)
     print('PASS: standalone launch without original database, add and configure DNS')
+    p=start()
+    try:
+        read()
+        info=send(op='viewSplit')['splitView']
+        send(op='split',mode='include',apps='app.exe',rules=[],vpn='',engine='sing-box')
+        assert send(op='viewSplit')['splitView']['apps']=='app.exe'
+        send(op='expert',values=dict(dns_query_timeout='4s'))
+        assert send(op='viewExpert')['expertView']['values']['dns_query_timeout']=='4s'
+        assert send(op='listener',port='0')['snapshot']['listener']==0
+        send(op='resetexpert')
+        assert send(op='viewSplit')['splitView']['apps']==info['apps']
+    finally:
+        p.stdin.close();p.wait(timeout=10)
+    print('PASS: split, advanced overrides, port and reset')
