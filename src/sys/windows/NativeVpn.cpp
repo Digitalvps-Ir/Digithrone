@@ -24,6 +24,8 @@ namespace {
     Entry retryEntry{};
     bool retryArmed = false, pending = false;
     ULONGLONG stableSince = 0;
+    Lines reviewNetwork;
+    ULONGLONG reviewSince = 0;
     std::wstring folder(int which) {
         wchar_t path[MAX_PATH]{};
         return SUCCEEDED(SHGetFolderPathW(nullptr, which, nullptr, SHGFP_TYPE_CURRENT, path))
@@ -332,6 +334,22 @@ Result dial(const Entry &entry, bool retryOnce) {
 }
 
 bool retryPending() { return pending; }
+bool canAcceptNetwork() {
+    return state == Phase::Review && !owned && !pending && reviewSince &&
+           GetTickCount64() - reviewSince >= 5000;
+}
+bool acceptNetwork() {
+    Lines current;
+    if (!canAcceptNetwork() || !snapshot(current) || current != reviewNetwork || !marker(false))
+        return false;
+    reviewSince = 0;
+    reviewNetwork.clear();
+    last = Result::Ok;
+    code = 0;
+    state = Phase::Idle;
+    release(vpn);
+    return true;
+}
 void cancelRetry() {
     retryArmed = pending = false;
     if (state == Phase::RetryWait) {
@@ -343,6 +361,8 @@ void cancelRetry() {
 void disconnect() {
     cancelRetry();
     if (state != Phase::Connected && state != Phase::Dialing) return;
+    reviewSince = 0;
+    reviewNetwork.clear();
     state = Phase::Stopping;
     since = GetTickCount64();
     if (owned) {
@@ -366,7 +386,14 @@ void poll() {
         if (rc == ERROR_INVALID_HANDLE || rc == ERROR_NO_CONNECTION) {
             owned = nullptr;
             Lines after;
-            const bool restored = snapshot(after) && after == baseline;
+            const bool safe = snapshot(after);
+            const bool restored = safe && after == baseline;
+            if (!safe || restored) {
+                reviewSince = 0;
+            } else if (state == Phase::Review && (!reviewSince || reviewNetwork != after)) {
+                reviewSince = GetTickCount64();
+                reviewNetwork = after;
+            }
             if (!restored && state == Phase::RetryWait) cancelRetry();
             if (restored && pending) {
                 if (state != Phase::RetryWait) {

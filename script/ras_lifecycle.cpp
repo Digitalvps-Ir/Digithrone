@@ -181,6 +181,26 @@ int main(int argc, char **argv) {
             CHECK(phase() == Phase::Idle && !reserved() && !retryPending());
         }
         std::puts("PASS: one retry only, no retry after manual stop, authentication, cancellation, timeout, profile or network change");
+        CHECK(!acceptNetwork());
+        reported = 0;
+        CHECK(dial(item, true) == Result::Ok);
+        progress = RASCS_Connected;
+        poll();
+        CHECK(!acceptNetwork());
+        disconnect();
+        baseline.push_back("permanent DHCP change");
+        since -= 16000;
+        poll();
+        poll();
+        CHECK(phase() == Phase::Review && !acceptNetwork() && !claimCore());
+        reviewSince -= 5100;
+        reviewNetwork.push_back("changed during confirmation");
+        CHECK(!acceptNetwork());
+        poll();
+        CHECK(!canAcceptNetwork());
+        reviewSince -= 5100;
+        CHECK(acceptNetwork() && phase() == Phase::Idle && !reserved());
+        std::puts("PASS: explicit network acknowledgement requires stable routes and no live VPN");
     }
     CHECK(DeleteFileW(testPhonebook.c_str()));
     RemoveDirectoryW(dir);

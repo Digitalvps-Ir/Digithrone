@@ -27,6 +27,8 @@ namespace NativeVpn {
     Result dial(const Entry &entry, bool retryOnce = false);
     bool retryPending();
     void cancelRetry();
+    bool canAcceptNetwork();
+    bool acceptNetwork();
     void disconnect();
     void poll();
     Phase phase();

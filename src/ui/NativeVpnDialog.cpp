@@ -17,6 +17,7 @@
 #include <QMessageBox>
 #include <QPushButton>
 #include <QTimer>
+#include <QSignalBlocker>
 #include <QUrl>
 #include <QVBoxLayout>
 
@@ -107,7 +108,7 @@ namespace {
         case Phase::Dialing: return QObject::tr("Connecting through Windows…");
         case Phase::Stopping: return QObject::tr("Waiting for Windows to release the VPN and restore routes and DNS…");
         case Phase::RetryWait: return QObject::tr("Original network restored. Retrying once after 6 seconds. You can cancel now.");
-        case Phase::Review: return QObject::tr("Network state differs. Check Windows VPN, DNS and routes. Other profiles remain blocked.");
+        case Phase::Review: return QObject::tr("Check Windows VPN, DNS and routes. If you changed networks, you can accept the new state once stable. Other profiles remain blocked.");
         case Phase::Idle: break;
         }
         switch (result()) {
@@ -182,8 +183,13 @@ void installMenu(QMenu *menu, QMenu *program, QWidget *parent, Engine::Connectio
         shortcut->setEnabled(free);
         settings->setEnabled(free);
         refresh->setEnabled(free);
-        toggle->setText(retryPending() ? QObject::tr("Cancel retry") : free ? QObject::tr("Connect") : QObject::tr("Disconnect"));
-        toggle->setEnabled(free ? choices->currentIndex() >= 0 : retryPending() || phase() == Phase::Connected || phase() == Phase::Dialing);
+        if (phase() == Phase::Review) {
+            toggle->setText(QObject::tr("Accept network"));
+            toggle->setEnabled(canAcceptNetwork());
+        } else {
+            toggle->setText(retryPending() ? QObject::tr("Cancel retry") : free ? QObject::tr("Connect") : QObject::tr("Disconnect"));
+            toggle->setEnabled(free ? choices->currentIndex() >= 0 : retryPending() || phase() == Phase::Connected || phase() == Phase::Dialing);
+        }
         action->setText(free ? dialog->windowTitle() : QObject::tr("Windows VPN · Manage active session"));
         if (!free || choices->count()) status->setText(message());
     };
@@ -216,7 +222,19 @@ void installMenu(QMenu *menu, QMenu *program, QWidget *parent, Engine::Connectio
         dialog->raise();
         dialog->activateWindow();
     });
+    auto timer = new QTimer(dialog);
     QObject::connect(toggle, &QPushButton::clicked, dialog, [=] {
+        if (phase() == Phase::Review) {
+            if (!canAcceptNetwork()) return;
+            // Pin the reviewed snapshot while the modal question processes events.
+            const QSignalBlocker pause(timer);
+            if (QMessageBox::question(dialog, QObject::tr("Accept network change"),
+                    QObject::tr("Have you checked that Windows VPN is disconnected and the new DNS and routes are expected? This unlocks profiles without changing Windows or connecting."),
+                    QMessageBox::Yes | QMessageBox::No, QMessageBox::No) == QMessageBox::Yes)
+                acceptNetwork();
+            update();
+            return;
+        }
         if (phase() != Phase::Idle) {
             disconnect();
             update();
@@ -244,7 +262,6 @@ void installMenu(QMenu *menu, QMenu *program, QWidget *parent, Engine::Connectio
         retry->setChecked(false);
         update();
     });
-    auto timer = new QTimer(dialog);
     QObject::connect(timer, &QTimer::timeout, dialog, [=] {
         if (phase() == Phase::Idle) return;
         if (retryPending() && !idle(manager)) cancelRetry();
