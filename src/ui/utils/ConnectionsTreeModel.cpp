@@ -3,6 +3,7 @@
 #include "include/ui/utils/ProcessIcon.h"
 
 #include <QHash>
+#include <QStringBuilder>
 #include <QHostAddress>
 
 #include <algorithm>
@@ -324,8 +325,9 @@ ConnectionsTreeModel::Update ConnectionsTreeModel::setConnections(const QList<St
 
         const QString dest = DisplayDest(c.dest, c.domain);
         const QString protocol = c.protocol.isEmpty() ? c.network : c.network + " (" + c.protocol + ")";
-        const QString key = dest + "\t" + protocol + "\t" + c.outbound + "\t" + c.sourceDisplay + "\t" + c.rule + "\t" + c.ruleItem;
-        ConnectionLeafItem *&leaf = leafByKey[process + "\n" + key];
+        const auto tab = QLatin1Char('\t');
+        const QString key = dest % tab % protocol % tab % c.outbound % tab % c.sourceDisplay % tab % c.rule % tab % c.ruleItem;
+        ConnectionLeafItem *&leaf = leafByKey[process % QLatin1Char('\n') % key];
         if (leaf == nullptr) {
             leaf = group->children.emplace_back(std::make_unique<ConnectionLeafItem>()).get();
             leaf->parent = group;
@@ -333,7 +335,7 @@ ConnectionsTreeModel::Update ConnectionsTreeModel::setConnections(const QList<St
             leaf->meta = c;
             leaf->key = key;
             leaf->destText = dest;
-            leaf->destKey = destSortKey(c.dest, c.domain);
+            if (sort == Stats::ByProcess) leaf->destKey = destSortKey(c.dest, c.domain);
             leaf->protocolText = protocol;
             leaf->outboundText = outboundText(c.outboundName);
         }

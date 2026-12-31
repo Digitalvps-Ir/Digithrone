@@ -175,8 +175,11 @@ void installMenu(QMenu *menu, QMenu *program, QWidget *parent, Engine::Connectio
         if (index >= 0) choices->setCurrentIndex(index);
         status->setText(items->empty() ? QObject::tr("Choose + Add profile to create a Windows VPN.") : message());
     };
+    auto timer = new QTimer(dialog);
     auto update = [=] {
         const bool free = phase() == Phase::Idle;
+        if (free) timer->stop();
+        else if (!timer->isActive()) timer->start(500);
         choices->setEnabled(free);
         retry->setEnabled(free);
         add->setEnabled(free);
@@ -222,7 +225,6 @@ void installMenu(QMenu *menu, QMenu *program, QWidget *parent, Engine::Connectio
         dialog->raise();
         dialog->activateWindow();
     });
-    auto timer = new QTimer(dialog);
     QObject::connect(toggle, &QPushButton::clicked, dialog, [=] {
         if (phase() == Phase::Review) {
             if (!canAcceptNetwork()) return;
@@ -268,7 +270,6 @@ void installMenu(QMenu *menu, QMenu *program, QWidget *parent, Engine::Connectio
         poll();
         update();
     });
-    timer->start(500);
     QObject::connect(qApp, &QCoreApplication::aboutToQuit, qApp, &shutdown);
     dialog->resize(500, 185);
 }

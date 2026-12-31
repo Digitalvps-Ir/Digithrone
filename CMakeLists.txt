@@ -50,6 +50,13 @@ if (WIN32 AND DIGITHRONE_SYSTEM_PROXY_SMOKE)
     target_include_directories(DigiThroneUpdateChecksumSmoke PRIVATE "${CMAKE_SOURCE_DIR}")
     target_link_libraries(DigiThroneUpdateChecksumSmoke PRIVATE Qt6::Core)
     set_target_properties(DigiThroneUpdateChecksumSmoke PROPERTIES CXX_STANDARD 20)
+    add_executable(DigiThroneConnectionModelSmoke
+        script/connection_model_perf.cpp
+        include/ui/utils/ConnectionsTreeModel.h
+        src/ui/utils/ConnectionsTreeModel.cpp)
+    target_include_directories(DigiThroneConnectionModelSmoke PRIVATE "${CMAKE_SOURCE_DIR}")
+    target_link_libraries(DigiThroneConnectionModelSmoke PRIVATE Qt6::Widgets Qt6::Network)
+    set_target_properties(DigiThroneConnectionModelSmoke PROPERTIES AUTOMOC ON CXX_STANDARD 20)
 endif()
 
 include("cmake/nkr.cmake")
