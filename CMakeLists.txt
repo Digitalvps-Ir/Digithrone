@@ -907,6 +907,7 @@ set(ENGINE_SOURCES
         include/engine/autoselector/AutoSelectorController.h
         src/engine/autoselector/AutoSelectorController.cpp
         include/engine/connection/ConnectionManager.h
+        include/engine/connection/GuiTunResume.h
         src/engine/connection/ConnectionManager.cpp
         src/engine/connection/ConnectionModes.cpp
         include/engine/connection/EngineState.h

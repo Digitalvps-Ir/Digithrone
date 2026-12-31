@@ -8,6 +8,7 @@
 
 #include "include/engine/EngineTypes.h"
 #include "include/engine/RuntimeOptions.h"
+#include "include/engine/connection/GuiTunResume.h"
 
 namespace Configs {
     class Profile;
@@ -56,6 +57,9 @@ namespace Engine {
 
         // KnownAdmin() when known; otherwise options.blockingPrivilegeCheck && IsAdmin().
         bool tunPrivileged();
+
+        GuiTunResume::Ticket requestGuiTunGrant() { return m_guiTunResume.requestGrant(); }
+        void finishGuiTunGrant(GuiTunResume::Ticket ticket, bool success) { m_guiTunResume.finishGrant(ticket, success); }
 
         // A remembered Tun the boot could not restore; cleared by a Tun disable or a successful enable.
         bool tunRestoreHeld() const { return m_tunRestoreHeld; }
@@ -150,6 +154,7 @@ namespace Engine {
         bool m_killSwitchWasArmed = false;
 
         RuntimeOptions m_options;
+        GuiTunResume m_guiTunResume;
         bool m_tunRestoreHeld = false;
         QString m_tunBlockedCache;
         // The inputs m_tunBlockedCache was computed from (Tun CIDR and probed DNS port); a change recomputes it.

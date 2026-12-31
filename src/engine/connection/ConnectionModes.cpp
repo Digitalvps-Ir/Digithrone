@@ -181,6 +181,7 @@ namespace Engine {
         }
 #endif
         const auto &settings = Configs::dataManager->settingsRepo;
+        if (!enable) m_guiTunResume.cancel();
         if (!enable && std::exchange(m_tunRestoreHeld, false)) {
             // A held restore left spmode_vpn off, so the early return below would keep the remembered Tun for the next boot.
             if (change.save) {

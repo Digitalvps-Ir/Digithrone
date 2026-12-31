@@ -296,7 +296,9 @@ bool MainWindow::requestCorePrivileges(bool confirmed) {
             box.exec();
             if (box.clickedButton() != grant) return false;
         }
-        Sys::CoreElevation::GrantAsync(this, [this](int code) {
+        const auto ticket = connection()->requestGuiTunGrant();
+        Sys::CoreElevation::GrantAsync(this, [this, ticket](int code) {
+            connection()->finishGuiTunGrant(ticket, code == Sys::CoreElevation::HelperOk);
             const auto result = Sys::CoreElevation::ResultText(code);
             if (code == Sys::CoreElevation::HelperOk) {
                 LOG_INFO("core elevation grant: " + result);

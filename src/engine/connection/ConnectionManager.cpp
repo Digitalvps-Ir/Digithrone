@@ -8,6 +8,7 @@
 #include "include/sys/KillSwitch.hpp"
 
 #include <memory>
+#include <utility>
 
 namespace Engine {
     ConnectionManager::ConnectionManager(EnginePolicy *policy, CoreSupervisor *coreSupervisor, StatsService *stats,
@@ -77,12 +78,26 @@ namespace Engine {
                                 .arg(tunHoldWhy));
             }
         } else {
+            const auto revision = startIntentRevision();
+            const int retry = m_guiTunResume.take(profileId, revision);
+            if (retry >= 0) profileId = retry;
+            const bool forced = std::exchange(settings->flag_restart_tun_on, false);
+            const bool wantTun = forced || retry >= 0 || (settings->remember_enable && settings->remember_tun);
+            if (wantTun) {
+                m_guiTunResume.begin(profileId, revision);
+                // The grant retry is noninteractive. Never loop on a failed UAC grant.
+                setTun(true, ModeChange{.save = forced || retry >= 0, .interactive = retry < 0, .restart = false});
+                m_guiTunResume.endAttempt();
+            }
+            if (!GuiTunResume::mayDispatch(wantTun, settings->spmode_vpn, revision == startIntentRevision())) {
+                MW_show_log(QStringLiteral("[Tun] Automatic connection paused. Enable Tun and start the profile to retry."));
+                // Consume any queued start without opening a proxy-only connection.
+                m_coordinator->takeCoreStart(-1, false, {});
+                emit statusChanged();
+                return;
+            }
             if (settings->remember_enable && settings->remember_system_proxy) {
                 setSystemProxy(true, ModeChange{.save = false});
-            }
-            if ((settings->remember_enable && settings->remember_tun) || settings->flag_restart_tun_on) {
-                setTun(true, ModeChange{.save = settings->flag_restart_tun_on});
-                settings->flag_restart_tun_on = false;
             }
         }
         m_coordinator->takeCoreStart(profileId, m_tunRestoreHeld, tunHoldWhy);

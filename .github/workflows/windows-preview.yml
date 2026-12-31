@@ -146,6 +146,10 @@ jobs:
           @if errorlevel 1 exit /b 1
           @cl /nologo /std:c++20 /EHsc /utf-8 /DUNICODE /D_UNICODE /DNOMINMAX /D_WIN32_WINNT=0x600 /I. script\ras_smoke.cpp /Fe:build\ras_smoke.exe /link rasapi32.lib iphlpapi.lib shell32.lib ole32.lib advapi32.lib ws2_32.lib
           @if errorlevel 1 exit /b 1
+          @cl /nologo /std:c++20 /EHsc /W4 /WX /I. script\gui_tun_resume.cpp /Fe:build\gui_tun_resume.exe
+          @if errorlevel 1 exit /b 1
+          @build\gui_tun_resume.exe
+          @if errorlevel 1 exit /b 1
           @build\ras_smoke.exe
           @if errorlevel 1 exit /b 1
           @cl /nologo /std:c++20 /EHsc /utf-8 /DUNICODE /D_UNICODE /DNOMINMAX /D_WIN32_WINNT=0x600 /I. script\ras_lifecycle.cpp /Fe:build\ras_lifecycle.exe /link rasapi32.lib iphlpapi.lib shell32.lib ole32.lib advapi32.lib ws2_32.lib
