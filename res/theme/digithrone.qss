@@ -28,13 +28,13 @@ QListWidget#settingsNavigation::item:selected { background: #27272a; color: #faf
 
 /* ---------- Header / brand ---------- */
 QWidget#headerBar {
-    background: #0f0f12;
-    border: 1px solid #27272a;
-    border-radius: 12px;
+    background: #131419; border: 1px solid #2b2c33; border-radius: 10px;
 }
 QLabel#brandIcon { background: transparent; border: none; padding: 2px; }
 QLabel#brandWordmark { font-size: 14pt; font-weight: 600; color: #fafafa; }
-QLabel#brandTagline { font-size: 8.5pt; color: #a1a1aa; }
+QLabel#brandTagline {
+    font-size: 8.5pt; color: #b0b1bd;
+}
 QLabel#headerStatusDot {
     min-width: 10px; max-width: 10px;
     min-height: 10px; max-height: 10px;
@@ -46,17 +46,15 @@ QLabel#headerStatusDot[working="true"] { background-color: #f59e0b; }
 
 /* ---------- Connection strip ---------- */
 QFrame#connectionStrip {
-    background: #0f0f12;
-    border: 1px solid #27272a;
-    border-radius: 12px;
+    background: #131419; border: 1px solid #2b2c33; border-radius: 10px;
 }
 QFrame#connectionStrip[state="running"] {
-    border-color: #f43f5e;
-    background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #170b0f, stop:0.5 #0f0f12, stop:1 #0f0f12);
+    border-color: #265049;
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #122621, stop:1 #131419);
 }
 QFrame#connectionStrip[state="connecting"] {
-    border-color: #f59e0b;
-    background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #17120a, stop:0.5 #0f0f12, stop:1 #0f0f12);
+    border-color: #584326;
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #291f12, stop:1 #131419);
 }
 QTextBrowser#data_view {
     background: transparent;
@@ -93,13 +91,8 @@ QToolButton::menu-indicator {
 QToolButton#toolButton_program, QToolButton#toolButton_preferences,
 QToolButton#toolButton_testing, QToolButton#toolButton_routing,
 QToolButton#toolButton_tools {
-    background: #18181b;
-    border: 1px solid #27272a;
-    border-radius: 8px;
-    padding: 5px 25px 5px 9px;
-    min-height: 23px;
-    font-weight: 600;
-    color: #e4e4e7;
+    background: transparent; border: 1px solid transparent; border-radius: 6px;
+    padding: 4px 25px 4px 9px; min-height: 22px; color: #f5f5f7; font-weight: 500;
 }
 QToolButton#toolButton_program:hover, QToolButton#toolButton_preferences:hover,
 QToolButton#toolButton_testing:hover, QToolButton#toolButton_routing:hover,
@@ -107,9 +100,7 @@ QToolButton#toolButton_tools:hover,
 QToolButton#toolButton_program:open, QToolButton#toolButton_preferences:open,
 QToolButton#toolButton_testing:open, QToolButton#toolButton_routing:open,
 QToolButton#toolButton_tools:open {
-    background: #27272a;
-    border-color: #3f3f46;
-    color: #fafafa;
+    background: #202127; border-color: #2b2c33; color: #f5f5f7;
 }
 /* The three-dot menu badge is a positioned child label, so RTL keeps the same spacing. */
 QToolButton#toolButton_program::menu-indicator, QToolButton#toolButton_preferences::menu-indicator,
@@ -117,7 +108,7 @@ QToolButton#toolButton_testing::menu-indicator, QToolButton#toolButton_routing::
 QToolButton#toolButton_tools::menu-indicator { image: none; width: 0px; }
 QToolButton#toolButton_program[rtl="true"], QToolButton#toolButton_preferences[rtl="true"],
 QToolButton#toolButton_testing[rtl="true"], QToolButton#toolButton_routing[rtl="true"],
-QToolButton#toolButton_tools[rtl="true"] { padding: 5px 9px 5px 25px; }
+QToolButton#toolButton_tools[rtl="true"] { padding: 4px 9px 4px 25px; }
 QLabel#navMenuBadge { background: transparent; border: none; }
 
 /* Theme and language switches in the header */
@@ -289,10 +280,8 @@ QTabBar::tab {
 }
 QTabWidget#tabWidget QTabBar::tab,
 QTabWidget#stats_widget QTabBar::tab {
-    min-height: 22px;
-    padding: 4px 11px;
-    border-top-left-radius: 6px;
-    border-top-right-radius: 6px;
+    min-height: 22px; padding: 4px 11px; margin: 0px 2px 3px 2px;
+    border: 1px solid transparent; border-radius: 7px; color: #b0b1bd; font-weight: 500;
 }
 QTabBar::tab:selected {
     color: #fafafa;
@@ -300,6 +289,15 @@ QTabBar::tab:selected {
     border-bottom: 2px solid #f43f5e;
 }
 QTabBar::tab:!selected:hover { background: #18181b; color: #e4e4e7; }
+QTabWidget#tabWidget QTabBar::tab:!selected:hover,
+QTabWidget#stats_widget QTabBar::tab:!selected:hover { background: #202127; color: #f5f5f7; }
+QTabWidget#tabWidget QTabBar::tab:selected,
+QTabWidget#stats_widget QTabBar::tab:selected { background: #321e28; color: #ffb3c1; border: 1px solid transparent; }
+QTabWidget#tabWidget QTabBar::tab:selected:focus,
+QTabWidget#stats_widget QTabBar::tab:selected:focus { border-color: #fb7185; }
+QTabWidget#tabWidget QTabBar::tab:disabled,
+QTabWidget#stats_widget QTabBar::tab:disabled { color: #777986; }
+QWidget#headerBar QToolButton:focus { border-color: #fb7185; }
 QTabBar::tab:disabled { color: #52525b; }
 
 /* Main panes own the card frame; their content views fill it without a second border. */
@@ -338,13 +336,8 @@ QTableCornerButton::section {
 }
 QHeaderView { background: transparent; }
 QHeaderView::section {
-    background: #121215;
-    color: #a1a1aa;
-    border: none;
-    border-bottom: 1px solid #27272a;
-    padding: 6px 9px;
-    font-size: 9pt;
-    font-weight: 600;
+    background: #131419; color: #b0b1bd; border: none; border-bottom: 1px solid #2b2c33;
+    padding: 5px 9px; font-size: 9pt; font-weight: 500;
 }
 QHeaderView::section:hover { background: #18181b; color: #fafafa; }
 
@@ -356,18 +349,13 @@ QTabWidget#tabWidget QTableView#profilesTableView {
     selection-background-color: #2a1119;
     selection-color: #fecdd3;
 }
-QTableView#profilesTableView::item { padding: 4px 8px; }
+QTableView#profilesTableView::item { padding: 3px 8px; }
 QTableView#profilesTableView::item:hover { background: #18181b; }
 QTableView#profilesTableView::item:selected { background: #2a1119; color: #fecdd3; }
 QTableView#profilesTableView::item:selected:hover { background: #35151f; color: #ffe4e6; }
 QTableView#profilesTableView QHeaderView::section {
-    background: #121215;
-    color: #a1a1aa;
-    border: none;
-    border-bottom: 1px solid #27272a;
-    padding: 6px 9px;
-    font-size: 9pt;
-    font-weight: 600;
+    background: #131419; color: #b0b1bd; border: none; border-bottom: 1px solid #2b2c33;
+    padding: 5px 9px; font-size: 9pt; font-weight: 500;
 }
 QTableView#profilesTableView QHeaderView::section:hover { background: #18181b; color: #fafafa; }
 
@@ -547,21 +535,14 @@ QWidget#logToolbar { background: transparent; }
 
 /* ---------- Split tunneling ---------- */
 QToolButton#toolButton_split {
-    background: #18181b;
-    border: 1px solid #27272a;
-    border-radius: 10px;
-    padding: 6px 12px;
-    min-height: 24px;
-    font-weight: 600;
-    color: #e4e4e7;
+    background: #131419; border: 1px solid #2b2c33; border-radius: 8px;
+    padding: 4px 10px; min-height: 22px; color: #f5f5f7; font-weight: 500;
 }
 QToolButton#toolButton_split:hover { background: #27272a; border-color: #3f3f46; color: #fafafa; }
 QToolButton#toolButton_split:pressed { background: #3f3f46; }
 QToolButton#toolButton_split:focus { border-color: #f43f5e; }
 QToolButton#toolButton_split[active="true"] {
-    background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 #4c0519, stop:1 #26090f);
-    border-color: #f43f5e;
-    color: #fecdd3;
+    background: #321e28; border-color: #fb7185; color: #ffb3c1;
 }
 QToolButton#toolButton_split[active="true"]:hover { background: #5c0a1e; border-color: #fb7185; color: #ffe4e6; }
 

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QCheckBox>
+#include <QVariantAnimation>
 
 class ConnectionModeControl final : public QCheckBox {
 public:
@@ -12,4 +13,9 @@ public:
 protected:
     bool hitButton(const QPoint &position) const override;
     void paintEvent(QPaintEvent *event) override;
+    void hideEvent(QHideEvent *event) override;
+
+private:
+    QVariantAnimation slide;
+    qreal position = 0;
 };

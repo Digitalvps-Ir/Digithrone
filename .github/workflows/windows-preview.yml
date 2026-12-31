@@ -156,6 +156,10 @@ jobs:
           @if errorlevel 1 exit /b 1
           @build\ras_create.exe
           @if errorlevel 1 exit /b 1
+          @cmake --build build --target DigiThroneControlsSmoke --parallel 3
+          @if errorlevel 1 exit /b 1
+          @build\DigiThroneControlsSmoke.exe
+          @if errorlevel 1 exit /b 1
           @cmake --build build --target DigiThroneConnectionModelSmoke --parallel 3
           @if errorlevel 1 exit /b 1
           @build\DigiThroneConnectionModelSmoke.exe
@@ -418,6 +422,12 @@ jobs:
             "$zip  DigiThrone-Windows-x64.zip"
             "$setup  DigiThrone-Setup-x64.exe"
           ) | Set-Content -LiteralPath out/SHA256SUMS -Encoding ascii
+      - name: Keep the isolated Qt control renders
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-controls-${{ github.run_number }}
+          path: build/controls-*.png
+          if-no-files-found: error
       - name: Keep the Windows preview for review
         uses: actions/upload-artifact@v4
         with:

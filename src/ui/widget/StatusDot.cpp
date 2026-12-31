@@ -1,4 +1,5 @@
 #include "include/ui/widget/StatusDot.hpp"
+#include "include/ui/utils/MotionPrefs.h"
 
 #include <cmath>
 
@@ -49,7 +50,7 @@ QColor StatusDot::accentColor() const {
 }
 
 void StatusDot::syncAnimation() {
-    const bool active = m_motionEnabled && m_shown && (m_running || m_working);
+    const bool active = m_motionEnabled && m_shown && (m_running || m_working) && MotionPrefs::enabled();
     if (!active) {
         if (m_anim->state() != QAbstractAnimation::Stopped) m_anim->stop();
         if (m_phase != 0.0) {
@@ -58,9 +59,10 @@ void StatusDot::syncAnimation() {
         }
         return;
     }
-    // Connecting uses a quick expanding ring; running uses a slow, smooth breath.
+    // Keep motion continuous only while connecting. A confirmed connection settles.
     m_anim->stop();
-    m_anim->setDuration(m_working ? 950 : 2600);
+    m_anim->setLoopCount(m_working ? -1 : 1);
+    m_anim->setDuration(m_working ? 960 : 780);
     m_anim->setEasingCurve(m_working ? QEasingCurve::Linear : QEasingCurve::InOutSine);
     m_anim->start();
 }
