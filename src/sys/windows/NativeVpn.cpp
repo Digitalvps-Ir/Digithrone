@@ -7,6 +7,7 @@
 #include <ras.h>
 #include <raserror.h>
 #include <algorithm>
+#include <atomic>
 #include <cstring>
 #include <memory>
 
@@ -139,7 +140,17 @@ namespace {
         std::sort(lines.begin(), lines.end());
         return true;
     }
-    void WINAPI notify(RASCONNSTATE, DWORD) {} // Asynchronous dial; poll on the main thread.
+    // RAS may release a failed connection before the next UI poll. Retain the
+    // first error, scoped to this dial so late callbacks cannot affect a retry.
+    DWORD generation = 0;
+    std::atomic<ULONGLONG> notification{0};
+    DWORD WINAPI notify(ULONG_PTR id, DWORD, HRASCONN, UINT, RASCONNSTATE, DWORD error, DWORD) {
+        if (error) {
+            ULONGLONG expected = static_cast<ULONGLONG>(id) << 32;
+            notification.compare_exchange_strong(expected, expected | error);
+        }
+        return TRUE;
+    }
     Result fail(Result why, DWORD error = 0) {
         last = why;
         code = error;
@@ -292,7 +303,10 @@ Result dial(const Entry &entry) {
     RASDIALEXTENSIONS options{};
     options.dwSize = sizeof(options);
     options.dwfOptions = RDEOPT_DisableReconnect | RDEOPT_DisableReconnectUI | RDEOPT_DisableConnectedUI;
-    rc = RasDialW(&options, path.c_str(), &params, 0, reinterpret_cast<void *>(&notify), &owned);
+    if (++generation == 0) ++generation;
+    params.dwCallbackId = generation;
+    notification.store(static_cast<ULONGLONG>(generation) << 32);
+    rc = RasDialW(&options, path.c_str(), &params, 2, reinterpret_cast<void *>(&notify), &owned);
     SecureZeroMemory(&params, sizeof(params));
     if (rc || !owned) {
         code = rc;
@@ -340,7 +354,8 @@ void poll() {
     }
     if (rc || info.dwError || info.rasconnstate == RASCS_Disconnected) {
         last = Result::Error;
-        code = rc ? rc : info.dwError;
+        const auto firstError = static_cast<DWORD>(notification.load());
+        code = firstError ? firstError : (rc ? rc : info.dwError);
         disconnect();
     } else if (info.rasconnstate == RASCS_Connected) {
         state = Phase::Connected;

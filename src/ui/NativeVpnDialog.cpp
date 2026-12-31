@@ -113,7 +113,11 @@ namespace {
         case Result::MissingCredentials: return QObject::tr("Save this profile’s credentials in Windows VPN first.");
         case Result::Busy: return QObject::tr("Another VPN, proxy, profile or unavailable network state prevents a safe start.");
         case Result::Policy: return QObject::tr("Profile changed or IPsec unavailable. Refresh the list and check Windows VPN.");
-        case Result::Error: return QObject::tr("Windows VPN ended. RAS code %1.").arg(errorCode());
+        case Result::Error:
+            if (errorCode() == 691) return QObject::tr("Windows rejected VPN authentication. Check your credentials and the server policy (691).");
+            if (errorCode() == 6 || errorCode() == 668 || !errorCode())
+                return QObject::tr("Windows ended the VPN session. Check the network after a change or resume, then reconnect.");
+            return QObject::tr("Windows VPN ended. RAS code %1.").arg(errorCode());
         case Result::Timeout: return QObject::tr("Windows VPN timed out.");
         case Result::Changed: return QObject::tr("Network state restored.");
         case Result::Ok: return QObject::tr("Disconnected");

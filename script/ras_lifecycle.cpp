@@ -20,6 +20,7 @@ static DWORD savedParams(LPCWSTR path, LPRASDIALPARAMSW p, LPBOOL saved) {
 }
 static DWORD startDial(LPRASDIALEXTENSIONS opts, LPCWSTR path, LPRASDIALPARAMSW p, DWORD type, LPVOID callback, LPHRASCONN h) {
     CHECK(testPhonebook == path && *h == nullptr && (opts->dwfOptions & RDEOPT_DisableReconnect));
+    CHECK(type == 2 && callback && p->dwCallbackId);
     if (realTransport) return RasDialW(opts, path, p, type, callback, h);
     ended = false;
     *h = fake;
@@ -98,11 +99,19 @@ int main(int argc, char **argv) {
             reported = i==1 ? 691 : 0;
             delayed = i==2;
             CHECK(dial(item)==(reject ? Result::Error : Result::Ok));
+            notify(generation - 1, 0, fake, 0, RASCS_Disconnected, 619, 0);
+            CHECK(static_cast<DWORD>(notification.load()) == 0);
+            if (i == 1) {
+                notify(generation, 0, fake, 0, RASCS_Disconnected, 691, 0);
+                notify(generation, 0, fake, 0, RASCS_Disconnected, 618, 0);
+                reported = 618;
+            }
             CHECK(reserved() && !claimCore() && dial(item)==Result::Busy);
             if (i==3) since -= 61000;
             if (i>=4) progress = RASCS_Connected;
             poll();
             if (i>=4) CHECK(phase()==Phase::Connected && !claimCore());
+            if (i == 1) CHECK(errorCode() == 691);
             if (i==5) baseline.push_back("simulated external change");
             if (i==6) shutdown();
             disconnect();
