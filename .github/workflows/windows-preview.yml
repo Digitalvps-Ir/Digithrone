@@ -509,6 +509,21 @@ jobs:
             ${{ runner.temp }}/release/DigiThrone-Windows-x64.zip
             ${{ runner.temp }}/release/DigiThrone-Setup-x64.exe
             ${{ runner.temp }}/release/SHA256SUMS
+      - name: Verify each attestation before publishing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for file in DigiThrone-Windows-x64.zip DigiThrone-Setup-x64.exe SHA256SUMS; do
+            for delay in 0 5 10 20 40; do
+              sleep "$delay"
+              if gh attestation verify "$RUNNER_TEMP/release/$file" --repo "$GITHUB_REPOSITORY" \
+                --source-ref "$GITHUB_REF" --source-digest "$GITHUB_SHA" \
+                --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/windows-preview.yml"; then
+                break
+              fi
+              if [[ "$delay" == 40 ]]; then exit 1; fi
+            done
+          done
       - name: Publish tested stable release
         env:
           GH_TOKEN: ${{ github.token }}
