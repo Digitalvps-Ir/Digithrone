@@ -30,3 +30,11 @@
 @media(max-width:1050px){.Pulse .list .search{width:100%;margin:8px 0}.Pulse .list .title{flex-wrap:wrap}.Pulse #groups{max-width:105px}}
 .Pulse #groups{padding:0 10px;line-height:normal;height:32px}.Pulse .server{min-height:clamp(35px,4.95vh,46px)}.Pulse .server.heads{min-height:34px}.Pulse .list{padding-block:12px}.Pulse article{padding-block:14px}.Pulse .quick .chips .locked{cursor:not-allowed}.Pulse .dialog .chips button{min-width:60px}.Pulse .dialog .scroll{padding:17px}
 .Pulse .dialog .chips{flex-wrap:wrap}.Pulse .dialog .chips button{min-width:80px}.Pulse .chosenName{flex-wrap:wrap}.Pulse .chosenName .badge{font-size:11px}.Pulse .list .server.heads{background:var(--panel)}.Pulse .quick .chips,.Pulse .quick .controls{min-width:0}.Pulse .quick{min-width:0}.Pulse .quick .chips button{min-width:0}
+#edit label{display:grid;gap:6px;margin:10px 0;font-size:13px}
+#edit input,#edit select,#edit textarea,.pref select{width:100%;border:1px solid var(--line,#8994a6);border-radius:8px;padding:8px;color:inherit;background:transparent;font:inherit}
+#edit textarea{min-height:110px;font:12px Consolas,monospace}
+#edit #endpoint:not([hidden]){display:grid;grid-template-columns:2fr 1fr;gap:10px}
+#edit [hidden],.pref[hidden]{display:none!important}
+#edit .chips{margin-top:16px}
+.pref select{width:auto}
+#edit option,.pref option{color:CanvasText;background:Canvas}

@@ -25,7 +25,7 @@ function plot(){
 function render(){
  document.body.className='Pulse'+(light?' light':'')
  if(!model||offline){$('#app').innerHTML='<p style="margin:auto">'+(offline?'ارتباط با بخش محلی قطع شد. برنامه را دوباره باز کنید.':'در حال خواندن پروفایل‌ها…')+'</p>';return}
- if(!profiles.length){$('#app').innerHTML='<p style="margin:auto">ابتدا یک پروفایل در DigiThrone اضافه کنید و Pulse را دوباره باز کنید.</p>';return}
+ if(!profiles.length){$('#app').innerHTML='<div style="margin:auto">'+B('new','افزودن پروفایل','primary')+B('settings','تنظیمات')+'</div>';return}
  let p=P(),swap=active!=null&&picked!==active
  $('#app').innerHTML=`<header>${brand()}<i class="sep"></i><strong>Pulse</strong><div class="grow"></div><small>${model.blocked?'حالت محلی · شبکه در حال استفاده':'هستهٔ مستقل'}</small>${ib('log','terminal','گزارش اتصال')}${ib('theme',light?'moon':'sun','ظاهر')}${ib('settings','settings','تنظیمات')}</header>
  <article><div class="pulseTop"><section class="quick panel"><div class="live"><em class="${active==null?'off':''}"></em><b>${active==null?'قطع':swap?'متصل به '+esc(A().name):'متصل'}</b><div class="grow"></div><bdi id="timer"></bdi></div>
@@ -34,7 +34,7 @@ function render(){
  <div class="chips">${['local','system','tun'].map((m,i)=>B('mode:'+m,['فقط محلی','پروکسی سیستم','TUN'][i],m===mode?'on':model.blocked&&i?'locked':'')).join('')}</div>
  <div class="controls">${B('connect',I('power')+' '+(busy?'در حال بررسی…':swap?'تغییر سرور':active==null?'اتصال':'قطع اتصال'),'primary connect')}${swap?B('stop','قطع','soft'):''}</div></section>
  <section class="panel plot"><div class="title"><h2>ترافیک Pulse</h2><div class="grow"></div><bdi>${port?'127.0.0.1:'+port:'—'}</bdi></div><div id="speed"></div><div id="plot"></div></section></div>
- <section class="panel list"><div class="title"><h2>پروفایل‌ها</h2>${badge(profiles.length)}<select id="groups" aria-label="گروه"><option value="">همهٔ گروه‌ها</option>${[...new Set(profiles.map(p=>p.group))].map(g=>'<option '+(g===groupFilter?'selected':'')+'>'+esc(g)+'</option>').join('')}</select><div class="grow"></div>${B('test',I('gauge')+' تست همه','soft')}</div>
+ <section class="panel list"><div class="title"><h2>پروفایل‌ها</h2>${badge(profiles.length)}${ib('new','plus','افزودن پروفایل')}${ib('inspect:'+p.id,'sliders-horizontal','ویرایش پروفایل انتخاب‌شده')}<select id="groups" aria-label="گروه"><option value="">همهٔ گروه‌ها</option>${[...new Set(profiles.map(p=>p.group))].map(g=>'<option '+(g===groupFilter?'selected':'')+'>'+esc(g)+'</option>').join('')}</select><div class="grow"></div>${B('test',I('gauge')+' تست همه','soft')}</div>
  <div class="search">${I('search')}<input id="query" placeholder="جستجوی پروفایل" value="${esc(search)}"></div>
  <div class="tableWrap"><div class="server heads"><span>نام</span><span>گروه</span><span>پروتکل</span>${labels.map((l,i)=>B('sort:'+i,l+(metrics[i]===sort?(asc===1?' ↑':' ↓'):''))).join('')}<span></span></div><div id="rows">${list()}</div></div></section></article>
  <footer>${p.type==="wireguard"&&mode==="local"&&model.settings["wg_"+p.id]==="true"?"DoH این پروفایل از مسیر ویندوز و خارج از WireGuard ارسال می‌شود":"۱۰ درخواست ICMP به میزبان هر پروفایل · جیتر میانگین اختلاف پینگ‌های متوالی است"}<div class="grow"></div><span id="status"></span></footer>`
@@ -44,14 +44,15 @@ function tick(){if($('#timer'))$('#timer').textContent=active==null?'':new Date(
 const captions={test_concurrent:'تست هم‌زمان',url_test_timeout_ms:'مهلت اتصال (ms)',vpn_mtu:'MTU تونل',dns_cache_capacity:'ظرفیت کش DNS',vpn_strict_route:'مسیریابی سخت‌گیرانه',vpn_ipv6:'IPv6 تونل',enable_dns_routing:'مسیریابی DNS',dns_disable_cache:'غیرفعال‌سازی کش DNS',dns_reverse_mapping:'نگاشت معکوس',dns_optimistic:'کش خوش‌بینانه',remote_dns_disable_ipv6:'غیرفعال کردن IPv6 در DNS راه‌دور',direct_dns_disable_ipv6:'غیرفعال کردن IPv6 در DNS مستقیم',enable_tun_routing:'قواعد مسیریابی تونل',vpn_auto_redirect:'هدایت خودکار',split_tunnel_dns:'تفکیک DNS',traffic_graph_smooth:'نمودار هموار',enable_stats:'ثبت آمار',dns_use_hosts:'فایل hosts',disable_private_range_bypass:'غیرفعال کردن استثنای شبکه‌های خصوصی',disable_traffic_aggregation:'توقف تجمیع ترافیک',xray_mux_default_on:'Xray Mux',mux_default_on:'Multiplex',ui_animations:'حرکت رابط'}
 let requested=null,events=[],mode='local',section=0,groupFilter=''
 function setting(k,label){
- let v=model.settings[k],range=model.limits[k]
+ let v=model.settings[k],range=model.limits[k],opts=model.choices?.[k]
+ if(opts)return '<label class="pref">'+esc(k)+'<select data-pref="'+esc(k)+'">'+options(Object.fromEntries([...new Set([v,...opts])].map(x=>[x,x])),v)+'</select></label>'
  return `<label class="pref"><span>${esc(label||captions[k]||k)}<small dir="ltr">${esc(k)}</small></span>${range?'<input type="number" min="'+range[0]+'" max="'+range[1]+'" value="'+esc(v)+'" data-pref="'+k+'">':'<input type="checkbox" data-pref="'+k+'" '+(v==='true'?'checked':'')+'>'}</label>`
 }
 function show(){
- let items=Object.keys(captions).filter(k=>k in model.settings)
+ let items=[...new Set([...Object.keys(captions),...model.switches,...Object.keys(model.limits),...Object.keys(model.choices||{})])].filter(k=>k in model.settings)
  let groups=[items.filter(k=>/test|timeout|stats|traffic|animations/.test(k)),items.filter(k=>k.includes('dns')),items.filter(k=>!/dns|test|timeout|stats|traffic|animations/.test(k))]
- let body=section===5?events.map(x=>'<p>'+esc(x)+'</p>').join('')||'هنوز اتصالی ثبت نشده':section===6?model.routeInfo.map(x=>'<div class="pref"><span>مسیر '+x.id+' · '+(x.raw?'Raw':'Rules')+' · '+x.rules+' قانون</span>'+(model.settings.current_route_id==x.id?'فعال':'')+'</div>').join(''):section===3?profiles.filter(p=>p.type==='wireguard').map(p=>setting('wg_'+p.id,p.name)).join('')+'<p>در حالت محلی، گزینهٔ روشن یعنی ارسال DoH رمزگذاری‌شده از مسیر فعلی ویندوز، بیرون از WireGuard. خاموش یعنی ارسال از خود تونل.</p>':section===4?'<input id="findSet" placeholder="جستجوی کلید"><div dir="ltr">'+model.keys.map(k=>'<div class="pref">'+esc(k)+'<small>'+esc(model.settings[k]??'•••')+'</small></div>').join('')+'</div>':groups[section].map(k=>setting(k)).join('')
- $('#overlay').innerHTML=`<div class="veil"><div class="dialog"><div class="title"><h2>تنظیمات Pulse</h2><div class="grow"></div>${ib('close','x','بستن')}</div><div class="scroll"><div class="chips">${['عمومی','DNS','هسته','WireGuard','همه','گزارش','مسیرها'].map((t,i)=>B('tab:'+i,t,i===section?'on':'')).join('')}</div><p>${model.count} تنظیم · ${model.groups} گروه · ${model.routes} مسیر · تغییرات فقط برای Pulse ذخیره می‌شوند. تنظیمات هسته در اجرای بعدی حالت سیستمی اعمال می‌شوند.</p>${body}</div></div></div>`
+ let body=section===5?events.map(x=>'<p>'+esc(x)+'</p>').join('')||'هنوز اتصالی ثبت نشده':section===6?model.routeInfo.map(x=>'<div class="pref"><span>مسیر '+esc(x.name||x.id)+' · '+(x.raw?'Raw':'Rules')+' · '+x.rules+' قانون</span>'+(x.raw?B('rules:'+x.id,'قواعد Pulse'):'')+(model.settings.current_route_id==x.id?'فعال':B('route:'+x.id,'انتخاب'))+'</div>').join(''):section===3?profiles.filter(p=>p.type==='wireguard').map(p=>setting('wg_'+p.id,p.name)).join('')+'<p>در حالت محلی، گزینهٔ روشن یعنی ارسال DoH رمزگذاری‌شده از مسیر فعلی ویندوز، بیرون از WireGuard. خاموش یعنی ارسال از خود تونل.</p>':section===4?'<input id="findSet" placeholder="جستجوی کلید"><div dir="ltr">'+model.keys.map(k=>items.includes(k)?setting(k):'<div class="pref">'+esc(k)+'<small>'+esc(model.settings[k]??'•••')+'</small></div>').join('')+'</div>':groups[section].map(k=>setting(k)).join('')
+ $('#overlay').innerHTML=`<div class="veil"><div class="dialog"><div class="title"><h2>تنظیمات Pulse</h2><div class="grow"></div>${ib('close','x','بستن')}</div><div class="scroll"><div class="chips">${['عمومی','DNS','هسته','WireGuard','همه','گزارش','مسیرها'].map((t,i)=>B('tab:'+i,t,i===section?'on':'')).join('')}</div><p>${model.count} تنظیم · ${model.groups} گروه · ${model.routes} مسیر · تغییرات فقط برای Pulse ذخیره می‌شوند. تنظیمات هسته در اجرای بعدی حالت سیستمی اعمال می‌شوند.</p>${section===4?(model.modified||[]).map(id=>B('restore:'+id,'بازگردانی پروفایل اصلی '+id)).join(''):''}${body}</div></div></div>`
 }
 document.onchange=e=>{
  let t=e.target,k=t.dataset.pref
@@ -65,6 +66,7 @@ document.onkeydown=e=>{if(e.key==='Escape')$('#overlay').innerHTML=''}
 document.onclick=e=>{
  let a=e.target.closest('[data-a]')?.dataset.a;if(!a)return
  let [op,n]=a.split(':'),id=Number(n)
+ if(editorAction(op,id))return
  if(op==='close')return $('#overlay').innerHTML=''
  if(op==='tab'){section=id;return show()}
  if(op==='mode'){requested=null;
@@ -84,7 +86,20 @@ document.onclick=e=>{
 chrome.webview.addEventListener('message',e=>{
  let m=e.data
  if('blocked' in m){model.blocked=m.blocked;if(m.blocked){mode='local';toast('برای جلوگیری از تداخل، ابتدا از DigiThrone خارج شوید و پروکسی فعال را بررسی کنید')}else if(requested&&active==null&&!busy)mode=requested;requested=null}
- if(m.snapshot){model=m.snapshot;profiles=model.profiles;picked=profiles.find(p=>p.id===+model.settings.remember_id)?.id??profiles[0]?.id;if(profiles.length&&profiles.length<=32){profiles.forEach(p=>pending.add(p.id));send('test')}}
+ if(m.editor)return editForm(m.editor)
+ if(m.waitForIdle)return toast('آزمون یا اتصال Pulse هنوز فعال است')
+ if(m.fault==='workspace')return toast('عملیات انجام نشد. نوع پروفایل و مقادیر ورودی را بررسی کنید')
+ if(m.snapshot){model=m.snapshot;if('changed' in m){$('#overlay').innerHTML='';search=groupFilter='';toast('تغییر در Pulse ذخیره شد')}
+ if(model.skipped)toast('پروفایل اصلی تغییر کرده است. تغییرات ناسازگار اعمال نشد')
+ let prev=new Map(profiles.map(p=>[p.id,p]))
+ let changed=['rule','unrule','route'].includes(m.action)?null:m.changed
+ profiles=model.profiles
+ picked=profiles.find(p=>p.id===changed)?.id??profiles.find(p=>p.id===picked)?.id??profiles.find(p=>p.id===+model.settings.remember_id)?.id??profiles[0]?.id
+ for(let p of profiles){
+  let old=prev.get(p.id)
+  if(old&&p.id!==changed){for(let k of metrics)p[k]=old[k]}
+  else if(profiles.length<=32){pending.add(p.id);send('test:'+p.id)}
+ }}
  if(m.conflict){model.blocked=true;if(active==null)mode='local';busy=false;toast('برای جلوگیری از تداخل، حالت سیستم اجرا نشد')}
  if(m.saved){model.settings[m.saved]=m.value;render();toast('در Pulse ذخیره شد');return}
  if(m.rates){points.push(m.rates);points=points.slice(-60);plot();return}
@@ -93,7 +108,7 @@ chrome.webview.addEventListener('message',e=>{
  if('active' in m){busy=false;active=m.active;port=m.port;if(active!=null){A().check='HTTPS تأیید شد';events.unshift(new Date().toLocaleTimeString()+' · '+A().name+' · '+mode+' · HTTPS ✓')};start=Date.now();previous=null;points=[]}
  if(m.totals){let now=performance.now();if(previous){points.push(m.totals.map((v,i)=>Math.max(0,v-previous.v[i])*8/1000/Math.max(1,now-previous.t)));points=points.slice(-60)}previous={v:m.totals,t:now};plot();return}
  if('failure' in m){let row=profiles.find(p=>p.id===m.failure)
- if(row){row.check=m.handshake?'پاسخ WireGuard · بدون HTTPS':'HTTPS ناموفق';events.unshift(new Date().toLocaleTimeString()+' · '+row.name+' · '+row.check)}}
+ if(row){row.check=m.dnsError?(m.handshake?'پاسخ WireGuard · خطای DNS':'خطای DNS'):m.handshake?'پاسخ WireGuard · بدون HTTPS':'HTTPS ناموفق';events.unshift(new Date().toLocaleTimeString()+' · '+row.name+' · '+row.check)}}
  if('failure' in m||m.fault){if(m.fault==='stats'){previous=null;points=[];return plot()}if(m.fault==='save'){show();return toast('ذخیره نشد')}busy=false;toast('اتصال تأیید نشد')}
  if(m.offline)offline=true
  let focus=$('#query')===document.activeElement,pos=$('#query')?.selectionStart,scroll=$('.tableWrap')?.scrollTop;render();if(scroll)$('.tableWrap').scrollTop=scroll;if(focus){$('#query').focus();$('#query').setSelectionRange(pos,pos)}

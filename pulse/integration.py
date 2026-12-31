@@ -1,0 +1,50 @@
+"""Run a synthetic full IPC round trip against the packaged worker on Windows."""
+import base64, json, os, sqlite3, subprocess, tempfile
+from pathlib import Path
+with tempfile.TemporaryDirectory() as root:
+    config=Path(root)/'Programs/DigiThrone/config'
+    config.mkdir(parents=True)
+    file=config/'throne.db'
+    d=sqlite3.connect(file)
+    d.executescript("""
+    create table profiles(id integer primary key,name,type,gid,outbound_json,latency,ip_out,test_country,service_checks);
+    create table groups(id integer primary key,name,profiles_json);
+    insert into groups values(1,'Local','[]');
+    create table settings(key text primary key,value text);
+    insert into settings values('current_route_id','1'),('test_concurrent','1');
+    create table route_profiles(id integer primary key,name,is_raw,raw_route);
+    insert into route_profiles values(1,'Default',1,'{"rules":[],"final":-1}');
+    """)
+    d.close()
+    original=file.read_bytes()
+    def start():
+        return subprocess.Popen([Path(__file__).resolve().parent/'out/PulseBridge.exe'],stdin=-1,stdout=-1,text=True,env=dict(os.environ,LOCALAPPDATA=root))
+    def read():
+        obj=json.loads(p.stdout.readline())
+        assert not obj.get('fault') and not obj.get('offline'),obj.keys()
+        return obj
+    def send(**q):
+        print('workspace:'+base64.b64encode(json.dumps(q).encode()).decode(),file=p.stdin,flush=True)
+        return read()
+    p=start()
+    try:
+        assert not read()['snapshot']['profiles']
+        result=send(op='new',group=1,name='نمونه',kind='vmess',host='example.org',port=443,secret='00000000-0000-4000-8000-000000000001')
+        i=result['changed']
+        assert result['snapshot']['profiles'][0]['name']=='نمونه'
+        assert send(op='inspect',id=i)['editor']['port']==443
+        send(op='edit',id=i,group=1,name='Edited',host='example.net',port=8443)
+        send(op='rule',id=1,field='domain',value='example.net',via='proxy')
+    finally:
+        p.stdin.close();p.wait(timeout=10)
+    p=start()
+    try:
+        obj=read()['snapshot']
+        assert obj['profiles'][0]['name']=='Edited' and obj['routeInfo'][0]['rules']==1
+        assert send(op='inspect',id=i)['editor']['port']==8443
+        assert not send(op='remove',id=i)['snapshot']['profiles']
+        assert send(op='unrule',id=1,index=0)['snapshot']['routeInfo'][0]['rules']==0
+    finally:
+        p.stdin.close();p.wait(timeout=10)
+    assert file.read_bytes()==original
+    print('PASS: packaged create, inspect, edit, route, restart, delete, source integrity')

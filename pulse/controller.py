@@ -17,11 +17,16 @@ def blocked():
  except Exception:return True
 limits={'test_concurrent':(1,16),'url_test_timeout_ms':(2000,15000),'vpn_mtu':(1280,9000),'dns_cache_capacity':(1,1000000)}
 switches='vpn_strict_route vpn_ipv6 enable_dns_routing dns_disable_cache dns_reverse_mapping dns_optimistic remote_dns_disable_ipv6 direct_dns_disable_ipv6 enable_tun_routing vpn_auto_redirect split_tunnel_dns traffic_graph_smooth enable_stats dns_use_hosts disable_private_range_bypass disable_traffic_aggregation xray_mux_default_on mux_default_on ui_animations'.split()
+switches += 'mux_padding mux_brutal fragment_default_on tls_tricks_default_on quic_disable_path_mtu_discovery use_mozilla_certs dns_disable_expire dns_persist_cache dns_predefined_enable fakedns fakeip_disable_ipv6 enable_ntp xray_use_system_ca adblock_enable traffic_graph_extras'.split()
+limits.update(mux_concurrency=(1,1024),mux_max_connections=(1,1024),mux_min_streams=(1,1024),xray_mux_concurrency=(1,1024),xray_mux_max_connections=(0,1024),ntp_server_port=(0,65535),traffic_graph_seconds=(10,3600))
+choices={'dns_final_out':['remote','direct'],'log_level':['trace','debug','info','warn','error'],'xray_log_level':['debug','info','warning','error','none'],'mux_protocol':['smux','yamux','h2mux']}
 def read():
  try:return json.loads(prefs.read_text())
  except Exception:return {}
 def save(k,v):
- if k in limits:
+ if k in choices:
+  if v not in choices[k]:raise ValueError()
+ elif k in limits:
   a,b=limits[k]
   if not v.isdigit() or not a<=int(v)<=b:raise ValueError()
  elif k in switches or (k.startswith('wg_') and k[3:].isdigit()):
@@ -43,7 +48,7 @@ class NetworkSession:
   from contextlib import closing
   with closing(sqlite3.connect(self.home/'config/throne.db')) as d, d:
    self.db.backup(d)
-   vals={k:v for k,v in self.settings.items() if k in switches or k in limits}
+   vals={k:v for k,v in self.settings.items() if k in switches or k in limits or k in choices}
    vals.update(url_scheme_auto_register='false',file_assoc_auto_register='false',core_dns_in_lan='false',windows_set_admin='false',remember_id=str(self.i))
    d.executemany('update settings set value=? where key=?',[(v,k) for k,v in vals.items()])
   if blocked():raise RuntimeError('conflict')

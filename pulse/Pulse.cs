@@ -14,7 +14,7 @@ class Pulse : Form {
  SetProcessDPIAware();Application.EnableVisualStyles();Application.Run(new Pulse());}
  }
  Pulse(){
- Text="DigiThrone Pulse 2.7.0-preview.1  |  آزمایشی";
+ Text="DigiThrone Pulse 2.7.0-preview.2  |  آزمایشی";
  Icon=System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);
  StartPosition=FormStartPosition.CenterScreen;
  var area=Screen.PrimaryScreen.WorkingArea;
@@ -47,7 +47,7 @@ class Pulse : Form {
  };
  worker.ErrorDataReceived+=(p,a)=>{};
  try{worker.Start();worker.BeginOutputReadLine();worker.BeginErrorReadLine();}catch(Exception){worker=null;core.PostWebMessageAsJson("{\"offline\":true}");}
- }else if(worker!=null&&!worker.HasExited&&System.Text.RegularExpressions.Regex.IsMatch(msg,@"^(test(:[0-9]+)?|start:[0-9]+:(local|system|tun)|save:[a-z0-9_]+:(true|false|[0-9]+)|stop|stats|check)$")){
+ }else if(worker!=null&&!worker.HasExited&&msg.Length<=131072&&System.Text.RegularExpressions.Regex.IsMatch(msg,@"^(test(:[0-9]+)?|start:[0-9]+:(local|system|tun)|save:[a-z0-9_]+:([a-z0-9_]+)|stop|stats|check|workspace:[A-Za-z0-9+/=]+)$")){
  try{worker.StandardInput.WriteLine(msg);}catch(IOException){}
  }
  };

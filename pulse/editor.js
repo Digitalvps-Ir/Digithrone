@@ -1,0 +1,53 @@
+function change(q){
+ if(busy||active!=null||pending.size)return toast('ابتدا آزمون‌ها و اتصال Pulse را تمام کنید')
+ let bytes=new TextEncoder().encode(JSON.stringify(q))
+ if(bytes.length>95000)return toast('حجم ورودی بیش از حد مجاز است')
+ let data=''
+ for(let b of bytes)data+=String.fromCharCode(b)
+ send('workspace:'+btoa(data))
+}
+function panel(title,html){
+ $('#overlay').innerHTML='<div class="veil"><div class="dialog"><div class="title"><h2>'+esc(title)+'</h2><div class="grow"></div>'+ib('close','x','بستن')+'</div><div class="scroll">'+html+'</div></div></div>'
+}
+function options(obj,val){
+ return Object.entries(obj).map(([k,v])=>'<option value="'+esc(k)+'" '+(k===String(val)?'selected':'')+'>'+esc(v)+'</option>').join('')
+}
+function editForm(data={}){
+ let p=profiles.find(r=>r.id===data.id)
+ let kinds={wireguard:'WireGuard',shadowsocks:'Shadowsocks',vmess:'VMess · TCP',xrayvless:'VLESS · TCP + TLS'}
+ let field=(key,label,value='',type='text')=>'<label>'+label+'<input autocomplete="off" type="'+type+'" name="'+key+'" value="'+esc(value)+'" maxlength="256" dir="auto"></label>'
+ panel(p?'ویرایش پروفایل':'پروفایل جدید','<form id="edit" autocomplete="off" data-id="'+(p?.id??'')+'">'+
+ field('name','نام',p?.name)+'<label>گروه<select name="group">'+options(model.groupNames,p?.gid)+'</select></label>'+
+ (p?'':'<label>پروتکل<select id="kind" name="kind">'+options(kinds,'wireguard')+'</select></label>')+
+ '<div id="endpoint">'+field('host','میزبان',data.host)+field('port','پورت',data.port,'number')+'</div>'+
+ (p?'<p>کلیدها و سایر مشخصات پروفایل حفظ می‌شوند.</p>':'<div id="wg"><label>فایل تک‌همتای WireGuard<input type="file" id="conf" accept=".conf"></label><textarea name="config" maxlength="65536" dir="ltr" placeholder="[Interface] … [Peer]"></textarea><p>DNS از تنظیمات Pulse استفاده می‌کند. فایل اصلی تغییر نمی‌کند.</p></div><div id="auth">'+field('secret','رمز یا UUID','','password')+'<label id="method">رمزنگاری<select name="method"><option>aes-256-gcm</option><option>aes-128-gcm</option><option>chacha20-ietf-poly1305</option></select></label><div id="sni">'+field('sni','SNI (اختیاری)')+'</div></div>')+
+ '<div class="chips">'+B('commit',p?'ذخیره':'افزودن','primary')+(p?B('copy','ذخیرهٔ کپی')+B('remove','حذف از Pulse'):'')+'</div></form>')
+ let f=$('#edit')
+ f.onsubmit=e=>{e.preventDefault();f.querySelector('[data-a="commit"]').click()}
+ if(!p){
+  let update=()=>{let kind=$('#kind').value,wg=kind==='wireguard';$('#wg').hidden=!wg;$('#endpoint').hidden=$('#auth').hidden=wg;$('#method').hidden=kind!=='shadowsocks';$('#sni').hidden=kind!=='xrayvless'}
+  $('#kind').onchange=update;update()
+  $('#conf').onchange=async e=>{let file=e.target.files[0];if(!file)return;if(file.size>65536)return toast('فایل بزرگ است');f.elements.config.value=await file.text();if(!f.elements.name.value)f.elements.name.value=file.name.replace(/\.conf$/i,'')}
+ }
+ f.elements.name.focus()
+}
+function editorAction(op,id){
+ if(op==='rules'){
+  let items=model.customRules?.[id]||[]
+  let listing=items.map((r,i)=>'<div class="pref"><bdi>'+esc(r.domain?.[0]??r.domain_suffix?.[0]??r.ip_cidr?.[0])+'</bdi> '+(r.outbound===-2?'مستقیم':'پروکسی')+B('unrule:'+i,'حذف')+'</div>').join('')
+  panel('قواعد اختصاصی Pulse','<p>قواعد جدید پس از تشخیص ترافیک و پیش از قواعد اولیه بررسی می‌شوند. آخرین قاعده اولویت دارد.</p><div id="edit" data-route="'+id+'"><label>نوع<select id="field"><option value="domain_suffix">دامنه و زیردامنه‌ها</option><option value="domain">دامنهٔ دقیق</option><option value="ip_cidr">IP / CIDR</option></select></label><label>مقصد<input id="destination" dir="ltr" maxlength="253"></label><label>مسیر<select id="via"><option value="proxy">پروکسی</option><option value="direct">مستقیم</option></select></label>'+B('rule:'+id,'افزودن قاعده','primary')+listing+'</div>')
+  return true
+ }
+ if(op==='rule'){change({op,id,field:$('#field').value,value:$('#destination').value,via:$('#via').value});return true}
+ if(op==='unrule'){change({op,id:Number($('#edit').dataset.route),index:id});return true}
+ if(op==='new'){editForm();return true}
+ if(op==='inspect'||op==='restore'||op==='route'||op==='confirmRemove'){change({op:op==='confirmRemove'?'remove':op,id});return true}
+ if(['copy','commit','remove'].includes(op)){
+  let f=$('#edit'),i=Number(f.dataset.id)
+  if(op==='remove'){panel('حذف فقط از Pulse','<p>پروفایل اصلی بدون تغییر می‌ماند. نسخهٔ ساخته‌شده داخل Pulse با حذف از دست می‌رود.</p>'+B('confirmRemove:'+i,'تأیید حذف','primary'));return true}
+  let q=Object.fromEntries(new FormData(f));q.id=i;q.op=op==='copy'?'copy':i?'edit':'new'
+  if(!q.name.trim())return toast('نام پروفایل را وارد کنید')||true
+  change(q);return true
+ }
+ return false
+}
