@@ -511,9 +511,9 @@ void MainWindow::closeConnections(const QStringList& ids)
 void MainWindow::UpdateConnectionList(const QList<Stats::ConnectionMetadata>& connections)
 {
     if (connectionsModel == nullptr) return;
-    connectionsModel->setConnections(connections, Stats::connection_lister->getSort(), Stats::connection_lister->isSortAscending());
-    syncConnectionExpansion();
-    ui->connections->doItemsLayout();
+    const auto update = connectionsModel->setConnections(connections, Stats::connection_lister->getSort(), Stats::connection_lister->isSortAscending());
+    if (update == ConnectionsTreeModel::Update::Unchanged) return;
+    if (update == ConnectionsTreeModel::Update::Layout) syncConnectionExpansion();
     for (const int column : {ConnectionsTreeModel::ColTraffic, ConnectionsTreeModel::ColSpeed})
         connectionFilterHeader->growSection(column);
 }

@@ -247,11 +247,55 @@ QVariant ConnectionsTreeModel::headerData(int section, Qt::Orientation orientati
     return {};
 }
 
-void ConnectionsTreeModel::setConnections(const QList<Stats::ConnectionMetadata> &connections,
+ConnectionsTreeModel::Update ConnectionsTreeModel::setConnections(const QList<Stats::ConnectionMetadata> &connections,
                                           Stats::ConnectionSort sort, bool ascending) {
+    if (sort == m_sort && ascending == m_ascending && connections.size() == m_previous.size()) {
+        if (connections == m_previous) return Update::Unchanged;
+        // A numeric sort may reorder both groups and leaves. Only reuse the tree
+        // when all socket identities and their ordering are unchanged.
+        const bool fixedOrder = sort == Stats::Default || sort == Stats::ByProcess ||
+            sort == Stats::BySource || sort == Stats::ByProtocol || sort == Stats::ByOutbound;
+        if (fixedOrder && std::equal(connections.cbegin(), connections.cend(), m_previous.cbegin(),
+                [](const auto &a, const auto &b) { return a.sameSocket(b); })) {
+            QHash<ProcessGroupItem *, QPair<int, int>> dirty;
+            for (qsizetype i = 0; i < connections.size(); ++i) {
+                const auto &c = connections.at(i);
+                const auto &old = m_previous.at(i);
+                if (c.upload == old.upload && c.download == old.download &&
+                    c.uploadSpeed == old.uploadSpeed && c.downloadSpeed == old.downloadSpeed) continue;
+                auto *leaf = m_sockets[i];
+                auto *group = leaf->parent;
+                auto adjust = [](auto &value, auto &total, auto delta) { value += delta; total += delta; };
+                adjust(leaf->upload, group->totalUpload, c.upload - old.upload);
+                adjust(leaf->download, group->totalDownload, c.download - old.download);
+                adjust(leaf->uploadSpeed, group->totalUploadSpeed, c.uploadSpeed - old.uploadSpeed);
+                adjust(leaf->downloadSpeed, group->totalDownloadSpeed, c.downloadSpeed - old.downloadSpeed);
+                if (leaf->firstSocket == i) leaf->meta = c;
+                auto &range = dirty[group];
+                if (!range.second || leaf->row < range.first) range.first = leaf->row;
+                range.second = std::max(range.second, leaf->row + 1);
+            }
+            m_previous = connections;
+            for (auto it = dirty.cbegin(); it != dirty.cend(); ++it) {
+                auto *group = it.key();
+                const auto &children = group->children;
+                // Tooltips in the target column also contain traffic totals.
+                emit dataChanged(indexOf(children[it->first].get(), ColTarget),
+                                 indexOf(children[it->second - 1].get(), ColSpeed),
+                                 {Qt::DisplayRole, Qt::ToolTipRole});
+            }
+            if (!dirty.isEmpty())
+                emit dataChanged(index(0, ColTarget), index(rowCount() - 1, ColSpeed),
+                                 {Qt::DisplayRole, Qt::ToolTipRole});
+            return Update::Counters;
+        }
+    }
+    std::vector<ConnectionLeafItem *> sockets;
+    sockets.reserve(connections.size());
     Groups groups;
     QHash<QString, ProcessGroupItem *> groupByName;
     QHash<QString, ConnectionLeafItem *> leafByKey;
+    leafByKey.reserve(connections.size());
     QHash<QString, QString> shortOutbounds;
     const auto outboundText = [&shortOutbounds](const QString &name) -> const QString & {
         auto it = shortOutbounds.find(name);
@@ -285,6 +329,7 @@ void ConnectionsTreeModel::setConnections(const QList<Stats::ConnectionMetadata>
         if (leaf == nullptr) {
             leaf = group->children.emplace_back(std::make_unique<ConnectionLeafItem>()).get();
             leaf->parent = group;
+            leaf->firstSocket = sockets.size();
             leaf->meta = c;
             leaf->key = key;
             leaf->destText = dest;
@@ -292,6 +337,7 @@ void ConnectionsTreeModel::setConnections(const QList<Stats::ConnectionMetadata>
             leaf->protocolText = protocol;
             leaf->outboundText = outboundText(c.outboundName);
         }
+        sockets.push_back(leaf);
         leaf->count++;
         if (!c.id.isEmpty()) leaf->connectionIds.append(c.id);
         leaf->upload += c.upload;
@@ -357,9 +403,14 @@ void ConnectionsTreeModel::setConnections(const QList<Stats::ConnectionMetadata>
         }
         to.append(moved != nullptr ? indexOf(moved, index.column()) : QModelIndex());
     }
+    m_previous = connections;
+    m_sort = sort;
+    m_ascending = ascending;
+    m_sockets.swap(sockets);
     m_groups.swap(groups);
     changePersistentIndexList(from, to);
     emit layoutChanged();
+    return Update::Layout;
 }
 
 bool ConnectionsTreeModel::isProcessIndex(const QModelIndex &index) const {

@@ -29,6 +29,7 @@ struct ConnectionLeafItem : public TreeItem {
     QByteArray destKey; // orders addresses by value, not as text
     QString protocolText;
     QString outboundText;
+    qsizetype firstSocket = 0;
     int count = 0;
     QStringList connectionIds;
     long long upload = 0;
@@ -91,7 +92,8 @@ public:
     QVariant data(const QModelIndex &index, int role = Qt::DisplayRole) const override;
     QVariant headerData(int section, Qt::Orientation orientation, int role = Qt::DisplayRole) const override;
 
-    void setConnections(const QList<Stats::ConnectionMetadata> &connections, Stats::ConnectionSort sort, bool ascending);
+    enum class Update { Unchanged, Counters, Layout };
+    Update setConnections(const QList<Stats::ConnectionMetadata> &connections, Stats::ConnectionSort sort, bool ascending);
 
     static QString displayProcessName(const QString &processName);
     // The menu's "Matched: <entries> → <proxy|direct|server>": the rule's entries that matched, else the whole rule,
@@ -109,5 +111,10 @@ public:
 private:
     QModelIndex indexOf(ConnectionsTree::TreeItem *item, int column) const;
 
+    QList<Stats::ConnectionMetadata> m_previous;
+    Stats::ConnectionSort m_sort = Stats::Default;
+    bool m_ascending = false;
+    // In input order. Sorting moves unique_ptrs, never the objects they own.
+    std::vector<ConnectionsTree::ConnectionLeafItem *> m_sockets;
     std::vector<std::unique_ptr<ConnectionsTree::ProcessGroupItem>> m_groups;
 };

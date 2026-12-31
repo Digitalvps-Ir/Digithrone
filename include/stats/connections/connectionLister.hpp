@@ -37,9 +37,9 @@ namespace Stats
     {
         public:
         QString id;
-        long long createdAtMs;
-        long long upload;
-        long long download;
+        long long createdAtMs = 0;
+        long long upload = 0;
+        long long download = 0;
         QString outbound;     // the core's tag, e.g. route-0
         QString outboundName; // the profile behind the tag, else the tag itself
         QString network;
@@ -56,6 +56,16 @@ namespace Stats
         long long closedAtMs = 0; // 0 while live
         long long uploadSpeed = 0;   // bytes/sec
         long long downloadSpeed = 0;
+
+        bool operator==(const ConnectionMetadata &) const = default;
+        bool sameSocket(const ConnectionMetadata &other) const {
+            return id == other.id && createdAtMs == other.createdAtMs && closedAtMs == other.closedAtMs &&
+                   outbound == other.outbound && outboundName == other.outboundName && network == other.network &&
+                   dest == other.dest && protocol == other.protocol && domain == other.domain &&
+                   process == other.process && processPath == other.processPath && source == other.source &&
+                   sourceDisplay == other.sourceDisplay && sourceLocal == other.sourceLocal &&
+                   rule == other.rule && ruleItem == other.ruleItem;
+        }
     };
 
     class ConnectionLister
