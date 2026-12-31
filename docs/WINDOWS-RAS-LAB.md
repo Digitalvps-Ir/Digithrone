@@ -37,3 +37,24 @@ A Windows 10 Pro 19045 guest with UAC and a standard user ran a harness compiled
 The SoftEther administrative login counter remained zero despite the two successful PPP echo round trips. The test uses the client-side data path as its evidence. Both entries used Windows split routing. This does not certify public Internet egress, DNS leak prevention, full-tunnel routes, a certificate-based peer or interactions with a separately installed legacy client.
 
 Both guest protocols rejected deliberately incorrect credentials and released the lease. PPTP reported 691. L2TP surfaced an invalidated RAS handle (6) and an immediate retry with correct credentials also failed. The cause of that retry remains unresolved. In fresh connected runs, forced termination left a live Windows VPN in both cases. A new process refused its core lease until the test fixture disconnected the orphan through Windows, then accepted it. No automatic hang-up of an unowned session is attempted.
+
+## 2026-12-31 Windows 10 guest validation
+
+Tested the native connection implementation at d9357b6a. The Windows 10 Pro 19045 guest ran the C++ backend probe as a standard user with UAC enabled. The harness used the same createProfile, dial, poll, disconnect, lease and recovery code as DigiThrone. An administrator process inside the disposable VM controlled adapters and power states. No host phonebook or production VPN profiles were used. This is a backend integration test, not GUI automation.
+
+The Linux network namespace had loopback and private TAP interfaces only, with no route to the public Internet. The peers were SoftEther L2TP/IPsec with a PSK and pptpd with MPPE-128. The probe checked the projected PPP IPv4 address, bound ICMP to it, and checked the response source and payload. It checked mutual exclusion with core startup and another dial. Successful cleanup required idle state, no RAS session, a matching route, metric and DNS snapshot, and a new core lease.
+
+| Scenario | PPTP | L2TP/IPsec |
+| --- | --- | --- |
+| Wrong password followed by correct credentials on the same entry | 691, immediate retry passed | 691, immediate retry passed |
+| Temporary IPv4 address change and return | Session ended, clean recovery and fresh connection passed | Same session passed PPP echo after return |
+| Switch between two Ethernet adapters and back | Session ended, clean recovery and fresh connection passed | Same session passed PPP echo after return |
+| Guest ACPI S3 sleep and wake | Session ended, clean recovery and fresh connection passed | Session ended, clean recovery and fresh connection passed |
+
+The credential retry used a new probe process and the existing phonebook entry. Windows received updated credentials through RasSetCredentialsW. The failed entry was not recreated. Windows RAS originally reported an invalid handle or a generic failure on polling. The callback now preserves the first error for its own dial generation. Tests cover late notifications from a prior attempt.
+
+During adapter failover the guest selected the second subnet and completed a TCP connection to the lab peer there. After the first interface returned Windows selected the first subnet. The TCP check proves alternate underlay reachability. It does not prove uninterrupted VPN payload delivery during the transition. The fresh connections following the events were explicit test actions, not automatic reconnects.
+
+With the basic display driver, Windows rejected standby. Those attempts were excluded. In a separate attempt a power-off and boot did not prove S4 recovery. With the signed VirtIO GPU DOD driver Windows offered S3. For each protocol QMP observed suspended, issued system_wakeup after eight seconds and observed running. The Windows standby call returned true in the original guest process. Both sessions ended with an invalidated handle. The UI now explains that the Windows session ended and suggests checking the network before reconnecting.
+
+[Windows CI run 165](https://github.com/Digitalvps-Ir/Digithrone/actions/runs/52867994383) passed independently, including 8 simulated lifecycle scenarios per protocol, missing credentials, disposable entry creation, upgrade deferral and TUN exclusion. These results do not cover Windows 11 physical sleep, real wireless roaming, a permanently changed default network, Modern Standby, hibernation, third-party providers, machine certificate authentication or full-tunnel public egress.
