@@ -6,6 +6,7 @@
 #include <cstdlib>
 #include <algorithm>
 #include "include/ui/utils/ProcessIcon.h"
+#include "include/ui/utils/LogBatch.h"
 
 // Isolate the model from desktop icons, profile settings and the native core.
 // This workload uses IPv4 destinations and short tags only.
@@ -21,6 +22,15 @@ bool Stats::SortIsDescending(ConnectionSort sort, bool ascending) {
 
 int main(int argc, char **argv) {
     QCoreApplication app(argc, argv);
+    for (size_t limit : {0, 1, 2, 5, 500}) {
+        std::deque<QString> expected, actual;
+        for (const QString &batch : QStringList{"old", "\n\n", "a\n\nb\n", "", "abc", "\nx\ny", QString("abcd\n").repeated(20000)}) {
+            for (const auto &line : batch.split('\n', Qt::SkipEmptyParts)) expected.push_back(line);
+            while (expected.size() > limit) expected.pop_front();
+            LogBatch::appendTail(actual, batch, limit);
+            REQUIRE(actual == expected);
+        }
+    }
     using namespace Stats;
     ConnectionsTreeModel model;
     QList<ConnectionMetadata> rows;

@@ -1,4 +1,5 @@
 #include "include/ui/mainwindow.h"
+#include "include/ui/utils/LogBatch.h"
 
 #include <QAction>
 #include <QApplication>
@@ -352,10 +353,7 @@ void MainWindow::flush_log_batch() {
 
     // Everything passes through the hold queue; while the user is scrolled up it only accumulates
     // (keeping the newest max_log_line) and the view stays untouched.
-    auto lines = batch.split('\n', Qt::SkipEmptyParts);
-    for (auto &line : lines) m_logHeld.push_back(std::move(line));
-    const auto limit = static_cast<size_t>(logLineLimit());
-    while (m_logHeld.size() > limit) m_logHeld.pop_front();
+    LogBatch::appendTail(m_logHeld, batch, static_cast<size_t>(logLineLimit()));
 
     if (m_logFollow) {
         releaseHeldLogs();
