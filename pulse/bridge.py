@@ -1,0 +1,190 @@
+import urllib.parse,ipaddress
+import os,sys,sqlite3,json,threading,subprocess,socket,ctypes,struct,time,statistics,concurrent.futures as cf,http.client,ssl,secrets,copy,queue
+from pathlib import Path
+base=Path(sys.executable if getattr(sys,"frozen",False) else __file__).resolve().parent
+if not getattr(sys,"frozen",False):sys.path.insert(0,str(base))
+import controller as ctl
+install=Path(os.environ['LOCALAPPDATA'])/'Programs'/'DigiThrone'
+loop='127.0.0.1'
+lock=threading.Lock()
+def emit(**event):
+ with lock:
+  print(json.dumps(event,ensure_ascii=True),flush=True)
+def load():
+ global db,settings,rows,groups,routes
+ src=sqlite3.connect((install/'config'/'throne.db').as_uri()+'?mode=ro',uri=True)
+ db=sqlite3.connect(':memory:')
+ try:
+  src.execute('pragma query_only=ON')
+  src.backup(db)
+ finally:src.close()
+ db.row_factory=sqlite3.Row
+ settings=dict(db.execute('select key,value from settings'))
+ groups=dict(db.execute('select id,name from groups'))
+ rows={r['id']:dict(r) for r in db.execute('select * from profiles order by id')}
+ routes={r['id']:dict(r) for r in db.execute('select * from route_profiles')}
+ for i,r in rows.items():
+  if r['type']=='wireguard':settings['wg_'+str(i)]='false'
+ settings.update({k:v for k,v in ctl.read().items() if k in ctl.switches or k in ctl.limits or k.startswith('wg_')})
+def rule_count(i,r):
+ if not r['is_raw']:return db.execute('select count(*) from route_rules where route_profile_id=?',(i,)).fetchone()[0]
+ try:return len(json.loads(r['raw_route']).get('rules',[]))
+ except (ValueError,TypeError,AttributeError):return None
+def summary():
+ safe='current_route_id remember_id remember_enable inbound_socks_port core_dns_in_port tun_mode_enabled system_proxy_enabled vpn_mtu vpn_strict_route enable_tun_routing random_inbound_port enable_dns_routing dns_disable_cache test_concurrent url_test_timeout_ms xray_mux_default_on mux_default_on'.split()
+ safe+=ctl.switches+list(ctl.limits)+[k for k in settings if k.startswith("wg_")]
+ return dict(routeInfo=[dict(id=i,raw=bool(r['is_raw']),rules=rule_count(i,r)) for i,r in routes.items()],blocked=ctl.blocked(),limits=ctl.limits,switches=ctl.switches,keys=sorted(k for k in settings if not k.startswith("wg_")),profiles=[dict(id=i,name=r['name'] or 'Profile '+str(i),group=groups.get(r['gid'],''),type=r['type'],country=r['test_country'] or '') for i,r in rows.items()],settings={k:settings[k] for k in safe if k in settings},count=db.execute("select count(*) from settings").fetchone()[0],groups=len(groups),routes=len(routes))
+def port():
+ with socket.socket() as s:
+  s.bind((loop,0));return s.getsockname()[1]
+def route():
+ r=routes[int(settings['current_route_id'])]
+ if not r['is_raw']:raise ValueError('unsupported routing')
+ cfg=json.loads(r['raw_route'])
+ for rule in [cfg,*cfg['rules']]:
+  for key in ['outbound','final']:
+   if key in rule:rule[key]={'-1':'proxy','-2':'direct'}[str(rule[key])]
+ for f in cfg.get('rule_set',[]):
+  name=Path(f['path']).name
+  if f['type']!='local' or not name.lower().endswith('.srs') or ':' in name:raise ValueError()
+  target=(install/'rule-sets'/name).resolve(strict=True)
+  if target.parent!=(install/'rule-sets').resolve():raise ValueError()
+  f['path']=str(install/'rule-sets'/name)
+ return cfg
+def server(i):
+ d=json.loads(rows[i]['outbound_json'])
+ return d.get('server') or d.get('settings',{}).get('address') or d['peers'][0]['address']
+def measure(i,n=10):
+ ip=ctypes.WinDLL('iphlpapi',use_last_error=True)
+ ip.IcmpCreateFile.restype=ctypes.c_void_p
+ h=ctypes.c_void_p(ip.IcmpCreateFile())
+ samples=[];error=None
+ try:
+  address=struct.unpack('<I',socket.inet_aton(socket.gethostbyname(server(i))))[0]
+  reply=ctypes.create_string_buffer(256)
+  for _ in range(n):
+   result=ip.IcmpSendEcho(h,ctypes.c_uint32(address),b'Pulse',5,None,reply,256,1100)
+   if result:
+    addr,status,ms=struct.unpack_from('<III',reply)
+    if status==0 and addr==address:samples.append(ms)
+    elif status==11010:samples.append(None)
+    else:raise OSError()
+   elif ctypes.get_last_error()==11010:samples.append(None)
+   else:raise OSError()
+   time.sleep(.16)
+ except socket.gaierror:error='DNS'
+ except Exception:error='ICMP'
+ finally:ip.IcmpCloseHandle(h)
+ valid=[x for x in samples if x is not None]
+ changes=[abs(a-b) for a,b in zip(samples,samples[1:]) if a!=None and b!=None]
+ return dict(id=i,ping=round(statistics.mean(valid),1) if valid else None,jitter=round(statistics.mean(changes),1) if changes else None,loss=round(100*(n-len(valid))/n,1) if len(samples)==n else None,samples=samples,error=error)
+class Session:
+ def __init__(self,i):
+  self.i=i;self.handshake=False;self.children=[];self.secret=secrets.token_urlsafe(30)
+ def child(self,engine,cfg):
+  proc=subprocess.Popen([str(base/'PulseCore.exe')],cwd=base,stdin=-1,stdout=-1,stderr=subprocess.PIPE,creationflags=subprocess.CREATE_NO_WINDOW)
+  self.children.append(proc)
+  def diagnostics():
+   for line in proc.stderr:
+    if b'received handshake response' in line.lower():self.handshake=True
+  threading.Thread(target=diagnostics,daemon=True).start()
+  proc.stdin.write(json.dumps(dict(Engine=engine,Config=cfg)).encode()+b'\n');proc.stdin.flush()
+  ready=queue.Queue()
+  def drain():
+   for line in proc.stdout:
+    if line.strip()==b'READY':ready.put(line)
+   ready.put(b'')
+  threading.Thread(target=drain,daemon=True).start()
+  if ready.get(timeout=12).strip()!=b'READY':raise RuntimeError(engine)
+ def start(self):
+  r=rows[self.i];d=json.loads(r['outbound_json']);d['tag']='proxy'
+  cfg={'log':{'disabled':True},'route':route(),'outbounds':[{'type':'direct','tag':'direct'}]}
+  if r['type']=='xrayvless':
+   x=port()
+   self.child('xray',{'log':{'loglevel':'none'},'inbounds':[dict(listen=loop,port=x,protocol='socks',settings=dict(udp=True))],'outbounds':[d]})
+   d=dict(type='socks',tag='proxy',server=loop,server_port=x,version='5')
+  elif r['type']=='wireguard':
+   cfg['log']={'level':'debug'};d['system']=False
+   for peer in d['peers']:peer.setdefault('allowed_ips',['0.0.0.0/0','::/0'])
+   cfg['endpoints']=[d];d=None
+  elif r['type'] not in ('vmess','shadowsocks'):raise ValueError()
+  if d:cfg['outbounds'].insert(0,d)
+  self.port=port();self.api=port()
+  u=urllib.parse.urlsplit(settings['remote_dns'])
+  if u.scheme!='https' or not u.hostname or settings['use_dns_object']=='true':raise ValueError()
+  remote=dict(type='https',tag='remote',server=u.hostname,server_port=u.port or 443,path=u.path or '/dns-query',detour='proxy')
+  local=dict(type='local',tag='directDNS')
+  if settings['direct_dns'] not in ['localhost','local','local_dns']:
+   local.update(type='udp',server=str(ipaddress.ip_address(settings['direct_dns'])))
+  cfg['dns']=dict(servers=[local,remote],final='remote' if settings['dns_final_out']=='remote' else 'directDNS',disable_cache=settings['dns_disable_cache']=='true',cache_capacity=int(settings['dns_cache_capacity']),reverse_mapping=settings['dns_reverse_mapping']=='true')
+  if r['type']=='wireguard' and settings.get('wg_'+str(self.i))=='true':remote.pop('detour',None)
+  cfg['route']['default_domain_resolver']='directDNS'
+  cfg['inbounds']=[dict(type='mixed',listen=loop,listen_port=self.port)]
+  cfg['experimental']={'clash_api':dict(external_controller=loop+':'+str(self.api),secret=self.secret)}
+  self.child('box',cfg)
+ def verify(self,target='www.gstatic.com'):
+  c=http.client.HTTPSConnection(loop,self.port,timeout=max(3,min(15,int(settings["url_test_timeout_ms"])/1000)),context=ssl.create_default_context())
+  try:
+   c.set_tunnel(target,443)
+   c.request('GET','/generate_204');return c.getresponse().status==204
+  except Exception:return False
+  finally:c.close()
+ def totals(self):
+  c=http.client.HTTPConnection(loop,self.api,timeout=1)
+  try:
+   c.request('GET','/connections',headers={'Authorization':'Bearer '+self.secret})
+   body=json.loads(c.getresponse().read());return [body['downloadTotal'],body['uploadTotal']]
+  finally:c.close()
+ def close(self):
+  for p in reversed(self.children):
+   try:p.stdin.close();p.wait(timeout=2)
+   except Exception:p.kill();p.wait()
+   p.stdout.close()
+  self.children=[]
+def main():
+ load();emit(snapshot=summary())
+ current=None;pool=cf.ThreadPoolExecutor(max(1,min(16,int(settings['test_concurrent']))));pending=set()
+ def test(i):
+  try:emit(result=measure(i))
+  except Exception:emit(result=dict(id=i,error="ICMP",ping=None,jitter=None,loss=None))
+  finally:pending.discard(i)
+ try:
+  for line in sys.stdin:
+   a=line.strip().split(':');op=a[0]
+   try:
+    if op=='check':emit(blocked=ctl.blocked())
+    elif op=='test':
+     for i in ([int(a[1])] if len(a)>1 else rows):
+      if i in rows and i not in pending:pending.add(i);pool.submit(test,i)
+    elif op=='stop':
+     if current:current.close();current=None
+     emit(active=None)
+    elif op=='save':
+     k,v=a[1:];ctl.save(k,v);settings[k]=v;emit(saved=k,value=v)
+    elif op=='start':
+     i=int(a[1]);mode=a[2] if len(a)>2 else 'local'
+     if i not in rows or mode not in ('local','system','tun'):raise ValueError()
+     if mode!='local' and ctl.blocked():emit(conflict=True);continue
+     if current and (mode!='local' or isinstance(current,ctl.NetworkSession)):emit(conflict=True);continue
+     candidate=Session(i) if mode=='local' else ctl.NetworkSession(i,mode,db,install,settings)
+     try:
+      candidate.start()
+      if not Session.verify(candidate) and not Session.verify(candidate,'connectivitycheck.gstatic.com'):raise RuntimeError('https')
+     except Exception:
+      candidate.close();emit(failure=i,handshake=getattr(candidate,'handshake',False));continue
+     if current:current.close()
+     current=candidate;emit(active=i,port=current.port)
+    elif op=='stats' and current:
+     if isinstance(current,ctl.NetworkSession):
+      if current.host.process.poll() is not None:current.close();current=None;emit(active=None)
+      else:emit(rates=current.rates())
+     elif any(p.poll()!=None for p in current.children):
+      current.close();current=None;emit(active=None)
+     else:emit(totals=current.totals())
+   except Exception:emit(fault=op)
+ finally:
+  if current:current.close()
+  pool.shutdown(wait=False,cancel_futures=True)
+if __name__=='__main__':
+ try:main()
+ except (OSError,sqlite3.Error,KeyError,ValueError):emit(offline=True)
