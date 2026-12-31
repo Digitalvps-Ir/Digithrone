@@ -10,11 +10,19 @@ OUTBOUND = {"type": "socks", "name": NAME, "server": "203.0.113.8", "server_port
 DOMAIN = ["service.example.invalid"]
 
 
+# A remembered mode with automatic launch disabled must survive the upgrade
+# without starting the synthetic proxy or requesting elevation.
+MODES = {"remember_enable": "false", "tun_mode_enabled": "true",
+         "system_proxy_enabled": "false", "remember_id": "72"}
+
+
 def seed(db):
     if db.execute("SELECT COUNT(*) FROM profiles").fetchone()[0]:
         raise ValueError("Expected a fresh test database")
     db.execute("INSERT INTO settings(key,value) VALUES ('inbound_socks_port','19096') "
                "ON CONFLICT(key) DO UPDATE SET value=excluded.value")
+    db.executemany("INSERT INTO settings(key,value) VALUES (?,?) "
+                   "ON CONFLICT(key) DO UPDATE SET value=excluded.value", MODES.items())
     db.execute("INSERT INTO route_profiles(id,name,default_outbound_id) VALUES (71,?,-1)", (NAME,))
     db.execute("INSERT INTO route_rules(route_profile_id,rule_order,name,domain_json,outbound_id,action) "
                "VALUES (71,0,?,?,72,'route')", (NAME, json.dumps(DOMAIN)))
@@ -31,6 +39,10 @@ def verify(db):
         raise ValueError("Upgrade failed SQLite integrity check")
     if db.execute("SELECT value FROM settings WHERE key='inbound_socks_port'").fetchone() != ("19096",):
         raise ValueError("Upgrade lost the saved listener")
+    saved = dict(db.execute("SELECT key,value FROM settings"))
+    for key, value in MODES.items():
+        if saved.get(key) != value:
+            raise ValueError(f"Upgrade changed saved mode or profile selection: {key}")
     rows = db.execute("""
         SELECT g.name,g.url,g.profiles_json,p.name,p.outbound_json,r.name,q.domain_json,q.action
         FROM groups g JOIN groups_order o ON o.group_id=g.id

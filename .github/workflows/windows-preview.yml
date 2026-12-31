@@ -304,70 +304,76 @@ jobs:
               Remove-Item -LiteralPath $preservedConfig -Recurse -Force
             }
           }
-      - name: Verify upgrade from the previous stable Windows installer
+      - name: Verify Windows upgrades from 2.3.0 and 2.4.1
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $oldDir = Join-Path $env:RUNNER_TEMP 'digithrone-previous-stable'
-          New-Item -ItemType Directory -Force -Path $oldDir | Out-Null
-          gh release download v2.3.0 --repo Digitalvps-Ir/Digithrone --pattern 'DigiThrone-Setup-x64.exe' --pattern 'SHA256SUMS' --dir $oldDir
-          if ($LASTEXITCODE -ne 0) { throw 'Previous stable installer download failed' }
-          $oldSetup = Join-Path $oldDir 'DigiThrone-Setup-x64.exe'
-          $manifestLine = Get-Content -LiteralPath (Join-Path $oldDir 'SHA256SUMS') |
-            Where-Object { $_ -match '^[0-9a-fA-F]{64}\s+DigiThrone-Setup-x64\.exe$' } | Select-Object -First 1
-          if (-not $manifestLine) { throw 'Previous stable manifest has no installer checksum' }
-          $manifestHash = ($manifestLine -split '\s+')[0].ToLowerInvariant()
-          $pinnedHash = 'ad95ad204485ba7d47d216f841a53491f51a598a1eeac5caf406ba677026f77c'
-          $actualHash = (Get-FileHash -LiteralPath $oldSetup -Algorithm SHA256).Hash.ToLowerInvariant()
-          if ($manifestHash -ne $pinnedHash -or $actualHash -ne $pinnedHash) { throw 'Previous stable installer checksum mismatch' }
-          $installDir = Join-Path $env:RUNNER_TEMP 'digithrone upgrade\DigiThrone'
-          $dataDir = Join-Path $env:RUNNER_TEMP 'upgrade data مسیر'
-          foreach ($setup in @($oldSetup, (Resolve-Path out/DigiThrone-Setup-x64.exe).Path)) {
-            $install = Start-Process -FilePath $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/DIR=`"$installDir`"" -Wait -PassThru
-            if ($install.ExitCode -ne 0) { throw "Installer upgrade exited with $($install.ExitCode): $setup" }
-            $exe = Join-Path $installDir 'DigiThrone.exe'
-            if (-not (Test-Path -LiteralPath $exe)) { throw "Installer did not leave $exe" }
-            $app = Start-Process -FilePath $exe -ArgumentList "-appdata `"$dataDir`"" -WindowStyle Hidden -PassThru
-            try {
-              Start-Sleep -Seconds 8
-              if ($app.HasExited) { throw "Upgraded DigiThrone exited with $($app.ExitCode)" }
-              $db = Join-Path $dataDir 'config/throne.db'
-              if (-not (Test-Path -LiteralPath $db)) { throw 'Upgrade data directory was not initialized' }
-              if ($setup -eq $oldSetup) {
-                $before = (Get-FileHash $exe).Hash
-                $log = Join-Path $env:RUNNER_TEMP 'guard.log'
-                $argsGuard = @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',('/DIR="{0}"' -f $installDir),('/LOG="{0}"' -f $log))
-                $probe = Start-Process -FilePath (Resolve-Path out/DigiThrone-Setup-x64.exe).Path -ArgumentList $argsGuard -Wait -PassThru
-                if ($probe.ExitCode -eq 0 -or $app.HasExited -or (Get-FileHash $exe).Hash -ne $before -or
-                    !(Select-String -Path $log -SimpleMatch 'DigiThrone upgrade deferred: running process' -Quiet)) {
-                  throw 'Upgrade did not safely defer while the old client was running'
+          $installers = [ordered]@{
+            'v2.3.0' = 'ad95ad204485ba7d47d216f841a53491f51a598a1eeac5caf406ba677026f77c'
+            'v2.4.1' = '2dbb1ea2d23534fbb89d3e47346370eb9942e0e6a04f4df41eb83cfddf991c83'
+          }
+          foreach ($fromVersion in $installers.Keys) {
+            $oldDir = Join-Path $env:RUNNER_TEMP "digithrone-previous-$fromVersion"
+            New-Item -ItemType Directory -Force -Path $oldDir | Out-Null
+            gh release download $fromVersion --repo Digitalvps-Ir/Digithrone --pattern 'DigiThrone-Setup-x64.exe' --pattern 'SHA256SUMS' --dir $oldDir
+            if ($LASTEXITCODE -ne 0) { throw 'Previous stable installer download failed' }
+            $oldSetup = Join-Path $oldDir 'DigiThrone-Setup-x64.exe'
+            $manifestLine = Get-Content -LiteralPath (Join-Path $oldDir 'SHA256SUMS') |
+              Where-Object { $_ -match '^[0-9a-fA-F]{64}\s+DigiThrone-Setup-x64\.exe$' } | Select-Object -First 1
+            if (-not $manifestLine) { throw 'Previous stable manifest has no installer checksum' }
+            $manifestHash = ($manifestLine -split '\s+')[0].ToLowerInvariant()
+            $pinnedHash = $installers[$fromVersion]
+            $actualHash = (Get-FileHash -LiteralPath $oldSetup -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($manifestHash -ne $pinnedHash -or $actualHash -ne $pinnedHash) { throw 'Previous stable installer checksum mismatch' }
+            $installDir = Join-Path $env:RUNNER_TEMP "digithrone upgrade $fromVersion\DigiThrone"
+            $dataDir = Join-Path $env:RUNNER_TEMP "upgrade data مسیر $fromVersion"
+            foreach ($setup in @($oldSetup, (Resolve-Path out/DigiThrone-Setup-x64.exe).Path)) {
+              $install = Start-Process -FilePath $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/DIR=`"$installDir`"" -Wait -PassThru
+              if ($install.ExitCode -ne 0) { throw "Installer upgrade exited with $($install.ExitCode): $setup" }
+              $exe = Join-Path $installDir 'DigiThrone.exe'
+              if (-not (Test-Path -LiteralPath $exe)) { throw "Installer did not leave $exe" }
+              $app = Start-Process -FilePath $exe -ArgumentList "-appdata `"$dataDir`"" -WindowStyle Hidden -PassThru
+              try {
+                Start-Sleep -Seconds 8
+                if ($app.HasExited) { throw "Upgraded DigiThrone exited with $($app.ExitCode)" }
+                $db = Join-Path $dataDir 'config/throne.db'
+                if (-not (Test-Path -LiteralPath $db)) { throw 'Upgrade data directory was not initialized' }
+                if ($setup -eq $oldSetup) {
+                  $before = (Get-FileHash $exe).Hash
+                  $log = Join-Path $env:RUNNER_TEMP "guard-$fromVersion.log"
+                  $argsGuard = @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',('/DIR="{0}"' -f $installDir),('/LOG="{0}"' -f $log))
+                  $probe = Start-Process -FilePath (Resolve-Path out/DigiThrone-Setup-x64.exe).Path -ArgumentList $argsGuard -Wait -PassThru
+                  if ($probe.ExitCode -eq 0 -or $app.HasExited -or (Get-FileHash $exe).Hash -ne $before -or
+                      !(Select-String -Path $log -SimpleMatch 'DigiThrone upgrade deferred: running process' -Quiet)) {
+                    throw 'Upgrade did not safely defer while the old client was running'
+                  }
+                  Write-Host 'PASS: upgrade deferred without stopping the previous application'
                 }
-                Write-Host 'PASS: upgrade deferred without stopping the previous application'
+              } finally {
+                if (-not $app.HasExited) {
+                  if ($app.CloseMainWindow()) { $null = $app.WaitForExit(5000) }
+                  if (-not $app.HasExited) { Stop-Process -Id $app.Id -ErrorAction SilentlyContinue }
+                }
               }
-            } finally {
-              if (-not $app.HasExited) {
-                if ($app.CloseMainWindow()) { $null = $app.WaitForExit(5000) }
-                if (-not $app.HasExited) { Stop-Process -Id $app.Id -ErrorAction SilentlyContinue }
+              if ($setup -eq $oldSetup) {
+                & python script/ci/e2e/windows_upgrade_fixture.py seed $db
+                if ($LASTEXITCODE -ne 0) { throw 'Could not seed previous stable settings' }
               }
             }
-            if ($setup -eq $oldSetup) {
-              & python script/ci/e2e/windows_upgrade_fixture.py seed $db
-              if ($LASTEXITCODE -ne 0) { throw 'Could not seed previous stable settings' }
+            $newExe = Join-Path $installDir 'DigiThrone.exe'
+            $expected = ($env:APP_VERSION -split '-')[0] -split '\.'
+            $version = (Get-Item -LiteralPath $newExe).VersionInfo
+            if ($version.FileMajorPart -ne [int]$expected[0] -or $version.FileMinorPart -ne [int]$expected[1] -or $version.FileBuildPart -ne [int]$expected[2]) {
+              throw "In-place installer upgrade did not replace the executable: $($version.FileVersion)"
             }
+            if ((Get-FileHash -LiteralPath $newExe -Algorithm SHA256).Hash -ne (Get-FileHash -LiteralPath preview/DigiThrone.exe -Algorithm SHA256).Hash) {
+              throw 'In-place installer upgrade left a different executable than the tested build'
+            }
+            & python script/ci/e2e/windows_upgrade_fixture.py verify $db
+            if ($LASTEXITCODE -ne 0) { throw 'Upgrade damaged saved data' }
+            Write-Host "PASS: $fromVersion upgrade preserved port, modes, proxy, subscription, and linked routing rule"
           }
-          $newExe = Join-Path $installDir 'DigiThrone.exe'
-          $expected = ($env:APP_VERSION -split '-')[0] -split '\.'
-          $version = (Get-Item -LiteralPath $newExe).VersionInfo
-          if ($version.FileMajorPart -ne [int]$expected[0] -or $version.FileMinorPart -ne [int]$expected[1] -or $version.FileBuildPart -ne [int]$expected[2]) {
-            throw "In-place installer upgrade did not replace the executable: $($version.FileVersion)"
-          }
-          if ((Get-FileHash -LiteralPath $newExe -Algorithm SHA256).Hash -ne (Get-FileHash -LiteralPath preview/DigiThrone.exe -Algorithm SHA256).Hash) {
-            throw 'In-place installer upgrade left a different executable than the tested build'
-          }
-          & python script/ci/e2e/windows_upgrade_fixture.py verify $db
-          if ($LASTEXITCODE -ne 0) { throw 'Upgrade damaged saved data' }
-          Write-Host 'PASS: v2.3.0 upgrade preserved port, proxy, subscription, and linked routing rule'
       - name: Check out the API test client
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
