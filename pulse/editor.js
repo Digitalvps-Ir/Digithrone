@@ -32,6 +32,22 @@ function editForm(data={}){
  f.elements.name.focus()
 }
 function editorAction(op,id){
+ if(op==='resolver'){
+  panel('سرویس DNS در Pulse','<div id="edit"><label>DNS رمزگذاری‌شده<input id="remote" dir="ltr" autocomplete="off" maxlength="1024" placeholder="https://1.1.1.1/dns-query" value="'+esc(model.resolver?.remote_dns)+'"></label><label>DNS مستقیم<input id="direct" dir="ltr" placeholder="local" value="'+esc(model.resolver?.direct_dns)+'"></label><p>برای بازگشت به تنظیمات اولیه، هر دو کادر را خالی و ذخیره کنید. مقادیر جدید از اتصال بعدی استفاده می‌شوند.</p>'+B('saveresolver','ذخیره','primary')+'</div>')
+  return true
+ }
+ if(op==='saveresolver'){change({op:'resolver',remote:$('#remote').value,direct:$('#direct').value});return true}
+ if(op==='feeds'){showFeeds();return true}
+ if(op==='askreset'){panel('بازگردانی اشتراک','<p>کپی اشتراک و پروفایل‌های دریافتی آن از Pulse حذف می‌شوند. داده‌های نسخهٔ اصلی تغییر نمی‌کنند.</p>'+B('resetfeed:'+id,'تأیید','primary'));return true}
+ if(['addfeed','refreshfeed','resetfeed'].includes(op)){
+  if(busy||active!==null||pending.size){toast('ابتدا آزمون‌ها و اتصال Pulse را تمام کنید');return true}
+  let q={op,id}
+  if(op==='addfeed'){
+   q.url=$('#feedurl').value.trim();q.name=$('#feedname').value.trim()
+   if(!q.name||!q.url.startsWith('https://')){toast('نام و لینک HTTPS لازم است');return true}
+  }
+  change(q);busy=true;toast('در حال بررسی اشتراک…');return true
+ }
  if(op==='rules'){
   let items=model.customRules?.[id]||[]
   let listing=items.map((r,i)=>'<div class="pref"><bdi>'+esc(r.domain?.[0]??r.domain_suffix?.[0]??r.ip_cidr?.[0])+'</bdi> '+(r.outbound===-2?'مستقیم':'پروکسی')+B('unrule:'+i,'حذف')+'</div>').join('')
@@ -50,4 +66,9 @@ function editorAction(op,id){
   change(q);return true
  }
  return false
+}
+
+function showFeeds(){
+ let list=(model.feeds||[]).map(f=>'<div class="pref"><span>'+esc(f.name)+'<small>'+(f.updated?new Date(f.updated*1000).toLocaleString('fa-IR'):'از نسخهٔ اصلی')+'</small></span><div>'+B('refreshfeed:'+f.id,'به‌روزرسانی')+(f.updated?B('askreset:'+f.id,f.added?'حذف':'بازگردانی'):'')+'</div></div>').join('')
+ panel('اشتراک‌ها',list+'<div id="edit"><label>نام گروه<input id="feedname" autocomplete="off" maxlength="100"></label><label>لینک HTTPS<input id="feedurl" type="password" maxlength="8192" autocomplete="off" dir="ltr"></label>'+B('addfeed','دریافت و افزودن','primary')+'<p>اشتراک متنی یا Base64 شامل VLESS، Shadowsocks و VMess. به‌روزرسانی فقط در Pulse اعمال می‌شود. در صورت خطا فهرست قبلی حفظ می‌شود.</p></div>')
 }

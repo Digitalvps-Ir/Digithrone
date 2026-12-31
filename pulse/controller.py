@@ -1,4 +1,4 @@
-import time,os,sys,sqlite3,json,tempfile,shutil,subprocess,winreg,ctypes
+import socket,re,time,os,sys,sqlite3,json,tempfile,shutil,subprocess,winreg,ctypes
 from pathlib import Path
 from native import Desktop
 root=Path(os.environ['LOCALAPPDATA'])/'DigiThronePulseDesktop'
@@ -35,6 +35,14 @@ def save(k,v):
  obj=read();obj[k]=v
  with tempfile.NamedTemporaryFile('w',dir=root,delete=False) as f:json.dump(obj,f)
  os.replace(f.name,prefs)
+def proxy_matches(port):
+ try:
+  with winreg.OpenKey(winreg.HKEY_CURRENT_USER,r'Software\Microsoft\Windows\CurrentVersion\Internet Settings') as k:
+   if winreg.QueryValueEx(k,'ProxyEnable')[0]!=1:return False
+   server=winreg.QueryValueEx(k,'ProxyServer')[0]
+   return bool(re.search(r'(?:^|[=;]|://)(?:127\.0\.0\.1|localhost):'+str(port)+r'(?:$|[; ])',server,re.I))
+ except OSError:return False
+
 class NetworkSession:
  def __init__(self,i,mode,db,install,settings):
   self.i=i;self.mode=mode;self.children=[];self.db=db;self.install=install;self.settings=settings;self.host=None;self.home=None
@@ -59,6 +67,14 @@ class NetworkSession:
   status=self.host.api('GET','status')
   if status['state']!='running' or status['tun']!=(self.mode=='tun') or status['system_proxy']!=(self.mode=='system'):raise RuntimeError('mode')
   self.port=status['inbound']['port']
+  deadline=time.monotonic()+6
+  while time.monotonic()<deadline:
+   try:
+    with socket.create_connection(('127.0.0.1',self.port),timeout=.4):
+     if self.mode!='system' or proxy_matches(self.port):return
+   except OSError:pass
+   time.sleep(.15)
+  raise RuntimeError('network not ready')
  def rates(self):
   data=self.host.api('GET','stats/live')
   return [sum(data[key][d] for key in ('direct','proxy'))*8/1000000 for d in ('down','up')]

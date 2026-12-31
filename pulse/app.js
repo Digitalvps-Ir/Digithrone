@@ -25,9 +25,9 @@ function plot(){
 function render(){
  document.body.className='Pulse'+(light?' light':'')
  if(!model||offline){$('#app').innerHTML='<p style="margin:auto">'+(offline?'ارتباط با بخش محلی قطع شد. برنامه را دوباره باز کنید.':'در حال خواندن پروفایل‌ها…')+'</p>';return}
- if(!profiles.length){$('#app').innerHTML='<div style="margin:auto">'+B('new','افزودن پروفایل','primary')+B('settings','تنظیمات')+'</div>';return}
+ if(!profiles.length){$('#app').innerHTML='<div style="margin:auto">'+B('new','افزودن پروفایل','primary')+B('feeds','اشتراک‌ها')+B('settings','تنظیمات')+'</div>';return}
  let p=P(),swap=active!=null&&picked!==active
- $('#app').innerHTML=`<header>${brand()}<i class="sep"></i><strong>Pulse</strong><div class="grow"></div><small>${model.blocked?'حالت محلی · شبکه در حال استفاده':'هستهٔ مستقل'}</small>${ib('log','terminal','گزارش اتصال')}${ib('theme',light?'moon':'sun','ظاهر')}${ib('settings','settings','تنظیمات')}</header>
+ $('#app').innerHTML=`<header>${brand()}<i class="sep"></i><strong>Pulse</strong><div class="grow"></div><small>${model.blocked?'حالت محلی · شبکه در حال استفاده':'هستهٔ مستقل'}</small>${ib('feeds','cloud-download','اشتراک‌ها')}${ib('log','terminal','گزارش اتصال')}${ib('theme',light?'moon':'sun','ظاهر')}${ib('settings','settings','تنظیمات')}</header>
  <article><div class="pulseTop"><section class="quick panel"><div class="live"><em class="${active==null?'off':''}"></em><b>${active==null?'قطع':swap?'متصل به '+esc(A().name):'متصل'}</b><div class="grow"></div><bdi id="timer"></bdi></div>
  <div class="chosenName"><bdi>${esc(p.name)}</bdi><small>${esc(names[p.type]||p.type)}</small>${p.check?badge(esc(p.check)):''}</div>
  <div class="quality">${metrics.map((k,i)=>'<div><small>'+labels[i]+'</small><bdi>'+val(p,k)+'</bdi></div>').join('')}</div>
@@ -52,6 +52,7 @@ function show(){
  let items=[...new Set([...Object.keys(captions),...model.switches,...Object.keys(model.limits),...Object.keys(model.choices||{})])].filter(k=>k in model.settings)
  let groups=[items.filter(k=>/test|timeout|stats|traffic|animations/.test(k)),items.filter(k=>k.includes('dns')),items.filter(k=>!/dns|test|timeout|stats|traffic|animations/.test(k))]
  let body=section===5?events.map(x=>'<p>'+esc(x)+'</p>').join('')||'هنوز اتصالی ثبت نشده':section===6?model.routeInfo.map(x=>'<div class="pref"><span>مسیر '+esc(x.name||x.id)+' · '+(x.raw?'Raw':'Rules')+' · '+x.rules+' قانون</span>'+(x.raw?B('rules:'+x.id,'قواعد Pulse'):'')+(model.settings.current_route_id==x.id?'فعال':B('route:'+x.id,'انتخاب'))+'</div>').join(''):section===3?profiles.filter(p=>p.type==='wireguard').map(p=>setting('wg_'+p.id,p.name)).join('')+'<p>در حالت محلی، گزینهٔ روشن یعنی ارسال DoH رمزگذاری‌شده از مسیر فعلی ویندوز، بیرون از WireGuard. خاموش یعنی ارسال از خود تونل.</p>':section===4?'<input id="findSet" placeholder="جستجوی کلید"><div dir="ltr">'+model.keys.map(k=>items.includes(k)?setting(k):'<div class="pref">'+esc(k)+'<small>'+esc(model.settings[k]??'•••')+'</small></div>').join('')+'</div>':groups[section].map(k=>setting(k)).join('')
+ if(section===1)body=B('resolver','تنظیم DNS مستقیم و HTTPS','soft')+body
  $('#overlay').innerHTML=`<div class="veil"><div class="dialog"><div class="title"><h2>تنظیمات Pulse</h2><div class="grow"></div>${ib('close','x','بستن')}</div><div class="scroll"><div class="chips">${['عمومی','DNS','هسته','WireGuard','همه','گزارش','مسیرها'].map((t,i)=>B('tab:'+i,t,i===section?'on':'')).join('')}</div><p>${model.count} تنظیم · ${model.groups} گروه · ${model.routes} مسیر · تغییرات فقط برای Pulse ذخیره می‌شوند. تنظیمات هسته در اجرای بعدی حالت سیستمی اعمال می‌شوند.</p>${section===4?(model.modified||[]).map(id=>B('restore:'+id,'بازگردانی پروفایل اصلی '+id)).join(''):''}${body}</div></div></div>`
 }
 document.onchange=e=>{
@@ -86,13 +87,16 @@ document.onclick=e=>{
 chrome.webview.addEventListener('message',e=>{
  let m=e.data
  if('blocked' in m){model.blocked=m.blocked;if(m.blocked){mode='local';toast('برای جلوگیری از تداخل، ابتدا از DigiThrone خارج شوید و پروکسی فعال را بررسی کنید')}else if(requested&&active==null&&!busy)mode=requested;requested=null}
+ if(m.fault==='feed'){busy=false;toast('به‌روزرسانی انجام نشد. لینک، قالب اشتراک یا ویرایش محلی را بررسی کنید.');return}
  if(m.editor)return editForm(m.editor)
- if(m.waitForIdle)return toast('آزمون یا اتصال Pulse هنوز فعال است')
+ if(m.waitForIdle)busy=false; if(m.waitForIdle)return toast('آزمون یا اتصال Pulse هنوز فعال است')
  if(m.fault==='workspace')return toast('عملیات انجام نشد. نوع پروفایل و مقادیر ورودی را بررسی کنید')
  if(m.snapshot){model=m.snapshot;if('changed' in m){$('#overlay').innerHTML='';search=groupFilter='';toast('تغییر در Pulse ذخیره شد')}
  if(model.skipped)toast('پروفایل اصلی تغییر کرده است. تغییرات ناسازگار اعمال نشد')
- let prev=new Map(profiles.map(p=>[p.id,p]))
- let changed=['rule','unrule','route'].includes(m.action)?null:m.changed
+ let feedChange=m.action?.endsWith('feed')
+ if(feedChange){busy=false;showFeeds()}
+ let prev=new Map(profiles.filter(p=>!feedChange||p.gid!==m.changed).map(p=>[p.id,p]))
+ let changed=feedChange||['rule','unrule','route'].includes(m.action)?null:m.changed
  profiles=model.profiles
  picked=profiles.find(p=>p.id===changed)?.id??profiles.find(p=>p.id===picked)?.id??profiles.find(p=>p.id===+model.settings.remember_id)?.id??profiles[0]?.id
  for(let p of profiles){

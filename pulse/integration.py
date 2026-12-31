@@ -48,3 +48,16 @@ with tempfile.TemporaryDirectory() as root:
         p.stdin.close();p.wait(timeout=10)
     assert file.read_bytes()==original
     print('PASS: packaged create, inspect, edit, route, restart, delete, source integrity')
+    file.unlink()
+    p=start()
+    try:
+        # The isolated user now has no classic database. The saved workspace
+        # must still open and the bundled schema must permit editing.
+        clean=read()['snapshot']
+        assert clean['groups']==1 and clean['routes']==1 and not clean['profiles']
+        new=send(op='new',group=1,name='Fresh',kind='shadowsocks',host='example.org',port=443,method='aes-256-gcm',secret='fixture')
+        assert len(new['snapshot']['profiles'])==1 and not file.exists()
+        assert send(op='resolver',direct='local',remote='https://1.1.1.1/dns-query')['snapshot']['resolver']['direct_dns']=='local'
+    finally:
+        p.stdin.close();p.wait(timeout=10)
+    print('PASS: standalone launch without original database, add and configure DNS')

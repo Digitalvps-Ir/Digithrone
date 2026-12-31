@@ -14,7 +14,7 @@ class Pulse : Form {
  SetProcessDPIAware();Application.EnableVisualStyles();Application.Run(new Pulse());}
  }
  Pulse(){
- Text="DigiThrone Pulse 2.7.0-preview.2  |  آزمایشی";
+ Text="DigiThrone Pulse 2.7.0-preview.3  |  آزمایشی";
  Icon=System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);
  StartPosition=FormStartPosition.CenterScreen;
  var area=Screen.PrimaryScreen.WorkingArea;

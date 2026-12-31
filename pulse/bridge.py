@@ -5,7 +5,9 @@ base=Path(sys.executable if getattr(sys,"frozen",False) else __file__).resolve()
 if not getattr(sys,"frozen",False):sys.path.insert(0,str(base))
 import controller as ctl
 import workspace as ws,base64
-install=Path(os.environ['LOCALAPPDATA'])/'Programs'/'DigiThrone'
+import subscriptions as feeds,defaults
+original=Path(os.environ['LOCALAPPDATA'])/'Programs'/'DigiThrone'
+install=base/'engine' if (base/'engine/DigiThrone.exe').is_file() else original
 loop='127.0.0.1'
 lock=threading.Lock()
 def emit(**event):
@@ -13,19 +15,27 @@ def emit(**event):
   print(json.dumps(event,ensure_ascii=True),flush=True)
 def load():
  global db,settings,rows,groups,routes,source,changes,skipped
- src=sqlite3.connect((install/'config'/'throne.db').as_uri()+'?mode=ro',uri=True)
  fresh=sqlite3.connect(':memory:')
- try:
-  src.execute('pragma query_only=ON')
-  src.backup(fresh)
- finally:src.close()
+ path=original/'config'/'throne.db'
+ if path.is_file():
+  src=sqlite3.connect(path.as_uri()+'?mode=ro',uri=True)
+  try:
+   src.execute('pragma query_only=ON')
+   src.backup(fresh)
+  finally:src.close()
+ else:defaults.create(fresh)
  fresh.row_factory=sqlite3.Row
- source={r['id']:ws.fingerprint(r) for r in fresh.execute('select * from profiles')}
  changes=ws.read()
- with fresh:skipped=ws.apply(fresh,changes)
+ with fresh:
+  skipped=feeds.apply(fresh,changes)
+  source={r['id']:ws.fingerprint(r) for r in fresh.execute('select * from profiles')}
+  skipped+=ws.apply(fresh,changes)
  if 'db' in globals():db.close()
  db=fresh
  settings=dict(db.execute('select key,value from settings'))
+ settings.update(changes.get('resolver',{}))
+ if changes.get('resolver'):
+  with db:db.executemany('insert or replace into settings(key,value) values (?,?)',changes['resolver'].items())
  groups=dict(db.execute('select id,name from groups'))
  rows={r['id']:dict(r) for r in db.execute('select * from profiles order by id')}
  routes={r['id']:dict(r) for r in db.execute('select * from route_profiles')}
@@ -39,7 +49,7 @@ def rule_count(i,r):
 def summary():
  safe='current_route_id remember_id remember_enable inbound_socks_port core_dns_in_port tun_mode_enabled system_proxy_enabled vpn_mtu vpn_strict_route enable_tun_routing random_inbound_port enable_dns_routing dns_disable_cache test_concurrent url_test_timeout_ms xray_mux_default_on mux_default_on'.split()
  safe+=list(ctl.choices)+ctl.switches+list(ctl.limits)+[k for k in settings if k.startswith("wg_")]
- return dict(customRules={k:v["items"] for k,v in changes.get("rules",{}).items()},choices=ctl.choices,skipped=skipped,modified=[k for k,v in changes.get('profiles',{}).items() if v['source'] is not None],groupNames=groups,routeInfo=[dict(id=i,name=r['name'],raw=bool(r['is_raw']),rules=rule_count(i,r)) for i,r in routes.items()],blocked=ctl.blocked(),limits=ctl.limits,switches=ctl.switches,keys=sorted(k for k in settings if not k.startswith("wg_")),profiles=[dict(id=i,name=r['name'] or 'Profile '+str(i),gid=r['gid'],group=groups.get(r['gid'],''),type=r['type'],country=r['test_country'] or '') for i,r in rows.items()],settings={k:settings[k] for k in safe if k in settings},count=db.execute("select count(*) from settings").fetchone()[0],groups=len(groups),routes=len(routes))
+ return dict(resolver=changes.get('resolver',{}),feeds=feeds.inventory(db,changes),customRules={k:v["items"] for k,v in changes.get("rules",{}).items()},choices=ctl.choices,skipped=skipped,modified=[k for k,v in changes.get('profiles',{}).items() if v['source'] is not None],groupNames=groups,routeInfo=[dict(id=i,name=r['name'],raw=bool(r['is_raw']),rules=rule_count(i,r)) for i,r in routes.items()],blocked=ctl.blocked(),limits=ctl.limits,switches=ctl.switches,keys=sorted(k for k in settings if not k.startswith("wg_")),profiles=[dict(id=i,name=r['name'] or 'Profile '+str(i),gid=r['gid'],group=groups.get(r['gid'],''),type=r['type'],country=r['test_country'] or '') for i,r in rows.items()],settings={k:settings[k] for k in safe if k in settings},count=db.execute("select count(*) from settings").fetchone()[0],groups=len(groups),routes=len(routes))
 def port():
  with socket.socket() as s:
   s.bind((loop,0));return s.getsockname()[1]
@@ -169,7 +179,10 @@ def main():
       r=rows[int(q['id'])];o,h,p=ws.target(r['type'],json.loads(r['outbound_json']))
       emit(editor=dict(id=r['id'],host=o[h],port=o[p]))
       continue
-     i=ws.change(db,source,q)
+     if q['op'] in ('addfeed','refreshfeed','resetfeed'):
+      try:i=feeds.update(db,q)
+      except Exception:emit(fault='feed');continue
+     else:i=ws.change(db,source,q)
      load();emit(snapshot=summary(),changed=i,action=q['op'])
     elif op=='check':emit(blocked=ctl.blocked())
     elif op=='test':

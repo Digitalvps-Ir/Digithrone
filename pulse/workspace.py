@@ -144,7 +144,21 @@ def change(db,source,q):
     op=q['op']
     i=int(q.get('id',0))
     edits=state.setdefault('profiles',{})
-    if op in ('rule','unrule'):
+    if op=='resolver':
+        from urllib.parse import urlsplit
+        value=q['remote'].strip()
+        address=q['direct'].strip()
+        overrides={}
+        if value:
+            u=urlsplit(value)
+            if u.scheme!='https' or not u.hostname or u.username or u.password or u.query or u.fragment or len(value)>1024:raise ValueError()
+            host(u.hostname)
+            if u.port is not None:number(u.port)
+            overrides.update(remote_dns=value,use_dns_object='false')
+        if address:
+            overrides['direct_dns']='local' if address=='local' else str(ipaddress.IPv4Address(address))
+        state['resolver']=overrides
+    elif op in ('rule','unrule'):
         row=db.execute('select raw_route from route_profiles where id=? and is_raw=1',(i,)).fetchone()
         if not row:raise ValueError()
         spec=state.setdefault('rules',{}).setdefault(str(i),dict(source=hashlib.sha256(row[0].encode()).hexdigest(),items=[]))
