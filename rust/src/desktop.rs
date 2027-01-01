@@ -1,9 +1,10 @@
 //! Native Win32 shell. The UI owns the snapshot and the lifetime of its local listener.
 use digithrone::{
+    library::load as installed,
     policy::{Quality, paths},
     store::{Result, Snapshot},
     transport::{self, Listener},
-    windows::{installed, measure},
+    windows::measure,
 };
 use std::{
     collections::BTreeMap,
@@ -36,8 +37,12 @@ fn wide(s: &str) -> Vec<u16> {
 type Sample = (i64, Result<Quality>);
 struct App {
     db: Snapshot,
+    supported: Vec<bool>,
     rt: Runtime,
+    lease: Option<digithrone::proxy::Lease>,
     active: Option<(i64, Listener)>,
+    port: u16,
+    buffer: Option<String>,
     page: usize,
     index: usize,
     offset: usize,
@@ -54,15 +59,23 @@ impl App {
             .build()
             .map_err(|_| "Cannot initialize runtime")?;
         Ok(Self {
+            supported: db
+                .profiles
+                .values()
+                .map(|p| transport::config(p).is_ok())
+                .collect(),
             db,
             rt,
+            port: digithrone::library::port()?,
+            buffer: None,
             page: 0,
             index: 0,
             offset: 0,
             active: None,
+            lease: None,
             scores: BTreeMap::new(),
             rx: None,
-            status: "Read-only snapshot   /   No Windows network changes".into(),
+            status: "Stable read-only    /    Imports saved in Rust".into(),
         })
     }
     fn count(&self) -> usize {
@@ -85,35 +98,79 @@ impl App {
         self.index = 0;
         self.offset = 0;
     }
+    fn system(&mut self) {
+        use digithrone::proxy::Lease;
+        if let Some(lease) = self.lease.as_mut() {
+            if let Err(e) = lease.restore() {
+                self.status = e.into();
+                return;
+            }
+            self.lease = None;
+            self.status = "System proxy released".into();
+        } else if let Some((_, listener)) = &self.active {
+            match Lease::enable(listener.address) {
+                Ok(l) => {
+                    self.lease = Some(l);
+                    self.status = "Windows proxy active".into()
+                }
+                Err(e) => self.status = e.into(),
+            }
+        } else {
+            self.status = match Lease::recover() {
+                Ok(true) => "Restored previous direct connection",
+                Ok(false) => "Start a local profile first",
+                Err(e) => e,
+            }
+            .into()
+        }
+    }
     fn toggle(&mut self) {
+        if self.lease.is_some() {
+            self.system();
+            if self.lease.is_some() {
+                return;
+            }
+        }
+
         if let Some((_, s)) = self.active.take() {
             self.rt.block_on(s.shutdown());
             self.status = "Local listener stopped".into();
             return;
         }
-        if self.page != 0 {
+        if self.page == 1 {
+            if let Some((&id, _)) = self.db.routes.iter().nth(self.index) {
+                let key = "current_route_id".to_string();
+                let previous = self.db.settings.insert(key.clone(), id.to_string());
+                match digithrone::windows::router(&self.db) {
+                    Ok(_) => self.status = "Route selected until refresh or exit".into(),
+                    Err(e) => {
+                        self.db.settings.remove(&key);
+                        if let Some(old) = previous {
+                            self.db.settings.insert(key, old);
+                        }
+                        self.status = e.into()
+                    }
+                }
+            }
+            return;
+        }
+        if self.page == 2 {
+            self.buffer = Some(String::new());
             return;
         }
         let Some(p) = self.db.profiles.values().nth(self.index) else {
             return;
         };
-        if p.protocol == "wireguard" {
-            self.status = match digithrone::wireguard::Peer::from_profile(p) {
-                Ok(_) => "WireGuard parsed locally   /   Connection not tested",
-                Err(e) => e,
-            }
-            .into();
-            return;
-        }
-        match transport::config(p).and_then(|c| {
+        match transport::for_snapshot(&self.db, p.id).and_then(|c| {
+            let router = digithrone::windows::router(&self.db)?;
             self.rt
-                .block_on(Listener::bind(c))
-                .map_err(|_| "Could not bind a loopback port")
+                .block_on(Listener::routed(c, Some(router), self.port))
+                .map_err(|_| "Local TCP or WireGuard UDP port unavailable")
         }) {
             Err(e) => self.status = e.into(),
             Ok(s) => {
                 self.active = Some((p.id, s));
-                self.status = "TCP only   /   No TUN, system proxy or routing rules".into()
+                self.status = "TCP   /   Saved destination rules   /   No OS changes".into()
             }
         }
     }
@@ -178,6 +235,11 @@ impl App {
         }
         match installed() {
             Ok(db) => {
+                self.supported = db
+                    .profiles
+                    .values()
+                    .map(|p| transport::config(p).is_ok())
+                    .collect();
                 self.db = db;
                 self.scores.clear();
                 self.tab(0);
@@ -240,7 +302,20 @@ impl Canvas {
                 self.fill(x, 55, 58, 2, TEAL)
             }
         }
-        self.text(w - 195, 16, 170, "RUST    /    PREVIEW", MUTED, 0);
+        self.text(
+            w - 208,
+            16,
+            191,
+            if a.lease.is_some() {
+                "System proxy   /   On"
+            } else if a.active.is_some() {
+                "Enable system proxy"
+            } else {
+                "Restore proxy"
+            },
+            if a.lease.is_some() { TEAL } else { MUTED },
+            1,
+        );
         self.fill(0, 57, w, 1, LINE);
         let title = match a.page {
             0 => "Profiles",
@@ -249,6 +324,17 @@ impl Canvas {
         };
         self.text(24, 74, 210, &format!("{title}   {}", a.count()), WHITE, 1);
         if a.page == 0 {
+            self.text(165, 74, 122, "+  Import file", TEAL, 1);
+            if a.count() == 0 {
+                self.text(
+                    24,
+                    128,
+                    w - 48,
+                    "Import a WireGuard .conf or proxy links in a text file.",
+                    MUTED,
+                    0,
+                );
+            }
             for (x, label) in [
                 (w - 430, "Protocol"),
                 (w - 270, "Ping"),
@@ -280,7 +366,7 @@ impl Canvas {
                 260,
                 74,
                 w - 290,
-                "Only non-sensitive values are shown",
+                "Stable settings are read-only. Change the Rust port below.",
                 MUTED,
                 0,
             )
@@ -345,7 +431,7 @@ impl Canvas {
                     let active = a.db.settings.get("current_route_id") == Some(&id.to_string());
                     self.text(25, y + 6, w - 285, &r.name, WHITE, 1);
                     if active {
-                        self.text(w - 260, y + 6, 138, "Saved route", TEAL, 0)
+                        self.text(w - 260, y + 6, 138, "Selected", TEAL, 0)
                     }
                     self.text(
                         w - 120,
@@ -377,8 +463,13 @@ impl Canvas {
         }
         self.fill(0, h - 88, w, 1, LINE);
         let state = match &a.active {
-            Some((_, s)) => format!("SOCKS5  +  HTTP CONNECT     {}", s.address),
-            None => "Local proxy off".to_string(),
+            Some((_, s)) => format!("SOCKS5  +  HTTP     {}", s.address),
+            None if a.buffer.is_some() => format!(
+                "Port    {}_      Enter to save     Esc to cancel",
+                a.buffer.as_deref().unwrap_or("")
+            ),
+            None if a.port == 0 => "Local proxy off     /     Port auto".to_string(),
+            None => format!("Local proxy off    /    Port {}", a.port),
         };
         self.text(
             24,
@@ -388,7 +479,19 @@ impl Canvas {
             if a.active.is_some() { TEAL } else { WHITE },
             1,
         );
-        self.text(24, h - 47, w - 396, &a.status, MUTED, 0);
+        let stats = a
+            .active
+            .as_ref()
+            .and_then(|(_, l)| l.wireguard.as_ref())
+            .map(|v| v.read());
+        let info = match stats {
+            _ if a.buffer.is_some() => "Enter 0 for an automatic port, or 1 to 65535".into(),
+            Some([tx, rx, inner, tcp]) if !a.status.contains("proxy") => {
+                format!("WireGuard   ·   Sent {tx}    Received {rx}    IP {inner}    TCP {tcp}")
+            }
+            _ => a.status.clone(),
+        };
+        self.text(24, h - 47, w - 396, &info, MUTED, 0);
         self.text(w - 362, h - 59, 80, "Refresh", MUTED, 0);
         self.text(
             w - 272,
@@ -402,20 +505,7 @@ impl Canvas {
             TEAL,
             1,
         );
-        let wg = a.page == 0
-            && a.db
-                .profiles
-                .values()
-                .nth(a.index)
-                .is_some_and(|p| p.protocol == "wireguard");
-        let can = wg
-            || a.active.is_some()
-            || (a.page == 0
-                && a.db
-                    .profiles
-                    .values()
-                    .nth(a.index)
-                    .is_some_and(|p| transport::config(p).is_ok()));
+        let can = a.active.is_some() || a.page != 0 || a.supported.get(a.index) == Some(&true);
         self.fill(w - 182, h - 64, 158, 38, if can { TEAL } else { LINE });
         self.text(
             w - 161,
@@ -423,17 +513,49 @@ impl Canvas {
             137,
             if a.active.is_some() {
                 "Stop local"
-            } else if wg {
-                "Check config"
+            } else if a.page == 1 {
+                "Use route"
+            } else if a.page == 2 {
+                "Change port"
             } else if can {
                 "Start local"
             } else {
-                "Preview only"
+                "Details"
             },
             if can { BG } else { MUTED },
             1,
         )
     }
+}
+fn choose(owner: HWND) -> Result<Option<std::path::PathBuf>> {
+    use std::os::windows::ffi::OsStringExt;
+    use windows_sys::Win32::UI::Controls::Dialogs::*;
+    let mut buffer = vec![0u16; 32768];
+    let filters = wide("WireGuard or proxy links\0*.conf;*.txt\0All files\0*.*\0");
+    let mut dlg = OPENFILENAMEW {
+        lStructSize: size_of::<OPENFILENAMEW>() as u32,
+        hwndOwner: owner,
+        lpstrFilter: filters.as_ptr(),
+        lpstrFile: buffer.as_mut_ptr(),
+        nMaxFile: buffer.len() as u32,
+        Flags: OFN_EXPLORER
+            | OFN_NOCHANGEDIR
+            | OFN_DONTADDTORECENT
+            | OFN_FILEMUSTEXIST
+            | OFN_PATHMUSTEXIST,
+        ..Default::default()
+    };
+    // All buffers stay live until the modal Windows picker returns.
+    unsafe {
+        if GetOpenFileNameW(&mut dlg) == 0 {
+            if CommDlgExtendedError() != 0 {
+                return Err("File dialog failed");
+            }
+            return Ok(None);
+        }
+    }
+    let end = buffer.iter().position(|v| *v == 0).ok_or("Invalid path")?;
+    Ok(Some(std::ffi::OsString::from_wide(&buffer[..end]).into()))
 }
 unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
     // SAFETY: the application lives through the message loop. Only the owner thread
@@ -494,6 +616,105 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
         let visible = ((h - HEADER - 88) / STEP).max(1) as usize;
         let idx = a.index;
         let testing = a.rx.is_some();
+        if a.buffer.is_some() && matches!(msg, WM_KEYDOWN | WM_LBUTTONUP | WM_MOUSEWHEEL) {
+            if msg == WM_KEYDOWN {
+                match wp {
+                    27 => a.buffer = None,
+                    8 => {
+                        a.buffer.as_mut().unwrap().pop();
+                    }
+                    13 => {
+                        let input = a.buffer.take().unwrap();
+                        match input
+                            .parse::<u16>()
+                            .map_err(|_| "Invalid port")
+                            .and_then(|v| {
+                                digithrone::library::set_port(v)?;
+                                Ok(v)
+                            }) {
+                            Ok(v) => {
+                                a.port = v;
+                                a.status = "Rust listener port saved".into()
+                            }
+                            Err(e) => a.status = e.into(),
+                        }
+                    }
+                    48..=57 | 96..=105 => {
+                        let digits = a.buffer.as_mut().unwrap();
+                        if digits.len() < 5 {
+                            digits.push((b'0' + (wp % 48) as u8) as char)
+                        }
+                    }
+                    _ => (),
+                }
+            } else if msg == WM_LBUTTONUP {
+                a.buffer = None;
+            }
+            InvalidateRect(hwnd, null(), 0);
+            return 0;
+        }
+        if msg == WM_KEYDOWN && wp == 46 && a.page == 0 && lp & (1 << 30) == 0 {
+            if testing || a.active.is_some() {
+                a.status = "Stop the listener and tests before removal".into()
+            } else if let Some(p) = a.db.profiles.values().nth(idx) {
+                if p.id >= 0 {
+                    a.status = "Stable profiles are read-only".into()
+                } else {
+                    let id = p.id;
+                    let description = wide(&format!("Remove {} from the Rust library?", p.name));
+                    drop(a);
+                    let yes = MessageBoxW(
+                        hwnd,
+                        description.as_ptr(),
+                        w!("DigiThrone"),
+                        MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2,
+                    ) == IDYES;
+                    if yes
+                        && let Ok(mut app) = (*ptr).try_borrow_mut()
+                        && let Some(p) = app.db.profiles.get(&id)
+                    {
+                        match digithrone::library::remove_import(p) {
+                            Ok(()) => app.refresh(),
+                            Err(e) => app.status = e.into(),
+                        }
+                    }
+                }
+            }
+            InvalidateRect(hwnd, null(), 0);
+            return 0;
+        }
+        if a.page == 0
+            && ((msg == WM_KEYDOWN && wp == 73 && lp & (1 << 30) == 0)
+                || (msg == WM_LBUTTONUP
+                    && (156..285).contains(&unit(lp as i16 as i32))
+                    && (69..108).contains(&unit((lp >> 16) as i16 as i32))))
+        {
+            if a.active.is_some() || testing {
+                a.status = "Stop the listener and finish testing before import".into()
+            } else {
+                drop(a);
+                let file = choose(hwnd);
+                let Ok(mut app) = (*ptr).try_borrow_mut() else {
+                    return 0;
+                };
+                match file {
+                    Ok(None) => return 0,
+                    Err(e) => app.status = e.into(),
+                    Ok(Some(ref file)) => match digithrone::library::import_file(&app.db, file) {
+                        Err(e) => app.status = e.into(),
+                        Ok(n) => {
+                            app.refresh();
+                            if app.status == "Snapshot refreshed" {
+                                app.status =
+                                    format!("Imported {n} new profiles    /    Duplicates skipped")
+                            }
+                        }
+                    },
+                }
+            }
+            InvalidateRect(hwnd, null(), 0);
+            return 0;
+        }
         match msg {
             WM_GETMINMAXINFO => {
                 (*(lp as *mut MINMAXINFO)).ptMinTrackSize = POINT {
@@ -504,8 +725,12 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
             }
             WM_SIZE => a.select(idx, visible),
             WM_TIMER => {
-                let changed = a.poll();
-                if a.rx.is_none() {
+                let wg = a
+                    .active
+                    .as_ref()
+                    .is_some_and(|(_, s)| s.wireguard.is_some());
+                let changed = a.poll() || wg;
+                if a.rx.is_none() && !wg {
                     KillTimer(hwnd, 1);
                 }
                 if !changed {
@@ -535,7 +760,9 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
             WM_LBUTTONUP => {
                 let x = unit(lp as i16 as i32);
                 let y = unit((lp >> 16) as i16 as i32);
-                if (8..56).contains(&y) && (185..485).contains(&x) {
+                if (8..56).contains(&y) && (w - 210..w - 20).contains(&x) {
+                    a.system()
+                } else if (8..56).contains(&y) && (185..485).contains(&x) {
                     a.tab(((x - 185) / 100) as usize)
                 } else if (HEADER..HEADER + visible as i32 * STEP).contains(&y) {
                     let i = a.offset + ((y - HEADER) / STEP) as usize;
@@ -597,6 +824,13 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
         }
         if a.rx.is_some() && !testing {
             SetTimer(hwnd, 1, 200, None);
+        } else if msg != WM_TIMER
+            && a.rx.is_none()
+            && a.active
+                .as_ref()
+                .is_some_and(|(_, s)| s.wireguard.is_some())
+        {
+            SetTimer(hwnd, 1, 1000, None);
         }
         InvalidateRect(hwnd, null(), 0);
         0
@@ -654,6 +888,7 @@ pub fn run() {
             DispatchMessageW(&msg);
         }
         let mut a = app.into_inner();
+        drop(a.lease.take());
         if let Some((_, listener)) = a.active.take() {
             a.rt.block_on(listener.shutdown());
         }

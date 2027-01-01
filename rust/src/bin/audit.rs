@@ -9,18 +9,22 @@ fn run() -> digithrone::store::Result<()> {
                 .next()
                 .and_then(|s| s.parse().ok())
                 .ok_or("Specify one profile id")?;
-            let cfg = transport::config(snap.profiles.get(&id).ok_or("Profile missing")?)?;
+            let cfg = transport::for_snapshot(&snap, id)?;
+            let router = digithrone::windows::router(&snap)?;
             let rt = tokio::runtime::Builder::new_multi_thread()
                 .worker_threads(2)
                 .enable_all()
                 .build()
                 .map_err(|_| "Runtime failed")?;
             let session = rt
-                .block_on(transport::Listener::bind(cfg))
+                .block_on(transport::Listener::routed(cfg, Some(router), 0))
                 .map_err(|_| "Bind failed")?;
             println!("{}", session.address);
             let mut line = String::new();
             let _ = std::io::stdin().read_line(&mut line);
+            if let Some(stats) = &session.wireguard {
+                println!("WG sent/received/inner/tcp {:?}", stats.read())
+            }
             rt.block_on(session.shutdown());
         }
         Some("--check") => {
@@ -57,6 +61,33 @@ fn run() -> digithrone::store::Result<()> {
             println!("v3 compatibility PASS");
         }
         None => {
+            match digithrone::uplink::WindowsUnderlay::plan(&snap) {
+                Ok((u, p)) => println!(
+                    "IPv4 uplinks={} bindings={} fallback={}",
+                    u.count(),
+                    p.bindings.len(),
+                    p.bindings.iter().filter(|v| v.fallback).count()
+                ),
+                Err(e) => println!("Interface plan: {e}"),
+            }
+            println!(
+                "WinINet empty direct = {:?}",
+                digithrone::proxy::Lease::status()
+            );
+            let router = digithrone::windows::router(&snap)?;
+            for target in [
+                "192.168.70.1:80",
+                "example.ir:443",
+                "example.org:443",
+                "aparat.com:443",
+                "2.57.3.1:443",
+                "8.8.8.8:443",
+            ] {
+                println!(
+                    "{target} {:?}",
+                    router.decide(&target.parse().map_err(|_| "Target")?)
+                )
+            }
             println!(
                 "profiles={} groups={} settings={} routes={} uplinks={}",
                 snap.profiles.len(),
@@ -74,14 +105,14 @@ fn run() -> digithrone::store::Result<()> {
                     println!("WireGuard parser PASS");
                 }
                 println!(
-                    "id={} protocol={} endpoint={} local_AEAD={}",
+                    "id={} protocol={} endpoint={} local_tcp={}",
                     p.id,
                     match p.protocol.as_str() {
                         "vmess" | "shadowsocks" | "wireguard" | "xrayvless" => &p.protocol,
                         _ => "other",
                     },
                     p.endpoint().is_ok(),
-                    transport::config(p).is_ok()
+                    transport::for_snapshot(&snap, p.id).is_ok()
                 );
             }
         }

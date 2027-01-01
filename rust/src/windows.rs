@@ -12,10 +12,15 @@ use windows_sys::Win32::{
 };
 use zeroize::{Zeroize, Zeroizing};
 
+pub(crate) fn path() -> Result<PathBuf> {
+    Ok(
+        PathBuf::from(std::env::var_os("LOCALAPPDATA").ok_or("Missing LOCALAPPDATA")?)
+            .join("DigiThronePulseDesktop")
+            .join("digithrone-v3.dpapi"),
+    )
+}
 pub fn installed() -> Result<Snapshot> {
-    let path = PathBuf::from(std::env::var_os("LOCALAPPDATA").ok_or("Missing LOCALAPPDATA")?)
-        .join("DigiThronePulseDesktop")
-        .join("digithrone-v3.dpapi");
+    let path = path()?;
     let mut input = Vec::new();
     std::fs::File::open(path)
         .map_err(|_| "No DigiThrone v3 store for this user")?
@@ -24,6 +29,12 @@ pub fn installed() -> Result<Snapshot> {
         .map_err(|_| "Unable to read v3 store")?;
     if input.is_empty() || input.len() > MAX_BYTES {
         return Err("Invalid v3 size");
+    }
+    decode(unprotect(input)?)
+}
+pub(crate) fn unprotect(mut input: Vec<u8>) -> Result<Zeroizing<Vec<u8>>> {
+    if input.is_empty() || input.len() > MAX_BYTES {
+        return Err("Bad encrypted data");
     }
     let src = CRYPT_INTEGER_BLOB {
         cbData: input.len() as u32,
@@ -52,7 +63,7 @@ pub fn installed() -> Result<Snapshot> {
         LocalFree(dst.pbData.cast());
         copy
     };
-    decode(bytes)
+    Ok(bytes)
 }
 
 pub fn measure(host: &str) -> Result<crate::policy::Quality> {
@@ -103,4 +114,70 @@ pub fn measure(host: &str) -> Result<crate::policy::Quality> {
         IcmpCloseHandle(h);
     }
     Ok(crate::policy::quality(&samples))
+}
+
+pub fn router(s: &Snapshot) -> Result<crate::routing::Router> {
+    let mut dir = std::env::current_exe()
+        .map_err(|_| "Unknown install path")?
+        .with_file_name("rule-sets");
+    if !dir.is_dir() {
+        dir = PathBuf::from(std::env::var_os("LOCALAPPDATA").ok_or("No LocalAppData")?)
+            .join(r"Programs\DigiThrone-Pulse\Stable\engine\rule-sets")
+    }
+    crate::routing::Router::from_snapshot(s, &dir)
+}
+// Only use the optional local endpoint when the pinned default gateway is present
+// on exactly one adapter and its MAC matches. A reused IPv4 address is insufficient.
+pub(crate) fn matches_gateway(ip: std::net::Ipv4Addr, expected: &str) -> bool {
+    use sha2::{Digest, Sha256};
+    if !ip.is_private() {
+        return false;
+    }
+    let gateway = u32::from_ne_bytes(ip.octets());
+    let mut routes = vec![0u32; 16384];
+    let mut rlen = 65536;
+    let mut addrs = vec![0u32; 16384];
+    let mut alen = 65536;
+    // Both IP Helper tables are DWORD-aligned with a leading DWORD count.
+    unsafe {
+        if GetIpForwardTable(routes.as_mut_ptr().cast(), &mut rlen, 0) != 0
+            || GetIpAddrTable(addrs.as_mut_ptr().cast(), &mut alen, 0) != 0
+        {
+            return false;
+        }
+        let n = routes[0] as usize;
+        let m = addrs[0] as usize;
+        if n > (65536 - 4) / size_of::<MIB_IPFORWARDROW>()
+            || m > (65536 - 4) / size_of::<MIB_IPADDRROW_XP>()
+        {
+            return false;
+        }
+        let rules =
+            std::slice::from_raw_parts(routes.as_ptr().add(1).cast::<MIB_IPFORWARDROW>(), n);
+        let ips = std::slice::from_raw_parts(addrs.as_ptr().add(1).cast::<MIB_IPADDRROW_XP>(), m);
+        let mut hits = rules.iter().filter(|r| {
+            r.dwForwardDest == 0 && r.dwForwardMask == 0 && r.dwForwardNextHop == gateway
+        });
+        let Some(rule) = hits.next() else {
+            return false;
+        };
+        if hits.next().is_some() {
+            return false;
+        }
+        let Some(src) = ips
+            .iter()
+            .find(|r| r.dwIndex == rule.dwForwardIfIndex && r.dwAddr != 0)
+        else {
+            return false;
+        };
+        let mut mac = [0u32; 2];
+        let mut len = 8;
+        if SendARP(gateway, src.dwAddr, mac.as_mut_ptr().cast(), &mut len) != 0 || len != 6 {
+            return false;
+        }
+        let raw = std::slice::from_raw_parts(mac.as_ptr().cast::<u8>(), 6);
+        raw[0] & 1 == 0
+            && raw.iter().any(|b| *b != 0)
+            && format!("{:x}", Sha256::digest(raw)) == expected
+    }
 }

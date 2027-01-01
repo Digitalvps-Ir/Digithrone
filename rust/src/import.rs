@@ -1,0 +1,239 @@
+//! Offline import. No config-provided commands, scripts, DNS or URLs are executed.
+use crate::store::{Profile, Result};
+use base64::{
+    Engine,
+    engine::general_purpose::{STANDARD, STANDARD_NO_PAD, URL_SAFE, URL_SAFE_NO_PAD},
+};
+use serde_json::{Value, json};
+use shadowsocks::config::ServerConfig;
+use std::collections::BTreeMap;
+use zeroize::Zeroizing;
+const BAD: &str = "Invalid or unsupported import";
+fn number(v: &str) -> Result<u16> {
+    v.parse::<u16>().ok().filter(|x| *x != 0).ok_or(BAD)
+}
+fn wg(body: &str) -> Result<Value> {
+    let mut fields = BTreeMap::new();
+    let mut section = "";
+    for line in body.lines() {
+        let line = line.split('#').next().unwrap_or("").trim();
+        if line.is_empty() {
+            continue;
+        }
+        if line == "[Interface]" && section.is_empty() {
+            section = "local";
+            continue;
+        }
+        if line == "[Peer]" && section == "local" {
+            section = "peer";
+            continue;
+        }
+        let (key, value) = line.split_once('=').ok_or(BAD)?;
+        let key = key.trim();
+        let value = value.trim();
+        if !matches!(
+            (section, key),
+            (
+                "local",
+                "PrivateKey" | "Address" | "DNS" | "ListenPort" | "MTU"
+            ) | (
+                "peer",
+                "PublicKey" | "PresharedKey" | "Endpoint" | "AllowedIPs" | "PersistentKeepalive"
+            )
+        ) || value.is_empty()
+            || fields.insert(key, value).is_some()
+        {
+            return Err(BAD);
+        }
+    }
+    let get = |key: &str| fields.get(key).copied().ok_or(BAD);
+    let list = |line: &str| {
+        line.split(',')
+            .map(|s| s.trim().to_owned())
+            .collect::<Vec<_>>()
+    };
+    let (host, port) = get("Endpoint")?.rsplit_once(':').ok_or(BAD)?;
+    if host.contains(':')
+        || host.is_empty()
+        || host.chars().any(|c| c.is_whitespace() || "/@".contains(c))
+    {
+        return Err(BAD);
+    }
+    let mut peer = json!({"public_key":get("PublicKey")?,"address":host,"port":number(port)?,"allowed_ips":list(get("AllowedIPs")?)});
+    if let Some(k) = fields.get("PresharedKey") {
+        peer["pre_shared_key"] = json!(k)
+    }
+    if let Some(t) = fields.get("PersistentKeepalive") {
+        peer["persistent_keepalive_interval"] = json!(t.parse::<u16>().map_err(|_| BAD)?)
+    }
+    let mut d = json!({"type":"wireguard","private_key":get("PrivateKey")?,"address":list(get("Address")?),"peers":[peer]});
+    if let Some(v) = fields.get("DNS") {
+        let servers = list(v);
+        if servers
+            .iter()
+            .any(|s| s.parse::<std::net::IpAddr>().is_err())
+        {
+            return Err(BAD);
+        }
+        d["digithrone_dns"] = json!(servers)
+    }
+    if let Some(v) = fields.get("ListenPort") {
+        d["listen_port"] = json!(number(v)?)
+    }
+    if let Some(v) = fields.get("MTU") {
+        d["mtu"] = json!(number(v)?)
+    }
+    Ok(d)
+}
+fn parse(input: &str, default: &str) -> Result<(String, String, Value)> {
+    if input.contains("[Interface]") {
+        return Ok((default.into(), "wireguard".into(), wg(input)?));
+    }
+    if input.starts_with("ss://") {
+        let cfg = ServerConfig::from_url(input).map_err(|_| BAD)?;
+        if cfg.plugin().is_some() {
+            return Err(BAD);
+        }
+        return Ok((
+            cfg.remarks().unwrap_or(default).to_owned(),
+            "shadowsocks".into(),
+            json!({"type":"shadowsocks","server":cfg.addr().host(),"server_port":cfg.addr().port(),"password":cfg.password(),"method":cfg.method().to_string()}),
+        ));
+    }
+    if let Some(b) = input.strip_prefix("vmess://") {
+        let bytes = Zeroizing::new(
+            [STANDARD, STANDARD_NO_PAD, URL_SAFE, URL_SAFE_NO_PAD]
+                .iter()
+                .find_map(|e| e.decode(b).ok())
+                .ok_or(BAD)?,
+        );
+        let v: Value = serde_json::from_slice(&bytes).map_err(|_| BAD)?;
+        if !matches!(v["net"].as_str(), Some("tcp") | None)
+            || !matches!(v["tls"].as_str(), None | Some("" | "none"))
+            || !matches!(v["type"].as_str(), None | Some("" | "none"))
+            || v.get("aid").is_some_and(|x| x != 0 && x != "0")
+            || !matches!(v["scy"].as_str(), None | Some("" | "auto" | "aes-128-gcm"))
+        {
+            return Err(BAD);
+        }
+        let port = if let Some(s) = v["port"].as_str() {
+            number(s)?
+        } else {
+            number(&v["port"].to_string())?
+        };
+        return Ok((
+            v["ps"].as_str().unwrap_or(default).into(),
+            "vmess".into(),
+            json!({"type":"vmess","server":v["add"],"server_port":port,"uuid":v["id"]}),
+        ));
+    }
+    if input.starts_with("vless://") {
+        let url = url::Url::parse(input).map_err(|_| BAD)?;
+        if url.password().is_some() || !matches!(url.path(), "" | "/") {
+            return Err(BAD);
+        }
+        let mut fields = BTreeMap::new();
+        for (key, value) in url.query_pairs() {
+            if !matches!(
+                key.as_ref(),
+                "type" | "security" | "sni" | "path" | "host" | "encryption" | "flow" | "fp"
+            ) || fields
+                .insert(key.into_owned(), value.into_owned())
+                .is_some()
+            {
+                return Err(BAD);
+            }
+        }
+        let val = |k: &str| fields.get(k).map(String::as_str).unwrap_or("");
+        let network = if val("type").is_empty() {
+            "tcp"
+        } else {
+            val("type")
+        };
+        let security = if val("security").is_empty() {
+            "none"
+        } else {
+            val("security")
+        };
+        let host = url.host_str().ok_or(BAD)?;
+        let mut transport = json!({"network":network,"security":security});
+        if security == "tls" {
+            transport["tlsSettings"] = json!({"serverName":if val("sni").is_empty(){host}else{val("sni")},"fingerprint":val("fp")})
+        } else if !val("sni").is_empty() || !val("fp").is_empty() {
+            return Err(BAD);
+        }
+        if network == "ws" {
+            transport["wsSettings"] =
+                json!({"path":if val("path").is_empty(){"/"}else{val("path")}});
+            if !val("host").is_empty() {
+                transport["wsSettings"]["host"] = json!(val("host"))
+            }
+        } else if !val("path").is_empty() || !val("host").is_empty() {
+            return Err(BAD);
+        }
+        return Ok((
+            url.fragment().unwrap_or(default).to_owned(),
+            "xrayvless".into(),
+            json!({"protocol":"vless","settings":{"id":url.username(),"address":host,"port":url.port().ok_or(BAD)?,"encryption":val("encryption"),"flow":val("flow")},"streamSettings":transport}),
+        ));
+    }
+    Err(BAD)
+}
+pub fn profiles(text: &str, name: &str) -> Result<Vec<Profile>> {
+    let text = text.trim_start_matches('\u{feff}').trim();
+    if text.len() > 1024 * 1024 || text.is_empty() {
+        return Err(BAD);
+    }
+    let mut rows = vec![];
+    let lines: Vec<&str> = if text.contains("[Interface]") {
+        vec![text]
+    } else {
+        text.lines()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .collect()
+    };
+    if lines.is_empty() || lines.len() > 2048 {
+        return Err(BAD);
+    }
+    for line in lines {
+        let (name, protocol, doc) = parse(line, name)?;
+        if name.chars().any(char::is_control) || name.len() > 512 {
+            return Err(BAD);
+        }
+        let p = Profile {
+            name,
+            protocol,
+            outbound: Zeroizing::new(doc.to_string()),
+            id: 0,
+            group: 0,
+            country: String::new(),
+        };
+        crate::transport::config(&p)?;
+        rows.push(p)
+    }
+    Ok(rows)
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn refuse_scripts_or_partial_import() {
+        assert!(profiles("[Interface]\nPostUp = something\n[Peer]", "test").is_err());
+        let link = "vless://11111111-2222-4333-8444-555555555555@localhost:443?security=tls&type=ws&path=%2Fa#unit";
+        assert!(profiles(&format!("{link}\ninvalid"), "test").is_err());
+        let rows = profiles(link, "test").unwrap();
+        assert_eq!(rows[0].name, "unit");
+        assert!(profiles(&link.replace("security=tls", "security=reality"), "test").is_err())
+    }
+    #[test]
+    fn wireguard_single_peer() {
+        let private = STANDARD.encode([1u8; 32]);
+        let public = STANDARD.encode([2u8; 32]);
+        let input = format!(
+            "[Interface]\nPrivateKey={private}\nAddress=10.2.0.4/32\nDNS=10.2.0.1\n[Peer]\nPublicKey={public}\nEndpoint=localhost:1234\nAllowedIPs=10.0.0.0/8"
+        );
+        assert_eq!(profiles(&input, "test").unwrap().len(), 1);
+        assert!(profiles(&format!("{input}\n[Peer]"), "test").is_err())
+    }
+}

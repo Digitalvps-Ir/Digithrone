@@ -22,9 +22,26 @@ use tokio::{
     time::timeout,
 };
 
-pub fn config(profile: &Profile) -> Result<ServerConfig> {
+pub enum Backend {
+    Shadowsocks(Box<ServerConfig>),
+    Stream(crate::stream::Server),
+    WireGuard(Box<crate::tunnel::Options>),
+    Running(crate::tunnel::Tunnel),
+}
+impl From<ServerConfig> for Backend {
+    fn from(c: ServerConfig) -> Self {
+        Self::Shadowsocks(Box::new(c))
+    }
+}
+pub fn config(profile: &Profile) -> Result<Backend> {
+    if profile.protocol == "wireguard" {
+        return crate::tunnel::Options::parse(profile).map(|p| Backend::WireGuard(Box::new(p)));
+    }
+    if matches!(profile.protocol.as_str(), "vmess" | "xrayvless") {
+        return crate::stream::Server::parse(profile).map(Backend::Stream);
+    }
     if profile.protocol != "shadowsocks" {
-        return Err("Local preview supports Shadowsocks AEAD only");
+        return Err("Unsupported profile type");
     }
     let bad = "Unsupported Shadowsocks configuration";
     let doc: Value = serde_json::from_str(&profile.outbound).map_err(|_| bad)?;
@@ -56,12 +73,15 @@ pub fn config(profile: &Profile) -> Result<ServerConfig> {
         .as_str()
         .filter(|p| !p.is_empty())
         .ok_or(bad)?;
-    ServerConfig::new((host.to_owned(), port), password, method).map_err(|_| bad)
+    ServerConfig::new((host.to_owned(), port), password, method)
+        .map(Into::into)
+        .map_err(|_| bad)
 }
 fn invalid() -> io::Error {
     io::ErrorKind::InvalidData.into()
 }
-async fn request(s: &mut TcpStream) -> io::Result<(Address, bool)> {
+async fn request(s: &mut TcpStream) -> io::Result<(Address, bool, Vec<u8>)> {
+    let mut prefix = vec![];
     let first = s.read_u8().await?;
     let dest = match first {
         5 => {
@@ -80,7 +100,7 @@ async fn request(s: &mut TcpStream) -> io::Result<(Address, bool)> {
             }
             Address::read_from(s).await.map_err(|_| invalid())?
         }
-        b'C' => {
+        b'A'..=b'Z' => {
             let mut buf = vec![first];
             while !buf.ends_with(b"\r\n\r\n") {
                 if buf.len() >= 8192 {
@@ -88,20 +108,17 @@ async fn request(s: &mut TcpStream) -> io::Result<(Address, bool)> {
                 }
                 buf.push(s.read_u8().await?);
             }
-            let line = std::str::from_utf8(&buf)
-                .map_err(|_| invalid())?
-                .lines()
-                .next()
-                .ok_or_else(invalid)?;
-            let mut parts = line.split(' ');
-            if parts.next() != Some("CONNECT") {
-                return Err(invalid());
+            use marmo_proto::http;
+            let head = http::parse_request(&buf).map_err(|_| invalid())?;
+            if head.method == "CONNECT" {
+                head.target.parse().map_err(|_| invalid())?
+            } else {
+                let target = http::parse_absolute(head.target).map_err(|_| invalid())?;
+                prefix =
+                    http::build_forward_head(head.method, head.version, &target, head.headers())
+                        .map_err(|_| invalid())?;
+                target.endpoint.to_string().parse().map_err(|_| invalid())?
             }
-            let dst = parts.next().ok_or_else(invalid)?;
-            if !matches!(parts.next(), Some("HTTP/1.1" | "HTTP/1.0")) || parts.next().is_some() {
-                return Err(invalid());
-            }
-            dst.parse().map_err(|_| invalid())?
         }
         _ => return Err(invalid()),
     };
@@ -117,49 +134,128 @@ async fn request(s: &mut TcpStream) -> io::Result<(Address, bool)> {
     {
         return Err(invalid());
     }
-    Ok((dest, first == 5))
+    Ok((dest, first == 5, prefix))
 }
-async fn relay(mut client: TcpStream, cfg: Arc<ServerConfig>, ctx: Arc<Context>) -> io::Result<()> {
-    let (dst, socks) = timeout(Duration::from_secs(5), request(&mut client)).await??;
+async fn relay(
+    mut client: TcpStream,
+    cfg: Arc<Backend>,
+    ctx: Arc<Context>,
+    router: Option<Arc<crate::routing::Router>>,
+) -> io::Result<()> {
+    let (dst, socks, prefix) = timeout(Duration::from_secs(5), request(&mut client)).await??;
+    use crate::routing::PathChoice::*;
+    match router.as_ref().map(|r| r.decide(&dst)).unwrap_or(Proxy) {
+        Block => {
+            reply(&mut client, socks, false).await?;
+            return Ok(());
+        }
+        Direct => {
+            let connect = async {
+                match &dst {
+                    Address::SocketAddress(a) => TcpStream::connect(*a).await,
+                    Address::DomainNameAddress(name, port) => {
+                        TcpStream::connect((name.as_str(), *port)).await
+                    }
+                }
+            };
+            let Ok(Ok(mut peer)) = timeout(Duration::from_secs(8), connect).await else {
+                reply(&mut client, socks, false).await?;
+                return Ok(());
+            };
+            if peer.peer_addr()? == client.local_addr()? {
+                reply(&mut client, socks, false).await?;
+                return Ok(());
+            }
+            if prefix.is_empty() {
+                reply(&mut client, socks, true).await?
+            } else {
+                peer.write_all(&prefix).await?
+            }
+            copy_bidirectional(&mut client, &mut peer).await?;
+            return Ok(());
+        }
+        Proxy => (),
+    }
+    let server = match &*cfg {
+        Backend::WireGuard(_) => return Err(invalid()),
+        Backend::Running(t) => match timeout(Duration::from_secs(15), t.connect(dst)).await {
+            Ok(Ok(mut pipe)) => {
+                if prefix.is_empty() {
+                    reply(&mut client, socks, true).await?
+                } else {
+                    pipe.write_all(&prefix).await?
+                }
+                copy_bidirectional(&mut client, &mut pipe).await?;
+                return Ok(());
+            }
+            _ => {
+                reply(&mut client, socks, false).await?;
+                return Err(io::ErrorKind::ConnectionRefused.into());
+            }
+        },
+        Backend::Stream(s) => {
+            let result = timeout(Duration::from_secs(12), s.open(&dst)).await;
+            let Ok(Ok(stream)) = result else {
+                reply(&mut client, socks, false).await?;
+                return Err(io::ErrorKind::ConnectionRefused.into());
+            };
+            if prefix.is_empty() {
+                reply(&mut client, socks, true).await?
+            }
+            return stream.relay(&mut client, prefix).await;
+        }
+        Backend::Shadowsocks(s) => s,
+    };
     let mut remote = match timeout(
         Duration::from_secs(10),
-        ProxyClientStream::connect(ctx, &cfg, dst),
+        ProxyClientStream::connect(ctx, server.as_ref(), dst),
     )
     .await
     {
         Ok(Ok(s)) => s,
         _ => {
-            client
-                .write_all(if socks {
-                    &[5, 5, 0, 1, 0, 0, 0, 0, 0, 0]
-                } else {
-                    b"HTTP/1.1 502 Bad Gateway\r\n\r\n"
-                })
-                .await?;
+            reply(&mut client, socks, false).await?;
             return Err(io::ErrorKind::ConnectionRefused.into());
         }
     };
-    client
-        .write_all(if socks {
-            &[5, 0, 0, 1, 0, 0, 0, 0, 0, 0]
-        } else {
-            b"HTTP/1.1 200 Connection Established\r\n\r\n"
-        })
-        .await?;
+    if prefix.is_empty() {
+        reply(&mut client, socks, true).await?
+    } else {
+        remote.write_all(&prefix).await?
+    }
     copy_bidirectional(&mut client, &mut remote).await?;
     Ok(())
 }
 pub struct Listener {
     pub address: SocketAddr,
+    pub wireguard: Option<Arc<crate::tunnel::Counters>>,
     stop: oneshot::Sender<()>,
     task: tokio::task::JoinHandle<()>,
 }
 impl Listener {
-    pub async fn bind(cfg: ServerConfig) -> io::Result<Self> {
-        let socket = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await?;
+    pub async fn bind(cfg: impl Into<Backend>) -> io::Result<Self> {
+        Self::routed(cfg.into(), None, 0).await
+    }
+    pub async fn routed(
+        cfg: Backend,
+        router: Option<crate::routing::Router>,
+        port: u16,
+    ) -> io::Result<Self> {
+        let router = router.map(Arc::new);
+        let socket = TcpListener::bind((Ipv4Addr::LOCALHOST, port)).await?;
         let address = socket.local_addr()?;
         let (stop, mut cancel) = oneshot::channel();
-        let cfg = Arc::new(cfg);
+        let cfg = Arc::new(match cfg {
+            Backend::WireGuard(opts) => {
+                Backend::Running(crate::tunnel::Tunnel::start(*opts).await?)
+            }
+            other => other,
+        });
+        let wireguard = if let Backend::Running(t) = &*cfg {
+            Some(t.counters.clone())
+        } else {
+            None
+        };
         let ctx = Context::new_shared(ServerType::Local);
         let task = tokio::spawn(async move {
             let mut sessions = JoinSet::new();
@@ -170,7 +266,7 @@ impl Listener {
                     Some(_)=sessions.join_next(),if !sessions.is_empty()=>{},
                     accepted=socket.accept(),if sessions.len()<64=>{
                         match accepted{
-                            Ok((s,addr)) if addr.ip().is_loopback()=>{sessions.spawn(relay(s,cfg.clone(),ctx.clone()));},
+                            Ok((s,addr)) if addr.ip().is_loopback()=>{sessions.spawn(relay(s,cfg.clone(),ctx.clone(),router.clone()));},
                             Ok(_)=>(),
                             Err(_)=>break,
                         }
@@ -182,6 +278,7 @@ impl Listener {
         });
         Ok(Self {
             address,
+            wireguard,
             stop,
             task,
         })
@@ -190,4 +287,23 @@ impl Listener {
         let _ = self.stop.send(());
         let _ = self.task.await;
     }
+}
+async fn reply(client: &mut TcpStream, socks: bool, ok: bool) -> io::Result<()> {
+    let b: &[u8] = match (socks, ok) {
+        (true, true) => &[5, 0, 0, 1, 0, 0, 0, 0, 0, 0],
+        (true, false) => &[5, 5, 0, 1, 0, 0, 0, 0, 0, 0],
+        (false, true) => b"HTTP/1.1 200 Connection Established\r\n\r\n",
+        (false, false) => b"HTTP/1.1 502 Bad Gateway\r\n\r\n",
+    };
+    client.write_all(b).await
+}
+
+pub fn for_snapshot(s: &crate::store::Snapshot, id: i64) -> Result<Backend> {
+    let mut c = config(s.profiles.get(&id).ok_or("Profile missing")?)?;
+    if let Backend::WireGuard(opts) = &mut c
+        && let Some(v) = s.workspace["wgResolvers"].get(id.to_string())
+    {
+        opts.resolver(v.as_str().ok_or("Invalid resolver")?)?;
+    }
+    Ok(c)
 }

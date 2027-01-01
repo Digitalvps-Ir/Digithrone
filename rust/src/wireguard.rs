@@ -60,6 +60,27 @@ fn route(packet: &[u8]) -> Result<(IpAddr, IpAddr)> {
     }
 }
 impl Peer {
+    pub(crate) fn mtu(&self) -> usize {
+        self.mtu
+    }
+    pub(crate) fn ipv4(&self) -> Option<std::net::Ipv4Addr> {
+        self.local.iter().find_map(|ip| {
+            if let IpAddr::V4(v) = ip {
+                Some(*v)
+            } else {
+                None
+            }
+        })
+    }
+    pub(crate) fn covers(&self, ip: std::net::Ipv4Addr) -> bool {
+        !ip.is_unspecified()
+            && !ip.is_multicast()
+            && !ip.is_broadcast()
+            && !ip.is_loopback()
+            && !ip.is_link_local()
+            && !self.local.contains(&IpAddr::V4(ip))
+            && self.allowed.iter().any(|n| n.contains(&IpAddr::V4(ip)))
+    }
     pub fn from_profile(p: &Profile) -> Result<Self> {
         if p.protocol != "wireguard" {
             return Err("Not WireGuard");
@@ -192,11 +213,11 @@ impl Peer {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use serde_json::json;
     use std::{net::UdpSocket, time::Duration};
-    fn make_pair(psk: bool) -> (Peer, Peer) {
+    pub(crate) fn make_pair(psk: bool) -> (Peer, Peer) {
         let secret = || {
             let mut a = Zeroizing::new([0; 32]);
             getrandom::fill(a.as_mut()).unwrap();

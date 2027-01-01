@@ -237,3 +237,65 @@ pub fn wg_targets(doc: &V) -> Result<Vec<SocketAddr>> {
     }
     Ok(vec![])
 }
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum AppDecision {
+    Block,
+    Routed,
+    Direct(Option<String>),
+}
+impl Plan {
+    pub fn decision(&self, executable: Option<&str>) -> AppDecision {
+        use AppDecision::*;
+        if self.bindings.is_empty() && matches!(self.mode.as_str(), "off" | "") {
+            return Routed;
+        }
+        let Some(exe) = executable.and_then(|v| app(v).ok()) else {
+            return Block;
+        };
+        let mut matching = self
+            .bindings
+            .iter()
+            .filter(|r| overlaps(&exe, &r.executable));
+        let selected = self.selected.iter().any(|e| overlaps(e, &exe));
+        if let Some(hit) = matching.next() {
+            if matching.next().is_some() || selected || hit.interface.is_empty() {
+                return Block;
+            }
+            return Direct(Some(hit.interface.clone()));
+        }
+        match (self.mode.as_str(), selected) {
+            ("include", false) | ("exclude", true) => Direct(None),
+            ("include", true) | ("exclude", false) | ("off" | "", _) => Routed,
+            _ => Block,
+        }
+    }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn uncertain_owner_does_not_leak() {
+        let mut p = Plan {
+            vpn: None,
+            bindings: vec![Binding {
+                executable: "game.exe".into(),
+                interface: "LAN".into(),
+                fallback: false,
+            }],
+            selected: vec!["chat.exe".into()],
+            mode: "include".into(),
+        };
+        assert_eq!(p.decision(None), AppDecision::Block);
+        assert_eq!(
+            p.decision(Some("C:/Work/GAME.exe")),
+            AppDecision::Direct(Some("LAN".into()))
+        );
+        assert_eq!(p.decision(Some("chat.exe")), AppDecision::Routed);
+        assert_eq!(p.decision(Some("other.exe")), AppDecision::Direct(None));
+        p.mode = "exclude".into();
+        assert_eq!(p.decision(Some("chat.exe")), AppDecision::Direct(None));
+        p.selected.push("game.exe".into());
+        assert_eq!(p.decision(Some("game.exe")), AppDecision::Block);
+    }
+}

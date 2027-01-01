@@ -10,6 +10,14 @@ name = "digithrone-rust"
 path = "src/main.rs"
 
 [dependencies]
+url = "2"
+marmo-proto = "=0.0.4"
+marmo-net = "=0.0.4"
+smoltcp = {version = "0.14", default-features = false, features = ["std","medium-ip","proto-ipv4","socket-tcp","socket-dns"]}
+tokio-rustls = {version="0.26",default-features=false,features=["ring","tls12"]}
+webpki-roots = "1"
+tokio-tungstenite = {version="0.27",default-features=false,features=["handshake"]}
+futures-util={version="0.3",features=["sink"]}
 rusqlite = { version = "0.37", features = ["bundled", "serialize"] }
 serde_json = "1"
 sha2 = "0.10"
@@ -20,8 +28,10 @@ shadowsocks = {version = "=1.23.2", default-features = false, features=["aead-ci
 boringtun = "0.7.1"
 base64 = "0.22.1"
 getrandom = "0.3.4"
+flate2 = "1"
+netstack-smoltcp = "0.2.5"
 [target.'cfg(windows)'.dependencies]
-windows-sys = {version = "0.61",features = ["Win32_Foundation","Win32_Security_Cryptography","Win32_UI_WindowsAndMessaging","Win32_UI_HiDpi","Win32_Graphics_Gdi","Win32_System_LibraryLoader","Win32_NetworkManagement_IpHelper","Win32_Networking_WinSock","Win32_UI_Controls"]}
+windows-sys = {version = "0.61",features = ["Win32_Foundation","Win32_Security_Cryptography","Win32_UI_WindowsAndMessaging","Win32_UI_HiDpi","Win32_Graphics_Gdi","Win32_System_LibraryLoader","Win32_NetworkManagement_IpHelper","Win32_NetworkManagement_Ndis","Win32_Networking_WinSock","Win32_UI_Controls","Win32_UI_Controls_Dialogs","Win32_Networking_WinInet","Win32_System_Threading","Win32_System_Memory","Win32_Storage_FileSystem"]}
 [profile.dev]
 debug = 0
 incremental = false

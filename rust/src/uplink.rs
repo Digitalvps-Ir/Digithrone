@@ -1,0 +1,218 @@
+//! Windows interface identity and TCP ownership for Split Apps.
+use crate::{
+    policy::{self, Adapter, Plan},
+    store::{Result, Snapshot},
+    tun::Underlay,
+};
+use std::{
+    ffi::CStr, future::Future, io, net::SocketAddr, os::windows::io::AsRawSocket, pin::Pin,
+    ptr::null,
+};
+use tokio::net::{TcpSocket, TcpStream};
+use windows_sys::Win32::{
+    Foundation::*, NetworkManagement::IpHelper::*, Networking::WinSock::*, System::Threading::*,
+};
+struct Nic {
+    alias: String,
+    id: String,
+    index: u32,
+    metric: u32,
+}
+fn inventory() -> Result<Vec<Nic>> {
+    let mut bytes = 16384;
+    for _ in 0..3 {
+        if bytes > 4 * 1024 * 1024 {
+            return Err("Adapter table too large");
+        }
+        let mut data = vec![0u64; (bytes as usize).div_ceil(8)];
+        let mut cur = data.as_mut_ptr().cast::<IP_ADAPTER_ADDRESSES_LH>();
+        // SAFETY: IP Helper populates a linked list and all strings inside the
+        // live aligned allocation. Copy all referenced fields before returning.
+        unsafe {
+            match GetAdaptersAddresses(AF_INET.into(), 0x8e, null(), cur, &mut bytes) {
+                ERROR_BUFFER_OVERFLOW => continue,
+                NO_ERROR => (),
+                _ => return Err("Cannot list Windows adapters"),
+            }
+            let mut list = vec![];
+            while !cur.is_null() {
+                let n = &*cur;
+                cur = n.Next;
+                if !matches!(n.IfType, 6 | 71)
+                    || n.OperStatus != 1
+                    || n.FirstGatewayAddress.is_null()
+                    || n.FirstUnicastAddress.is_null()
+                    || n.FriendlyName.is_null()
+                    || n.AdapterName.is_null()
+                {
+                    continue;
+                }
+                let index = n.Anonymous1.Anonymous.IfIndex;
+                let id = CStr::from_ptr(n.AdapterName.cast())
+                    .to_string_lossy()
+                    .to_ascii_lowercase();
+                let mut len = 0;
+                while len < 1024 && *n.FriendlyName.add(len) != 0 {
+                    len += 1
+                }
+                if len == 0 || len == 1024 || index == 0 || id.is_empty() {
+                    continue;
+                }
+                let alias =
+                    String::from_utf16_lossy(std::slice::from_raw_parts(n.FriendlyName, len));
+                list.push(Nic {
+                    alias,
+                    id,
+                    index,
+                    metric: n.Ipv4Metric,
+                })
+            }
+            list.sort_by_key(|n| (n.metric, n.index));
+            return Ok(list);
+        }
+    }
+    Err("Adapter list changed")
+}
+fn pid(local: SocketAddr, remote: SocketAddr) -> Option<u32> {
+    let (SocketAddr::V4(l), SocketAddr::V4(r)) = (local, remote) else {
+        return None;
+    };
+    let mut size = 16384;
+    for _ in 0..3 {
+        if size > 16 * 1024 * 1024 {
+            return None;
+        }
+        let mut buf = vec![0u32; (size as usize).div_ceil(4)];
+        // SAFETY: MIB_TCPTABLE_OWNER_PID begins with one DWORD and contains
+        // DWORD-aligned entries. Check the returned count against capacity.
+        unsafe {
+            match GetExtendedTcpTable(
+                buf.as_mut_ptr().cast(),
+                &mut size,
+                0,
+                AF_INET.into(),
+                TCP_TABLE_OWNER_PID_ALL,
+                0,
+            ) {
+                ERROR_INSUFFICIENT_BUFFER => continue,
+                NO_ERROR => (),
+                _ => return None,
+            }
+            let n = buf[0] as usize;
+            if n > (buf.len() - 1) * 4 / size_of::<MIB_TCPROW_OWNER_PID>() {
+                return None;
+            }
+            let rows =
+                std::slice::from_raw_parts(buf.as_ptr().add(1).cast::<MIB_TCPROW_OWNER_PID>(), n);
+            let mut hits = rows.iter().filter(|row| {
+                row.dwLocalAddr.to_ne_bytes() == l.ip().octets()
+                    && row.dwRemoteAddr.to_ne_bytes() == r.ip().octets()
+                    && u16::from_be(row.dwLocalPort as u16) == l.port()
+                    && u16::from_be(row.dwRemotePort as u16) == r.port()
+                    && matches!(row.dwState, 3..=5)
+            });
+            let hit = hits.next()?;
+            return (hit.dwOwningPid != 0 && hits.next().is_none()).then_some(hit.dwOwningPid);
+        }
+    }
+    None
+}
+pub struct WindowsUnderlay {
+    nics: Vec<Nic>,
+}
+impl WindowsUnderlay {
+    pub fn plan(s: &Snapshot) -> Result<(Self, Plan)> {
+        let nics = inventory()?;
+        let adapters = nics
+            .iter()
+            .map(|n| Adapter {
+                id: &n.id,
+                name: &n.alias,
+            })
+            .collect::<Vec<_>>();
+        let plan = policy::compile(s, &adapters)?;
+        Ok((Self { nics }, plan))
+    }
+    pub fn count(&self) -> usize {
+        self.nics.len()
+    }
+    fn index(&self, alias: Option<&str>) -> io::Result<u32> {
+        let nic = self
+            .nics
+            .iter()
+            .find(|n| alias.is_none_or(|a| n.alias == a))
+            .ok_or(io::ErrorKind::NetworkUnreachable)?;
+        let live = inventory().map_err(io::Error::other)?;
+        live.iter()
+            .find(|n| n.id == nic.id && n.index == nic.index)
+            .map(|n| n.index)
+            .ok_or(io::ErrorKind::NetworkUnreachable.into())
+    }
+}
+impl Underlay for WindowsUnderlay {
+    fn owner(&self, local: SocketAddr, remote: SocketAddr) -> Option<String> {
+        let process = pid(local, remote)?;
+        let mut len = 32768;
+        let mut path = vec![0u16; len as usize];
+        // SAFETY: query only the image path. Close the handle even if the process exits.
+        unsafe {
+            let h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, process);
+            if h.is_null() {
+                return None;
+            }
+            let ok = QueryFullProcessImageNameW(h, 0, path.as_mut_ptr(), &mut len);
+            CloseHandle(h);
+            if ok == 0 {
+                return None;
+            }
+        }
+        if pid(local, remote) != Some(process) {
+            return None;
+        }
+        String::from_utf16(&path[..len as usize]).ok()
+    }
+    fn direct<'a>(
+        &'a self,
+        remote: SocketAddr,
+        interface: Option<&'a str>,
+    ) -> Pin<Box<dyn Future<Output = io::Result<TcpStream>> + Send + 'a>> {
+        Box::pin(async move {
+            if remote.is_ipv6() {
+                return Err(io::ErrorKind::Unsupported.into());
+            }
+            let socket = TcpSocket::new_v4()?;
+            let idx = self.index(interface)?.to_be_bytes();
+            // IP_UNICAST_IF expects the IPv4 interface index in network byte order.
+            if unsafe {
+                setsockopt(
+                    socket.as_raw_socket() as usize,
+                    IPPROTO_IP,
+                    IP_UNICAST_IF,
+                    idx.as_ptr(),
+                    4,
+                )
+            } != 0
+            {
+                return Err(io::Error::from_raw_os_error(unsafe { WSAGetLastError() }));
+            }
+            socket.connect(remote).await
+        })
+    }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn owns_loopback_connection() {
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let c = std::net::TcpStream::connect(l.local_addr().unwrap()).unwrap();
+        let (_peer, _) = l.accept().unwrap();
+        let local = c.local_addr().unwrap();
+        let remote = c.peer_addr().unwrap();
+        let driver = WindowsUnderlay { nics: vec![] };
+        assert_eq!(pid(local, remote), Some(std::process::id()));
+        let name = driver.owner(local, remote).unwrap();
+        assert!(name.to_lowercase().ends_with(".exe"));
+        assert!(driver.index(Some("unavailable")).is_err());
+    }
+}
