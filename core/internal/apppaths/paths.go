@@ -119,13 +119,15 @@ func (p *Plan) Apply(raw []byte) ([]byte, error) {
 				return nil, invalid
 			}
 			matched = true
-			if row.Backup != "" {
+			if row.Backup == "" {
+				o["type"] = "pulse-bound"
+			} else {
 				// Only replace the dedicated direct outbound generated for this rule.
 				if len(o) != 3 {
 					return nil, invalid
 				}
 				outs[j] = object{"type": "selector", "tag": tag(i), "outbounds": []string{member(i, false), member(i, true)}, "default": member(i, row.Secondary), "interrupt_exist_connections": false}
-				outs = append(outs, object{"type": "direct", "tag": member(i, false), "bind_interface": row.Primary}, object{"type": "direct", "tag": member(i, true), "bind_interface": row.Backup})
+				outs = append(outs, object{"type": "pulse-bound", "tag": member(i, false), "bind_interface": row.Primary}, object{"type": "pulse-bound", "tag": member(i, true), "bind_interface": row.Backup})
 			}
 		}
 		if !matched {

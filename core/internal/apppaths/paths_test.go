@@ -21,7 +21,7 @@ func TestSwitch(t *testing.T) {
 	outs := doc["outbounds"].([]any)
 	dns := doc["dns"].(object)
 	rules := dns["rules"].([]any)
-	if len(outs) != 3 || outs[0].(object)["default"] != member(0, false) || outs[2].(object)["bind_interface"] != "Wi-Fi" || dns["servers"].([]any)[1].(object)["detour"] != tag(0) || len(rules) != 3 || rules[0].(object)["action"] != "predefined" || rules[2].(object)["action"] != "reject" {
+	if len(outs) != 3 || outs[2].(object)["type"] != "pulse-bound" || outs[0].(object)["default"] != member(0, false) || outs[2].(object)["bind_interface"] != "Wi-Fi" || dns["servers"].([]any)[1].(object)["detour"] != tag(0) || len(rules) != 3 || rules[0].(object)["action"] != "predefined" || rules[2].(object)["action"] != "reject" {
 		t.Fatal("incorrect routing")
 	}
 	for _, v := range []string{"game.exe", "tun-in", "LAN", tag(0)} {
