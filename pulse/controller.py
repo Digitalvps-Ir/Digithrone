@@ -82,7 +82,7 @@ def prepare_dns_rules(db):
 
 class NetworkSession:
  def __init__(self,i,mode,db,install,settings):
-  self.i=i;self.mode=mode;self.children=[];self.db=db;self.install=install;self.settings=settings;self.host=None;self.home=None;self.bindings={};self.attached='';self.isolated=False;self.system_dns=False
+  self.i=i;self.mode=mode;self.children=[];self.db=db;self.install=install;self.settings=settings;self.host=None;self.home=None;self.bindings={}
  def conflict(self):
   local=self.mode=='local' and self.db.execute('select type from profiles where id=?',(self.i,)).fetchone()[0]!='wireguard'
   return blocked(allow_wireguard=local)
@@ -132,8 +132,12 @@ class NetworkSession:
    self.channel.open(self.home/'config',vals.get('direct_dns_disable_ipv6',self.settings.get('direct_dns_disable_ipv6'))=='true')
   self.host=Desktop(self.home,self.settings.get("pulse_port",0),headless=self.mode in ('local','native'),install=self.install)
   self.host.start()
+  # A WireGuard session must never contact its peer in Local before TUN.
+  # Otherwise the first engine's success can mask failure after the mode reload.
+  before=self.mode=='tun' and getattr(self,'health',None) is not None
+  if before:self.host.modes('tun')
   self.host.api('PUT','connection',dict(profile=self.i))
-  if self.mode in ('tun','system'):self.host.modes(self.mode)
+  if not before and self.mode in ('tun','system'):self.host.modes(self.mode)
   if getattr(self,'channel',None):self.channel.attach(self.chosen[:len(self.path_rows)])
   status=self.host.api('GET','status')
   if status['state']!='running' or status['tun']!=(self.mode=='tun') or status['system_proxy']!=(self.mode=='system'):raise RuntimeError('mode')

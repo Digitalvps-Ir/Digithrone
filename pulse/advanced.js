@@ -10,7 +10,7 @@ function splitView(s){
  panel('مسیر اینترنت برنامه‌ها','<div id="edit" class="network routes">'+
  '<div class="pathBar"><b>کارت‌های شبکه</b><div class="grow"></div>'+ib('refreshPaths','rotate-ccw','به‌روزرسانی کارت‌ها')+B('testPaths',I('activity')+' تست HTTPS','soft','درخواست مستقیم از هر کارت به Google')+'</div><div id="nics"></div>'+
  '<div class="pathCols"><label>مسیر خود VPN<select id="uplink"></select></label><label>هستهٔ TUN<select id="tunEngine">'+options({'sing-box':'sing-box',zeltun:'ZelTun'},s.engine)+'</select></label></div>'+
- '<small>مسیر VPN برای بسته‌های خروجی WireGuard نیز اعمال می‌شود.</small>'+
+ '<small>مسیر VPN برای WireGuard هم اعمال می‌شود. در Include، برنامهٔ انتخابی پیش از قواعد مقصد به تونل می‌رود.</small>'+
  '<div class="pathBar"><b>خروج مستقیم برنامه‌ها</b><div class="grow"></div>'+B('running',I('monitor')+' در حال اجرا','soft')+B('files',I('folder-open')+' فایل EXE','soft')+ib('appendpath','plus','ورود دستی','soft')+'</div>'+
  '<div id="processBox" hidden><input id="filterExe" dir="ltr" placeholder="Search .exe" aria-label="جستجوی برنامه"><div id="processList"></div></div>'+
  '<small>این برنامه‌ها مستقیماً از کارت انتخابی به اینترنت وصل می‌شوند.</small>'+

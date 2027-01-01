@@ -60,7 +60,7 @@ function summaryCard(){
 function wgResult(ms){return ms==null?'مسیر تأیید نشده':ms<0?'بدون پاسخ از تونل':'TCP · '+ms+' ms'}
 function footnote(){
  const p=P()
- return `${p.type==='wireguard'?('ICMP · '+esc(dnsName(p.id))):'۱۰ درخواست ICMP به میزبان هر پروفایل · جیتر میانگین اختلاف پینگ‌های متوالی است'}<div class="grow"></div><span id="status"></span>`
+ return `${p.type==='wireguard'?('پینگ میزبان (ICMP) · '+esc(dnsName(p.id))):'۱۰ درخواست ICMP به میزبان هر پروفایل · جیتر میانگین اختلاف پینگ‌های متوالی است'}<div class="grow"></div><span id="status"></span>`
 }
 function replaceRows(){
  const table=$('.tableWrap'),scroll=table.scrollTop,focus=document.activeElement?.dataset.a
@@ -225,7 +225,7 @@ chrome.webview.addEventListener('message',e=>{
  }
  if(m.switchResult){
   switching=busy=statsPending=false
-  const text=({changed:'سرور تغییر کرد و اتصال تأیید شد',restored:'سرور جدید پاسخ نداد. اتصال قبلی بازیابی شد',refused:'اتصال تغییر نکرد. وضعیت شبکه یا تونل دیگر را بررسی کنید',protected:'برای حفاظت از ترافیک، تغییر نیازمند راه‌اندازی دوباره انجام نشد',failed:'هیچ‌یک از دو اتصال تأیید نشد',stopping:'توقف هسته هنوز تأیید نشده است',unverified:'بازگشت تأیید نشد. حفاظت فعال است، اتصال را بررسی کنید'})[m.switchResult]
+  const text=({changed:m.active!=null&&profiles.find(p=>p.id===m.active)?.type==='wireguard'&&m.wgMS==null?'سرور تغییر کرد. یک مقصد آزمون برای تأیید مسیر وارد کنید':'سرور تغییر کرد و اتصال تأیید شد',restored:'سرور جدید پاسخ نداد. اتصال قبلی بازیابی شد',refused:'اتصال تغییر نکرد. وضعیت شبکه یا تونل دیگر را بررسی کنید',protected:'برای حفاظت از ترافیک، تغییر نیازمند راه‌اندازی دوباره انجام نشد',failed:'هیچ‌یک از دو اتصال تأیید نشد',stopping:'توقف هسته هنوز تأیید نشده است',unverified:'بازگشت تأیید نشد. حفاظت فعال است، اتصال را بررسی کنید'})[m.switchResult]
   if(['stopping','unverified'].includes(m.switchResult)){unhealthy=true;points=[];plot()}
   if(m.switchResult==='restored')picked=m.active
   events.unshift(text);toast(text)

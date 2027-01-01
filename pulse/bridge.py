@@ -72,11 +72,10 @@ def measure(i,n=10):
  return dict(id=i,ping=round(statistics.mean(valid),1) if valid else None,jitter=round(statistics.mean(changes),1) if changes else None,loss=round(100*(n-len(valid))/n,1) if len(samples)==n else None,samples=samples,error=error)
 class Session(ctl.NetworkSession):
  def __init__(self,i,mode='local'):
-  self.i=i;self.mode=mode;self.handshake=None;self.dns_error=False;self.home=None;self.host=None;self.attached='';self.bindings={}
+  self.i=i;self.mode=mode;self.home=None;self.host=None;self.bindings={}
  def start(self):
   if rows[self.i]['type']=='wireguard' and wg.running():raise RuntimeError('wireguard active')
   self.db=db;self.settings=settings;self.install=install
-  self.isolated=False
   super().start()
  def verify(self,target='www.gstatic.com'):
   c=http.client.HTTPSConnection(loop,self.port,timeout=max(3,min(15,int(settings["url_test_timeout_ms"])/1000)),context=ssl.create_default_context())
@@ -84,20 +83,6 @@ class Session(ctl.NetworkSession):
    c.set_tunnel(target,443)
    c.request('GET','/generate_204');return c.getresponse().status==204
   except Exception:return False
-  finally:c.close()
- def probe(self,host):
-  c=http.client.HTTPSConnection(loop,self.port,timeout=6,context=ssl.create_default_context())
-  try:
-   c.set_tunnel(host,443)
-   c.request('GET','/generate_204' if host=='www.gstatic.com' else '/')
-   response=c.getresponse()
-   response.read(256)
-   return response.status
-  except ssl.SSLError:return 'TLS'
-  except ConnectionResetError:return 'Reset'
-  except ConnectionRefusedError:return 'Refused'
-  except TimeoutError:return 'Timeout'
-  except Exception:return 'Failed'
   finally:c.close()
 def start_verified(candidate):
  candidate.start()
@@ -373,7 +358,7 @@ def main():
      try:
       start_verified(candidate)
      except Exception:
-      candidate.close();emit(failure=i,dnsError=getattr(candidate,'dns_error',False),handshake=getattr(candidate,'handshake',False));continue
+      candidate.close();emit(failure=i);continue
      if current:current.close()
      current=candidate;emit(active=i,port=current.port,paths=getattr(current,'chosen',[]),wgMS=current.health.ms if hasattr(current,'health') else None)
     elif op=='suspend':
