@@ -19,6 +19,13 @@ The checkbox under the executable list is off by default. With at least one enab
 
 All apps may lose their current connections. Windows can send traffic outside the tunnel during reconnection. Do not enable this on a remote-only machine. Switching is disabled with Kill Switch, for non-TUN sessions and when Windows VPN or an external WireGuard tunnel owns the connection. This is adapter failover, not an ISP health monitor. A status check after resume does not automatically redial a stopped VPN.
 
+### Validation for 3.0.1
+
+* Windows generated two native TUN profiles for each of two opposite assignments. The tests checked process discovery, the outbound interface and name versus path matching. A separate configuration dump included IPv4 and IPv6 static DNS, NTP through the proxy, port, network, process name and process path rules in both profiles.
+* On a Windows 11 machine with two gateways, direct IPv4 HTTPS returned 204 on each physical adapter separately and concurrently. A second destination saw different public IPv4 addresses. No addresses or profile data are included here. This does not establish independent providers or prove live TUN failover.
+* Bound TCP and UDP on IPv6 loopback passed. Public IPv6 egress and IPv6-only hardware remain unverified.
+* Windows Sandbox passed three rounds each of Local, System Proxy and TUN with a local test peer, listener and mode checks, and clean shutdown. Automated recovery tests used simulated adapter changes. They covered transient loss, cooldown, rollback, adapter replacement, VPN exclusion and Kill Switch. A physical two-provider handover and hardware suspend are still pending.
+
 ## Classic client
 
 DigiThrone can bind a sing-box or Xray VLESS proxy uplink to a chosen Windows network interface and send selected applications directly through a chosen interface. Find both controls in **Split Tunneling → Network paths**. **Automatic** keeps the existing Windows default-route behavior.
