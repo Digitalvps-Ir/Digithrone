@@ -1,13 +1,15 @@
-# DigiThrone 3.0.1 for Windows x64 · Pulse UI
+# DigiThrone 3.0.2 for Windows x64 · Pulse UI
 
 Pulse is the interface. Local, System Proxy, TUN and WireGuard diagnostics use the DigiThrone 2.6.1 native engine. The separate PulseCore executable is no longer included. The local transport uses the native headless API. Windows System Proxy and TUN use the native desktop controller. The Windows VPN panel uses Windows RAS.
 
-## Changes in 3.0.1
+## Changes in 3.0.2
 
-* The adapter list now checks Windows link state and matches addresses to gateways by IP family. The cable panel displays both families when available. It tracks the adapter ID across renames.
-* Pulse checks the local listener and native mode after wake and during use. A failed check leaves the disconnect control available. A successful check does not measure Internet access.
-* Advanced settings add static DNS mappings, a local resolver address and NTP routing. Editable Raw routes accept destination ports, TCP or UDP, executable names and paths. Group-specific locked Raw routes now block incompatible path assignments.
-* Automatic backup and return are experimental and off by default. Review the network section before enabling this option.
+* On IPv4-only links Pulse now uses IPv4 for direct DNS and endpoint resolution by default. In IPv4-only TUN sessions for ordinary proxy profiles it also suppresses AAAA replies through the managed remote resolver. Advanced settings let you choose automatic, IPv4 DNS or existing manual behavior. Automatic mode respects explicit address strategies. Custom DNS objects, literal addresses, third-party DNS and Windows adapter settings are outside this control.
+* Windows VPN offers one optional reconnect after suspend for the current PPTP or L2TP/IPsec session. The default is off. A stopped session, an authentication error, a competing connection or a pending network review prevents automatic dialing. A changed network still needs review. You can cancel while waiting.
+* Immediately after acknowledging a network change, a new L2TP request waits for a stable adapter snapshot before dialing. The countdown resets on a changed address or gateway. A wait expires after 90 seconds. This reduces rapid retries and cannot guarantee provider availability.
+* Windows 10 isolated tests with two adapters observed separate process egress, backup and return while running sing-box TUN. Switching still restarts the tunnel. Read the interruption warning below.
+
+[Build verification](https://github.com/Digitalvps-Ir/Digithrone/blob/main/docs/VERIFY.md) · [Network tests](https://github.com/Digitalvps-Ir/Digithrone/blob/main/docs/DUAL_UPLINK.md) · [Windows VPN tests](https://github.com/Digitalvps-Ir/Digithrone/blob/main/docs/WINDOWS-RAS-LAB.md)
 
 ## Install and upgrade
 

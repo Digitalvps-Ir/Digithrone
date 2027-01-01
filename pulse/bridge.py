@@ -24,6 +24,7 @@ def load():
  db=fresh
  settings=dict(db.execute('select key,value from settings'))
  settings['pulse_port']=changes.get('listener',0)
+ settings['pulse_family']=changes.get('family','auto')
  groups=dict(db.execute('select id,name from groups'))
  rows={r['id']:dict(r) for r in db.execute('select * from profiles order by id')}
  routes={r['id']:dict(r) for r in db.execute('select * from route_profiles')}
@@ -239,7 +240,10 @@ def main():
       nics=uplinks.inventory()
       emit(pathInventory=nics,checks=uplinks.check(nics) if q.get('test') is True else None)
       continue
-     if q['op']=='viewExpert':emit(expertView=advanced.view(settings));continue
+     if q['op']=='viewExpert':
+      try:families=sorted({r['family'] for nic in uplinks.inventory() for r in nic['routes']})
+      except OSError:families=[]
+      emit(expertView=dict(advanced.view(settings),family=settings['pulse_family'],families=families));continue
      if q['op']=='inspect':
       r=rows[int(q['id'])];o,h,p=ws.target(r['type'],json.loads(r['outbound_json']))
       emit(editor=dict(id=r['id'],host=o[h],port=o[p]))
@@ -302,13 +306,15 @@ def main():
       candidate.close();emit(failure=i,dnsError=getattr(candidate,'dns_error',False),handshake=getattr(candidate,'handshake',False));continue
      if current:current.close()
      current=candidate;emit(active=i,port=current.port,paths=getattr(current,'chosen',[]),attached=bool(getattr(current,'attached','')))
+    elif op=='suspend':
+     if not current:vpn.suspend()
     elif op=='resume':
      if current:
       current.lastHealth=-100
       monitor=getattr(current,'monitor',None)
       if monitor:monitor.target=None;monitor.last=-100
       emit(unhealthy=not current.check_mode())
-     elif vpn.lib.vpn_phase():emit(vpn=dict(vpn.state(True),tick=True))
+     else:emit(vpn=dict(vpn.resume(ctl.blocked),tick=True))
     elif op=='stats' and current:
      if rows[current.i]['type']=='wireguard' and ((adapters:=wg.running()) or current.attached) and (not current.attached or wg.match(rows[current.i],adapters)!=current.attached):
       current.close();current=None;emit(active=None,detached=True)

@@ -76,3 +76,25 @@ class PathRecovery(unittest.TestCase):
                     ('dns_predefined_rules','user:token@host test'),('vpn_tun_ipv6_cidr','::1/96'),
                     ('core_box_underlying_dns','file:///tmp/config')]:
             with self.assertRaises(ValueError):advanced.validate({k:v})
+
+    def test_auto_ipv4_preserves_tunnel_preference(self):
+        n=[dict(name='LAN',routes=[dict(family=4)])]
+        s={'vpn_ipv6':'false'}
+        auto=u.family_overrides(s,n,'tun','vless',{})
+        self.assertEqual(auto,dict(outbound_domain_strategy='ipv4_only',direct_dns_disable_ipv6='true',remote_dns_disable_ipv6='true'))
+        for mode,typ in [('local','vless'),('tun','wireguard'),('tun','ikev2')]:
+            self.assertNotIn('remote_dns_disable_ipv6',u.family_overrides(s,n,mode,typ,{}))
+        self.assertNotIn('remote_dns_disable_ipv6',u.family_overrides(dict(s,vpn_ipv6='true'),n,'tun','vless',{}))
+        self.assertEqual(s,{'vpn_ipv6':'false'})
+
+    def test_auto_explicit_and_dual(self):
+        v4=dict(name='LAN',routes=[dict(family=4)])
+        v6=dict(name='Wi-Fi',routes=[dict(family=6)])
+        for nics in ([],[v6],[v4,v6]):
+            self.assertEqual(u.family_overrides({},nics,'tun','vless',{}),{})
+        bound=u.family_overrides({},[v4,v6],'tun','vless',dict(vpn_uplink_interface='LAN'))
+        self.assertEqual(bound,{'outbound_domain_strategy':'ipv4_only'})
+        for s in (dict(domain_strategy='prefer_ipv6'),dict(outbound_domain_strategy='ipv6_only'),
+                  dict(use_dns_object='true'),dict(pulse_family='manual')):
+            self.assertEqual(u.family_overrides(s,[v4],'tun','vless',{}),{})
+        self.assertEqual(u.family_overrides(dict(pulse_family='ipv4'),[v4,v6],'local','vless',{})['remote_dns_disable_ipv6'],'true')

@@ -64,6 +64,30 @@ def inventory():
     return sorted(result,key=lambda v:v['name'].casefold())
 
 
+def family_overrides(settings,nics,mode,profile,bindings):
+    """Apply session-only DNS defaults. Never rewrite tunnel addresses or custom DNS."""
+    policy=settings.get('pulse_family','auto')
+    if policy=='manual' or settings.get('use_dns_object')=='true':return {}
+    if policy=='ipv4':
+        result=dict(direct_dns_disable_ipv6='true',remote_dns_disable_ipv6='true',
+                    outbound_domain_strategy='ipv4_only')
+        if settings.get('domain_strategy') in ('ipv6_only','prefer_ipv6'):
+            result['domain_strategy']='ipv4_only'
+        return result
+    if policy!='auto' or settings.get('outbound_domain_strategy') or settings.get('domain_strategy'):return {}
+    vpn=bindings.get('vpn_uplink_interface','')
+    families={r['family'] for n in nics for r in n['routes']}
+    bound={r['family'] for n in nics if n['name']==vpn for r in n['routes']} if vpn else families
+    result={}
+    if bound=={4}:result['outbound_domain_strategy']='ipv4_only'
+    if families=={4}:
+        result['direct_dns_disable_ipv6']='true'
+        if (mode=='tun' and settings.get('vpn_ipv6')=='false' and
+            profile not in ('wireguard','openvpn','ikev2','masque','masque-client','custom')):
+            result['remote_dns_disable_ipv6']='true'
+    return result
+
+
 def bind_socket(sock,n):
     if n.get('family')==6:
         sock.setsockopt(socket.IPPROTO_IPV6,31,n['index'])

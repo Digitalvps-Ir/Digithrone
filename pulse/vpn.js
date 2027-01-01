@@ -10,6 +10,7 @@ function vpnPanel(){
  const status=phases[ras.phase]||'—'
  let body='<div class="pref"><bdi>'+esc(ras.name||'Windows VPN')+'</bdi><b>'+status+'</b></div>'
  if(ras.phase===4)body+='<p>مسیر یا DNS ویندوز تغییر کرده است. فقط پس از بررسی قطع VPN و درستی شبکه تغییرات را تأیید کنید.</p>'+(ras.review?B('vpnAccept','شبکه را بررسی و تأیید کردم','soft'):'')
+ else if(ras.phase===5)body+='<p>انتظار برای پایداری شبکه · <bdi id="vpnDelay">'+Number(ras.remaining)+'</bdi> ثانیه</p><p>تغییر مسیر یا نشانی شبکه زمان‌سنج را از ابتدا شروع می‌کند.</p>'+B('vpnStop','لغو اتصال','soft')
  else if(ras.phase)body+=B('vpnStop','قطع این اتصال','primary')
  else{
   body+='<div class="chips">'+B('vpnNew','افزودن پروفایل','primary')+B('vpnList','بازخوانی','soft')+'</div>'
@@ -39,8 +40,8 @@ function vpnAction(op,id){
  }else if(op==='vpnPick'){
   vpnPage=false
   const x=ras.items[id]
-  panel('تأیید اتصال','<p><bdi>'+esc(x.name)+'</bdi></p><p>'+(x.pptp?'PPTP ناامن است. ':'')+'مسیر اینترنت و DNS ممکن است تغییر کند و ارتباط ریموت قطع شود.</p>'+B('vpnDial:'+id,'اتصال به VPN','primary')+B('vpnList','بازگشت','soft'))
- }else if(op==='vpnDial')vpnSend(op,{index:id,version:ras.version,confirmed:true})
+  panel('تأیید اتصال','<p><bdi>'+esc(x.name)+'</bdi></p><p>'+(x.pptp?'PPTP ناامن است. ':'')+'مسیر اینترنت و DNS ممکن است تغییر کند و ارتباط ریموت قطع شود.</p><label class="pref"><input id="vpnWake" type="checkbox">یک تلاش برای اتصال مجدد پس از بیداری ویندوز</label><p>فقط برای این اتصال است. پس از تغییر شبکه، بازبینی ویندوز ممکن است لازم باشد.</p>'+B('vpnDial:'+id,'اتصال به VPN','primary')+B('vpnList','بازگشت','soft'))
+ }else if(op==='vpnDial')vpnSend(op,{index:id,version:ras.version,confirmed:true,onWake:$('#vpnWake')?.checked===true})
  else vpnSend(op,{confirmed:op==='vpnAccept'})
  return true
 }
@@ -50,6 +51,8 @@ function vpnReceive(v){
  if(v.createError)return toast('ساخت پروفایل انجام نشد · خطای ویندوز '+v.createError)
  const previous=ras
  ras={...ras,...v}
+ if(v.aborted)toast('اتصال معلق لغو شد. شبکه و وضعیت VPN ویندوز را بررسی کنید')
+ if(v.phase===5&&$('#vpnDelay'))$('#vpnDelay').textContent=Number(v.remaining)
  if(v.created)toast('پروفایل در ویندوز ذخیره شد')
  if(v.items||!v.tick||vpnPage&&(previous.phase!==ras.phase||previous.review!==ras.review||previous.code!==ras.code))vpnPanel()
  if(previous.phase!==ras.phase)render()

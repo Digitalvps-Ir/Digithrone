@@ -111,7 +111,10 @@ function splitView(s){
 function expertView(s){
  expertDraft=s.values
  const names={ntp_outbound:'مسیر همگام‌سازی زمان',core_box_underlying_dns:'DNS پایه · آدرس IP یا local',dns_predefined_rules:'نگاشت DNS · در هر سطر IP و نام‌های دامنه',domain_strategy:'ترتیب انتخاب IP در DNS',outbound_domain_strategy:'انتخاب IP خروجی',dns_query_timeout:'مهلت DNS',dns_optimistic_timeout:'مهلت کش خوش‌بینانه',vpn_tun_ipv4_cidr:'آدرس IPv4 تونل',vpn_tun_ipv6_cidr:'آدرس IPv6 تونل',vpn_private_ranges:'محدوده‌های خصوصی، هر سطر یک CIDR',ntp_interval:'دورهٔ همگام‌سازی',ntp_server_address:'سرور زمان',mux_mode:'حالت Mux',xray_mux_xudp_proxy_udp443:'UDP 443 در XUDP',fragment_size:'اندازهٔ قطعات',fragment_sleep:'فاصلهٔ ارسال قطعات'}
- let html=''
+ const families=(s.families||[]).map(v=>'IPv'+v).join(' + ')
+ let html='<label>انتخاب IP برای DNS<select id="familyPolicy">'+options({auto:'خودکار با توجه به مسیرهای شبکه',ipv4:'فقط IPv4 در DNS هسته',manual:'طبق تنظیمات دستی پروفایل'},s.family||'auto')+'</select></label>'+
+  '<small>مسیرهای کارت‌ها · <bdi dir="ltr">'+esc(families||'—')+'</bdi></small>'+
+  '<p>در حالت خودکار، اگر فقط IPv4 در دسترس باشد، DNS مستقیم پاسخ IPv6 نمی‌دهد. انتخاب دستی IP و تنظیمات DNS سفارشی حفظ می‌شوند. این گزینه نشانی‌های ثابت یا DNS داخلی مرورگر را تغییر نمی‌دهد.</p>'
  for(let [label,pattern] of [['DNS و زمان',/dns_|_dns$|strategy|ntp_/],['شبکهٔ خصوصی و TUN',/^vpn_/],['QUIC و HTTP/2',/^h2_|quic_/],['Mux و انتقال',/mux_|fragment_/]]){
   html+='<details><summary>'+label+'</summary>'
   for(let [k,v] of Object.entries(s.values)){
@@ -137,7 +140,7 @@ function networkAction(op){
    if(!el.checkValidity()){el.reportValidity();return true}
    if(el.value!==expertDraft[el.dataset.advanced])values[el.dataset.advanced]=el.value
   }
-  change({op:'expert',values});return true
+  change({op:'expert',values,family:$('#familyPolicy').value});return true
  }
  if(op==='listener'){
   panel('پورت محلی Pulse','<div id="edit"><label>SOCKS و HTTP روی 127.0.0.1<input id="mixedPort" type="number" min="0" max="65535" value="'+(model.listener||0)+'"></label><p>صفر برای انتخاب خودکار. پورت ثابت باید بین ۱۰۲۴ و ۶۵۵۳۵ باشد و توسط برنامهٔ دیگری استفاده نشود.</p>'+B('savelistener','ذخیره','primary')+'</div>')

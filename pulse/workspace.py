@@ -165,12 +165,15 @@ def change(db,source,q):
         state['split'],state['paths']=uplinks.prepare(q,uplinks.inventory(),state.get('paths'))
     elif op=='expert':
         import advanced
+        if 'family' in q:
+            if q['family'] not in ('auto','manual','ipv4'):raise ValueError()
+            state['family']=q['family']
         state.setdefault('expert',{}).update(advanced.validate(q['values']))
     elif op=='listener':
         import advanced
         state['listener']=advanced.port_check(q['port'])
     elif op=='resetexpert':
-        for name in ('expert','split','paths','listener'):state.pop(name,None)
+        for name in ('expert','split','paths','listener','family'):state.pop(name,None)
     elif op=='resolver':
         from urllib.parse import urlsplit
         value=q['remote'].strip()

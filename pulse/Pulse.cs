@@ -7,8 +7,8 @@ using System.Runtime.InteropServices;
 [assembly: System.Reflection.AssemblyTitle("DigiThrone")]
 [assembly: System.Reflection.AssemblyProduct("DigiThrone")]
 [assembly: System.Reflection.AssemblyCompany("DigitalVPS")]
-[assembly: System.Reflection.AssemblyFileVersion("3.0.1.0")]
-[assembly: System.Reflection.AssemblyVersion("3.0.1.0")]
+[assembly: System.Reflection.AssemblyFileVersion("3.0.2.0")]
+[assembly: System.Reflection.AssemblyVersion("3.0.2.0")]
 class Pulse : Form {
  [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
  WebView2 web=new WebView2();
@@ -19,7 +19,7 @@ class Pulse : Form {
  SetProcessDPIAware();Application.EnableVisualStyles();Application.Run(new Pulse());}
  }
  Pulse(){
- Text="DigiThrone 3.0.1  |  Pulse";
+ Text="DigiThrone 3.0.2  |  Pulse";
  Icon=System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);
  StartPosition=FormStartPosition.CenterScreen;
  var area=Screen.PrimaryScreen.WorkingArea;
@@ -28,9 +28,9 @@ class Pulse : Form {
  }
  protected override void WndProc(ref Message m){
  base.WndProc(ref m);
- // WM_POWERBROADCAST / PBT_APMRESUMEAUTOMATIC. Only recheck our existing session.
- if(m.Msg==0x218&&m.WParam.ToInt64()==18&&worker!=null){
- try{if(!worker.HasExited)worker.StandardInput.WriteLine("resume");}
+ // Forward native suspend and resume events only to this window’s worker.
+ if(m.Msg==0x218&&(m.WParam.ToInt64()==4||m.WParam.ToInt64()==18)&&worker!=null){
+ try{if(!worker.HasExited)worker.StandardInput.WriteLine(m.WParam.ToInt64()==4?"suspend":"resume");}
  catch(IOException){}catch(InvalidOperationException){}
  }
  }

@@ -85,7 +85,8 @@ with tempfile.TemporaryDirectory() as root:
             assert send(op='viewSplit')['splitView']['rules'][0]['interfaceId']==n['id']
         send(op='split',mode='include',apps='app.exe',rules=[],vpn='',engine='sing-box')
         assert send(op='viewSplit')['splitView']['apps']=='app.exe'
-        send(op='expert',values=dict(dns_query_timeout='4s',ntp_outbound='proxy',dns_predefined_rules='::1 local.test'))
+        send(op='expert',family='ipv4',values=dict(dns_query_timeout='4s',ntp_outbound='proxy',dns_predefined_rules='::1 local.test'))
+        assert send(op='viewExpert')['expertView']['family']=='ipv4'
         assert send(op='viewExpert')['expertView']['values']['dns_predefined_rules']=='::1 local.test'
         assert send(op='viewExpert')['expertView']['values']['dns_query_timeout']=='4s'
         assert send(op='listener',port='0')['snapshot']['listener']==0
@@ -95,6 +96,7 @@ with tempfile.TemporaryDirectory() as root:
         assert send(op='viewSplit')['splitView']['apps']=='app.exe'
         send(op='resetexpert')
         assert send(op='viewSplit')['splitView']['apps']==info['apps']
+        assert send(op='viewExpert')['expertView']['family']=='auto'
     finally:
         p.stdin.close();p.wait(timeout=10)
     print('PASS: split, advanced overrides, port and reset')
