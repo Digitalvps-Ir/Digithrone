@@ -1,10 +1,16 @@
-# DigiThrone 3.0.2 on Windows
+# DigiThrone 3.0.3 on Windows
+
+The program, engine and routing rules belong to DigiThrone. Pulse is the visual theme. The setup and ZIP now use the DigiThrone name. The existing installation directory, executable, encrypted store and application ID remain compatible with earlier builds.
 
 ## Before upgrading
 
 1. Disconnect the old client and exit it. Keep its installer and the original user data. Keep personal backups off GitHub.
 2. Close the classic client before launching version 3. Check that the installer and ZIP belong to the same build as their [verified checksums](VERIFY.md).
 3. Install with the same Windows account. The setup retains the 2.x Pulse application ID to replace it in place. It removes the obsolete PulseCore executable. An independently installed classic copy has its own uninstaller. Do not use that uninstaller to migrate data.
+
+## Upgrade verification for 3.0.3
+
+An offline Windows Sandbox installed 3.0.2, configured a non-default listener and DNS timeout, then upgraded in place with the verified 3.0.3 installer. The encrypted store was byte-identical after setup. The packaged bridge retained the listener and timeout. IPv4 preference and automatic adapter switching persisted through restart. Uninstall removed DigiThrone and its bridge and kept the encrypted user store for recovery.
 
 ## Data lifecycle
 
@@ -18,9 +24,9 @@ The bridge materializes a working database for the native engine. Local uses hea
 
 Settings → General → Backup and recovery creates a same-user checkpoint in `digithrone-v3.restore`. Restoring writes a safety copy to `digithrone-v3.before-restore` first. Keep a separate offline copy before replacing the single checkpoint. This feature does not export credentials held by Windows RAS and is not a portable cross-machine migration tool.
 
-To return to [3.0.1](https://github.com/Digitalvps-Ir/Digithrone/releases/tag/v3.0.1), disconnect and close Pulse, keep a private copy of the data directory and run the verified 3.0.1 setup. Restore the matching pre-upgrade data if needed. That version will not apply the new [DNS family policy](DUAL_UPLINK.md#dns-on-ipv4-only-networks) or offer [reconnect after standby](WINDOWS-RAS-LAB.md#digithrone-302-windows-10-sleep-and-recovery).
+To return to [3.0.1](https://github.com/Digitalvps-Ir/Digithrone/releases/tag/v3.0.1), disconnect and close DigiThrone, keep a private copy of the data directory and run the verified 3.0.1 setup. Restore the matching pre-upgrade data if needed. That version will not apply the new [DNS family policy](DUAL_UPLINK.md#dns-on-ipv4-only-networks) or offer [reconnect after standby](WINDOWS-RAS-LAB.md#digithrone-302-windows-10-sleep-and-recovery).
 
-For rollback to [3.0.0](https://github.com/Digitalvps-Ir/Digithrone/releases/tag/v3.0.0), exit Pulse and confirm the engine and worker have stopped. Keep a private backup of the current data directory. Install the verified 3.0.0 setup in the same account. Restore the pre-upgrade data directory if you need to undo settings changes. Settings introduced in 3.0.1 are unavailable in the older UI.
+For rollback to [3.0.0](https://github.com/Digitalvps-Ir/Digithrone/releases/tag/v3.0.0), exit DigiThrone and confirm the engine and worker have stopped. Keep a private backup of the current data directory. Install the verified 3.0.0 setup in the same account. Restore the pre-upgrade data directory if you need to undo settings changes. Settings introduced in 3.0.1 are unavailable in the older UI.
 
 An offline Windows Sandbox test installed 3.0.1 and set a non-default listener and DNS timeout. The verified 3.0.2 installer upgraded it in place. The encrypted store was byte-identical immediately after setup. The installed bridge read the previous values and initially returned automatic address selection. Selecting IPv4-only persisted across a bridge restart along with the backup path preference. Uninstall removed the app and bridge and retained the private store for recovery.
 

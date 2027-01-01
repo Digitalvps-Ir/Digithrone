@@ -1,17 +1,28 @@
 # Windows release verification
 
-## DigiThrone 3.0.2 with Pulse UI
+## DigiThrone 3.0.3 for Windows x64
 
 Download all three files together. Check the expected build commit and workflow for each file in PowerShell. GitHub provenance does not provide Windows Authenticode signing.
 
 ```powershell
 $repo = 'Digitalvps-Ir/Digithrone'
-$sha = '3ab377559f4645b952ad76d981301e877b1233f1'
-foreach ($file in 'SHA256SUMS','DigiThrone-Pulse-Setup-x64.exe','DigiThrone-Pulse-Windows-x64.zip') {
+$sha = '9c653c7d42dcaa413b89b50051aee020274f573e'
+foreach ($file in 'SHA256SUMS','DigiThrone-Setup-x64.exe','DigiThrone-Windows-x64.zip') {
     gh attestation verify $file --repo $repo --source-digest $sha --source-ref refs/heads/main --signer-workflow "$repo/.github/workflows/pulse-windows.yml"
     if ($LASTEXITCODE) { throw "Verification failed for $file" }
 }
 ```
+
+[Windows 3.0.3 build and tests](https://github.com/Digitalvps-Ir/Digithrone/actions/runs/53121089008) and [release verification](https://github.com/Digitalvps-Ir/Digithrone/actions/runs/53121876717) cover all three assets. After verifying provenance, check both file hashes against SHA256SUMS.
+
+| Windows x64 | SHA-256 |
+| --- | --- |
+| Setup | `d408ccfada27bf4908925603cd23157af6fbca6b64e1eb755a819379691984c3` |
+| ZIP | `459cf382972952b80befa738b162951e56c8e34f3cc495d8e6b5abc556fff7d8` |
+
+For 3.0.2 and earlier, use the original filenames `DigiThrone-Pulse-Setup-x64.exe` and `DigiThrone-Pulse-Windows-x64.zip` in the command above.
+
+For [DigiThrone 3.0.2](https://github.com/Digitalvps-Ir/Digithrone/releases/tag/v3.0.2), use its own assets and set `$sha` to `3ab377559f4645b952ad76d981301e877b1233f1`.
 
 [Windows 3.0.2 build and tests](https://github.com/Digitalvps-Ir/Digithrone/actions/runs/53109041484) and [release verification](https://github.com/Digitalvps-Ir/Digithrone/actions/runs/53109749410) cover all three assets. After verifying provenance, compare both file hashes with SHA256SUMS.
 

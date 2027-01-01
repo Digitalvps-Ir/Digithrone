@@ -21,7 +21,19 @@ Use [per-app network paths](docs/DUAL_UPLINK.md). Open the cable icon, select ap
 
 Use the shield to manage Windows PPTP and L2TP/IPsec profiles (experimental). Select DNS per profile in Settings → WireGuard. Exit the classic client before using system proxy or TUN. A matching Windows WireGuard tunnel can supply a local proxy without starting a second peer.
 
-![Pulse showing synthetic profiles and test measurements](docs/screenshots/pulse-270.png)
+![DigiThrone desktop with synthetic profiles and traffic](docs/screenshots/DigiThrone-303.png)
+
+Drag the globe or use the arrow keys to rotate it. Home centers the selected profile. DigiThrone uses a recorded country first, then a country flag or a recognizable region label in the profile name. If none is available, the country remains unknown. The location is approximate and cannot verify the current exit IP. All 250 country and territory flags are bundled for offline use.
+
+Selecting another profile previews its location without changing the connection. Rates continue to describe the active connection. The globe hides the traffic lines during this preview so the selected location cannot be mistaken for the live traffic source. The map never sends addresses to a location lookup service.
+
+### Settings
+
+Search by a Persian label or English key. Choose **Apps and network** for per-process paths or **Backup and recovery** for reset and restore. The screenshots use sample profiles and networks.
+
+| DigiThrone settings | App routes |
+| --- | --- |
+| ![Searchable settings in the light theme](docs/screenshots/DigiThroneSettings-303.png) | ![Adapter choices in the dark theme](docs/screenshots/DigiThroneRoutes-303.png) |
 
 ## Classic client
 

@@ -1,15 +1,15 @@
 # Physical network paths on Windows
 
-## Pulse 3.0.3
+## DigiThrone 3.0.3
 
-With Pulse disconnected, open the cable icon in the header or the split settings. The top selector chooses the **proxy uplink**. Leave it on Automatic for WireGuard or other VPN endpoints. A row in the app list chooses a **direct** path for that application, bypassing the proxy. Apps without an override follow the ordinary split and routing policy.
+With DigiThrone disconnected, open the cable icon in the header or the split settings. The top selector chooses the **proxy uplink**. Leave it on Automatic for WireGuard or other VPN endpoints. A row in the app list chooses a **direct** path for that application, bypassing the proxy. Apps without an override follow the ordinary split and routing policy.
 
 1. Add a running process by executable name for all its installed copies, or browse to a specific local EXE to restrict the match to that path. Include child processes that make their own network connections. A full path may need updating after an application upgrade.
-2. For example, select Wi-Fi for Discord.exe and Ethernet for a game. Choose a backup only if using that other network is acceptable. Clear a row's checkbox to pause it without deleting the selection. Pulse rejects conflicting name and path rules.
+2. For example, select Wi-Fi for Discord.exe and Ethernet for a game. Choose a backup only if using that other network is acceptable. Clear a row's checkbox to pause it without deleting the selection. DigiThrone rejects conflicting name and path rules.
 3. Save, then connect in sing-box TUN mode. In an active session with path rules, the cable icon shows configured paths and backup selection. It is not a packet counter. Existing TCP sessions may need reopening.
-4. By default, if an adapter is lost, Pulse warns without tearing down the entire TUN session. Reconnect to evaluate the adapters again. A primary with an address and gateway but a failed Internet connection still counts as available. The direct HTTPS test is optional and has no effect on selection.
+4. By default, if an adapter is lost, DigiThrone warns without tearing down the entire TUN session. Reconnect to evaluate the adapters again. A primary with an address and gateway but a failed Internet connection still counts as available. The direct HTTPS test is optional and has no effect on selection.
 
-Pulse remembers a Windows adapter ID, not a specific wireless network. Using the same adapter on a different SSID can use a different Internet provider. Existing alias-only rules adopt adapter IDs when saved. Use the refresh icon after a network change. A replacement adapter with the same name must be explicitly selected. Pulse matches IPv4 and IPv6 independently. A link-local IPv6 router can supply the gateway for a usable IPv6 address. Presence in the list does not prove Internet reachability. DNS, traffic outside TUN and applications using an explicit proxy may follow different paths.
+DigiThrone remembers a Windows adapter ID, not a specific wireless network. Using the same adapter on a different SSID can use a different Internet provider. Existing alias-only rules adopt adapter IDs when saved. Use the refresh icon after a network change. A replacement adapter with the same name must be explicitly selected. DigiThrone matches IPv4 and IPv6 independently. A link-local IPv6 router can supply the gateway for a usable IPv6 address. Presence in the list does not prove Internet reachability. DNS, traffic outside TUN and applications using an explicit proxy may follow different paths.
 
 For a repeatable Windows configuration test, run `python ../script/ci/e2e/windows_pulse_dual.py "Ethernet" "Wi-Fi"` from the built `pulse` directory with two active adapter names. This uses synthetic SOCKS and VLESS profiles, tests executable name and full-path matches and swaps the two interfaces. It never opens a TUN or confirms live packet delivery.
 
@@ -25,7 +25,7 @@ The first applicable app rule wins in sing-box TUN. A direct adapter rule select
 
 A name applies to all copies of an executable. A path applies to that copy. A name overlapping a full path is a conflict across the two active lists. A locked Raw profile cannot accept generated sing-box process rules. Choose an editable profile. These rules do not pin all DNS lookups to the selected interface. DNS from a browser or a shared Windows resolver can have a different process identity.
 
-The bundled engine can apply Include's direct fallback to clients of the mixed listener too. An explicit local proxy setting alone therefore does not ensure that an unlisted process uses the proxy in this mode. Pulse adds the exact packaged worker path to the temporary Include list so its startup and rebind checks reach the proxy. The user's saved list stays unchanged. Keep the worker out of direct adapter rules and the Exclude list.
+The bundled engine can apply Include's direct fallback to clients of the mixed listener too. An explicit local proxy setting alone therefore does not ensure that an unlisted process uses the proxy in this mode. DigiThrone adds the exact packaged worker path to the temporary Include list so its startup checks reach the proxy. The user's saved list stays unchanged. Keep the worker out of direct adapter rules and the Exclude list.
 
 ### Repeatable live egress check
 
@@ -33,17 +33,24 @@ Run `python ../script/ci/e2e/windows_pulse_egress.py "Ethernet" "Wi-Fi"` from th
 
 The test takes the generated direct outbounds and process rules, uses a loopback-only listener with a reject fallback, and runs two temporary copies of Windows curl concurrently. It reverses the assignments and repeats. It leaves system routes, TUN and personal data alone. A separate guest test is needed to check TUN interception and failover. Error 10013 means Windows denied direct socket access. A VPN policy can cause this even with valid gateways.
 
-### Development test results
+### Windows validation
 
 * Two real Windows adapters passed direct HTTPS checks separately and concurrently, followed by three DNS rounds against the assigned resolvers. On the same host, direct connections had previously returned 10013 while an external full tunnel was active. In that state the normal Windows route still worked. The direct checks succeeded after the external tunnel was no longer active and the wireless network had changed. These observations do not isolate the cause of the earlier denial.
 * With different public egress addresses, the loopback-only test above matched the expected address on all eight requests across two assignments. The native configuration dump checked 12 combinations of two synthetic profile types, two adapter assignments, and Off, Include and Exclude.
 * In a separate isolated Windows guest, four TCP processes and two UDP processes ran concurrently through TUN. Direct rules used both executable names and absolute paths. In Include only the selected test app reached the proxy. In Exclude the selected app went direct and the remaining unassigned app reached the proxy. With Include active and one adapter disabled, the four pinned TCP and UDP clients reached the backup while the selected app still reached the proxy. After the primary returned, the processes reached their original adapters on the first set of fresh connections. The guest used controlled local servers. The positive proxy check used an HTTP test response instead of public TLS.
 * The packaged Windows bridge then tried the same Include profile against a deliberately unavailable upstream. Both HTTPS verification targets reached the proxy and the bridge reported failure as expected.
-* None of these tests proves seamless survival of open sessions or physical ISP failover with the production TUN active. A gateway with a failed Internet link can remain present.
+* These results do not guarantee survival of every session or physical ISP failover with the production TUN active. A gateway with a failed Internet link can remain present.
+
+### DigiThrone 3.0.3 regression checks
+
+* On Windows 11, both physical adapters passed the 12 configuration combinations, eight concurrent HTTPS requests in local mode and nine direct DNS queries. No host-wide TUN transition was performed.
+* In an isolated Windows 10 guest, the test used a real sing-box TUN, two virtual network adapters and controlled endpoints. Each round checked four TCP clients, two UDP clients and two process-specific DNS queries. Exclude, Include, primary loss and recovery each matched the expected routes. The process ID of the native core stayed unchanged across both transitions.
+* A persistent TCP connection on the unaffected adapter previously reset on a default route update. With separate connection tracking for directly bound app paths, that socket continued exchanging messages through both changes. Connections on the lost adapter may still need reopening.
+* A separate packaged worker check rejected an intentionally unavailable proxy in Include mode. Both verification requests reached the test proxy.
 
 ### Optional live switching
 
-The checkbox under the executable list is off by default. With at least one enabled app backup, Pulse compares the complete saved plan against available adapters every four seconds. An incomplete plan triggers no switch. Three matching checks switch new connections to a preconfigured adapter through the running sing-box selector. The primary returns after a 60-second cooldown and another stable sample. Loss of the control channel stops automatic changes and leaves the tunnel up. Reconnect manually to re-evaluate the plan.
+The checkbox under the executable list is off by default. With at least one enabled app backup, DigiThrone compares the complete saved plan against available adapters every four seconds. An incomplete plan triggers no switch. Three matching checks switch new connections to a preconfigured adapter through the running sing-box selector. The primary returns after a 60-second cooldown and another stable sample. Loss of the control channel stops automatic changes and leaves the tunnel up. Reconnect manually to re-evaluate the plan.
 
 Existing flows on a disconnected adapter can break. The checkbox is unavailable with Kill Switch. Switching is suppressed outside TUN and while Windows VPN or external WireGuard owns the connection. Detection relies on the adapter address and gateway, so a provider outage while the gateway remains available does not trigger it.
 
@@ -53,7 +60,7 @@ Enable the DNS fields in the adapter editor and enter an IPv4 resolver for each 
 
 ### DNS on IPv4-only networks
 
-Open Advanced settings and choose the DNS address family while disconnected. Reconnect to apply it. The choice affects generated engine sessions. Pulse leaves Windows adapter bindings and stored route profiles alone.
+Open Advanced settings and choose the DNS address family while disconnected. Reconnect to apply it. The choice affects generated engine sessions. DigiThrone leaves Windows adapter bindings and stored route profiles alone.
 
 * **Automatic** considers addresses and gateways on active Ethernet and Wi-Fi adapters at connection time. With only IPv4 available, the direct resolver uses IPv4. Resolution of the outbound host follows the selected uplink. An ordinary proxy with IPv6 disabled on TUN also filters AAAA answers in the managed remote resolver. This last filter is skipped for WireGuard, OpenVPN, IKEv2, MASQUE and custom profiles.
 * **IPv4 only** is useful when a network advertises an IPv6 gateway but cannot deliver IPv6 traffic. It limits the managed resolvers and outbound domain resolution even on a dual-stack network. An IPv6-only service can become unavailable.
