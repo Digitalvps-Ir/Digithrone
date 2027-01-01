@@ -1,5 +1,21 @@
 # Windows release verification
 
+## Pulse 2.7.0
+
+Download all three files together. Check the expected build commit and workflow for each file in PowerShell. GitHub provenance does not provide Windows Authenticode signing.
+
+```powershell
+$repo = 'Digitalvps-Ir/Digithrone'
+$sha = '59ccb5d4c70c8b6079687d008b84cf9373db9c36'
+foreach ($file in 'SHA256SUMS','DigiThrone-Pulse-Setup-x64.exe','DigiThrone-Pulse-Windows-x64.zip') {
+    gh attestation verify $file --repo $repo --source-digest $sha --source-ref refs/heads/main --signer-workflow "$repo/.github/workflows/pulse-windows.yml"
+    if ($LASTEXITCODE) { throw "Verification failed for $file" }
+}
+```
+
+## Classic releases
+
+
 For stable tags built with the provenance workflow, download the installer,
 ZIP and SHA256SUMS from the same GitHub release. Use a recent GitHub CLI in
 PowerShell and supply the exact tag shown on the release page.

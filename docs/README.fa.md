@@ -8,6 +8,17 @@
 
 [English](../README.md) · [دریافت آخرین نسخه](https://github.com/Digitalvps-Ir/Digithrone/releases/latest) · [راهنمای بیلد](BUILD.md) · [آزمون ویندوز](WINDOWS-VALIDATION.md) · [منشأ کد و مجوز](UPSTREAM.md)
 
+## Pulse برای ویندوز x64
+
+[نصب‌کننده و نسخهٔ قابل حمل Pulse](https://github.com/Digitalvps-Ir/Digithrone/releases/latest) · [راهنما و محدودیت‌ها](../pulse/README.md) · [بررسی اصالت فایل‌ها](VERIFY.md)
+
+Pulse پروفایل‌ها را از نسخهٔ کلاسیک می‌خواند و تغییرات را جدا ذخیره می‌کند. برای تنظیم DNS هر پروفایل به تنظیمات ← WireGuard بروید. برای TUN و پروکسی سیستم ابتدا از نسخهٔ کلاسیک خارج شوید. اگر تونل رسمی ویندوز فعال است، امکان استفاده از همان تونل برای پروکسی محلی وجود دارد.
+
+![رابط Pulse با داده‌های آزمایشی](screenshots/pulse-270.png)
+
+## نسخهٔ کلاسیک
+
+
 <p align="center">
   <img src="screenshots/dark.png" alt="تم تیرهٔ دیجی‌ترون" width="49%">
   <img src="screenshots/light.png" alt="تم روشن دیجی‌ترون" width="49%">
@@ -33,7 +44,7 @@
 
 ## دریافت
 
-آخرین نسخهٔ پایدار را از [صفحهٔ انتشار](https://github.com/Digitalvps-Ir/Digithrone/releases/latest) دریافت کنید:
+نسخهٔ کلاسیک ۲.۶.۱ را از [صفحهٔ انتشار](https://github.com/Digitalvps-Ir/Digithrone/releases/tag/v2.6.1) دریافت کنید:
 
 | فایل | کاربرد |
 | --- | --- |

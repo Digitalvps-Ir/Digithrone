@@ -10,6 +10,17 @@
 
 [فارسی](docs/README.fa.md) · [Download](https://github.com/Digitalvps-Ir/Digithrone/releases/latest) · [Build guide](docs/BUILD.md) · [Windows validation](docs/WINDOWS-VALIDATION.md) · [Upstream and license](docs/UPSTREAM.md)
 
+
+## Pulse for Windows x64
+
+[Download Pulse](https://github.com/Digitalvps-Ir/Digithrone/releases/latest) · [Setup and limitations](pulse/README.md) · [Verify the release](docs/VERIFY.md)
+
+Pulse reads existing classic profiles and saves edits separately. Select DNS per profile in Settings → WireGuard. Exit the classic client before using system proxy or TUN. A matching Windows WireGuard tunnel can supply a local proxy without starting a second peer.
+
+![Pulse showing synthetic profiles and test measurements](docs/screenshots/pulse-270.png)
+
+## Classic client
+
 <p align="center">
   <img src="docs/screenshots/dark.png" alt="DigiThrone dark theme" width="49%">
   <img src="docs/screenshots/light.png" alt="DigiThrone light theme" width="49%">
@@ -37,7 +48,7 @@
 
 [Verify release provenance and checksums](docs/VERIFY.md)
 
-Get the latest stable build from the [Releases page](https://github.com/Digitalvps-Ir/Digithrone/releases/latest):
+Get the classic 2.6.1 build from the [Releases page](https://github.com/Digitalvps-Ir/Digithrone/releases/tag/v2.6.1):
 
 | File | Use |
 | --- | --- |
