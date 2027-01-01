@@ -53,3 +53,12 @@
  .Pulse .list .title h2{font-size:13px}
  .Pulse .list #groups{max-width:83px}
 }
+
+.nation{display:block;width:20px;height:15px;border-radius:3px;flex:none;box-shadow:0 0 0 1px #8499ae44}
+.countryName,.pinLabel{display:flex;gap:8px;align-items:center;min-width:0}
+.countryName .nation{width:24px;height:18px}
+.pinLabel{max-width:calc(100% - 6px);white-space:normal;line-height:1.45;direction:rtl}
+.earthFlag{position:absolute;left:0;top:0;pointer-events:none}
+.earthFlag .nation{position:absolute;bottom:17px;left:-14px;width:28px;height:22px;border:2px solid white;border-radius:5px;box-shadow:0 2px 6px #00182e66}
+.earthFlag::after{content:'';position:absolute;bottom:12px;left:-5px;border:5px solid transparent;border-top-color:white;border-bottom:0}
+.earthPanel .proxyPort{unicode-bidi:plaintext}

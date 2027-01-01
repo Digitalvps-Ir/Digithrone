@@ -7,18 +7,39 @@ const Earth=(()=>{
  const enabled=()=>!media.matches&&model?.settings.ui_animations!=='false'
  const delta=(a,b)=>((a-b)%360+540)%360-180
  const limit=x=>Math.min(80,Math.max(-80,x))
+ const regional=/[\u{1F1E6}-\u{1F1FF}]{2}/u
+ const known=k=>Object.hasOwn(places,k)?k:k==='UK'?'GB':''
+ const namesByCountry=new Map()
+ for(const lang of [locale,new Intl.DisplayNames(['en'],{type:'region'})]){
+  for(const k of Object.keys(places))namesByCountry.set(lang.of(k).toUpperCase(),k)
+ }
  function locate(p){
   if(!p)return ''
-  const code=String(p.country||'').toUpperCase().trim()
-  if(places[code])return code
-  const flag=p.name.match(/[\u{1F1E6}-\u{1F1FF}]{2}/u)
-  if(!flag)return ''
-  const hint=Array.from(flag[0],k=>String.fromCharCode(k.codePointAt(0)-127397)).join('')
-  return places[hint]?hint:''
+  const code=String(p.country||'').trim().toUpperCase()
+  const saved=known(code)||namesByCountry.get(code)
+  if(saved)return saved
+  const name=String(p.name||'').trim()
+  const emoji=(code+' '+name).match(regional)
+  if(emoji)return known(Array.from(emoji[0],k=>String.fromCharCode(k.codePointAt(0)-127397)).join(''))
+  const tag=name.match(/^(?:\[([A-Za-z]{2})\]|([A-Z]{2})(?=[-_ |]|$))/)
+  return tag?known((tag[1]||tag[2]).toUpperCase()):namesByCountry.get(name.toUpperCase())||''
  }
+ const picture=k=>k?'<img class="nation" alt="'+esc(locale.of(k))+'" src="'+flags[k]+'">':''
+ function displayName(p,k){
+  return k?String(p.name).replace(regional,'').trim()||locale.of(k):p.name
+ }
+ function row(p){
+  const k=locate(p)
+  return (p.type==='wireguard'?flag('wg'):picture(k)||I('server'))+'<bdi>'+esc(displayName(p,k))+'</bdi>'
+ }
+ let marker,preview
  function markup(){
-  const item=A(),code=locate(item)
-  return '<section class="panel plot earthPanel"><div class="earthView"><canvas id="planet" tabindex="0" role="img" aria-label="کرهٔ زمین، کشور پروفایل‌ها؛ چرخش با کلیدهای جهت و بازگشت با Home"></canvas>'+ib('centerMap','map-pin','مرکز نقشه روی پروفایل','centerMap')+'<span class="pinLabel" hidden></span></div><div class="flowView"><div class="geoTitle">'+I('globe-2',16)+'<span>کشور پروفایل'+(active!==null?' فعال':'')+'</span></div><b class="place">'+(code?esc(locale.of(code)):'نامشخص')+'</b><bdi class="mapProfile">'+esc(item.name)+'</bdi><div id="speed"></div><div id="plot"></div><bdi class="proxyPort">'+(port?'127.0.0.1:'+port:'')+'</bdi></div></section>'
+  const item=P(),code=locate(item),swap=active!=null&&active!==item.id
+  const title=code?locale.of(code):'\u0646\u0627\u0645\u0634\u062e\u0635'
+  return '<section class="panel plot earthPanel"><div class="earthView"><canvas id="planet" tabindex="0" role="img" aria-label="\u06a9\u0634\u0648\u0631 \u067e\u0631\u0648\u0641\u0627\u06cc\u0644\u060c '+esc(title)+'\u061b \u0686\u0631\u062e\u0634 \u0628\u0627 \u06a9\u0644\u06cc\u062f\u0647\u0627\u06cc \u062c\u0647\u062a \u0648 \u0628\u0627\u0632\u06af\u0634\u062a \u0628\u0627 Home"></canvas>'+
+   (code?'<span class="earthFlag" aria-hidden="true" hidden>'+picture(code)+'</span>':'')+ib('centerMap','map-pin','\u0645\u0631\u06a9\u0632 \u0646\u0642\u0634\u0647 \u0631\u0648\u06cc \u067e\u0631\u0648\u0641\u0627\u06cc\u0644','centerMap')+'<span class="pinLabel" hidden></span></div>'+
+   '<div class="flowView"><div class="geoTitle">'+I('globe-2',16)+'<span>'+(swap?'\u067e\u06cc\u0634\u200c\u0646\u0645\u0627\u06cc\u0634 \u06a9\u0634\u0648\u0631':active!=null?'\u06a9\u0634\u0648\u0631 \u067e\u0631\u0648\u0641\u0627\u06cc\u0644 \u0641\u0639\u0627\u0644':'\u06a9\u0634\u0648\u0631 \u067e\u0631\u0648\u0641\u0627\u06cc\u0644')+'</span></div>'+
+   '<div class="countryName">'+picture(code)+'<b class="place" title="'+esc(title)+'">'+esc(title)+'</b></div><bdi class="mapProfile">'+esc(displayName(item,code))+'</bdi><div id="speed"></div><div id="plot"></div><bdi class="proxyPort">'+(swap?'\u0622\u0645\u0627\u0631 \u0627\u062a\u0635\u0627\u0644 \u0641\u0639\u0627\u0644':port?'127.0.0.1:'+port:'')+'</bdi></div></section>'
  }
  // Convert coastline scanlines once into a small unit sphere of dot centers.
  const dots=[]
@@ -30,7 +51,7 @@ const Earth=(()=>{
  }
  function recenter(){
   const [lng,lat]=places[location]||[19,32]
-  prevX=yaw;prevY=tilt;toX=lng;toY=limit(lat-8);start=performance.now()
+  prevX=yaw;prevY=tilt;toX=lng;toY=limit(lat+4);start=performance.now()
   if(!enabled()){yaw=toX;tilt=toY;start=0}
   wake()
  }
@@ -41,7 +62,8 @@ const Earth=(()=>{
   if(!width||!height)return
   canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr)
   ctx.setTransform(dpr,0,0,dpr,0,0)
-  r=Math.min(width*.457,height*.649);ox=width*.495;oy=height*.535
+  // Keep the atmosphere inside both axes, even on short laptop windows.
+  ox=width/2;oy=height/2;r=Math.min(ox,oy)/1.14
   colors=light?['#19456c','#427da6','#6ba8c6','#d7f5ff','#107eae','#ffffff','#e31e51']:['#020b1a','#103153','#226083','#a8e7ff','#61cbff','#ceeaff','#ff5575']
   back=document.createElement('canvas');back.width=canvas.width;back.height=canvas.height
   const c=back.getContext('2d');c.scale(dpr,dpr)
@@ -59,11 +81,13 @@ const Earth=(()=>{
   if(!back||!width||!height)return
   const moving=enabled()&&!drag
   if(start){
-   const a=moving?Math.min(1,Math.max(0,(t-start)/680)):1,b=1-(1-a)**4
+   const a=moving?Math.min(1,Math.max(0,(t-start)/680)):1,b=a*a*(3-2*a)
    yaw=prevX+delta(toX,prevX)*b;tilt=prevY+(toY-prevY)*b
    if(a===1)start=0
   }
-  const spin=(yaw+(moving?Math.sin(t/6900)*(location?3:10):0))*D
+  // Apply gentle idle drift to the actual camera so grabbing never snaps.
+  if(moving&&!start&&last)yaw+=Math.cos(t/6000)*Math.min(50,Math.max(0,t-last))*(location ? .0008 : .002)
+  const spin=yaw*D
   const sy=Math.sin(spin),cy=Math.cos(spin),sx=Math.sin(tilt*D),cx=Math.cos(tilt*D)
   const c=ctx
   c.clearRect(0,0,width,height);c.drawImage(back,0,0,width,height)
@@ -92,14 +116,22 @@ const Earth=(()=>{
   }
   c.fillStyle=light?'#27759ed1':'#8adaffcf';c.fill()
   hits=[]
+  let pin=false
+  const focus=location&&project(...places[location])
   for(let code of marks){
    const [u,v,z]=project(...places[code])
    if(z<.04||v<0||v>height)continue
+   // Keep nearby countries from merging into the selected marker.
+   if(code!==location&&focus&&focus[2]>0&&Math.hypot(u-focus[0],v-focus[1])<11)continue
    hits.push({u,v,code})
    const primary=location===code,ink=primary?colors[6]:colors[4]
-   const pulse=primary&&active!=null&&!unhealthy&&moving?(t%2100)/2100:0
+   const pulse=primary&&!preview&&active!=null&&!unhealthy&&moving?(t%2100)/2100:0
    if(primary){
-    const levels=points.at(-1)||[0,0]
+    if(marker&&u>=18&&u<=width-18&&v>=43&&v<=height-7&&!(u<58&&v<80)){
+     pin=true
+     marker.style.transform='translate3d('+u+'px,'+v+'px,0)'
+    }
+    const levels=preview?[0,0]:points.at(-1)||[0,0]
     // Draw to the edge of the traffic readout, never invent a local address.
     if(active!=null&&!unhealthy&&width-u>45){
      const end=width-3,dx=end-u
@@ -126,6 +158,7 @@ const Earth=(()=>{
    }
    c.beginPath();c.arc(u,v,primary?5:3,0,tau);c.fillStyle=ink;c.fill();c.strokeStyle='#fff';c.lineWidth=1.6;c.stroke()
   }
+  if(marker&&marker.hidden===pin)marker.hidden=!pin
  }
  function tick(t){
   raf=0
@@ -144,10 +177,11 @@ const Earth=(()=>{
  }
  function mount(){
   const el=$('#planet');if(!el)return
-  canvas=el;ctx=el.getContext('2d');if(!ctx)return
-  location=locate(A());marks=[...new Set(profiles.map(locate).filter(Boolean))].filter(c=>c!==location)
+  hits=[];canvas=el;ctx=el.getContext('2d');if(!ctx)return
+  marker=$(".earthFlag");preview=active!=null&&active!==P().id
+  location=locate(P());marks=[...new Set(profiles.map(locate).filter(Boolean))].filter(c=>c!==location)
   if(location)marks.push(location)
-  const focus=A().id+'|'+location
+  const focus=P().id+'|'+location
   if(profile!==focus){profile=focus;recenter()}
   const label=$('.pinLabel')
   el.onpointerdown=e=>{
@@ -161,8 +195,8 @@ const Earth=(()=>{
     return
    }
    const h=[...hits].reverse().find(p=>Math.hypot(p.u-e.offsetX,p.v-e.offsetY)<11)
-   label.hidden=!h
-   if(h){label.textContent=locale.of(h.code);label.style.left=Math.min(width-52,Math.max(52,h.u))+'px';label.style.top=Math.max(6,h.v-40)+'px'}
+   label.hidden=!h||h.code===location
+   if(!label.hidden){label.innerHTML=picture(h.code)+esc(locale.of(h.code));const edge=label.offsetWidth/2+3;label.style.left=Math.min(width-edge,Math.max(edge,h.u))+'px';label.style.top=Math.max(6,h.v-40)+'px'}
   }
   el.onpointerleave=()=>label.hidden=true
   el.onlostpointercapture=()=>{drag=null;wake()}
@@ -180,5 +214,5 @@ const Earth=(()=>{
  document.addEventListener('visibilitychange',wake)
  media.addEventListener('change',wake)
  new MutationObserver(()=>{if(!$('#overlay').childElementCount)wake()}).observe($('#overlay'),{childList:true})
- return {mount,unmount,markup,recenter,wake}
+ return {row,mount,unmount,markup,recenter,wake}
 })()

@@ -10,7 +10,7 @@ function val(p,k){return pending.has(p.id)?'…':p[k]==null?'—':p[k]+(k==='los
 function list(){
  let rows=profiles.filter(p=>(!groupFilter||p.group===groupFilter)&&[p.name,p.group,p.type].join(' ').toLowerCase().includes(search.toLowerCase()))
  if(sort)rows.sort((a,b)=>a[sort]==null?(b[sort]==null?0:1):b[sort]==null?-1:asc*(a[sort]-b[sort]))
- return rows.map(p=>`<div class="server ${picked===p.id?'chosen':''}">${B('pick:'+p.id,(p.type==='wireguard'?flag('wg'):I('server'))+'<bdi>'+esc(p.name)+'</bdi>'+(p.id===active?'<em></em>':''),'name')}<small>${esc(p.group)}</small><bdi>${esc(names[p.type]||p.type)}</bdi>${metrics.map(k=>'<bdi class="'+(k==='loss'&&p[k]>0?'warn':'')+'">'+val(p,k)+'</bdi>').join('')}${ib('test:'+p.id,'refresh','آزمون ICMP')}</div>`).join('')||'<p>پروفایلی پیدا نشد</p>'
+ return rows.map(p=>`<div class="server ${picked===p.id?'chosen':''}">${B('pick:'+p.id,Earth.row(p)+(p.id===active?'<em></em>':''),'name')}<small>${esc(p.group)}</small><bdi>${esc(names[p.type]||p.type)}</bdi>${metrics.map(k=>'<bdi class="'+(k==='loss'&&p[k]>0?'warn':'')+'">'+val(p,k)+'</bdi>').join('')}${ib('test:'+p.id,'refresh','آزمون ICMP')}</div>`).join('')||'<p>پروفایلی پیدا نشد</p>'
 }
 function graph(i){
  let series=points.map(v=>v[i]),max=Math.max(.01,...points.flat()),pts=series.map((y,x)=>[x*500/59,90-y/max*80])
@@ -32,7 +32,7 @@ function render(){
  let p=P(),swap=active!=null&&picked!==active
  $('#app').innerHTML=`<header>${brand()}<div class="grow"></div><small>${ras.phase?esc(phases[ras.phase]):model.blocked?'شبکه در حال استفاده':''}</small>${ib('viewSplit','cable',lostPaths.length?'مسیر قطع شده':'مسیر اینترنت برنامه‌ها',lostPaths.length?'warn':'')}${ib('vpnList','shield-check','VPN ویندوز · PPTP / L2TP')}${ib('feeds','cloud-download','اشتراک‌ها')}${ib('log','terminal','گزارش اتصال')}${ib('theme',light?'moon':'sun','ظاهر')}${ib('settings','settings','تنظیمات')}</header>
  <article><div class="pulseTop"><section class="quick panel"><div class="live"><em class="${active==null||unhealthy?'off':''}"></em><b>${ras.phase?esc(phases[ras.phase]):active==null?'قطع':unhealthy?'اتصال تأیید نشد':swap?'متصل به '+esc(A().name):attached?'محلی · WireGuard ویندوز':isolated?'محلی · فقط WireGuard':mode==='local'||mode==='native'?'پروکسی محلی':mode==='tun'?'TUN فعال':'پروکسی سیستم'}</b><div class="grow"></div><bdi id="timer"></bdi></div>
- <div class="chosenName"><bdi>${esc(p.name)}</bdi><small>${esc(names[p.type]||p.type)}</small>${p.type==='wireguard'?ib('wgtest:'+p.id,'activity','آزمون مسیر WireGuard'):''}${p.check?badge(esc(p.check)):''}</div>
+ <div class="chosenName">${Earth.row(p)}<small>${esc(names[p.type]||p.type)}</small>${p.type==='wireguard'?ib('wgtest:'+p.id,'activity','آزمون مسیر WireGuard'):''}${p.check?badge(esc(p.check)):''}</div>
  <div class="quality">${metrics.map((k,i)=>'<div><small>'+labels[i]+'</small><bdi>'+val(p,k)+'</bdi></div>').join('')}</div>
  <div class="chips">${['local','system','tun'].map((m,i)=>B('mode:'+m,['محلی','پروکسی سیستم','TUN'][i],m===mode?'on':model.blocked&&i?'locked':'')).join('')}</div>
  <div class="controls">${B('connect',I('power')+' '+(busy?'در حال بررسی…':swap?'تغییر سرور':active==null?'اتصال':'قطع اتصال'),'primary connect')}${swap?B('stop','قطع','soft'):''}</div></section>
