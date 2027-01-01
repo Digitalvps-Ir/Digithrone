@@ -14,6 +14,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - name: Build native Windows RAS bridge
+        shell: cmd
+        run: call pulse\ras-build.cmd
       - uses: actions/setup-go@v7.0.0
         with:
           go-version: '1.27.5'
