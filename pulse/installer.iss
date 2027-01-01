@@ -1,0 +1,25 @@
+[Setup]
+AppId=DigitalVPS.DigiThrone.Pulse
+AppName=DigiThrone Pulse
+AppVersion=2.7.0
+AppPublisher=DigitalVPS
+DefaultDirName={localappdata}\Programs\DigiThrone-Pulse\Stable
+PrivilegesRequired=lowest
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+OutputDir=release
+OutputBaseFilename=DigiThrone-Pulse-Setup-x64
+SetupIconFile=..\res\branding\digithrone.ico
+UninstallDisplayIcon={app}\DigiThrone-Pulse.exe
+Compression=lzma2/fast
+SolidCompression=yes
+CloseApplications=no
+RestartApplications=no
+WizardStyle=modern
+[Files]
+Source: "out\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+[Icons]
+Name: "{userprograms}\DigiThrone Pulse"; Filename: "{app}\DigiThrone-Pulse.exe"
+Name: "{userdesktop}\DigiThrone Pulse"; Filename: "{app}\DigiThrone-Pulse.exe"
+[Run]
+Filename: "{app}\DigiThrone-Pulse.exe"; Description: "Launch DigiThrone Pulse"; Flags: nowait postinstall skipifsilent

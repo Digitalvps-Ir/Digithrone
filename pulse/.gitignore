@@ -4,3 +4,7 @@ build/
 node_modules/
 __pycache__/
 qa.png
+
+release/
+sdk/
+sdk.zip
