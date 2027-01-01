@@ -129,3 +129,22 @@ PersistentKeepalive = 25
         for mode in ['off','exclude']:
             self.assertFalse(wg.shared_dns(d,dict(split_tunnel_mode=mode)))
         self.assertNotIn('digithrone_shared_dns',json.loads(wg.endpoint(d)['config']))
+
+    def test_gateway_editor_round_trip_away_from_home(self):
+        pin=dict(endpoint='192.168.1.1:51820',identity='known')
+        doc=dict(self.doc,digithrone_gateway=pin,digithrone_shared_dns=True)
+        old=dict(type='wireguard',outbound_json=json.dumps(doc))
+        q=dict(name='Travel',group=1,config=ws.editable_wireguard(doc),gateway=pin['endpoint'],includeDns='shared')
+        with patch('uplinks.inventory',return_value=[]):
+            saved=json.loads(ws.make(q,old,{})['outbound_json'])
+            self.assertEqual(saved,doc)
+            self.assertEqual(wg.select_peer(saved,[])['peers'],self.doc['peers'])
+            clear=json.loads(ws.make(dict(q,gateway='',includeDns='default'),old,{})['outbound_json'])
+            self.assertEqual(clear,self.doc)
+
+    def test_privilege_probe_deadline(self):
+        from native import Desktop
+        desktop=Desktop.__new__(Desktop)
+        with patch.object(desktop,'api',side_effect=RuntimeError('412:needs_privileges')) as api,patch('native.time.monotonic',side_effect=[0,7]):
+            with self.assertRaises(RuntimeError):desktop.modes('tun')
+            self.assertEqual(api.call_count,1)

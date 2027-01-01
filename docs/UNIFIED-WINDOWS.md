@@ -1,6 +1,6 @@
-# DigiThrone 3.0.5 on Windows
+# DigiThrone 3.0.6 on Windows
 
-## Local WireGuard gateway (working tree after 3.0.5)
+## Local WireGuard gateway (3.0.6)
 
 For a single-peer tunnel hosted on the local router, the WireGuard editor can remember an optional private IPv4 gateway and UDP port. Set the field while directly attached to that gateway. The original endpoint remains in the profile. The override is applied only at connection time when the current gateway address and link-layer identifier match. An explicit uplink choice restricts the match to that adapter. Clear the field to forget it. To enroll a replacement router at the same address, clear and save first, then enter the new value. A MAC address is a routing hint. Authentication still depends on the configured WireGuard keys. If the network changes, reconnect to re-evaluate the endpoint.
 

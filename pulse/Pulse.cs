@@ -7,8 +7,8 @@ using System.Runtime.InteropServices;
 [assembly: System.Reflection.AssemblyTitle("DigiThrone")]
 [assembly: System.Reflection.AssemblyProduct("DigiThrone")]
 [assembly: System.Reflection.AssemblyCompany("DigitalVPS")]
-[assembly: System.Reflection.AssemblyFileVersion("3.0.5.0")]
-[assembly: System.Reflection.AssemblyVersion("3.0.5.0")]
+[assembly: System.Reflection.AssemblyFileVersion("3.0.6.0")]
+[assembly: System.Reflection.AssemblyVersion("3.0.6.0")]
 class Pulse : Form {
  [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
  WebView2 web=new WebView2();
@@ -19,7 +19,7 @@ class Pulse : Form {
  SetProcessDPIAware();Application.EnableVisualStyles();Application.Run(new Pulse());}
  }
  Pulse(){
- Text="DigiThrone 3.0.5";
+ Text="DigiThrone 3.0.6";
  Icon=System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);
  StartPosition=FormStartPosition.CenterScreen;
  var area=Screen.PrimaryScreen.WorkingArea;

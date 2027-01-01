@@ -1,6 +1,12 @@
-# DigiThrone 3.0.5 for Windows x64
+# DigiThrone 3.0.6 for Windows x64
 
-DigiThrone owns the engine, connection state, profiles and routing rules. Pulse is the visual theme. Local, System Proxy, TUN and WireGuard diagnostics use the DigiThrone native runtime with the matching 3.0.5 Go core. The separate PulseCore executable is no longer included. The local transport uses the native headless API. Windows System Proxy and TUN use the native desktop controller. The Windows VPN panel uses Windows RAS.
+DigiThrone owns the engine, connection state, profiles and routing rules. Pulse is the visual theme. Local, System Proxy, TUN and WireGuard diagnostics use the DigiThrone native runtime with the Go core built with this release. The separate PulseCore executable is no longer included. The local transport uses the native headless API. Windows System Proxy and TUN use the native desktop controller. The Windows VPN panel uses Windows RAS.
+
+## Changes in 3.0.6
+
+* The WireGuard editor can remember a local gateway and port for a single peer. The local endpoint is used when the current gateway address and hardware identifier match. The original public endpoint is retained. Reconnect after changing networks.
+* Include mode has an optional per-profile DNS policy for Windows DNS Client lookups. Choosing shared DNS can send DNS requests from other apps to the profile resolver. Application traffic still follows Split Apps. The default stays unchanged.
+* The desktop bridge waits for a pending TUN privilege check and reports a missing grant separately from a failed tunnel probe. It does not retry rejected permissions or ambiguous network errors.
 
 ## WireGuard in 3.0.5
 
