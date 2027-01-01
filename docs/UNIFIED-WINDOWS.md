@@ -26,6 +26,12 @@ The program, engine and routing rules belong to DigiThrone. Pulse is the visual 
 2. Close the classic client before launching version 3. Check that the installer and ZIP belong to the same build as their [verified checksums](VERIFY.md).
 3. Install with the same Windows account. The setup retains the 2.x Pulse application ID to replace it in place. It removes the obsolete PulseCore executable. An independently installed classic copy has its own uninstaller. Do not use that uninstaller to migrate data.
 
+## 3.0.6 verification
+
+The [Windows build](https://github.com/Digitalvps-Ir/Digithrone/actions/runs/53179968763) and [artifact verification](https://github.com/Digitalvps-Ir/Digithrone/actions/runs/53181503829) passed. An offline Windows Sandbox upgraded 3.0.5 to 3.0.6 with the release installers. It checked the registered version, shortcut, native engine and preservation of the encrypted store. The packaged bridge retained the DNS policy across restart, masked the private key in the editor and rejected an invalid gateway. Uninstall removed the binaries and retained user settings.
+
+Separate tests used two temporary WireGuard peers with Keepalive or a preshared key. Across ten TUN starts, the test process reached the expected HTTP fixture unless explicitly excluded. An offline fixture cannot demonstrate public internet connectivity or reachability of a particular provider.
+
 ## 3.0.5 verification
 
 The [Windows build](https://github.com/Digitalvps-Ir/Digithrone/actions/runs/53132945154) and [draft verification](https://github.com/Digitalvps-Ir/Digithrone/actions/runs/53134138948) cover the published packages. An offline Windows Sandbox upgraded 3.0.4 to 3.0.5 and retained the encrypted settings, a custom listener and the DNS timeout. The test also restarted the bridge, verified the IP family setting and uninstalled the test installation.

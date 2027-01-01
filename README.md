@@ -11,7 +11,9 @@
 [فارسی](docs/README.fa.md) · [Download](https://github.com/Digitalvps-Ir/Digithrone/releases/latest) · [Build guide](docs/BUILD.md) · [Windows validation](docs/WINDOWS-VALIDATION.md) · [Upstream and license](docs/UPSTREAM.md)
 
 
-## DigiThrone 3.0.5 for Windows x64
+## DigiThrone 3.0.6 for Windows x64
+
+The WireGuard editor supports a [local gateway and optional shared Include DNS](docs/UNIFIED-WINDOWS.md#local-wireguard-gateway-306). The original peer address stays in the profile when you leave the network. The desktop now waits for pending TUN privilege checks.
 
 [Download DigiThrone](https://github.com/Digitalvps-Ir/Digithrone/releases/latest) · [Setup and limitations](pulse/README.md) · [Verify the release](docs/VERIFY.md)
 

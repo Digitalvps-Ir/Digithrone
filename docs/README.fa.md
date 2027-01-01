@@ -8,7 +8,9 @@
 
 [English](../README.md) · [دریافت آخرین نسخه](https://github.com/Digitalvps-Ir/Digithrone/releases/latest) · [راهنمای بیلد](BUILD.md) · [آزمون ویندوز](WINDOWS-VALIDATION.md) · [منشأ کد و مجوز](UPSTREAM.md)
 
-## DigiThrone ۳.۰.۵ برای ویندوز x64
+## DigiThrone ۳.۰.۶ برای ویندوز x64
+
+در ویرایش پروفایل WireGuard تک‌همتا، می‌توانید آدرس و پورت محلی روتر را روی شبکهٔ خودش ثبت کنید. اگر دروازهٔ همان روتر شناسایی نشود، برنامه از آدرس اصلی فایل استفاده می‌کند. پس از تغییر شبکه دوباره متصل شوید. در حالت Include می‌توانید قواعد DNS پروفایل را برای همهٔ برنامه‌ها فعال کنید. در این صورت ممکن است درخواست DNS برنامه‌های مستقیم هم به حل‌کنندهٔ پروفایل برسد. مسیر ترافیک برنامه‌ها همچنان تابع Split Apps است.
 
 [نصب‌کننده و نسخهٔ قابل حمل DigiThrone](https://github.com/Digitalvps-Ir/Digithrone/releases/latest) · [راهنما و محدودیت‌ها](../pulse/README.md) · [بررسی اصالت فایل‌ها](VERIFY.md)
 
