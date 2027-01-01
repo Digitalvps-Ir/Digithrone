@@ -1,11 +1,13 @@
 import socket,re,time,os,sys,sqlite3,json,tempfile,shutil,subprocess,winreg,ctypes
 from pathlib import Path
 from native import Desktop
+import wireguard_runtime as wg
 root=Path(os.environ['LOCALAPPDATA'])/'DigiThronePulseDesktop'
 root.mkdir(exist_ok=True)
 prefs=root/'preferences.json'
 def blocked():
  try:
+  if wg.running():return True
   ps=subprocess.check_output([os.path.join(os.environ['SystemRoot'],'System32','tasklist.exe'),'/fo','csv','/nh'],creationflags=subprocess.CREATE_NO_WINDOW,timeout=6).lower()
   if any(k in ps for k in (b'"digithrone.exe"',b'"digithronecore.exe"')):return True
   with winreg.OpenKey(winreg.HKEY_CURRENT_USER,r'Software\Microsoft\Windows\CurrentVersion\Internet Settings') as k:
@@ -57,8 +59,10 @@ class NetworkSession:
   with closing(sqlite3.connect(self.home/'config/throne.db')) as d, d:
    self.db.backup(d)
    vals={k:v for k,v in self.settings.items() if k in switches or k in limits or k in choices}
+   if d.execute("select 1 from profiles where id=? and type='wireguard'",(self.i,)).fetchone():
+    vals.update(wg.native_overrides(self.settings,self.i))
    vals.update(url_scheme_auto_register='false',file_assoc_auto_register='false',core_dns_in_lan='false',windows_set_admin='false',remember_id=str(self.i))
-   d.executemany('update settings set value=? where key=?',[(v,k) for k,v in vals.items()])
+   d.executemany('insert or replace into settings(key,value) values(?,?)',vals.items())
   if blocked():raise RuntimeError('conflict')
   self.host=Desktop(self.home,self.settings.get("pulse_port",0))
   self.host.start()

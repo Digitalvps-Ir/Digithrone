@@ -66,7 +66,9 @@ class TestWorkspace(unittest.TestCase):
  def test_wireguard(self):
   k=base64.b64encode(bytes(range(32))).decode()
   data=f'[Interface]\nPrivateKey={k}\nAddress=10.0.0.1/32\n[Peer]\nPublicKey={k}\nEndpoint=example.com:51820\nAllowedIPs=10.0.0.0/8'
-  d=w.wireguard(data)
+  meta={}
+  d=w.wireguard(data.replace('[Peer]','ListenPort=50001\nDNS=10.0.0.53, 10.0.0.54\n[Peer]'),meta)
+  self.assertEqual(meta,dict(resolver='10.0.0.53'))
   self.assertEqual(d['peers'][0]['allowed_ips'],['10.0.0.0/8'])
   with self.assertRaises(ValueError):w.wireguard(data+'\nPostUp=invalid')
  def test_invalid(self):

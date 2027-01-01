@@ -6,6 +6,7 @@ if not getattr(sys,"frozen",False):sys.path.insert(0,str(base))
 import controller as ctl
 import workspace as ws,base64
 import subscriptions as feeds,defaults,advanced
+import wireguard_runtime as wg
 original=Path(os.environ['LOCALAPPDATA'])/'Programs'/'DigiThrone'
 install=base/'engine' if (base/'engine/DigiThrone.exe').is_file() else original
 loop='127.0.0.1'
@@ -44,6 +45,9 @@ def load():
  for i,r in rows.items():
   if r['type']=='wireguard':settings['wg_'+str(i)]='false'
  settings.update({k:v for k,v in ctl.read().items() if k in ctl.switches or k in ctl.limits or k in ctl.choices or k.startswith('wg_')})
+ for i,r in rows.items():
+  if r['type']=='wireguard':
+   settings['resolver_'+str(i)]=changes.get('wgResolvers',{}).get(str(i),wg.policy(settings,i))
 def rule_count(i,r):
  if not r['is_raw']:return db.execute('select count(*) from route_rules where route_profile_id=?',(i,)).fetchone()[0]
  try:return len(json.loads(r['raw_route']).get('rules',[]))
@@ -51,7 +55,7 @@ def rule_count(i,r):
 def summary():
  safe='current_route_id remember_id remember_enable inbound_socks_port core_dns_in_port tun_mode_enabled system_proxy_enabled vpn_mtu vpn_strict_route enable_tun_routing random_inbound_port enable_dns_routing dns_disable_cache test_concurrent url_test_timeout_ms xray_mux_default_on mux_default_on'.split()
  safe+=list(ctl.choices)+ctl.switches+list(ctl.limits)+[k for k in settings if k.startswith("wg_")]
- return dict(listener=settings['pulse_port'],resolver=changes.get('resolver',{}),feeds=feeds.inventory(db,changes),customRules={k:v["items"] for k,v in changes.get("rules",{}).items()},choices=ctl.choices,skipped=skipped,modified=[k for k,v in changes.get('profiles',{}).items() if v['source'] is not None],groupNames=groups,routeInfo=[dict(id=i,name=r['name'],raw=bool(r['is_raw']),rules=rule_count(i,r)) for i,r in routes.items()],blocked=ctl.blocked(),limits=ctl.limits,switches=ctl.switches,keys=sorted(k for k in settings if not k.startswith("wg_")),profiles=[dict(id=i,name=r['name'] or 'Profile '+str(i),gid=r['gid'],group=groups.get(r['gid'],''),type=r['type'],country=r['test_country'] or '') for i,r in rows.items()],settings={k:settings[k] for k in safe if k in settings},count=db.execute("select count(*) from settings").fetchone()[0],groups=len(groups),routes=len(routes))
+ return dict(wgResolvers={str(i):wg.policy(settings,i) for i,r in rows.items() if r['type']=='wireguard'},listener=settings['pulse_port'],resolver=changes.get('resolver',{}),feeds=feeds.inventory(db,changes),customRules={k:v["items"] for k,v in changes.get("rules",{}).items()},choices=ctl.choices,skipped=skipped,modified=[k for k,v in changes.get('profiles',{}).items() if v['source'] is not None],groupNames=groups,routeInfo=[dict(id=i,name=r['name'],raw=bool(r['is_raw']),rules=rule_count(i,r)) for i,r in routes.items()],blocked=ctl.blocked(),limits=ctl.limits,switches=ctl.switches,keys=sorted(k for k in settings if not k.startswith("wg_")),profiles=[dict(id=i,name=r['name'] or 'Profile '+str(i),gid=r['gid'],group=groups.get(r['gid'],''),type=r['type'],country=r['test_country'] or '') for i,r in rows.items()],settings={k:settings[k] for k in safe if k in settings},count=db.execute("select count(*) from settings").fetchone()[0],groups=len(groups),routes=len(routes))
 def port():
  with socket.socket() as s:
   s.bind((loop,0));return s.getsockname()[1]
@@ -117,10 +121,21 @@ class Session:
    ready.put(b'')
   threading.Thread(target=drain,daemon=True).start()
   if ready.get(timeout=12).strip()!=b'READY':raise RuntimeError(engine)
- def start(self,isolated=False):
+ def start(self,isolated=False,reuse=False,system_dns=False):
+  self.attached=''
+  if rows[self.i]['type']=='wireguard':
+   active=wg.running()
+   if active:
+    if not reuse:raise RuntimeError('wireguard active')
+    self.attached=wg.match(rows[self.i],active)
+    if not self.attached:raise RuntimeError('adapter mismatch')
+   elif reuse:raise RuntimeError('adapter gone')
   r=rows[self.i];d=json.loads(r['outbound_json']);d['tag']='proxy'
   cfg={'log':{'disabled':True},'route':({'final':'proxy','rules':[]} if isolated else route()),'outbounds':[{'type':'direct','tag':'direct'}]}
-  if r['type']=='xrayvless':
+  if self.attached:
+   d=dict(type='direct',tag='proxy',bind_interface=self.attached)
+   cfg['route']=dict(final='proxy',rules=[])
+  elif r['type']=='xrayvless':
    x=port()
    self.child('xray',{'log':{'loglevel':'none'},'inbounds':[dict(listen=loop,port=x,protocol='socks',settings=dict(udp=True))],'outbounds':[d]})
    d=dict(type='socks',tag='proxy',server=loop,server_port=x,version='5')
@@ -145,8 +160,15 @@ class Session:
   if settings.get('dns_optimistic')=='true':
    t=settings.get('dns_optimistic_timeout')
    cfg['dns']['optimistic']={'enabled':True,'timeout':t} if t else True
-  if r['type']=='wireguard' and (isolated or settings.get('wg_'+str(self.i))=='true'):remote.pop('detour',None)
-  if isolated:cfg['dns']['final']='remote'
+  if r['type']=='wireguard':
+   policy=wg.policy(settings,self.i)
+   if isolated or policy=='doh':remote.pop('detour',None)
+   cfg['dns']['final']='remote'
+   if not isolated and policy not in ('doh','tunnel','windows'):
+    cfg['dns']['servers'][1]=dict(type='udp',tag='remote',server=str(ipaddress.IPv4Address(policy)),detour='proxy')
+   if system_dns or self.attached or (not isolated and policy=='windows'):
+    cfg['dns']={'servers':[{'type':'local','tag':'directDNS'}],'final':'directDNS'}
+  if isolated and len(cfg['dns']['servers'])>1:cfg['dns']['final']='remote'
   cfg['route']['default_domain_resolver']='directDNS'
   cfg['inbounds']=[dict(type='mixed',listen=loop,listen_port=self.port)]
   cfg['experimental']={'clash_api':dict(external_controller=loop+':'+str(self.api),secret=self.secret)}
@@ -200,9 +222,11 @@ def main():
      if q['op']=='wgProbe':
       i=int(q['id'])
       if rows[i]['type']!='wireguard':raise ValueError()
+      active=wg.running()
+      if active:emit(wgBusy=True,reusable=bool(wg.match(rows[i],active)),id=i);continue
       candidate=Session(i)
       try:
-       candidate.start(isolated=True)
+       candidate.start(isolated=True,system_dns=q.get('systemDns') is True)
        with cf.ThreadPoolExecutor(4) as checks:
         hosts=['www.digikala.com','www.aparat.com','www.gstatic.com','www.microsoft.com']
         result=dict(zip(hosts,checks.map(candidate.probe,hosts)))
@@ -245,25 +269,33 @@ def main():
      emit(saved=k,value=v)
     elif op=='start':
      i=int(a[1]);mode=a[2] if len(a)>2 else 'local'
-     if i not in rows or mode not in ('local','native','system','tun'):raise ValueError()
-     if mode!='local' and ctl.blocked():emit(conflict=True);continue
+     if i not in rows or mode not in ('local','native','system','tun','reuse'):raise ValueError()
+     if mode=='reuse' and rows[i]['type']!='wireguard':raise ValueError()
+     if rows[i]['type']=='wireguard' and mode!='reuse':
+      active=wg.running()
+      if active:emit(wgBusy=True,reusable=bool(wg.match(rows[i],active)),id=i);continue
+     if mode not in ('local','reuse') and ctl.blocked():emit(conflict=True);continue
      if current and (mode!='local' or isinstance(current,ctl.NetworkSession)):emit(conflict=True);continue
      if settings['pulse_port']:
       if current:emit(fault='fixed');continue
       try:advanced.port_check(settings['pulse_port'])
       except OSError:emit(fault='port');continue
-     candidate=Session(i) if mode=='local' else ctl.NetworkSession(i,mode,db,install,settings)
+     candidate=Session(i) if mode in ('local','reuse') else ctl.NetworkSession(i,mode,db,install,settings)
      try:
-      candidate.start()
-      if not Session.verify(candidate) and not Session.verify(candidate,'connectivitycheck.gstatic.com'):raise RuntimeError('https')
+      if mode=='reuse':candidate.start(reuse=True)
+      else:candidate.start()
+      if not Session.verify(candidate) and not Session.verify(candidate,'connectivitycheck.gstatic.com'):
+       if rows[i]['type']!='wireguard' or Session.probe(candidate,'www.microsoft.com')!=200:raise RuntimeError('https')
      except Exception:
       candidate.close();emit(failure=i,dnsError=getattr(candidate,'dns_error',False),handshake=getattr(candidate,'handshake',False));continue
      if current:current.close()
-     current=candidate;emit(active=i,port=current.port)
+     current=candidate;emit(active=i,port=current.port,attached=bool(getattr(current,'attached','')))
     elif op=='stats' and current:
      if isinstance(current,ctl.NetworkSession):
       if current.host.process.poll() is not None:current.close();current=None;emit(active=None)
       else:emit(rates=current.rates())
+     elif rows[current.i]['type']=='wireguard' and ((adapters:=wg.running()) or current.attached) and (not current.attached or wg.match(rows[current.i],adapters)!=current.attached):
+      current.close();current=None;emit(active=None,detached=True)
      elif any(p.poll()!=None for p in current.children):
       current.close();current=None;emit(active=None)
      else:emit(totals=current.totals())

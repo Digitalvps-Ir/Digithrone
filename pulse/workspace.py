@@ -62,13 +62,21 @@ def key(s):
     if len(base64.b64decode(s,validate=True))!=32: raise ValueError()
     return s
 
-def wireguard(text):
+def wireguard(text, metadata=None):
     import configparser
     c=configparser.ConfigParser(interpolation=None,inline_comment_prefixes=('#',';'))
     c.read_string(text.lstrip('\ufeff'))
     if set(c.sections())!={'Interface','Peer'} or c.defaults(): raise ValueError()
     a,p=c['Interface'],c['Peer']
-    if set(a)-{'address','privatekey','mtu','dns'} or set(p)-{'publickey','presharedkey','allowedips','endpoint','persistentkeepalive'}:raise ValueError()
+    if set(a)-{'address','privatekey','mtu','dns','listenport'} or set(p)-{'publickey','presharedkey','allowedips','endpoint','persistentkeepalive'}:raise ValueError()
+    if 'ListenPort' in a:number(a['ListenPort'],0)
+    if metadata is not None and 'DNS' in a:
+        for token in a['DNS'].split(','):
+            try:resolver=ipaddress.IPv4Address(token.strip())
+            except ValueError:continue
+            if resolver.is_unspecified or resolver.is_multicast or resolver.is_loopback:continue
+            metadata['resolver']=str(resolver)
+            break
     h,port=p['Endpoint'].rsplit(':',1)
     peer=dict(address=host(h.strip('[]')),port=number(port),public_key=key(p['PublicKey']),
               allowed_ips=[str(ipaddress.ip_network(v.strip(),strict=False)) for v in p['AllowedIPs'].split(',')])
@@ -77,14 +85,14 @@ def wireguard(text):
     return dict(type='wireguard',private_key=key(a['PrivateKey']),mtu=number(a.get('MTU',1420),576,9000),
                 address=[str(ipaddress.ip_interface(v.strip())) for v in a['Address'].split(',')],peers=[peer])
 
-def make(q,old):
+def make(q,old,metadata=None):
     name=q['name'].strip()
     if not name or len(name)>160 or not name.replace(chr(8204),'').isprintable():raise ValueError()
     kind=old['type'] if old else q['kind']
     if old:
         d=json.loads(old['outbound_json'])
     elif kind=='wireguard':
-        d=wireguard(q['config'])
+        d=wireguard(q['config'],metadata)
     elif kind=='shadowsocks':
         if q['method'] not in ('aes-128-gcm','aes-256-gcm','chacha20-ietf-poly1305') or not q['secret']:raise ValueError()
         d=dict(type=kind,method=q['method'],password=q['secret'])
@@ -144,7 +152,13 @@ def change(db,source,q):
     op=q['op']
     i=int(q.get('id',0))
     edits=state.setdefault('profiles',{})
-    if op=='split':
+    if op=='wgResolver':
+        if q['value'] not in ('windows','doh','tunnel'):
+            addr=ipaddress.IPv4Address(str(q['value']))
+            if addr.is_multicast or addr.is_loopback or addr.is_unspecified:raise ValueError()
+        if not db.execute("select 1 from profiles where id=? and type='wireguard'",(i,)).fetchone():raise ValueError()
+        state.setdefault('wgResolvers',{})[str(i)]=q['value']
+    elif op=='split':
         import advanced
         state['split']=advanced.split(q,advanced.interfaces())
     elif op=='expert':
@@ -193,10 +207,15 @@ def change(db,source,q):
     elif op in ('new','edit','copy','remove'):
         old=None if op=='new' else db.execute('select * from profiles where id=?',(i,)).fetchone()
         if op!='new' and not old:raise ValueError()
-        row=None if op=='remove' else make(q,old)
+        metadata={}
+        row=None if op=='remove' else make(q,old,metadata)
         if row and not db.execute('select 1 from groups where id=?',(row['gid'],)).fetchone(): raise ValueError()
         if op in ('new','copy'):
             i=max([1000000,*source,*map(int,edits)])+1
+        resolvers=state.setdefault('wgResolvers',{})
+        if op=='copy' and str(q['id']) in resolvers:resolvers[str(i)]=resolvers[str(q['id'])]
+        if op=='new' or not row:resolvers.pop(str(i),None)
+        if 'resolver' in metadata:resolvers[str(i)]=metadata['resolver']
         if not row and i not in source:edits.pop(str(i))
         else: edits[str(i)]=dict(source=source.get(i),row=row)
     else:raise ValueError()
