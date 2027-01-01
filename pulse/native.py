@@ -49,7 +49,17 @@ class Desktop:
   if result['status']>=400:raise RuntimeError(str(result['status'])+':'+str(result.get('error',{}).get('code','error')))
   return result['body']
  def modes(self,mode):
-  return self.api('PUT','modes',dict(tun=mode=='tun',system_proxy=mode=='system'))
+  # The API may be listening before the asynchronous privilege probe finishes.
+  # A 412 is returned before changing mode. Never retry an ambiguous PUT.
+  deadline=time.monotonic()+6
+  while True:
+   try:return self.api('PUT','modes',dict(tun=mode=='tun',system_proxy=mode=='system'))
+   except RuntimeError as error:
+    if mode!='tun' or str(error)!='412:needs_privileges' or time.monotonic()>=deadline:raise
+    status=self.api('GET','status')
+    if status.get('capabilities',{}).get('tun') is False:raise
+    if status.get('state') not in ('idle','running') or status.get('tun'):raise
+    time.sleep(.25)
  def close(self):
   for m,p,b in [('PUT','modes',dict(tun=False,system_proxy=False)),('DELETE','connection',{}),('POST','shutdown',{})]:
    if self.headless and p=='modes':continue

@@ -221,7 +221,7 @@ chrome.webview.addEventListener('message',e=>{
  if(m.wgError){
   busy=switching=statsPending=false
   refreshCard()
-  return toast(({ranges:'محدودهٔ مجاز ثبت نشده. در ویرایش پروفایل، فایل اصلی را انتخاب کنید',target:'مقصد آزمون باید IP و پورت داخل محدودهٔ مجاز باشد',dns:'برای DNS سفارشی، گزینهٔ تنظیمات عمومی را انتخاب کنید',dnsRange:'DNS در محدودهٔ مجاز هیچ همتایی نیست'})[m.wgError]||'مشخصات WireGuard را بررسی کنید')
+  return toast(({gateway:'آدرس و پورت دروازهٔ شبکهٔ فعلی را برای پروفایل تک‌همتا وارد کنید',ranges:'محدودهٔ مجاز ثبت نشده. در ویرایش پروفایل، فایل اصلی را انتخاب کنید',target:'مقصد آزمون باید IP و پورت داخل محدودهٔ مجاز باشد',dns:'برای DNS سفارشی، گزینهٔ تنظیمات عمومی را انتخاب کنید',dnsRange:'DNS در محدودهٔ مجاز هیچ همتایی نیست'})[m.wgError]||'مشخصات WireGuard را بررسی کنید')
  }
  if(m.switchResult){
   switching=busy=statsPending=false
@@ -328,6 +328,7 @@ chrome.webview.addEventListener('message',e=>{
  if('active' in m&&!m.rebound){busy=false;active=m.active;port=m.port;unhealthy=false
  if(active!=null){let wg=A().type==='wireguard';unhealthy=wg&&(m.wgMS==null||m.wgMS<0);A().check=wg?wgResult(m.wgMS):'HTTPS تأیید شد';events.unshift(new Date().toLocaleTimeString()+' · '+A().name+' · '+mode+' · '+A().check)};start=Date.now();previous=null;points=[];chartScale=0;chartPrevious=[]}
  if(m.totals){let now=performance.now();if(previous){points.push(m.totals.map((v,i)=>Math.max(0,v-previous.v[i])*8/1000/Math.max(1,now-previous.t)));points=points.slice(-60)}previous={v:m.totals,t:now};plot();return}
+ if(m.needsPrivileges){busy=switching=statsPending=false;show();return toast('هسته هنوز مجوز TUN ندارد. دسترسی ادمین هسته را بررسی کنید')}
  if('failure' in m){let row=profiles.find(p=>p.id===m.failure)
  if(row){row.check=row.type==='wireguard'?'مسیر تأیید نشد':'HTTPS ناموفق';events.unshift(new Date().toLocaleTimeString()+' · '+row.name+' · '+row.check)}}
  if('failure' in m||m.fault){if(m.fault==='stats'){previous=null;points=[];return plot()}if(m.fault==='save'){show();return toast('ذخیره نشد')}busy=false;toast(profiles.find(r=>r.id===m.failure)?.type==='wireguard'?'عبور داده تأیید نشد. مقصد آزمون، پورت و محدودهٔ مجاز را بررسی کنید':'اتصال تأیید نشد')}

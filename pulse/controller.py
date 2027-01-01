@@ -110,11 +110,16 @@ class NetworkSession:
    for pid,raw in d.execute("select id,outbound_json from profiles where type='wireguard'").fetchall():
     doc=json.loads(raw)
     binding=self.bindings.get('vpn_uplink_interface','') if pid==self.i else ''
+    if doc.get('digithrone_gateway'):
+     import uplinks
+     doc=wg.select_peer(doc,uplinks.inventory(),binding)
     if pid==self.i:
      if self.mode=='tun' and not binding:
       import uplinks
       binding=wg.physical_binding(doc,uplinks.inventory())
      vals.update(wg.prepare(doc,self.settings,pid,binding))
+     if self.mode=='tun' and wg.shared_dns(doc,self.settings):
+      vals['split_tunnel_dns']='false'
      self.health=wg.Health(self.home/'config',doc)
      # The endpoint owns this binding. Avoid the native outbound-only bind step.
      if binding:vals['vpn_uplink_interface']=''

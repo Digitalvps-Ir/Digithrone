@@ -45,6 +45,7 @@ def summary():
  return dict(hasRestore=unified.path().with_suffix('.restore').is_file(),wgResolvers={str(i):wg.policy(settings,i) for i,r in rows.items() if r['type']=='wireguard'},listener=settings['pulse_port'],resolver=changes.get('resolver',{}),feeds=feeds.inventory(db,changes),customRules={k:v["items"] for k,v in changes.get("rules",{}).items()},choices=ctl.choices,skipped=skipped,modified=[k for k,v in changes.get('profiles',{}).items() if v['source'] is not None],groupNames=groups,routeInfo=[dict(id=i,name=r['name'],raw=bool(r['is_raw']),rules=rule_count(i,r)) for i,r in routes.items()],blocked=ctl.blocked(),limits=ctl.limits,switches=ctl.switches,keys=sorted(k for k in settings if not k.startswith("wg_")),profiles=[dict(id=i,name=r['name'] or 'Profile '+str(i),gid=r['gid'],group=groups.get(r['gid'],''),type=r['type'],country=r['test_country'] or '') for i,r in rows.items()],settings={k:settings[k] for k in safe if k in settings},count=db.execute("select count(*) from settings").fetchone()[0],groups=len(groups),routes=len(routes))
 def server(i):
  d=json.loads(rows[i]['outbound_json'])
+ if d.get('digithrone_gateway'):d=wg.select_peer(d,uplinks.inventory())
  return d.get('server') or d.get('settings',{}).get('address') or d['peers'][0]['address']
 def measure(i,n=10):
  ip=ctypes.WinDLL('iphlpapi',use_last_error=True)
@@ -304,7 +305,7 @@ def main():
       data=dict(id=r['id'],host=o[h],port=o[p])
       if r['type']=='wireguard':
        doc=json.loads(r['outbound_json'])
-       data.update(config=ws.editable_wireguard(doc),probe=doc.get('digithrone_probe',''))
+       data.update(config=ws.editable_wireguard(doc),includeDns='shared' if doc.get('digithrone_shared_dns') else 'default',gateway=doc.get('digithrone_gateway',{}).get('endpoint',''),probe=doc.get('digithrone_probe',''))
       emit(editor=data)
       continue
      if q['op'] in ('addfeed','refreshfeed','resetfeed'):
@@ -357,8 +358,8 @@ def main():
      except SwitchGuard as err:emit(**err.reason);continue
      try:
       start_verified(candidate)
-     except Exception:
-      candidate.close();emit(failure=i);continue
+     except Exception as exc:
+      candidate.close();emit(failure=i,needsPrivileges=str(exc)=='412:needs_privileges');continue
      if current:current.close()
      current=candidate;emit(active=i,port=current.port,paths=getattr(current,'chosen',[]),wgMS=current.health.ms if hasattr(current,'health') else None)
     elif op=='suspend':

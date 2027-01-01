@@ -19,6 +19,9 @@ function editForm(data={}){
  let field=(key,label,value='',type='text')=>'<label>'+label+'<input autocomplete="off" type="'+type+'" name="'+key+'" value="'+esc(value)+'" maxlength="256" dir="auto"></label>'
  const wgFields='<div id="wg"><label>فایل WireGuard<input type="file" id="conf" accept=".conf"></label><textarea name="config" spellcheck="false" autocomplete="off" maxlength="65536" dir="ltr" aria-label="WireGuard" placeholder="[Interface] … [Peer]">'+esc(data.config||'')+'</textarea>'+
  (p?'<small>برای نگه داشتن کلیدهای ذخیره‌شده، عبارت &lt;keep&gt; را تغییر ندهید.</small>':'')+
+ field('gateway','آدرس محلی اختیاری روتر · IP:Port',data.gateway)+
+ '<small>فقط برای یک همتا و روی شبکهٔ فعلی ثبت کنید. با تطبیق دروازه از آدرس محلی استفاده می‌شود. بیرون از این شبکه آدرس اصلی حفظ می‌شود.</small>'+
+ '<label>DNS در حالت Include<select name="includeDns">'+options({default:'طبق تنظیمات تفکیک برنامه‌ها',shared:'قواعد DNS پروفایل برای همهٔ برنامه‌ها'},data.includeDns||'default')+'</select></label>'+
  field('probe','مقصد آزمون داخل تونل · IP:Port',data.probe)+
  '<small>برای شبکهٔ خصوصی، مقصد TCP مجاز وارد کنید. پیش‌فرض مسیر کامل 1.1.1.1 یا 9.9.9.9 روی پورت 443 است. اولین DNS فایل فعال می‌شود. بقیه در پروفایل می‌مانند.</small></div>'
  panel(p?'ویرایش پروفایل':'پروفایل جدید','<form id="edit" autocomplete="off" data-id="'+(p?.id??'')+'">'+
@@ -36,7 +39,7 @@ function editForm(data={}){
   $('#kind').onchange=update;update()
  }
  if($('#conf')){
-  $('#conf').onchange=async e=>{let file=e.target.files[0];if(!file)return;if(file.size>65536){f.elements.config.value='';return toast('فایل بزرگ است')};f.elements.config.value=await file.text();if(!f.elements.name.value)f.elements.name.value=file.name.replace(/\.conf$/i,'')}
+  $('#conf').onchange=async e=>{let file=e.target.files[0];if(!file)return;if(file.size>65536){f.elements.config.value='';return toast('فایل بزرگ است')};f.elements.config.value=await file.text();f.elements.gateway.value='';f.elements.includeDns.value='default';if(!f.elements.name.value)f.elements.name.value=file.name.replace(/\.conf$/i,'')}
  }
  f.elements.name.focus()
 }

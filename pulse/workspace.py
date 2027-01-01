@@ -158,6 +158,16 @@ def make(q,old,metadata=None):
     elif kind=='xrayvless':
         d=dict(protocol='vless',settings=dict(id=str(uuid.UUID(q['secret'])),encryption='none'),streamSettings=dict(network='tcp',security='tls',tlsSettings=dict(serverName=host(q['sni'] or q['host']))))
     else: raise ValueError()
+    if kind=='wireguard' and 'includeDns' in q:
+        if q['includeDns'] not in ('default','shared'):raise ValueError()
+        if q['includeDns']=='shared':d['digithrone_shared_dns']=True
+        else:d.pop('digithrone_shared_dns',None)
+    if kind=='wireguard' and 'gateway' in q:
+        import wireguard_runtime as wg, uplinks
+        previous=json.loads(old['outbound_json']).get('digithrone_gateway') if old else None
+        pin=wg.local_peer(q['gateway'].strip(),d,uplinks.inventory(),previous)
+        if pin:d['digithrone_gateway']=pin
+        else:d.pop('digithrone_gateway',None)
     if kind=='wireguard' and 'probe' in q:
         import wireguard_runtime as wg
         if q['probe'].strip():

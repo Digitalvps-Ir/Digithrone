@@ -79,3 +79,53 @@ PersistentKeepalive = 25
                     self.assertEqual(h.sample(.1),expected)
                 h.at-=40
                 self.assertIsNone(h.sample())
+
+    def test_local_peer_only_on_pinned_gateway(self):
+        nics=[dict(name='wifi',routes=[dict(ip='192.168.1.5',gateway='192.168.1.1')])]
+        with patch.object(wg,'gateway_id',return_value='router'):
+            pin=wg.local_peer('192.168.1.1:5001',self.doc,nics)
+            d=dict(self.doc,digithrone_gateway=pin)
+            selected=wg.select_peer(d,nics)
+            self.assertEqual(selected['peers'][0]['address'],'192.168.1.1')
+            self.assertEqual(selected['peers'][0]['port'],5001)
+            self.assertEqual(selected['peers'][0]['allowed_ips'],d['peers'][0]['allowed_ips'])
+            self.assertEqual(d['peers'][0]['address'],'example.org')
+            self.assertIs(wg.select_peer(d,[]),d)
+            self.assertIs(wg.select_peer(d,nics,'lan'),d)
+            self.assertNotIn('digithrone_gateway',json.loads(wg.endpoint(selected)['config']))
+        with patch.object(wg,'gateway_id',return_value='other'):
+            self.assertIs(wg.select_peer(d,nics),d)
+            self.assertEqual(wg.local_peer(pin['endpoint'],d,nics,pin),pin)
+        self.assertIsNone(wg.local_peer('',d,nics,pin))
+
+    def test_local_peer_rejects_unrelated_targets(self):
+        nics=[dict(name='lan',routes=[dict(ip='192.168.1.2',gateway='192.168.1.1')])]
+        for addr in ['192.168.1.2:1','1.1.1.1:9','192.168.1.1:65536','192.168.1.1:0','bad:2']:
+            with self.assertRaises(wg.ProfileError):wg.local_peer(addr,self.doc,nics)
+        with self.assertRaises(wg.ProfileError):wg.local_peer('192.168.1.1:1',dict(self.doc,peers=self.doc['peers']*2),nics)
+        with patch.object(wg,'gateway_id',return_value=None):
+            with self.assertRaises(wg.ProfileError):wg.local_peer('192.168.1.1:1',self.doc,nics)
+
+    def test_tun_privilege_probe_can_finish_after_start(self):
+        from native import Desktop
+        desktop=Desktop.__new__(Desktop)
+        with patch.object(desktop,'api',side_effect=[RuntimeError('412:needs_privileges'),dict(state='idle',capabilities={'tun':None}),{'tun':True}]) as api,patch('native.time.sleep'):
+            self.assertTrue(desktop.modes('tun')['tun'])
+            self.assertEqual(api.call_count,3)
+
+    def test_no_replay_after_unrelated_error_or_denial(self):
+        from native import Desktop
+        desktop=Desktop.__new__(Desktop)
+        for message,mode,count in [('409:tun_conflict','tun',1),('412:needs_privileges','system',1),('412:needs_privileges','tun',2)]:
+            with patch.object(desktop,'api',side_effect=[RuntimeError(message),dict(state='idle',capabilities={'tun':False})]) as api:
+                with self.assertRaises(RuntimeError):desktop.modes(mode)
+                self.assertEqual(api.call_count,count)
+
+    def test_shared_dns_is_opt_in_and_include_only(self):
+        d=dict(self.doc,digithrone_shared_dns=True)
+        self.assertTrue(wg.shared_dns(d,dict(split_tunnel_mode='include')))
+        self.assertFalse(wg.shared_dns(self.doc,dict(split_tunnel_mode='include')))
+        self.assertFalse(wg.shared_dns(d,dict(split_tunnel_mode='include',use_dns_object='true')))
+        for mode in ['off','exclude']:
+            self.assertFalse(wg.shared_dns(d,dict(split_tunnel_mode=mode)))
+        self.assertNotIn('digithrone_shared_dns',json.loads(wg.endpoint(d)['config']))

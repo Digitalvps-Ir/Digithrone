@@ -1,5 +1,13 @@
 # DigiThrone 3.0.5 on Windows
 
+## Local WireGuard gateway (working tree after 3.0.5)
+
+For a single-peer tunnel hosted on the local router, the WireGuard editor can remember an optional private IPv4 gateway and UDP port. Set the field while directly attached to that gateway. The original endpoint remains in the profile. The override is applied only at connection time when the current gateway address and link-layer identifier match. An explicit uplink choice restricts the match to that adapter. Clear the field to forget it. To enroll a replacement router at the same address, clear and save first, then enter the new value. A MAC address is a routing hint. Authentication still depends on the configured WireGuard keys. If the network changes, reconnect to re-evaluate the endpoint.
+
+If an included Windows application can connect to numeric IPs but name resolution fails, the per-profile Include DNS selector can use the profile DNS rules for all applications during that TUN session. This can send DNS lookups from other applications to the profile resolver. Application traffic selection still follows Split Apps. The option leaves global settings, Exclude mode and custom DNS objects unchanged. New profiles retain the standard per-app policy by default.
+
+The Windows controller may expose its loopback API before it finishes checking core privileges. On a pre-change privilege error, the bridge checks current capabilities and retries for at most six seconds while the answer is pending. A definitive denial, a conflicting tunnel or an ambiguous transport error is not retried.
+
 ## WireGuard in 3.0.5
 
 DigiThrone runs a userspace WireGuard endpoint. The encrypted profile stays typed as WireGuard. At startup the native raw endpoint API receives the exact peer networks. This bypasses the older controller's WireGuard serializer. An ordinary Direct rule can send traffic outside a peer. An Include app rule takes precedence over ordinary destination rules.

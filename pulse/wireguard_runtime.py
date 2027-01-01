@@ -67,6 +67,55 @@ def targets(doc):
     if '::/0' in nets and 6 in families:return ['[2606:4700:4700::1111]:443','[2620:fe::fe]:443']
     return []
 
+def shared_dns(doc,settings):
+    # Windows can attribute a lookup to the DNS Client instead of the selected app.
+    # Opt in per profile and leave the global split and DNS settings intact.
+    return (doc.get('digithrone_shared_dns') is True and
+            settings.get('split_tunnel_mode')=='include' and
+            settings.get('use_dns_object')!='true')
+
+def gateway_id(ip,source):
+    # Only called for a current default gateway on its own IPv4 interface.
+    import hashlib
+    mac=(C.c_ubyte*8)()
+    size=C.c_ulong(8)
+    addr=lambda x: C.c_ulong(int.from_bytes(socket.inet_aton(x),'little'))
+    rc=C.windll.iphlpapi.SendARP(addr(ip),addr(source),mac,C.byref(size))
+    if rc or size.value!=6 or not any(mac[:6]) or mac[0]&1:return None
+    return hashlib.sha256(bytes(mac[:6])).hexdigest()
+
+def local_peer(value,doc,nics,previous=None):
+    """Pin an optional gateway override. Imported profiles never opt in."""
+    if not value:return None
+    try:
+        host,sep,port=value.strip().partition(':')
+        ip=ipaddress.IPv4Address(host)
+        if (len(doc['peers'])!=1 or not sep or not port.isascii() or not port.isdecimal()
+            or not 1<=int(port)<=65535 or not any(ip in ipaddress.ip_network(c) for c in
+               ('10.0.0.0/8','172.16.0.0/12','192.168.0.0/16'))):raise ValueError()
+        if previous and previous.get('endpoint')==value:return previous
+        routes=[r for n in nics for r in n['routes'] if r.get('gateway')==host]
+        if len(routes)!=1:raise ValueError()
+        identity=gateway_id(host,routes[0]['ip'])
+        if identity:return dict(endpoint=value,identity=identity)
+    except (ValueError,OSError):pass
+    raise ProfileError('gateway')
+
+def select_peer(doc,nics,binding=''):
+    # Runtime-only replacement. The profile retains its original WAN endpoint.
+    pin=doc.get('digithrone_gateway')
+    if not pin or len(doc['peers'])!=1:return doc
+    host,port=pin['endpoint'].split(':')
+    for nic in nics:
+        if binding and binding!=nic['name']:continue
+        for route in nic['routes']:
+            if route.get('gateway')!=host:continue
+            try:identity=gateway_id(host,route['ip'])
+            except OSError:continue
+            if identity and identity==pin['identity']:
+                return dict(doc,peers=[dict(doc['peers'][0],address=host,port=int(port))])
+    return doc
+
 def physical_binding(doc,nics):
     # Ask Windows before TUN owns default routes. UDP connect here sends no data.
     # Do not pin to a tunnel, to a stale IP, or to the wrong NIC for mixed peers.
