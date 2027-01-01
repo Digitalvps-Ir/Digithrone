@@ -1,0 +1,38 @@
+{
+  "Stable": {
+    "tag": "pulse-2.7.0",
+    "file": "DigiThrone-Pulse-Windows-x64.zip",
+    "sha256": "a6ed4673e4e3bd59c99eede348640e4b1996a3f354b002befa296c3085c1f708",
+    "url": "https://github.com/Digitalvps-Ir/Digithrone/releases/download/pulse-2.7.0/DigiThrone-Pulse-Windows-x64.zip"
+  },
+  "Classic": {
+    "tag": "v2.6.0",
+    "file": "DigiThrone-Windows-x64.zip",
+    "sha256": "260552a85c70cab0ef062a6d8a9cdacbcb759fc2b9093e6696c4aecc299b63bb",
+    "url": "https://github.com/Digitalvps-Ir/Digithrone/releases/download/v2.6.0/DigiThrone-Windows-x64.zip"
+  },
+  "Preview1": {
+    "tag": "pulse-2.7.0-preview.1",
+    "file": "DigiThrone-Pulse-2.7.0-preview.1-Windows-x64.zip",
+    "sha256": "4d43288763621bf5e496221c4f240bdc6a90ac0709df18542a82aebd4653dd62",
+    "url": "https://github.com/Digitalvps-Ir/Digithrone/releases/download/pulse-2.7.0-preview.1/DigiThrone-Pulse-2.7.0-preview.1-Windows-x64.zip"
+  },
+  "Preview2": {
+    "tag": "pulse-2.7.0-preview.2",
+    "file": "DigiThrone-Pulse-2.7.0-preview.2-Windows-x64.zip",
+    "sha256": "ca9abf7a1e6a7fa78cb2b96948c5dedc96d0c0222cbeba66121a2718caea145c",
+    "url": "https://github.com/Digitalvps-Ir/Digithrone/releases/download/pulse-2.7.0-preview.2/DigiThrone-Pulse-2.7.0-preview.2-Windows-x64.zip"
+  },
+  "Preview3": {
+    "tag": "pulse-2.7.0-preview.3",
+    "file": "DigiThrone-Pulse-2.7.0-preview.3-Windows-x64.zip",
+    "sha256": "c67f9f42b960df3a508a8ab8b1e43a416b878705735b0f2763b6f173063e6b88",
+    "url": "https://github.com/Digitalvps-Ir/Digithrone/releases/download/pulse-2.7.0-preview.3/DigiThrone-Pulse-2.7.0-preview.3-Windows-x64.zip"
+  },
+  "Preview4": {
+    "tag": "pulse-2.7.0-preview.4",
+    "file": "DigiThrone-Pulse-2.7.0-preview.4-Windows-x64.zip",
+    "sha256": "ad52ba32dd01aa34c7c50aa8fcb4a39f6c0b248984a211b3a75b9cca42e57cfa",
+    "url": "https://github.com/Digitalvps-Ir/Digithrone/releases/download/pulse-2.7.0-preview.4/DigiThrone-Pulse-2.7.0-preview.4-Windows-x64.zip"
+  }
+}
