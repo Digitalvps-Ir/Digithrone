@@ -11,6 +11,8 @@ With Pulse disconnected, open the cable icon in the header or the split settings
 
 Pulse remembers a Windows adapter ID, not a specific wireless network. Using the same adapter on a different SSID can use a different Internet provider. Existing alias-only rules adopt adapter IDs when saved. Use the refresh icon after a network change. A replacement adapter with the same name must be explicitly selected. This release validates IPv4 adapters. DNS, traffic outside TUN and applications using an explicit proxy may follow different paths.
 
+For a repeatable Windows configuration test, run `python ../script/ci/e2e/windows_pulse_dual.py "Ethernet" "Wi-Fi"` from the built `pulse` directory with two active adapter names. This uses synthetic SOCKS and VLESS profiles, tests executable name and full-path matches and swaps the two interfaces. It never opens a TUN or confirms live packet delivery.
+
 ## Classic client
 
 DigiThrone can bind a sing-box or Xray VLESS proxy uplink to a chosen Windows network interface and send selected applications directly through a chosen interface. Find both controls in **Split Tunneling → Network paths**. **Automatic** keeps the existing Windows default-route behavior.
