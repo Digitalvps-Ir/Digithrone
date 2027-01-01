@@ -1,0 +1,25 @@
+# DigiThrone 3.0.0 on Windows
+
+## Before upgrading
+
+1. Disconnect the old client and exit it. Keep its installer and the original user data. Keep personal backups off GitHub.
+2. Close the classic client before launching version 3. Check that the installer and ZIP belong to the same build as their [verified checksums](VERIFY.md).
+3. Install with the same Windows account. The setup retains the 2.x Pulse application ID to replace it in place. It removes the obsolete PulseCore executable. An independently installed classic copy has its own uninstaller. Do not use that uninstaller to migrate data.
+
+## Data lifecycle
+
+At first launch the bridge reads the existing Pulse snapshot or the classic database in read-only mode. It validates SQLite integrity, checks profiles, groups, routing profiles and settings for conflicts, and checks whether edits still refer to their original records. If these checks fail, restore matching sources or explicitly reconcile them before migrating. No automatic merge occurs when both histories have diverged.
+
+The new file is `%LOCALAPPDATA%\DigiThronePulseDesktop\digithrone-v3.dpapi`. It contains a serialized SQLite database and a UI metadata table with the overrides, local preferences and undo information. DPAPI protects this file for the current Windows user. The bridge validates each new store before replacing the previous one. Original inputs are not synchronized after migration.
+
+The bridge materializes a working database for the native engine. Local uses headless mode. System Proxy and TUN use the standard native controller. The process controller is bound to loopback. The per-session files are private and can contain credentials. On normal disconnect the session is closed and the working directory is removed. After a crash, keep recovery data private and make sure no process owns the session before cleaning it up. Native edits made directly in the disposable session do not update the durable store.
+
+## Recovery
+
+Settings → General → Backup and recovery creates a same-user checkpoint in `digithrone-v3.restore`. Restoring writes a safety copy to `digithrone-v3.before-restore` first. Keep a separate offline copy before replacing the single checkpoint. This feature does not export credentials held by Windows RAS and is not a portable cross-machine migration tool.
+
+To roll back to 2.8.0, close version 3, preserve the v3 files separately and reinstall the [verified 2.8.0 installer](https://github.com/Digitalvps-Ir/Digithrone/releases/tag/pulse-2.8.0) with the same Windows account. Keep the 2.x files `profiles-v1.dpapi`, `workspace.dpapi` and `preferences.json` together. They represent the pre-upgrade state. Changes made in 3.0.0 do not appear in 2.x. Preserve the original classic database if it existed.
+
+## Verification limits
+
+The [Windows workflow](https://github.com/Digitalvps-Ir/Digithrone/actions/runs/53099918388) runs unit, packaged bridge and UI checks, a local HTTP forwarding test through the native backend, protocol fixtures and disposable Windows network tests. These do not establish live PPTP/L2TP provider support, physical sleep recovery, or failover between unrelated carriers. Local WireGuard diagnostics do not validate TUN capture or DNS leak protection. See the [network paths guide](DUAL_UPLINK.md).

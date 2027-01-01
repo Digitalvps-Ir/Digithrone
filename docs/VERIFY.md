@@ -1,23 +1,25 @@
 # Windows release verification
 
-## Pulse 2.8.0
+## DigiThrone 3.0.0 with Pulse UI
 
 Download all three files together. Check the expected build commit and workflow for each file in PowerShell. GitHub provenance does not provide Windows Authenticode signing.
 
 ```powershell
 $repo = 'Digitalvps-Ir/Digithrone'
-$sha = 'ecd253d367d89d6807d46e6df6202a990fae9f51'
+$sha = '60813d22f3a9352116e6730ba734319a2a7cb8e2'
 foreach ($file in 'SHA256SUMS','DigiThrone-Pulse-Setup-x64.exe','DigiThrone-Pulse-Windows-x64.zip') {
     gh attestation verify $file --repo $repo --source-digest $sha --source-ref refs/heads/main --signer-workflow "$repo/.github/workflows/pulse-windows.yml"
     if ($LASTEXITCODE) { throw "Verification failed for $file" }
 }
 ```
 
+For [Pulse 2.8.0](https://github.com/Digitalvps-Ir/Digithrone/releases/tag/pulse-2.8.0), use its own assets and set `$sha` to `ecd253d367d89d6807d46e6df6202a990fae9f51`.
+
 For [Pulse 2.7.1](https://github.com/Digitalvps-Ir/Digithrone/releases/tag/pulse-2.7.1), use its own assets and set `$sha` to `91ffb93d5249dfe24dc4948855ba2e166dfcb702`.
 
 For [Pulse 2.7.0 recovery](../backups/windows/pulse-2.7.0), use its own three assets and set `$sha` to `59ccb5d4c70c8b6079687d008b84cf9373db9c36`.
 
-[Windows test run for 2.8.0](https://github.com/Digitalvps-Ir/Digithrone/actions/runs/53097398441) covers local peers and Windows VPN profile management. Successful profile creation does not establish connectivity to a PPTP or L2TP/IPsec provider. Physical sleep and resume and independent ISP failover still require device testing.
+[Windows test run for 3.0.0](https://github.com/Digitalvps-Ir/Digithrone/actions/runs/53099918388) covers local peers and Windows VPN profile management. Successful profile creation does not establish connectivity to a PPTP or L2TP/IPsec provider. Physical sleep and resume and independent ISP failover still require device testing.
 
 ## Classic releases
 

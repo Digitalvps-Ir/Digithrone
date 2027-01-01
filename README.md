@@ -11,13 +11,15 @@
 [فارسی](docs/README.fa.md) · [Download](https://github.com/Digitalvps-Ir/Digithrone/releases/latest) · [Build guide](docs/BUILD.md) · [Windows validation](docs/WINDOWS-VALIDATION.md) · [Upstream and license](docs/UPSTREAM.md)
 
 
-## Pulse for Windows x64
+## DigiThrone 3.0.0 · Pulse UI for Windows x64
 
-[Download Pulse](https://github.com/Digitalvps-Ir/Digithrone/releases/latest) · [Setup and limitations](pulse/README.md) · [Verify the release](docs/VERIFY.md)
+[Download DigiThrone](https://github.com/Digitalvps-Ir/Digithrone/releases/latest) · [Setup and limitations](pulse/README.md) · [Verify the release](docs/VERIFY.md)
 
-**Pulse 2.8.0** adds [per-app network paths](docs/DUAL_UPLINK.md). Open the cable icon, select apps, assign an adapter to each and connect with sing-box TUN. A direct rule bypasses the proxy. The optional backup is selected at connection time when the primary adapter is unavailable.
+DigiThrone 3 uses the original Windows engine for Local, System Proxy, TUN and WireGuard diagnostics. Pulse is the desktop interface. The application migrates profiles, feeds, local edits and preferences to a single DPAPI-protected store. The original files are retained for rollback. If the classic database and Pulse snapshot have diverged, migration stops instead of choosing one silently. Read the [migration and rollback guide](docs/UNIFIED-WINDOWS.md) before upgrading.
 
-Pulse imports existing classic profiles once and protects the snapshot with Windows DPAPI. Edits stay separate. Use the shield to manage Windows PPTP and L2TP/IPsec profiles (experimental). Select DNS per profile in Settings → WireGuard. Exit the classic client before using system proxy or TUN. A matching Windows WireGuard tunnel can supply a local proxy without starting a second peer.
+Use [per-app network paths](docs/DUAL_UPLINK.md). Open the cable icon, select apps, assign an adapter to each and connect with sing-box TUN. A direct rule bypasses the proxy. The optional backup is selected at connection time when the primary adapter is unavailable.
+
+Use the shield to manage Windows PPTP and L2TP/IPsec profiles (experimental). Select DNS per profile in Settings → WireGuard. Exit the classic client before using system proxy or TUN. A matching Windows WireGuard tunnel can supply a local proxy without starting a second peer.
 
 ![Pulse showing synthetic profiles and test measurements](docs/screenshots/pulse-270.png)
 
