@@ -217,7 +217,24 @@ impl Canvas {
         self.fill(0, 54, w, 1, c.line);
         self.icon(0, w - 50, 11, 32, c.panel, c.fg);
         self.text(w - 192, 13, 134, "DigiThrone", c.fg, 2);
-        self.text(w - 306, 14, 104, "Rust Preview", c.accent, 0);
+        if w >= 890 || a.page != 0 {
+            self.text(w - 306, 14, 104, "Rust Preview", c.accent, 0);
+        }
+        if a.page == 0 {
+            self.round(450, 12, 112, 32, 7, c.bg, c.line);
+            self.text(
+                450,
+                14,
+                112,
+                if a.udp.is_some() {
+                    "آزمون UDP…"
+                } else {
+                    "تست UDP  F4"
+                },
+                c.accent,
+                4,
+            );
+        }
         for (i, icon) in [if a.light { 2 } else { 1 }, 3, 4, 5, 6, 10]
             .into_iter()
             .enumerate()
@@ -339,7 +356,7 @@ impl Canvas {
             } else if wg.is_some() {
                 "آمادهٔ آزمون ترافیک"
             } else if a.capture.is_some() {
-                "TUN · TCP + DNS"
+                "TUN · TCP + UDP"
             } else if a.lease.is_some() {
                 "پروکسی سیستم فعال"
             } else if running {
@@ -537,7 +554,7 @@ impl Canvas {
                 42,
                 top + 49,
                 w - 90,
-                "اتصال‌های TCP در تونل و پروکسی محلی  ·  مسدودسازی مقصد اولویت دارد",
+                "تونل TCP و UDP  ·  پروکسی محلی TCP  ·  مسدودسازی مقصد اولویت دارد",
                 c.muted,
                 0,
             );

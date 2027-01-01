@@ -15,11 +15,12 @@ mod lab {
         // original IP and port. The VM has no uplink, credentials or profile store.
         let mut header = [0u8; 26];
         peer.read_exact(&mut header).await?;
-        if header[..19]
+        if header[..18]
             != [
                 0, 0x11, 0x11, 0x11, 0x11, 0x22, 0x22, 0x43, 0x33, 0x84, 0x44, 0x55, 0x55, 0x55,
-                0x55, 0x55, 0x55, 0, 1,
+                0x55, 0x55, 0x55, 0,
             ]
+            || header[18] != if port == 443 { 2 } else { 1 }
             || header[19..21] != port.to_be_bytes()
             || header[21..] != [1, 198, 51, 100, 8]
         {
@@ -79,6 +80,51 @@ mod lab {
         };
         tokio::try_join!(responder, request)?;
         println!("UDP DNS via VLESS PASS");
+        let socket = UdpSocket::bind("192.0.2.1:0").await?;
+        socket.connect("198.51.100.8:443").await?;
+        let responder = async {
+            let mut s = accept(proxy, 443).await?;
+            for n in [19usize, 1200, 91, 1370] {
+                if s.read_u16().await? as usize != n {
+                    return Err(io::Error::other("Lost datagram boundary"));
+                }
+                let mut packet = vec![0; n];
+                s.read_exact(&mut packet).await?;
+                if !packet.iter().all(|v| *v == n as u8) {
+                    return Err(io::Error::other("Wrong UDP data"));
+                }
+                packet[0] ^= 255;
+                s.write_u16(n as u16).await?;
+                s.write_all(&packet).await?;
+            }
+            Ok::<(), io::Error>(())
+        };
+        let request = async {
+            for n in [19usize, 1200, 91, 1370] {
+                socket.send(&vec![n as u8; n]).await?;
+            }
+            let mut buf = [0; 1600];
+            for n in [19usize, 1200, 91, 1370] {
+                if socket.recv(&mut buf).await? != n
+                    || buf[0] != !(n as u8)
+                    || buf[1..n].iter().any(|b| *b != n as u8)
+                {
+                    return Err(io::Error::other("UDP response mismatch"));
+                }
+            }
+            Ok::<(), io::Error>(())
+        };
+        tokio::try_join!(responder, request)?;
+        println!("UDP + owner + Split include + VLESS x4 PASS");
+        let denied = UdpSocket::bind("192.0.2.1:0").await?;
+        denied.send_to(b"blocked", "198.51.100.9:443").await?;
+        if tokio::time::timeout(Duration::from_millis(450), proxy.accept())
+            .await
+            .is_ok()
+        {
+            return Err(io::Error::other("Blocked destination reached VLESS"));
+        }
+        println!("UDP reject PASS");
         Ok(())
     }
     fn routes_gone() -> io::Result<()> {
@@ -117,11 +163,15 @@ mod lab {
             selected: vec!["tunlab.exe".into()],
             bindings: vec![],
         };
-        let ingress = Ingress::start(
-            listener.address,
+        let rules = serde_json::json!({"rules":[{"action":"reject","ip_cidr":["198.51.100.9/32"]}],"final":-1});
+        let router = digithrone::routing::Router::load(&rules, std::path::Path::new("."))
+            .map_err(io::Error::other)?;
+        let ingress = Ingress::connected(
+            &listener,
             plan,
             Arc::new(WindowsUnderlay::inspect_only()),
             1500,
+            Some(router),
         )?;
         let device = Device::capture(ingress)?;
         println!("Wintun opened index {}", device.index);

@@ -162,6 +162,14 @@ impl Server {
         target: &Address,
         egress: &crate::egress::Egress,
     ) -> io::Result<Session> {
+        self.session(target, egress, false).await
+    }
+    pub(crate) async fn session(
+        &self,
+        target: &Address,
+        egress: &crate::egress::Egress,
+        udp: bool,
+    ) -> io::Result<Session> {
         let target: Endpoint = target.to_string().parse().map_err(|_| invalid())?;
         let sock = egress.tcp(&self.host, self.port).await?;
         sock.set_nodelay(true)?;
@@ -202,7 +210,11 @@ impl Server {
             let pad = random::<16>()?;
             let spec = vm::RequestSpec {
                 target: &target,
-                command: vm::COMMAND_TCP,
+                command: if udp {
+                    vm::COMMAND_UDP
+                } else {
+                    vm::COMMAND_TCP
+                },
                 security: vm::Security::Aes128Gcm,
                 timestamp: now,
                 padding: &pad[1..=usize::from(pad[0] & 15)],
@@ -218,8 +230,17 @@ impl Server {
             return Ok(Session(Kind::Vm(pipe, Box::new(req))));
         }
         let mut header = Zeroizing::new([0; vl::REQUEST_HEADER_MAX]);
-        let n = vl::encode_request(&self.uuid, &target, vl::COMMAND_TCP, &mut header[..])
-            .map_err(|_| invalid())?;
+        let n = vl::encode_request(
+            &self.uuid,
+            &target,
+            if udp {
+                vl::COMMAND_UDP
+            } else {
+                vl::COMMAND_TCP
+            },
+            &mut header[..],
+        )
+        .map_err(|_| invalid())?;
         if let Some((host, path)) = &self.websocket {
             let scheme = if self.tls.is_some() { "wss" } else { "ws" };
             let req = format!("{scheme}://{host}{path}")
@@ -252,6 +273,17 @@ impl Session {
         self,
         client: &mut T,
         prefix: Vec<u8>,
+    ) -> io::Result<()> {
+        self.pump(client, prefix, false).await
+    }
+    pub(crate) async fn packets(self, client: &mut tokio::io::DuplexStream) -> io::Result<()> {
+        self.pump(client, Vec::new(), true).await
+    }
+    async fn pump<T: AsyncRead + AsyncWrite + Unpin + Send>(
+        self,
+        client: &mut T,
+        prefix: Vec<u8>,
+        udp: bool,
     ) -> io::Result<()> {
         let (cr, mut cw) = tokio::io::split(client);
         let mut cr = std::io::Cursor::new(prefix).chain(cr);
@@ -314,7 +346,16 @@ impl Session {
                     let mut bytes = [0; vm::CHUNK_PLAINTEXT_MAX];
                     let mut wire = Vec::new();
                     loop {
-                        let n = cr.read(&mut bytes).await?;
+                        let n = if udp {
+                            let size = cr.read_u16().await? as usize;
+                            if size == 0 || size > bytes.len() {
+                                return Err(invalid());
+                            }
+                            cr.read_exact(&mut bytes[..size]).await?;
+                            size
+                        } else {
+                            cr.read(&mut bytes).await?
+                        };
                         wire.clear();
                         enc.encode(&bytes[..n], &mut wire).map_err(|_| invalid())?;
                         tx.write_all(&wire).await?;
@@ -335,6 +376,12 @@ impl Session {
                                     }
                                     if data.is_empty() {
                                         return cw.shutdown().await;
+                                    }
+                                    if udp {
+                                        cw.write_u16(
+                                            u16::try_from(data.len()).map_err(|_| invalid())?,
+                                        )
+                                        .await?;
                                     }
                                     cw.write_all(&data).await?;
                                     buf.clear();

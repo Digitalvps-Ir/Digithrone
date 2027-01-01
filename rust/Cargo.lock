@@ -841,6 +841,7 @@ dependencies = [
  "xray-config",
  "xray-core-rs",
  "xray-gotatun",
+ "xray-proxy",
  "xray-routing",
  "xray-transport",
  "zeroize",

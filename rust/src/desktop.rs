@@ -1,4 +1,6 @@
 //! Native Win32 shell. The UI owns the snapshot and the lifetime of its local listener.
+#[path = "udp_probe.rs"]
+mod udp_probe;
 use digithrone::{
     library::load as installed,
     policy::{Quality, paths},
@@ -112,6 +114,7 @@ struct App {
     offset: usize,
     scores: BTreeMap<i64, Result<Quality>>,
     rx: Option<Receiver<Sample>>,
+    udp: Option<Receiver<String>>,
     status: String,
 }
 impl App {
@@ -174,6 +177,7 @@ impl App {
             lease: None,
             scores: BTreeMap::new(),
             rx: None,
+            udp: None,
             status: "آمار کیفیت بر اساس ICMP مسیر ویندوز است".into(),
         };
         this.rebuild();
@@ -389,6 +393,9 @@ impl App {
         }
     }
     fn toggle(&mut self) {
+        if self.udp.is_some() {
+            return;
+        }
         if self.page == 3 {
             return;
         }
@@ -449,29 +456,13 @@ impl App {
                     self.history = History::default();
                     self.capture = Some(dev);
                     self.active = Some((p.id, s));
-                    self.status = "TUN IPv4 · TCP + DNS".into()
+                    self.status = "TUN IPv4 · TCP + UDP".into()
                 }
                 Err(e) => self.status = e.into(),
             }
             return;
         }
-        match transport::for_snapshot(&self.db, p.id).and_then(|mut c| {
-            let router = digithrone::windows::router(&self.db)?;
-            let (mut link, apps) = digithrone::uplink::WindowsUnderlay::prepare(
-                &self.db,
-                digithrone::egress::Egress::for_profile(p, &self.pins)?,
-            )?;
-            if p.protocol == "wireguard" && link.name().is_none() {
-                let aliases = digithrone::uplink::aliases()?;
-                if let [alias] = aliases.as_slice() {
-                    let only = digithrone::egress::Egress::select(alias)?;
-                    if transport::local_peer(&mut c, p, &only, None)? {
-                        link = only;
-                    }
-                }
-            } else {
-                transport::local_peer(&mut c, p, &link, None)?;
-            }
+        match self.prepared(p).and_then(|(c, router, link, apps)| {
             self.rt
                 .block_on(Listener::with_apps(c, Some(router), self.port, link, apps))
                 .map_err(|_| "Local TCP or WireGuard UDP port unavailable")
@@ -490,8 +481,89 @@ impl App {
             }
         }
     }
+    fn prepared(
+        &self,
+        p: &digithrone::store::Profile,
+    ) -> Result<(
+        transport::Backend,
+        digithrone::routing::Router,
+        digithrone::egress::Egress,
+        Option<digithrone::tun::Apps>,
+    )> {
+        let mut c = transport::for_snapshot(&self.db, p.id)?;
+        let router = digithrone::windows::router(&self.db)?;
+        let (mut link, apps) = digithrone::uplink::WindowsUnderlay::prepare(
+            &self.db,
+            digithrone::egress::Egress::for_profile(p, &self.pins)?,
+        )?;
+        if p.protocol == "wireguard" && link.name().is_none() {
+            let aliases = digithrone::uplink::aliases()?;
+            if let [alias] = aliases.as_slice() {
+                let only = digithrone::egress::Egress::select(alias)?;
+                if transport::local_peer(&mut c, p, &only, None)? {
+                    link = only;
+                }
+            }
+        } else {
+            transport::local_peer(&mut c, p, &link, None)?;
+        }
+        Ok((c, router, link, apps))
+    }
+    fn udp_test(&mut self) {
+        if self.page != 0 || self.busy() || self.active.is_some() {
+            self.status = "آزمون UDP را از فهرست پروفایل‌ها و در حالت قطع اجرا کنید".into();
+            return;
+        }
+        let Some(p) = self
+            .rows
+            .get(self.index)
+            .and_then(|i| self.db.profiles.get(i))
+        else {
+            return;
+        };
+        let (cfg, router, link, _) = match self.prepared(p) {
+            Ok(v) => v,
+            Err(e) => {
+                self.status = e.into();
+                return;
+            }
+        };
+        let target = udp_probe::TARGET;
+        if router.decide(&shadowsocks::relay::socks5::Address::SocketAddress(target))
+            != digithrone::routing::PathChoice::Proxy
+        {
+            self.status = "مقصد آزمون طبق قانون فعلی از پروکسی عبور نمی‌کند".into();
+            return;
+        }
+        let name = p.name.chars().take(36).collect::<String>();
+        let (tx, rx) = mpsc::channel();
+        self.udp = Some(rx);
+        self.status = format!("آزمون UDP از مسیر پروفایل  ·  {name}");
+        self.rt.spawn(async move {
+            let Ok(listener) = Listener::on(cfg, None, 0, link).await else {
+                let _ = tx.send("راه‌اندازی پروفایل برای آزمون UDP ممکن نشد".into());
+                return;
+            };
+            let results = udp_probe::measure(&listener).await;
+            listener.shutdown().await;
+            let count = results.len();
+            let text = if count == 0 {
+                format!("{name}  ·  UDP  0/{}  ·  بدون پاسخ معتبر", udp_probe::COUNT)
+            } else {
+                let mean = results.iter().sum::<u128>() / count as u128;
+                format!(
+                    "{name}  ·  UDP  {count}/{}  ·  میانگین پاسخ {mean} ms",
+                    udp_probe::COUNT
+                )
+            };
+            let _ = tx.send(text);
+        });
+    }
+    fn busy(&self) -> bool {
+        self.rx.is_some() || self.udp.is_some()
+    }
     fn test(&mut self, one: Option<i64>) {
-        if self.rx.is_some() {
+        if self.busy() {
             return;
         }
         let (tx, rx) = mpsc::channel();
@@ -532,6 +604,15 @@ impl App {
         self.status = "آزمون ICMP آدرس اصلی سرورها از مسیر فعلی ویندوز".into();
     }
     fn poll(&mut self) -> bool {
+        if let Some(rx) = &self.udp {
+            match rx.try_recv() {
+                Ok(msg) => self.status = msg,
+                Err(mpsc::TryRecvError::Disconnected) => self.status = "آزمون UDP متوقف شد".into(),
+                Err(mpsc::TryRecvError::Empty) => return false,
+            }
+            self.udp = None;
+            return true;
+        }
         if let Some(rx) = self.rx.as_ref() {
             let mut changed = false;
             loop {
@@ -554,7 +635,7 @@ impl App {
         false
     }
     fn refresh(&mut self) {
-        if self.active.is_some() || self.rx.is_some() {
+        if self.active.is_some() || self.busy() {
             self.status = "Stop the listener and finish testing before refresh".into();
             return;
         }
@@ -774,7 +855,7 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
             }
         }
         if msg == WM_LBUTTONUP && hit == Hit::Archive {
-            if a.active.is_some() || a.rx.is_some() {
+            if a.active.is_some() || a.busy() {
                 a.status = "Stop local tests before migrating".into();
             } else {
                 drop(a);
@@ -797,7 +878,7 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
             return 0;
         }
         let idx = a.index;
-        let testing = a.rx.is_some();
+        let testing = a.busy();
         if a.buffer.is_some() && matches!(msg, WM_KEYDOWN | WM_LBUTTONUP | WM_MOUSEWHEEL) {
             if msg == WM_KEYDOWN {
                 match wp {
@@ -841,14 +922,14 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
             && ((msg == WM_LBUTTONUP && hit == Hit::Primary)
                 || (msg == WM_KEYDOWN && wp == 13 && lp & (1 << 30) == 0))
         {
-            if a.rx.is_some() {
+            if a.busy() {
                 a.status = "Wait for probes to finish".into();
                 return 0;
             }
             if MessageBoxW(
                 hwnd,
                 w!(
-                    "Experimental IPv4 TUN changes Windows routes. Only TCP and captured DNS are relayed. Other UDP will stop working. IPv6 and more-specific routes may bypass this tunnel. Do not start during a remote session or alongside another VPN. Continue?"
+                    "تونل آزمایشی مسیرهای IPv4 ویندوز را تغییر می‌دهد. پشتیبانی UDP به سرور و نوع پروفایل بستگی دارد. IPv6 و مسیرهای اختصاصی ممکن است خارج از تونل باقی بمانند. هنگام اتصال ریموت یا استفاده از VPN دیگر فعال نکنید. ادامه می‌دهید؟"
                 ),
                 w!("DigiThrone Rust"),
                 MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2,
@@ -993,7 +1074,7 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
                         a.history.tick(bytes)
                     }
                     let changed = a.poll() || a.active.is_some();
-                    if a.rx.is_none() && a.active.is_none() {
+                    if !a.busy() && a.active.is_none() {
                         KillTimer(hwnd, 1);
                     }
                     if !changed {
@@ -1022,6 +1103,7 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
                 76 => a.preference(1),
                 113 => a.tab(2),
                 114 => a.tab(3),
+                115 if lp & (1 << 30) == 0 => a.udp_test(),
                 27 if a.page == 3 => a.tab(1),
                 27 if a.page == 2 && a.advanced => a.preference(5),
                 27 => {
@@ -1032,6 +1114,13 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
                 85 => a.uplink(),
                 _ => return 0,
             },
+            WM_LBUTTONUP
+                if a.page == 0
+                    && (450..562).contains(&unit(lp as i16 as i32))
+                    && (12..44).contains(&unit((lp >> 16) as i16 as i32)) =>
+            {
+                a.udp_test()
+            }
             WM_LBUTTONUP => match hit {
                 Hit::Page(n) => a.tab(n),
                 Hit::Theme => a.preference(1),
@@ -1075,7 +1164,7 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
                 Hit::Tun if a.active.is_none() => {
                     a.want_system = false;
                     a.want_tun = true;
-                    a.status = "Experimental · IPv4 TCP + DNS only · Administrator required".into();
+                    a.status = "تونل آزمایشی IPv4 با TCP و UDP به دسترسی مدیر نیاز دارد".into();
                 }
                 Hit::Tun | Hit::Local | Hit::System if a.capture.is_some() || hit == Hit::Tun => {
                     a.status = "Stop the current connection before switching TUN".into();
@@ -1149,7 +1238,7 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
             }
             _ => return 0,
         }
-        if msg != WM_TIMER && (a.rx.is_some() || a.active.is_some()) {
+        if msg != WM_TIMER && (a.busy() || a.active.is_some()) {
             SetTimer(hwnd, 1, 500, None);
         }
         InvalidateRect(hwnd, null(), 0);

@@ -2,6 +2,7 @@
 pub mod advanced;
 #[cfg(windows)]
 pub mod capture;
+mod datagram;
 #[cfg(windows)]
 pub mod device;
 pub mod egress;

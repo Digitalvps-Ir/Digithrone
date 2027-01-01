@@ -146,6 +146,64 @@ impl Advanced {
             _ => Err(BAD),
         }
     }
+    pub(crate) async fn packets(
+        &self,
+        remote: std::net::SocketAddr,
+        egress: &Egress,
+        mut channel: crate::datagram::Channel,
+    ) -> io::Result<()> {
+        use tokio::io::AsyncWriteExt;
+        use xray_core_rs::{VlessUdpFraming, open_vless_udp_stream_with_resolver_and_dialer};
+        use xray_proxy::vless::{
+            encode_xudp_keep_packet, encode_xudp_new_packet, read_xudp_packet,
+        };
+        let target = Target::new(TargetAddr::Ip(remote.ip()), remote.port(), Network::Udp);
+        let protect = egress
+            .binding
+            .clone()
+            .map(|b| Arc::new(b) as Arc<dyn SocketProtector>);
+        let dial = TransportDialer::system_with_socket_protector(protect)
+            .map_err(|_| io::ErrorKind::Unsupported)?;
+        let (stream, framing) = open_vless_udp_stream_with_resolver_and_dialer(
+            &self.0,
+            &target,
+            &SystemDnsResolver,
+            &dial,
+        )
+        .await
+        .map_err(|_| io::ErrorKind::ConnectionRefused)?;
+        if framing == VlessUdpFraming::LengthPrefixed {
+            return channel.framed(stream).await;
+        }
+        let (mut rx, mut tx) = tokio::io::split(stream);
+        let id = getrandom::u64()
+            .map_err(|_| io::ErrorKind::Other)?
+            .to_be_bytes();
+        let write = async {
+            let mut first = true;
+            while let Some(bytes) = channel.input.recv().await {
+                let frame = if first {
+                    first = false;
+                    encode_xudp_new_packet(&target, &bytes, id)
+                } else {
+                    encode_xudp_keep_packet(Some(&target), &bytes)
+                }
+                .map_err(|_| io::ErrorKind::InvalidInput)?;
+                tx.write_all(&frame).await?;
+                tx.flush().await?;
+            }
+            Ok::<(), io::Error>(())
+        };
+        let read = async {
+            loop {
+                let packet = read_xudp_packet(&mut rx).await?;
+                if packet.source.as_ref().is_none_or(|src| src == &target) {
+                    channel.output.send(packet.payload.to_vec()).await?;
+                }
+            }
+        };
+        tokio::select! { result=write=>result,result=read=>result }
+    }
     pub async fn open(
         &self,
         target: &Address,

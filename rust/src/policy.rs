@@ -238,7 +238,7 @@ pub fn wg_targets(doc: &V) -> Result<Vec<SocketAddr>> {
     Ok(vec![])
 }
 
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum AppDecision {
     Block,
     Routed,

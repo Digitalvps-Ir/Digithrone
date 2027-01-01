@@ -3,7 +3,7 @@
 //! and a direct dialer which MUST bind a real non-tunnel interface.
 use crate::policy::{AppDecision, Plan};
 use crate::routing::{PathChoice, Router};
-use futures_util::{SinkExt, StreamExt};
+use futures_util::StreamExt;
 use netstack_smoltcp::{Stack, StackBuilder};
 use std::{future::Future, io, net::SocketAddr, pin::Pin, sync::Arc, time::Duration};
 use tokio::{
@@ -15,6 +15,16 @@ use tokio::{
 
 pub trait Underlay: Send + Sync + 'static {
     fn owner(&self, local: SocketAddr, remote: SocketAddr) -> Option<String>;
+    fn udp_owner(&self, _local: SocketAddr) -> Option<String> {
+        None
+    }
+    fn direct_udp<'a>(
+        &'a self,
+        _remote: SocketAddr,
+        _interface: Option<&'a str>,
+    ) -> Pin<Box<dyn Future<Output = io::Result<tokio::net::UdpSocket>> + Send + 'a>> {
+        Box::pin(async { Err(io::ErrorKind::Unsupported.into()) })
+    }
     fn direct<'a>(
         &'a self,
         remote: SocketAddr,
@@ -32,6 +42,13 @@ impl Apps {
         }
         self.policy
             .decision(self.driver.owner(local, remote).as_deref())
+    }
+    pub fn classify_udp(&self, local: SocketAddr) -> AppDecision {
+        if self.policy.bindings.is_empty() && matches!(self.policy.mode.as_str(), "" | "off") {
+            return AppDecision::Routed;
+        }
+        self.policy
+            .decision(self.driver.udp_owner(local).as_deref())
     }
     pub async fn dial(
         &self,
@@ -85,7 +102,11 @@ async fn outbound(proxy: SocketAddr, target: SocketAddr) -> io::Result<TcpStream
 }
 // DNS is forwarded through the same local proxy as tunneled TCP. A failed
 // resolver never falls back to the machine's system resolver.
-async fn dns(proxy: SocketAddr, remote: SocketAddr, query: &[u8]) -> io::Result<Vec<u8>> {
+pub(crate) async fn dns(
+    proxy: SocketAddr,
+    remote: SocketAddr,
+    query: &[u8],
+) -> io::Result<Vec<u8>> {
     if remote.port() != 53
         || !(12..=4096).contains(&query.len())
         || query[2] & 0x80 != 0
@@ -129,8 +150,33 @@ impl Ingress {
         mtu: u16,
         router: Option<Router>,
     ) -> io::Result<Self> {
+        Self::build(proxy, plan, underlay, mtu, router, None)
+    }
+    pub fn connected(
+        listener: &crate::transport::Listener,
+        plan: Plan,
+        underlay: Arc<dyn Underlay>,
+        mtu: u16,
+        router: Option<Router>,
+    ) -> io::Result<Self> {
+        Self::build(
+            listener.address,
+            plan,
+            underlay,
+            mtu,
+            router,
+            Some(listener.datagrams.clone()),
+        )
+    }
+    fn build(
+        proxy: SocketAddr,
+        plan: Plan,
+        underlay: Arc<dyn Underlay>,
+        mtu: u16,
+        router: Option<Router>,
+        relay: Option<crate::datagram::Relay>,
+    ) -> io::Result<Self> {
         let router = router.map(Arc::new);
-        let dns_router = router.clone();
         if !proxy.ip().is_loopback() || proxy.port() == 0 || !(1280..=9000).contains(&mtu) {
             return Err(io::ErrorKind::InvalidInput.into());
         }
@@ -151,30 +197,18 @@ impl Ingress {
         if let Some(task) = runner {
             workers.spawn(async move { task.await.map_err(io::Error::other) });
         }
-        let (mut reader, mut writer) = udp.ok_or(io::ErrorKind::Unsupported)?.split();
-        workers.spawn(async move {
-            let mut jobs=JoinSet::new();
-            loop {
-                tokio::select! {
-                    Some(result)=jobs.join_next(), if !jobs.is_empty()=>{
-                        if let Ok(Some(message))=result{writer.send(message).await?;}
-                    }
-                    msg=reader.next(), if jobs.len()<64=>{
-                        let Some((query,local,remote))=msg else{break};
-                        if remote.port()!=53 || dns_router.as_ref().is_some_and(|r|r.decide(&shadowsocks::relay::socks5::Address::SocketAddress(remote))==PathChoice::Block) {continue}
-                        jobs.spawn(async move {
-                            let answer=timeout(Duration::from_secs(5),dns(proxy,remote,&query)).await.ok()?.ok()?;
-                            Some((answer,remote,local))
-                        });
-                    }
-                }
-            }
-            Ok(())
-        });
         let apps = Arc::new(Apps {
             driver: underlay,
             policy: plan,
         });
+        workers.spawn(crate::datagram::run(
+            udp.ok_or(io::ErrorKind::Unsupported)?,
+            proxy,
+            apps.clone(),
+            router.clone(),
+            relay,
+            mtu,
+        ));
         let mut tcp = tcp.ok_or(io::ErrorKind::Unsupported)?;
         workers.spawn(async move {
             let mut jobs = JoinSet::new();

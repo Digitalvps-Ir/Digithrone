@@ -65,7 +65,7 @@ pub async fn start(db: &Snapshot, id: i64, pins: &library::Pins) -> Result<(List
     let listener = Listener::internal(cfg, link)
         .await
         .map_err(|_| "Unable to start TUN listener")?;
-    let ingress = Ingress::routed(listener.address, plan, Arc::new(driver), 1500, Some(router))
+    let ingress = Ingress::connected(&listener, plan, Arc::new(driver), 1500, Some(router))
         .map_err(|_| "Cannot start IPv4 packet processing")?;
     match Device::capture(ingress) {
         Ok(device) => Ok((listener, device)),

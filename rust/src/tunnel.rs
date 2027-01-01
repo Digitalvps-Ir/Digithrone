@@ -9,7 +9,7 @@ use shadowsocks::relay::socks5::Address;
 use smoltcp::{
     iface::{Config, Interface, SocketHandle, SocketSet},
     phy::{self, Device, DeviceCapabilities, Medium},
-    socket::{dns, tcp},
+    socket::{dns, tcp, udp},
     time::Instant as Clock,
     wire::{DnsQueryType, HardwareAddress, IpAddress, IpCidr},
 };
@@ -406,7 +406,87 @@ fn udp_error_budget() {
         assert_eq!(retry_delay(kind, 0), None);
     }
 }
+struct Datagram {
+    remote: std::net::SocketAddrV4,
+    payload: Vec<u8>,
+    reply: mpsc::Sender<Vec<u8>>,
+}
+struct UdpFlow {
+    remote: std::net::SocketAddrV4,
+    handle: SocketHandle,
+    reply: mpsc::Sender<Vec<u8>>,
+}
+fn udp_socket() -> udp::Socket<'static> {
+    let buffer = || udp::PacketBuffer::new(vec![udp::PacketMetadata::EMPTY; 16], vec![0; 32768]);
+    udp::Socket::new(buffer(), buffer())
+}
+impl Stack {
+    fn send_udp(&mut self, flows: &mut Vec<UdpFlow>, msg: Datagram, peer: &Peer) {
+        if msg.reply.is_closed()
+            || !peer.covers(*msg.remote.ip())
+            || msg.payload.len() + 28 > peer.mtu()
+        {
+            return;
+        }
+        let handle = if let Some(flow) = flows
+            .iter()
+            .find(|f| f.reply.same_channel(&msg.reply) && f.remote == msg.remote)
+        {
+            flow.handle
+        } else {
+            if flows.len() >= 64 {
+                return;
+            }
+            let mut socket = udp_socket();
+            for _ in 0..=flows.len() {
+                self.port = if self.port == 65535 {
+                    49152
+                } else {
+                    self.port + 1
+                };
+                if flows
+                    .iter()
+                    .all(|f| self.sockets.get::<udp::Socket>(f.handle).endpoint().port != self.port)
+                {
+                    break;
+                }
+            }
+            if socket.bind(self.port).is_err() {
+                return;
+            }
+            let handle = self.sockets.add(socket);
+            flows.push(UdpFlow {
+                handle,
+                remote: msg.remote,
+                reply: msg.reply,
+            });
+            handle
+        };
+        let _ = self
+            .sockets
+            .get_mut::<udp::Socket>(handle)
+            .send_slice(&msg.payload, (*msg.remote.ip(), msg.remote.port()));
+    }
+    fn receive_udp(&mut self, flows: &mut Vec<UdpFlow>) {
+        flows.retain(|flow| {
+            if flow.reply.is_closed() {
+                self.sockets.remove(flow.handle);
+                return false;
+            }
+            let socket = self.sockets.get_mut::<udp::Socket>(flow.handle);
+            while let Ok((bytes, meta)) = socket.recv() {
+                if meta.endpoint.addr == IpAddress::Ipv4(*flow.remote.ip())
+                    && meta.endpoint.port == flow.remote.port()
+                {
+                    let _ = flow.reply.try_send(bytes.to_vec());
+                }
+            }
+            true
+        });
+    }
+}
 pub struct Tunnel {
+    packets: mpsc::Sender<Datagram>,
     pub counters: Arc<Counters>,
     tx: mpsc::Sender<Request>,
     driver: JoinHandle<io::Result<()>>,
@@ -424,6 +504,8 @@ impl Tunnel {
         let selected = egress.index();
         let mut stack = Stack::new(o.ip, o.peer.mtu(), &o.dns)?;
         let (tx, mut requests) = mpsc::channel(64);
+        let (packets, mut messages) = mpsc::channel(128);
+        let mut udp_flows = vec![];
         let counters = Arc::new(Counters::default());
         let counts = counters.clone();
         let worker = async move {
@@ -456,6 +538,7 @@ impl Tunnel {
             timer.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
             loop {
                 stack.progress(&peer, &waker);
+                stack.receive_udp(&mut udp_flows);
                 for packet in stack.dev.tx.drain(..) {
                     if let Ok(pkts) = peer.send(&packet) {
                         for b in pkts.udp {
@@ -470,6 +553,7 @@ impl Tunnel {
                     .poll_delay(t, &stack.sockets)
                     .map_or(250, |d| d.total_millis().min(250));
                 tokio::select! {
+                    msg=messages.recv()=>if let Some(msg)=msg{stack.send_udp(&mut udp_flows,msg,&peer)}else{return Ok(())},
                     req=requests.recv()=>if let Some(req)=req{stack.register(req,&peer,!o.dns.is_empty())}else{return Ok(())},
                     _=timer.tick()=>{if let Ok(pkts)=peer.tick(){for b in pkts.udp{socket.send(&b).await?;counts.sent.fetch_add(1,Ordering::Relaxed);}}},
                     _=ready.0.notified()=>{},
@@ -505,9 +589,29 @@ impl Tunnel {
         });
         Ok(Self {
             tx,
+            packets,
             driver,
             counters,
         })
+    }
+    pub(crate) async fn datagrams(
+        &self,
+        remote: std::net::SocketAddr,
+        mut channel: crate::datagram::Channel,
+    ) -> io::Result<()> {
+        let std::net::SocketAddr::V4(remote) = remote else {
+            return Err(io::ErrorKind::Unsupported.into());
+        };
+        let (reply, mut responses) = mpsc::channel(24);
+        loop {
+            tokio::select! {
+                data=channel.input.recv()=>match data{
+                    None=>return Ok(()),
+                    Some(payload)=>self.packets.send(Datagram{remote,payload,reply:reply.clone()}).await.map_err(|_|io::ErrorKind::NotConnected)?,
+                },
+                Some(bytes)=responses.recv()=>channel.output.send(bytes).await?,
+            }
+        }
     }
     pub async fn connect(&self, address: Address) -> io::Result<DuplexStream> {
         let (ready, rx) = oneshot::channel();

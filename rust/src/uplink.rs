@@ -118,6 +118,48 @@ pub(crate) fn pid(local: SocketAddr, remote: SocketAddr) -> Option<u32> {
     }
     None
 }
+fn udp_pid(local: SocketAddr) -> Option<u32> {
+    let SocketAddr::V4(addr) = local else {
+        return None;
+    };
+    let mut size = 16384;
+    for _ in 0..3 {
+        if size > 16 * 1024 * 1024 {
+            return None;
+        }
+        let mut storage = vec![0u32; (size as usize).div_ceil(4)];
+        // The owner-PID table starts with a DWORD and contains DWORD-aligned entries.
+        unsafe {
+            match GetExtendedUdpTable(
+                storage.as_mut_ptr().cast(),
+                &mut size,
+                0,
+                AF_INET.into(),
+                UDP_TABLE_OWNER_PID,
+                0,
+            ) {
+                ERROR_INSUFFICIENT_BUFFER => continue,
+                NO_ERROR => (),
+                _ => return None,
+            }
+            let n = storage[0] as usize;
+            if n > (storage.len() - 1) * 4 / size_of::<MIB_UDPROW_OWNER_PID>() {
+                return None;
+            }
+            let rows = std::slice::from_raw_parts(
+                storage.as_ptr().add(1).cast::<MIB_UDPROW_OWNER_PID>(),
+                n,
+            );
+            let mut rows = rows.iter().filter(|r| {
+                u16::from_be(r.dwLocalPort as u16) == addr.port()
+                    && (r.dwLocalAddr == 0 || r.dwLocalAddr.to_ne_bytes() == addr.ip().octets())
+            });
+            let id = rows.next()?.dwOwningPid;
+            return (id != 0 && rows.all(|r| r.dwOwningPid == id)).then_some(id);
+        }
+    }
+    None
+}
 pub fn adapter_id(alias: &str) -> Result<String> {
     Ok(Binding::select(alias)?.id().to_owned())
 }
@@ -243,27 +285,45 @@ impl WindowsUnderlay {
             .ok_or(io::ErrorKind::NetworkUnreachable.into())
     }
 }
+fn image_name(process: u32, check: impl FnOnce() -> Option<u32>) -> Option<String> {
+    let mut len = 32768;
+    let mut path = vec![0u16; len as usize];
+    // SAFETY: query only the image path. Close the handle even if the process exits.
+    unsafe {
+        let h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, process);
+        if h.is_null() {
+            return None;
+        }
+        let ok = QueryFullProcessImageNameW(h, 0, path.as_mut_ptr(), &mut len);
+        CloseHandle(h);
+        if ok == 0 {
+            return None;
+        }
+    }
+    if check() != Some(process) {
+        return None;
+    }
+    String::from_utf16(&path[..len as usize]).ok()
+}
 impl Underlay for WindowsUnderlay {
     fn owner(&self, local: SocketAddr, remote: SocketAddr) -> Option<String> {
         let process = pid(local, remote)?;
-        let mut len = 32768;
-        let mut path = vec![0u16; len as usize];
-        // SAFETY: query only the image path. Close the handle even if the process exits.
-        unsafe {
-            let h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, process);
-            if h.is_null() {
-                return None;
-            }
-            let ok = QueryFullProcessImageNameW(h, 0, path.as_mut_ptr(), &mut len);
-            CloseHandle(h);
-            if ok == 0 {
-                return None;
-            }
-        }
-        if pid(local, remote) != Some(process) {
-            return None;
-        }
-        String::from_utf16(&path[..len as usize]).ok()
+        image_name(process, || pid(local, remote))
+    }
+    fn udp_owner(&self, local: SocketAddr) -> Option<String> {
+        image_name(udp_pid(local)?, || udp_pid(local))
+    }
+    fn direct_udp<'a>(
+        &'a self,
+        remote: SocketAddr,
+        alias: Option<&'a str>,
+    ) -> Pin<Box<dyn Future<Output = io::Result<tokio::net::UdpSocket>> + Send + 'a>> {
+        Box::pin(async move {
+            let socket = tokio::net::UdpSocket::bind("0.0.0.0:0").await?;
+            bind_interface(&socket, self.index(alias)?)?;
+            socket.connect(remote).await?;
+            Ok(socket)
+        })
     }
     fn direct<'a>(
         &'a self,
@@ -295,5 +355,7 @@ mod tests {
         let name = driver.owner(local, remote).unwrap();
         assert!(name.to_lowercase().ends_with(".exe"));
         assert!(driver.index(Some("unavailable")).is_err());
+        let udp = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
+        assert_eq!(driver.udp_owner(udp.local_addr().unwrap()), Some(name));
     }
 }

@@ -153,8 +153,8 @@ use std::{
 use tokio::io::{AsyncRead, AsyncWrite, ReadBuf};
 #[derive(Default)]
 pub struct Traffic {
-    down: AtomicU64,
-    up: AtomicU64,
+    pub(crate) down: AtomicU64,
+    pub(crate) up: AtomicU64,
 }
 impl Traffic {
     pub fn bytes(&self) -> [u64; 2] {
@@ -354,6 +354,7 @@ async fn relay(
     Ok(())
 }
 pub struct Listener {
+    pub(crate) datagrams: crate::datagram::Relay,
     pub traffic: Arc<Traffic>,
     pub address: SocketAddr,
     pub wireguard: Option<Arc<crate::tunnel::Counters>>,
@@ -429,6 +430,11 @@ impl Listener {
         let ctx = Context::new_shared(ServerType::Local);
         let traffic = Arc::new(Traffic::default());
         let counters = traffic.clone();
+        let datagrams = crate::datagram::Relay {
+            cfg: cfg.clone(),
+            egress: egress.clone(),
+            traffic: traffic.clone(),
+        };
         let task = tokio::spawn(async move {
             let mut sessions = JoinSet::new();
             loop {
@@ -453,6 +459,7 @@ impl Listener {
         });
         Ok(Self {
             address,
+            datagrams,
             wireguard,
             traffic,
             stop,

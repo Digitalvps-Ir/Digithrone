@@ -1,4 +1,7 @@
 #[cfg(windows)]
+#[path = "../udp_probe.rs"]
+mod udp_probe;
+#[cfg(windows)]
 fn run() -> digithrone::store::Result<()> {
     use digithrone::{policy, transport, windows::installed};
     let mut snap = installed()?;
@@ -8,7 +11,7 @@ fn run() -> digithrone::store::Result<()> {
             digithrone::library::verify_migration()?;
             println!("In-memory migration and invalid replacement check PASS");
         }
-        Some("--local") => {
+        Some(mode @ ("--local" | "--udp")) => {
             let id = args
                 .next()
                 .and_then(|s| s.parse().ok())
@@ -58,6 +61,16 @@ fn run() -> digithrone::store::Result<()> {
                     apps,
                 ))
                 .map_err(|_| "Bind failed")?;
+            if mode == "--udp" {
+                let samples = rt.block_on(udp_probe::measure(&session));
+                rt.block_on(session.shutdown());
+                println!("UDP samples {}/{}", samples.len(), udp_probe::COUNT);
+                if samples.len() != udp_probe::COUNT {
+                    return Err("Incomplete UDP responses");
+                }
+                println!("Profile UDP query PASS");
+                return Ok(());
+            }
             println!("{}", session.address);
             let mut line = String::new();
             let _ = std::io::stdin().read_line(&mut line);

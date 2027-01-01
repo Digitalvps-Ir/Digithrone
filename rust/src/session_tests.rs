@@ -251,3 +251,70 @@ async fn tun_tcp_packet_roundtrip() {
     .await
     .unwrap()
 }
+#[tokio::test]
+async fn wireguard_datagram_inside_udp() {
+    use crate::{
+        transport::Backend,
+        tunnel::{Options, Stack, udp_socket},
+        wireguard::tests::make_pair,
+    };
+    timeout(Duration::from_secs(8), async {
+        let (a, mut b) = make_pair(true);
+        let socket = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+        let opts = Options {
+            pin: None,
+            ip: "10.2.0.1".parse().unwrap(),
+            host: "127.0.0.1".into(),
+            port: socket.local_addr().unwrap().port(),
+            local_port: 0,
+            peer: a,
+            dns: vec![],
+        };
+        let server = tokio::spawn(async move {
+            let mut stack = Stack::new("10.2.0.2".parse().unwrap(), 1420, &[]).unwrap();
+            let mut udp = udp_socket();
+            udp.bind(8080).unwrap();
+            let handle = stack.sockets.add(udp);
+            let mut buf = vec![0u8; 2048];
+            loop {
+                let (n, from) = socket.recv_from(&mut buf).await.unwrap();
+                let packets = b.receive(from.ip(), &buf[..n]).unwrap();
+                for bytes in packets.udp {
+                    socket.send_to(&bytes, from).await.unwrap();
+                }
+                stack.dev.rx.extend(packets.inbound);
+                stack.poll();
+                let udp = stack
+                    .sockets
+                    .get_mut::<smoltcp::socket::udp::Socket>(handle);
+                let done = udp.can_recv();
+                if done {
+                    let (data, from) = udp.recv().unwrap();
+                    assert_eq!(data, b"ping");
+                    udp.send_slice(b"pong", from.endpoint).unwrap();
+                }
+                stack.poll();
+                for frame in stack.dev.tx.drain(..) {
+                    for bytes in b.send(&frame).unwrap().udp {
+                        socket.send_to(&bytes, from).await.unwrap();
+                    }
+                }
+                if done {
+                    break;
+                }
+            }
+        });
+        let proxy = Listener::bind(Backend::WireGuard(Box::new(opts)))
+            .await
+            .unwrap();
+        let data = proxy
+            .check_udp("10.2.0.2:8080".parse().unwrap(), b"ping".to_vec())
+            .await
+            .unwrap();
+        assert_eq!(&data, b"pong");
+        server.await.unwrap();
+        proxy.shutdown().await
+    })
+    .await
+    .unwrap()
+}
