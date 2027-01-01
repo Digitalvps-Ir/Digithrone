@@ -1,5 +1,5 @@
 function change(q){
- if(busy||active!=null||pending.size)return toast('ابتدا آزمون‌ها و اتصال Pulse را تمام کنید')
+ if(busy||active!=null||pending.size)return toast('ابتدا آزمون‌ها و اتصال DigiThrone را تمام کنید')
  let bytes=new TextEncoder().encode(JSON.stringify(q))
  if(bytes.length>95000)return toast('حجم ورودی بیش از حد مجاز است')
  let data=''
@@ -7,7 +7,8 @@ function change(q){
  send('workspace:'+btoa(data));return true
 }
 function panel(title,html){
- $('#overlay').innerHTML='<div class="veil"><div class="dialog"><div class="title"><h2>'+esc(title)+'</h2><div class="grow"></div>'+ib('close','x','بستن')+'</div><div class="scroll">'+html+'</div></div></div>'
+ const back=$('.preferences,.backPrefs')?ib('tab:'+section,'arrow-right','بازگشت به تنظیمات','backPrefs'):''
+ $('#overlay').innerHTML='<div class="veil detailVeil"><div class="dialog detailPane" role="dialog" aria-modal="true" aria-label="'+esc(title)+'"><div class="title">'+back+'<h2>'+esc(title)+'</h2><div class="grow"></div>'+ib('close','x','بستن')+'</div><div class="scroll">'+html+'</div></div></div>'
 }
 function options(obj,val){
  return Object.entries(obj).map(([k,v])=>'<option value="'+esc(k)+'" '+(k===String(val)?'selected':'')+'>'+esc(v)+'</option>').join('')
@@ -21,7 +22,7 @@ function editForm(data={}){
  (p?'':'<label>پروتکل<select id="kind" name="kind">'+options(kinds,'wireguard')+'</select></label>')+
  '<div id="endpoint">'+field('host','میزبان',data.host)+field('port','پورت',data.port,'number')+'</div>'+
  (p?'<p>کلیدها و سایر مشخصات پروفایل حفظ می‌شوند.</p>':'<div id="wg"><label>فایل تک‌همتای WireGuard<input type="file" id="conf" accept=".conf"></label><textarea name="config" maxlength="65536" dir="ltr" placeholder="[Interface] … [Peer]"></textarea><p>اولین DNS معتبر IPv4 فایل از مسیر تونل استفاده می‌شود. فایل اصلی تغییر نمی‌کند.</p></div><div id="auth">'+field('secret','رمز یا UUID','','password')+'<label id="method">رمزنگاری<select name="method"><option>aes-256-gcm</option><option>aes-128-gcm</option><option>chacha20-ietf-poly1305</option></select></label><div id="sni">'+field('sni','SNI (اختیاری)')+'</div></div>')+
- '<div class="chips">'+B('commit',p?'ذخیره':'افزودن','primary')+(p?B('copy','ذخیرهٔ کپی')+B('remove','حذف از Pulse'):'')+'</div></form>')
+ '<div class="chips">'+B('commit',p?'ذخیره':'افزودن','primary')+(p?B('copy','ذخیرهٔ کپی')+B('remove','حذف از DigiThrone'):'')+'</div></form>')
  let f=$('#edit')
  f.onsubmit=e=>{e.preventDefault();f.querySelector('[data-a="commit"]').click()}
  if(!p){
@@ -46,19 +47,19 @@ function editorAction(op,id){
   return true
  }
  if(op==='inspect'&&['openvpn','ikev2','masque-client','masque'].includes(P()?.type)){
-  panel('مدیریت پروفایل واردشده','<p>برای تغییر مشخصات، فایل اصلاح‌شده را جداگانه وارد کنید.</p>'+B('importPage','ورود پروفایل','soft')+B('removeImported:'+id,'حذف از Pulse','soft'))
+  panel('مدیریت پروفایل واردشده','<p>برای تغییر مشخصات، فایل اصلاح‌شده را جداگانه وارد کنید.</p>'+B('importPage','ورود پروفایل','soft')+B('removeImported:'+id,'حذف از DigiThrone','soft'))
   return true
  }
- if(op==='removeImported'){panel('حذف از Pulse',B('confirmRemove:'+id,'تأیید حذف','primary'));return true}
+ if(op==='removeImported'){panel('حذف از DigiThrone',B('confirmRemove:'+id,'تأیید حذف','primary'));return true}
  if(op==='resolver'){
-  panel('سرویس DNS در Pulse','<div id="edit"><label>DNS رمزگذاری‌شده<input id="remote" dir="ltr" autocomplete="off" maxlength="1024" placeholder="https://1.1.1.1/dns-query" value="'+esc(model.resolver?.remote_dns)+'"></label><label>DNS مستقیم<input id="direct" dir="ltr" placeholder="local" value="'+esc(model.resolver?.direct_dns)+'"></label><p>برای بازگشت به تنظیمات اولیه، هر دو کادر را خالی و ذخیره کنید. مقادیر جدید از اتصال بعدی استفاده می‌شوند.</p>'+B('saveresolver','ذخیره','primary')+'</div>')
+  panel('سرورهای DNS','<div id="edit"><label>DNS رمزگذاری‌شده<input id="remote" dir="ltr" autocomplete="off" maxlength="1024" placeholder="https://1.1.1.1/dns-query" value="'+esc(model.resolver?.remote_dns)+'"></label><label>DNS مستقیم<input id="direct" dir="ltr" placeholder="local" value="'+esc(model.resolver?.direct_dns)+'"></label><p>برای بازگشت به تنظیمات اولیه، هر دو کادر را خالی و ذخیره کنید. مقادیر جدید از اتصال بعدی استفاده می‌شوند.</p>'+B('saveresolver','ذخیره','primary')+'</div>')
   return true
  }
  if(op==='saveresolver'){change({op:'resolver',remote:$('#remote').value,direct:$('#direct').value});return true}
  if(op==='feeds'){showFeeds();return true}
- if(op==='askreset'){panel('بازگردانی اشتراک','<p>کپی اشتراک و پروفایل‌های دریافتی آن از Pulse حذف می‌شوند. داده‌های نسخهٔ اصلی تغییر نمی‌کنند.</p>'+B('resetfeed:'+id,'تأیید','primary'));return true}
+ if(op==='askreset'){panel('بازگردانی اشتراک','<p>کپی اشتراک و پروفایل‌های دریافتی آن از DigiThrone حذف می‌شوند. داده‌های نسخهٔ اصلی تغییر نمی‌کنند.</p>'+B('resetfeed:'+id,'تأیید','primary'));return true}
  if(['addfeed','refreshfeed','resetfeed'].includes(op)){
-  if(busy||active!==null||pending.size){toast('ابتدا آزمون‌ها و اتصال Pulse را تمام کنید');return true}
+  if(busy||active!==null||pending.size){toast('ابتدا آزمون‌ها و اتصال DigiThrone را تمام کنید');return true}
   let q={op,id}
   if(op==='addfeed'){
    q.url=$('#feedurl').value.trim();q.name=$('#feedname').value.trim()
@@ -69,7 +70,7 @@ function editorAction(op,id){
  if(op==='rules'){
   let items=model.customRules?.[id]||[]
   let listing=items.map((r,i)=>'<div class="pref"><bdi>'+esc(r.domain?.[0]??r.domain_suffix?.[0]??r.ip_cidr?.[0]??r.process_name?.[0]??r.process_path?.[0]??r.network?.[0]??('Port '+r.port?.[0]))+'</bdi> '+(r.outbound===-2?'مستقیم':'پروکسی')+B('unrule:'+i,'حذف')+'</div>').join('')
-  panel('قواعد اختصاصی Pulse','<p>قواعد جدید پس از تشخیص ترافیک و پیش از قواعد اولیه بررسی می‌شوند. آخرین قاعده اولویت دارد.</p><div id="edit" data-route="'+id+'"><label>نوع<select id="field"><option value="domain_suffix">دامنه و زیردامنه‌ها</option><option value="domain">دامنهٔ دقیق</option><option value="ip_cidr">IP / CIDR</option><option value="port">پورت مقصد</option><option value="network">TCP یا UDP</option><option value="process_name">نام فایل EXE</option><option value="process_path">مسیر کامل EXE</option></select></label><label>مقصد<input id="destination" dir="ltr" maxlength="1024"></label><label>مسیر<select id="via"><option value="proxy">پروکسی</option><option value="direct">مستقیم</option></select></label>'+B('rule:'+id,'افزودن قاعده','primary')+listing+'</div>')
+  panel('قواعد مسیریابی DigiThrone','<p>قواعد جدید پس از تشخیص ترافیک و پیش از قواعد اولیه بررسی می‌شوند. آخرین قاعده اولویت دارد.</p><div id="edit" data-route="'+id+'"><label>نوع<select id="field"><option value="domain_suffix">دامنه و زیردامنه‌ها</option><option value="domain">دامنهٔ دقیق</option><option value="ip_cidr">IP / CIDR</option><option value="port">پورت مقصد</option><option value="network">TCP یا UDP</option><option value="process_name">نام فایل EXE</option><option value="process_path">مسیر کامل EXE</option></select></label><label>مقصد<input id="destination" dir="ltr" maxlength="1024"></label><label>مسیر<select id="via"><option value="proxy">پروکسی</option><option value="direct">مستقیم</option></select></label>'+B('rule:'+id,'افزودن قاعده','primary')+listing+'</div>')
   return true
  }
  if(op==='rule'){change({op,id,field:$('#field').value,value:$('#destination').value,via:$('#via').value});return true}
@@ -78,7 +79,7 @@ function editorAction(op,id){
  if(op==='inspect'||op==='restore'||op==='route'||op==='confirmRemove'){change({op:op==='confirmRemove'?'remove':op,id});return true}
  if(['copy','commit','remove'].includes(op)){
   let f=$('#edit'),i=Number(f.dataset.id)
-  if(op==='remove'){panel('حذف فقط از Pulse','<p>پروفایل اصلی بدون تغییر می‌ماند. نسخهٔ ساخته‌شده داخل Pulse با حذف از دست می‌رود.</p>'+B('confirmRemove:'+i,'تأیید حذف','primary'));return true}
+  if(op==='remove'){panel('حذف پروفایل','<p>پروفایل اصلی بدون تغییر می‌ماند. نسخهٔ ساخته‌شده داخل DigiThrone با حذف از دست می‌رود.</p>'+B('confirmRemove:'+i,'تأیید حذف','primary'));return true}
   let q=Object.fromEntries(new FormData(f));q.id=i;q.op=op==='copy'?'copy':i?'edit':'new'
   if(!q.name.trim())return toast('نام پروفایل را وارد کنید')||true
   change(q);return true
@@ -88,5 +89,5 @@ function editorAction(op,id){
 
 function showFeeds(){
  let list=(model.feeds||[]).map(f=>'<div class="pref"><span>'+esc(f.name)+'<small>'+(f.updated?new Date(f.updated*1000).toLocaleString('fa-IR'):'از نسخهٔ اصلی')+'</small></span><div>'+B('refreshfeed:'+f.id,'به‌روزرسانی')+(f.updated?B('askreset:'+f.id,f.added?'حذف':'بازگردانی'):'')+'</div></div>').join('')
- panel('اشتراک‌ها',list+'<div id="edit"><label>نام گروه<input id="feedname" autocomplete="off" maxlength="100"></label><label>لینک HTTPS<input id="feedurl" type="password" maxlength="8192" autocomplete="off" dir="ltr"></label>'+B('addfeed','دریافت و افزودن','primary')+'<p>اشتراک متنی یا Base64 شامل VLESS، Shadowsocks و VMess. به‌روزرسانی فقط در Pulse اعمال می‌شود. در صورت خطا فهرست قبلی حفظ می‌شود.</p></div>')
+ panel('اشتراک‌ها',list+'<div id="edit"><label>نام گروه<input id="feedname" autocomplete="off" maxlength="100"></label><label>لینک HTTPS<input id="feedurl" type="password" maxlength="8192" autocomplete="off" dir="ltr"></label>'+B('addfeed','دریافت و افزودن','primary')+'<p>اشتراک متنی یا Base64 شامل VLESS، Shadowsocks و VMess. به‌روزرسانی فقط در DigiThrone اعمال می‌شود. در صورت خطا فهرست قبلی حفظ می‌شود.</p></div>')
 }

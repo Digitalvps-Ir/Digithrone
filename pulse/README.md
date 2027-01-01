@@ -1,8 +1,10 @@
-# DigiThrone 3.0.3 for Windows x64 · Pulse UI
+# DigiThrone 3.0.3 for Windows x64
 
-Pulse is the interface. Local, System Proxy, TUN and WireGuard diagnostics use the DigiThrone native runtime with the matching 3.0.3 Go core. The separate PulseCore executable is no longer included. The local transport uses the native headless API. Windows System Proxy and TUN use the native desktop controller. The Windows VPN panel uses Windows RAS.
+DigiThrone owns the engine, connection state, profiles and routing rules. Pulse is the visual theme. Local, System Proxy, TUN and WireGuard diagnostics use the DigiThrone native runtime with the matching 3.0.3 Go core. The separate PulseCore executable is no longer included. The local transport uses the native headless API. Windows System Proxy and TUN use the native desktop controller. The Windows VPN panel uses Windows RAS.
 
 ## Changes in 3.0.3
+
+* Settings now group network paths, routing, DNS, tunnel options and recovery in one searchable window. Search supports Persian labels and technical names. Advanced controls and reset are separate from everyday settings.
 
 * Split Apps now detects overlapping executable names and paths across the two lists, including imported rules. Direct assignments remain independent of Include and Exclude. Startup checks use the proxy even in Include mode.
 * Optional switching moves new connections between the two selected adapters within the running sing-box TUN. An adapter loss may break its existing connections. Detection checks the adapter and gateway, so it cannot detect every provider outage.
@@ -15,7 +17,7 @@ Pulse is the interface. Local, System Proxy, TUN and WireGuard diagnostics use t
 
 Install the Windows x64 setup under the same user account. Close the old client first. Keep WebView2 Runtime installed. The installer retains the Pulse installation ID and shortcuts so 2.8.0 upgrades in place. It removes the obsolete PulseCore.exe from that installation. A separately installed classic client is preserved for recovery. Do not run both clients at the same time.
 
-Only upgrade after backing up the classic database, the Pulse data directory and the previous setup. Do not share personal databases, encrypted backups or profile files in bug reports.
+Only upgrade after backing up the classic database, the DigiThrone data directory and the previous setup. Do not share personal databases, encrypted backups or profile files in bug reports.
 
 * On first launch DigiThrone imports the existing classic database or its protected Pulse snapshot, profile edits, feeds, group assignments, routes, per-profile WireGuard DNS and preferences. If both source databases exist and the main tables differ, automatic migration stops. Reconcile the two copies before retrying. Never remove your only working copy.
 * The single durable store is %LOCALAPPDATA%/DigiThronePulseDesktop/digithrone-v3.dpapi. It contains the SQLite base and the edits needed for undo. It is protected by Windows DPAPI. Older input files remain unchanged. Changes in version 3 do not sync back into earlier clients.
@@ -35,8 +37,8 @@ Select a profile and choose Local, System Proxy or TUN. Local opens a loopback l
 
 Open the cable icon while disconnected. Select running process names, browse for one or more local executables, or enter an executable name. Assign a direct adapter to each app, optionally assign a backup, then connect with sing-box TUN. A direct path bypasses the proxy. Leave the proxy uplink on Automatic for WireGuard and other VPN endpoints.
 
-* These rules apply to connections captured by sing-box TUN. They do not override DNS policy, explicit application proxies, locked Raw profiles, custom full configs or ZelTun.
-* The saved adapter ID survives DHCP and renames. A backup is selected at connection time when the primary lacks a usable address or gateway. By default Pulse only warns during a session. Internet reachability is separate from gateway presence.
+* These rules apply to connections captured by sing-box TUN. Unless you explicitly configure a per-app resolver they preserve DNS policy. They cannot override explicit application proxies, locked Raw profiles, custom full configs or ZelTun.
+* The saved adapter ID survives DHCP and renames. A backup is selected at connection time when the primary lacks a usable address or gateway. By default DigiThrone only warns during a session. Internet reachability is separate from gateway presence.
 * Optional HTTPS tests send direct requests to Google through each eligible IPv4 and IPv6 path using Windows DNS. Times include connection setup, TLS and HTTP.
 
 * **Optional live switching** requires an enabled app rule with an explicit backup. Three matching polls (about 12 seconds) trigger a switch of new connections. Return to the primary has a 60-second cooldown. Kill Switch disables this feature. A provider outage with a working gateway does not trigger switching.
@@ -46,4 +48,4 @@ Open the cable icon while disconnected. Select running process names, browse for
 
 Verify GitHub build attestations and SHA256SUMS for this tag. Windows Authenticode signing is not included. Test provider behavior and network transitions on your own hardware before relying on them for remote access.
 
-The Windows build uses core.sh for the authenticated API helper, ras-build.cmd for Windows VPN support, and package.ps1 with the pinned SDK and native archive. See .github/workflows/pulse-windows.yml. The test suite includes python -m unittest discover, integration.py, native_smoke.py, qa.cjs and Windows runner network fixtures. The release uses the existing Pulse filenames for upgrade compatibility.
+The Windows build uses core.sh for the authenticated API helper, ras-build.cmd for Windows VPN support, and package.ps1 with the pinned SDK and native archive. See .github/workflows/pulse-windows.yml. The test suite includes python -m unittest discover, integration.py, native_smoke.py, qa.cjs and Windows runner network fixtures. The public downloads use the DigiThrone name. The installed directory, desktop executable and encrypted store retain their existing names for upgrade compatibility.

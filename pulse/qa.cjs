@@ -48,6 +48,22 @@ await click('remove')
 assert.equal(await p.locator('[data-a="confirmRemove:1"]').count(),1)
 await click('close')
 await click('settings')
+assert.equal(await p.locator('[data-a="resetask"]').count(),0)
+assert.equal(await p.locator('.preferences svg:empty').count(),0)
+assert.doesNotMatch(await p.locator('body').innerText(),/Pulse|پالس/)
+await p.fill('#findSet','MTU')
+assert.equal(await p.locator('[data-pref="vpn_mtu"]').count(),1)
+await p.fill('#findSet','پورت')
+await click('listener')
+await p.keyboard.press('Escape')
+assert.equal(await p.locator('.preferences').count(),1)
+for(const width of [390,820,1360]){
+ await p.setViewportSize({width,height:650})
+ for(const tab of [0,7,1,3,2,4,6,9]){
+  await click('tab:'+tab)
+  assert.ok(await p.locator('#prefBody').evaluate(e=>e.scrollWidth<=e.clientWidth+1),String(width)+':'+tab)
+ }
+}
 await click('recovery');await click('checkpoint')
 assert.equal(await p.evaluate(()=>JSON.parse(atob(sent.split(':')[1])).op),'checkpoint')
 await click('close');await click('settings')

@@ -22,7 +22,7 @@ function vpnPanel(){
 }
 function vpnAction(op,id){
  if(!op.startsWith('vpn'))return false
- if(active!=null||busy)return toast('ابتدا اتصال Pulse را قطع کنید'),true
+ if(active!=null||busy)return toast('ابتدا اتصال DigiThrone را قطع کنید'),true
  if(op==='vpnNew'){
   vpnPage=false
   panel('پروفایل VPN ویندوز','<form id="edit" autocomplete="off"><label>نوع اتصال<select name="protocol"><option value="l2tp">L2TP/IPsec</option><option value="pptp">PPTP</option></select></label>'+

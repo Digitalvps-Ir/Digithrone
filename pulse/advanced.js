@@ -2,7 +2,7 @@ let pathDraft=[],expertDraft,routePanel,livePaths=[],lostPaths=[]
 function pathStatus(){
  panel('مسیرهای این اتصال','<p>قواعد تنظیم‌شده برای TUN · وضعیت کارت‌ها هر چهار ثانیه بررسی می‌شود.</p>'+
  livePaths.map(r=>'<div class="pathLive"><bdi dir="ltr">'+esc(r.app)+'</bdi><bdi>'+esc(r.name)+'</bdi><small>'+(lostPaths.includes(r.name)?'در دسترس نیست':r.fallback?'پشتیبان':'اصلی')+'</small></div>').join('')+
- '<p>برای ویرایش یا تغییر مسیر، ابتدا اتصال Pulse را قطع کنید.</p>')
+ '<p>برای ویرایش یا تغییر مسیر، ابتدا اتصال DigiThrone را قطع کنید.</p>')
 }
 function splitView(s){
  pathDraft=s.rules.map(r=>({enabled:true,...r}))
@@ -10,18 +10,18 @@ function splitView(s){
  panel('مسیر اینترنت برنامه‌ها','<div id="edit" class="network routes">'+
  '<div class="pathBar"><b>کارت‌های شبکه</b><div class="grow"></div>'+ib('refreshPaths','rotate-ccw','به‌روزرسانی کارت‌ها')+B('testPaths',I('activity')+' تست HTTPS','soft','درخواست مستقیم از هر کارت به Google')+'</div><div id="nics"></div>'+
  '<div class="pathCols"><label>مسیر خود VPN<select id="uplink"></select></label><label>هستهٔ TUN<select id="tunEngine">'+options({'sing-box':'sing-box',zeltun:'ZelTun'},s.engine)+'</select></label></div>'+
- '<p>برای WireGuard و سایر تونل‌های VPN، مسیر خود VPN را روی خودکار بگذارید.</p>'+
+ '<small>برای WireGuard مسیر VPN را روی خودکار بگذارید.</small>'+
  '<div class="pathBar"><b>خروج مستقیم برنامه‌ها</b><div class="grow"></div>'+B('running',I('monitor')+' در حال اجرا','soft')+B('files',I('folder-open')+' فایل EXE','soft')+ib('appendpath','plus','ورود دستی','soft')+'</div>'+
  '<div id="processBox" hidden><input id="filterExe" dir="ltr" placeholder="Search .exe" aria-label="جستجوی برنامه"><div id="processList"></div></div>'+
- '<p>ترافیک این برنامه‌ها از پروکسی عبور نمی‌کند. در شروع TUN اگر کارت اصلی در دسترس نباشد، پشتیبان انتخاب می‌شود.</p>'+
- '<label class="failover"><input type="checkbox" id="autoFailover" '+(s.autoFailover?'checked':'')+'>جابه‌جایی خودکار و بازگشت به کارت اصلی</label>'+
- '<p>پس از سه بررسی، مسیر اتصال‌های جدید تغییر می‌کند و TUN روشن می‌ماند. اتصال روی کارت قطع‌شده ممکن است نیاز به اتصال مجدد داشته باشد. نیازمند پشتیبان است و با Kill Switch فعال نیست.</p>'+
+ '<small>این برنامه‌ها مستقیماً از کارت انتخابی به اینترنت وصل می‌شوند.</small>'+
+ '<div class="pathHeads"><span></span><span>برنامه</span><span>کارت اصلی</span><span>پشتیبان</span></div><div id="paths"></div><label class="failover"><input type="checkbox" id="autoFailover" '+(s.autoFailover?'checked':'')+'>جابه‌جایی خودکار و بازگشت به کارت اصلی</label>'+
+ '<small class="failHelp">پس از سه بررسی، اتصال‌های جدید به پشتیبان می‌روند. با Kill Switch غیرفعال است.</small>'+
  '<label class="failover"><input type="checkbox" id="showPathDns" '+(pathDraft.some(r=>r.dns)?'checked':'')+'>نمایش DNS اختصاصی هر برنامه</label>'+
  '<small id="pathDnsHelp">اختیاری · آدرس IPv4 سرویس DNS با UDP روی پورت ۵۳ که از هر دو کارت در دسترس باشد. فقط درخواست‌های شناسایی‌شدهٔ همان برنامه را مستقیم می‌فرستد. درخواست مرورگر با DoH و سرویس مشترک ویندوز جداست. برای حذف، فیلد را خالی کنید.</small>'+
- '<div id="paths"></div><details id="advancedSplit" '+(s.mode!=='off'?'open':'')+'><summary>تفکیک سایر برنامه‌ها</summary>'+
+ '<details id="advancedSplit" '+(s.mode!=='off'?'open':'')+'><summary>تفکیک سایر برنامه‌ها</summary>'+
  '<label>حالت تفکیک<select id="splitMode">'+options({off:'قواعد عادی پروفایل',include:'فقط برنامه‌های فهرست از پروکسی',exclude:'برنامه‌های فهرست مستقیم'},s.mode)+'</select></label>'+
- '<small>در حالت «فقط برنامه‌های فهرست»، برنامه‌های دیگر حتی روی پورت محلی می‌توانند مستقیم وصل شوند. آزمون داخلی Pulse جداگانه از پروکسی عبور می‌کند.</small><label>هر نام یا مسیر EXE در یک سطر<textarea id="splitApps" dir="ltr" placeholder="app.exe">'+esc(s.apps)+'</textarea></label></details>'+
- '<p>فقط برای ترافیک دریافتی sing-box TUN. تنظیمات DNS جداگانه است. تست HTTPS مستقیم به Google ارسال می‌شود.</p>'+
+ '<small>در حالت «فقط برنامه‌های فهرست»، برنامه‌های دیگر حتی روی پورت محلی می‌توانند مستقیم وصل شوند. آزمون داخلی DigiThrone جداگانه از پروکسی عبور می‌کند.</small><label>هر نام یا مسیر EXE در یک سطر<textarea id="splitApps" dir="ltr" placeholder="app.exe">'+esc(s.apps)+'</textarea></label></details>'+
+ '<small>تفکیک فقط در TUN با sing-box فعال است. آزمون HTTPS مستقیماً به Google می‌رود.</small>'+
  '<div class="pathBar pathSave"><small id="pathHint" role="status"></small><div class="grow"></div>'+B('savesplit','ذخیره برای اتصال بعدی','primary')+'</div></div>')
  const el=$('#edit.routes')
  let choose=(obj,key,empty)=>{
@@ -38,9 +38,9 @@ function splitView(s){
  }
  function paintNics(){
   $('#nics').innerHTML=nics.map(n=>{
-   return '<div class="nic">'+I(n.kind==='wifi'?'wifi':'ethernet-port',19)+'<bdi>'+esc(n.name)+'</bdi>'+(n.routes||[n]).map(r=>{
+   return '<div class="nic">'+I(n.kind==='wifi'||(!n.kind&&/wi-?fi/i.test(n.name))?'wifi':'ethernet-port',19)+'<bdi>'+esc(n.name)+'</bdi>'+(n.routes||[n]).map(r=>{
     const result=results.find(x=>x.id===n.id&&x.ip===r.ip)
-    return '<span dir="ltr">IPv'+(r.family||4)+(result?' · '+(result.error==='accessDenied'?'ویندوز دسترسی مستقیم را رد کرد (10013)':result.ms==null?'بدون پاسخ':result.ms+' ms'):'')+'<br>'+esc(r.ip)+' → '+esc(r.gateway)+'</span>'
+    return '<span dir="ltr">IPv'+(r.family||4)+(result?' · '+(result.error==='accessDenied'?'ویندوز دسترسی مستقیم را رد کرد (10013)':result.ms==null?'بدون پاسخ':result.ms+' ms'):'')+(r.ip?' · '+esc(r.ip)+' → '+esc(r.gateway):'')+'</span>'
    }).join('')+'</div>'
   }).join('')||'<p>کارت فعال دارای آدرس و دروازه پیدا نشد.</p>'
   $('#uplink').innerHTML=choose(s,'vpn','خودکار · ویندوز')
@@ -149,7 +149,7 @@ function networkAction(op){
   change({op:'expert',values,family:$('#familyPolicy').value});return true
  }
  if(op==='listener'){
-  panel('پورت محلی Pulse','<div id="edit"><label>SOCKS و HTTP روی 127.0.0.1<input id="mixedPort" type="number" min="0" max="65535" value="'+(model.listener||0)+'"></label><p>صفر برای انتخاب خودکار. پورت ثابت باید بین ۱۰۲۴ و ۶۵۵۳۵ باشد و توسط برنامهٔ دیگری استفاده نشود.</p>'+B('savelistener','ذخیره','primary')+'</div>')
+  panel('پورت محلی','<div id="edit"><label>SOCKS و HTTP روی 127.0.0.1<input id="mixedPort" type="number" min="0" max="65535" value="'+(model.listener||0)+'"></label><p>صفر برای انتخاب خودکار. پورت ثابت باید بین ۱۰۲۴ و ۶۵۵۳۵ باشد و توسط برنامهٔ دیگری استفاده نشود.</p>'+B('savelistener','ذخیره','primary')+'</div>')
   return true
  }
  if(op==='savelistener'){change({op:'listener',port:$('#mixedPort').value});return true}

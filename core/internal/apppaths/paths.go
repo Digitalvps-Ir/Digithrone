@@ -1,4 +1,4 @@
-// Package apppaths activates per-process routes in a Pulse TUN session.
+// Package apppaths activates per-process routes in a DigiThrone TUN session.
 package apppaths
 
 import (
@@ -29,7 +29,7 @@ type Plan struct {
 }
 type object = map[string]any
 
-var invalid = errors.New("invalid Pulse adapter plan")
+var invalid = errors.New("invalid DigiThrone adapter plan")
 
 func Load(raw []byte) ([]byte, *Plan, error) {
 	if runtime.GOOS != "windows" || !bytes.Contains(raw, []byte("digithrone-uplink-direct-")) {
@@ -39,7 +39,7 @@ func Load(raw []byte) ([]byte, *Plan, error) {
 	if e != nil || filepath.Base(cwd) != "config" || !strings.HasPrefix(filepath.Base(filepath.Dir(cwd)), "session-") {
 		return raw, nil, nil
 	}
-	path := filepath.Join(cwd, "pulse-paths.json")
+	path := filepath.Join(cwd, "digithrone-paths.json")
 	info, e := os.Lstat(path)
 	if os.IsNotExist(e) {
 		return raw, nil, nil
@@ -120,14 +120,14 @@ func (p *Plan) Apply(raw []byte) ([]byte, error) {
 			}
 			matched = true
 			if row.Backup == "" {
-				o["type"] = "pulse-bound"
+				o["type"] = "digithrone-bound"
 			} else {
 				// Only replace the dedicated direct outbound generated for this rule.
 				if len(o) != 3 {
 					return nil, invalid
 				}
 				outs[j] = object{"type": "selector", "tag": tag(i), "outbounds": []string{member(i, false), member(i, true)}, "default": member(i, row.Secondary), "interrupt_exist_connections": false}
-				outs = append(outs, object{"type": "pulse-bound", "tag": member(i, false), "bind_interface": row.Primary}, object{"type": "pulse-bound", "tag": member(i, true), "bind_interface": row.Backup})
+				outs = append(outs, object{"type": "digithrone-bound", "tag": member(i, false), "bind_interface": row.Primary}, object{"type": "digithrone-bound", "tag": member(i, true), "bind_interface": row.Backup})
 			}
 		}
 		if !matched {

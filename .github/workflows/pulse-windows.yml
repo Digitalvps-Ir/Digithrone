@@ -1,4 +1,4 @@
-name: Pulse Windows x64
+name: DigiThrone Windows x64
 on:
   push:
     branches: [feature/pulse-desktop-261, main]
@@ -93,7 +93,7 @@ jobs:
           python integration.py
           python native_smoke.py
           New-Item -Type Directory release
-          [IO.Compression.ZipFile]::CreateFromDirectory("$pwd\out","$pwd\release\DigiThrone-Pulse-Windows-x64.zip")
+          [IO.Compression.ZipFile]::CreateFromDirectory("$pwd\out","$pwd\release\DigiThrone-Windows-x64.zip")
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (!(Test-Path $iscc)) { choco install innosetup --no-progress -y }
           & $iscc installer.iss

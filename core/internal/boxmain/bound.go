@@ -82,7 +82,7 @@ func newBoundDirect(ctx context.Context, router adapter.Router, logger log.Conte
 func outboundRegistry() *outbound.Registry {
 	r := include.OutboundRegistry()
 	if runtime.GOOS == "windows" {
-		outbound.Register[option.DirectOutboundOptions](r, "pulse-bound", newBoundDirect)
+		outbound.Register[option.DirectOutboundOptions](r, "digithrone-bound", newBoundDirect)
 	}
 	return r
 }

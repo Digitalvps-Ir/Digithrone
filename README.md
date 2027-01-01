@@ -11,11 +11,11 @@
 [فارسی](docs/README.fa.md) · [Download](https://github.com/Digitalvps-Ir/Digithrone/releases/latest) · [Build guide](docs/BUILD.md) · [Windows validation](docs/WINDOWS-VALIDATION.md) · [Upstream and license](docs/UPSTREAM.md)
 
 
-## DigiThrone 3.0.3 · Pulse UI for Windows x64
+## DigiThrone 3.0.3 for Windows x64
 
 [Download DigiThrone](https://github.com/Digitalvps-Ir/Digithrone/releases/latest) · [Setup and limitations](pulse/README.md) · [Verify the release](docs/VERIFY.md)
 
-DigiThrone 3 uses the original Windows engine for Local, System Proxy, TUN and WireGuard diagnostics. Pulse is the desktop interface. The application migrates profiles, feeds, local edits and preferences to a single DPAPI-protected store. The original files are retained for rollback. If the classic database and Pulse snapshot have diverged, migration stops instead of choosing one silently. Read the [migration and rollback guide](docs/UNIFIED-WINDOWS.md) before upgrading.
+DigiThrone 3 uses the original Windows engine for Local, System Proxy, TUN and WireGuard diagnostics. Pulse is the desktop theme. DigiThrone manages routing, profiles and connection state. The application migrates profiles, feeds, local edits and preferences to a single DPAPI-protected store. The original files are retained for rollback. If the classic database and Pulse snapshot have diverged, migration stops instead of choosing one silently. Read the [migration and rollback guide](docs/UNIFIED-WINDOWS.md) before upgrading.
 
 Use [per-app network paths](docs/DUAL_UPLINK.md). Open the cable icon, select apps, assign an adapter to each and connect with sing-box TUN. A direct rule bypasses the proxy. The default backup decision is made at connect time. Optional automatic switching selects the backup inside the running tunnel. Existing connections on a lost adapter can break. Optional per-app DNS applies to queries attributed to that process.
 

@@ -1,9 +1,9 @@
-name: Draft a verified Pulse release
+name: Draft a verified DigiThrone release
 on:
   workflow_dispatch:
     inputs:
       run:
-        description: Successful main Pulse Windows x64 run ID
+        description: Successful main DigiThrone Windows x64 run ID
         required: true
         type: string
       version:
@@ -38,10 +38,10 @@ jobs:
           grep -Fx "AppVersion=$VERSION" installer.iss
           gh run download "$RUN_ID" -n Pulse-Windows -D assets
           cd assets
-          files=(DigiThrone-Pulse-Setup-x64.exe DigiThrone-Pulse-Windows-x64.zip SHA256SUMS)
+          files=(DigiThrone-Setup-x64.exe DigiThrone-Windows-x64.zip SHA256SUMS)
           for file in "${files[@]}"; do
             gh attestation verify "$file" --repo "$GH_REPO" --source-digest "$sha" --source-ref refs/heads/main --signer-workflow "$GH_REPO/.github/workflows/pulse-windows.yml"
           done
           sha256sum --strict -c SHA256SUMS
           gh api "repos/$GH_REPO/contents/pulse/README.md?ref=$sha" --jq .content | base64 -d > notes.md
-          gh release create "v$VERSION" "${files[@]}" --draft --target "$sha" --title "DigiThrone $VERSION · Pulse UI · Windows x64" --notes-file notes.md
+          gh release create "v$VERSION" "${files[@]}" --draft --target "$sha" --title "DigiThrone $VERSION · Windows x64" --notes-file notes.md

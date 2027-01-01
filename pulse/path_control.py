@@ -63,7 +63,7 @@ class Channel:
         self.listener.bind(('127.0.0.1',0))
         self.listener.listen(4)
         self.nonce=secrets.token_hex(32)
-        self.file=folder/'pulse-paths.json'
+        self.file=folder/'digithrone-paths.json'
         with self.file.open('x',encoding='utf8') as f:
             json.dump(dict(Rows=self.rows,IPv4=ipv4,Port=self.listener.getsockname()[1],Nonce=self.nonce),f)
 
