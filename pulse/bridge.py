@@ -291,13 +291,14 @@ def main():
       nics=uplinks.inventory()
       try:candidate.bindings,chosen=uplinks.compile_paths(settings,changes.get('paths'),nics)
       except uplinks.Unavailable as err:emit(missingPath=str(err));continue
+      except uplinks.PathConflict:emit(pathConflict=True);continue
       vpnName=candidate.bindings['vpn_uplink_interface']
       if vpnName and rows[i]['type'] in ('wireguard','openvpn','ikev2','masque','masque-client'):
        emit(pathUnsupported=True);continue
       groupRoute=db.execute('select route_id from groups where id=?',(rows[i]['gid'],)).fetchone()
       routeId=groupRoute[0] if groupRoute and (groupRoute[0] or 0)>0 else int(settings.get('current_route_id') or 0)
       routeData=routes.get(routeId,{})
-      if chosen and routeData.get('is_raw') and routeData.get('prevent_modifications'):
+      if routeData.get('is_raw') and routeData.get('prevent_modifications') and uplinks.requires_editable_route(settings,candidate.bindings,chosen):
        emit(pathLocked=True);continue
       bind_paths(candidate,nics,candidate.bindings,chosen)
      try:

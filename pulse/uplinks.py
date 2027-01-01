@@ -1,6 +1,6 @@
 """Resolve host-only network choices just before starting a Windows TUN."""
 import concurrent.futures, ctypes as C, http.client, ipaddress, json, ntpath
-import socket, ssl, time
+import socket, ssl, sys, time
 import advanced
 
 
@@ -98,6 +98,7 @@ def bind_socket(sock,n):
 
 def probe(n):
     # Direct, explicitly requested, fixed destinations. No profile or OS proxy.
+    denied=False
     for host in ('www.gstatic.com','connectivitycheck.gstatic.com'):
         try:
             family=socket.AF_INET6 if n.get('family')==6 else socket.AF_INET
@@ -113,8 +114,11 @@ def probe(n):
                         res.begin()
                         if res.status==204:
                             return dict(id=n['id'],ip=n['ip'],ms=round((time.monotonic()-t)*1000))
-        except (OSError,http.client.HTTPException):pass
-    return dict(id=n['id'],ip=n['ip'],ms=None)
+        except (OSError,http.client.HTTPException) as error:
+            if getattr(error,'winerror',None)==10013:denied=True
+    result=dict(id=n['id'],ip=n['ip'],ms=None)
+    if denied:result['error']='accessDenied'
+    return result
 
 
 def check(nics):
@@ -180,10 +184,11 @@ def prepare(q,nics,previous=None):
     if len(q['rules'])>128:raise ValueError()
     seen=[]
     apps=[normalize(a) for a in q['apps'].splitlines() if a.strip()]
-    if q['mode']!='off':seen.extend(apps)
+    selected=apps if q['mode']!='off' else []
     for item in q['rules']:
         app=normalize(item['app'])
         if any(overlaps(app,other) for other in seen):raise ValueError()
+        if item.get('enabled',True) and any(overlaps(app,other) for other in selected):raise ValueError()
         seen.append(app)
         rule=dict(app=app,enabled=item.get('enabled',True))
         if type(rule['enabled']) is not bool or not item['interface']:raise ValueError()
@@ -196,10 +201,33 @@ def prepare(q,nics,previous=None):
     return advanced.split(effective,known),plan
 
 
+def requires_editable_route(settings,bindings,chosen):
+    return bool(chosen or bindings['vpn_uplink_interface'] or
+                (settings.get('tun_engine','sing-box')=='sing-box' and
+                 settings.get('split_tunnel_mode') in ('include','exclude')))
+
+
+class PathConflict(ValueError):
+    pass
+
+
 def compile_paths(settings,plan,nics):
     if not plan:
         plan={'vpn':settings.get('vpn_uplink_interface',''),
               'rules':[json.loads(v) for v in json.loads(settings.get('app_uplink_rules') or '[]')]}
+    # Classic imports and restored snapshots may predate the UI overlap checks.
+    selected=[]
+    if settings.get('split_tunnel_mode') in ('include','exclude'):
+        selected=[normalize(app) for app in json.loads(settings.get('split_tunnel_apps') or '[]') if app.strip()]
+        if not selected:raise PathConflict()
+    active=[]
+    for rule in plan['rules']:
+        if not rule.get('enabled',True):continue
+        app=normalize(rule['app'])
+        if any(overlaps(app,item) for item in selected+active):raise PathConflict()
+        active.append(app)
+    if (active or plan.get('vpn')) and settings.get('tun_engine','sing-box')!='sing-box':
+        raise PathConflict()
     vpn=resolve(plan,'vpn',nics)
     if vpn is None:raise Unavailable(plan['vpn'])
     rows=[]
@@ -212,7 +240,20 @@ def compile_paths(settings,plan,nics):
         if not name:raise Unavailable(rule['interface'])
         rows.append(json.dumps(dict(app=rule['app'],interface=name)))
         used.append(dict(app=rule['app'],name=name,fallback=fallback))
-    return dict(vpn_uplink_interface=vpn,app_uplink_rules=json.dumps(rows)),used
+    bindings=dict(vpn_uplink_interface=vpn,app_uplink_rules=json.dumps(rows))
+    # The bundled engine's Include catch-all also applies to the mixed
+    # listener used for verification. Match just the packaged worker's full
+    # path in the disposable TUN database. Never include a Python interpreter.
+    worker=sys.executable
+    if ntpath.basename(worker).casefold()=='pulsebridge.exe':
+        mode=settings.get('split_tunnel_mode','off')
+        if any(overlaps(worker,a) for a in active) or (
+                mode=='exclude' and any(overlaps(worker,a) for a in selected)):
+            raise PathConflict()
+        if mode=='include' and settings.get('tun_engine','sing-box')=='sing-box':
+            if not any(overlaps(worker,a) for a in selected):
+                bindings['split_tunnel_apps']=json.dumps(selected+[worker])
+    return bindings,used
 
 class PathMonitor:
     """Require repeated, identical observations. Never invent an adapter."""

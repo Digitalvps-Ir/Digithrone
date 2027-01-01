@@ -13,6 +13,34 @@ Pulse remembers a Windows adapter ID, not a specific wireless network. Using the
 
 For a repeatable Windows configuration test, run `python ../script/ci/e2e/windows_pulse_dual.py "Ethernet" "Wi-Fi"` from the built `pulse` directory with two active adapter names. This uses synthetic SOCKS and VLESS profiles, tests executable name and full-path matches and swaps the two interfaces. It never opens a TUN or confirms live packet delivery.
 
+### Split Apps with two adapters (development build)
+
+The first applicable app rule wins in sing-box TUN. A direct adapter rule selects a physical interface and bypasses the proxy. Keep that executable out of the active Split Apps list. The editor lets you pause the physical rule before adding the executable to Split Apps. The bridge also checks restored and imported plans at connection time.
+
+| Rule | Off | Include | Exclude |
+| --- | --- | --- | --- |
+| Direct adapter assigned | Assigned adapter | Assigned adapter | Assigned adapter |
+| Listed in Split Apps only | Profile rules | Proxy | Direct using the default path |
+| Neither list | Profile rules | Direct using the default path | Profile rules |
+
+A name applies to all copies of an executable. A path applies to that copy. A name overlapping a full path is a conflict across the two active lists. A locked Raw profile cannot accept generated sing-box process rules. Choose an editable profile. These rules do not pin all DNS lookups to the selected interface. DNS from a browser or a shared Windows resolver can have a different process identity.
+
+The bundled engine can apply Include's direct fallback to clients of the mixed listener too. An explicit local proxy setting alone therefore does not ensure that an unlisted process uses the proxy in this mode. The development build adds the exact packaged worker path to the temporary Include list so its startup and rebind checks reach the proxy. The user's saved list stays unchanged. Keep the worker out of direct adapter rules and the Exclude list.
+
+### Repeatable live egress check
+
+Run `python ../script/ci/e2e/windows_pulse_egress.py "Ethernet" "Wi-Fi"` from the built `pulse` directory on Windows. Supply two active adapters with different IPv4 exits. The test sends HTTPS requests to Cloudflare over both adapters. It compares exit addresses in memory and prints only the assignment and outcome. If the exits are identical it cannot distinguish the paths.
+
+The test takes the generated direct outbounds and process rules, uses a loopback-only listener with a reject fallback, and runs two temporary copies of Windows curl concurrently. It reverses the assignments and repeats. It leaves system routes, TUN and personal data alone. A separate guest test is needed to check TUN interception and failover. Error 10013 means Windows denied direct socket access. A VPN policy can cause this even with valid gateways.
+
+### Development test results
+
+* Two real Windows adapters passed direct HTTPS checks separately and concurrently, followed by three DNS rounds against the assigned resolvers. On the same host, direct connections had previously returned 10013 while an external full tunnel was active. In that state the normal Windows route still worked. The direct checks succeeded after the external tunnel was no longer active and the wireless network had changed. These observations do not isolate the cause of the earlier denial.
+* With different public egress addresses, the loopback-only test above matched the expected address on all eight requests across two assignments. The native configuration dump checked 12 combinations of two synthetic profile types, two adapter assignments, and Off, Include and Exclude.
+* In a separate isolated Windows guest, four TCP processes and two UDP processes ran concurrently through TUN. Direct rules used both executable names and absolute paths. In Include only the selected test app reached the proxy. In Exclude the selected app went direct and the remaining unassigned app reached the proxy. With Include active and one adapter disabled, the four pinned TCP and UDP clients reached the backup while the selected app still reached the proxy. After the primary returned, the processes reached their original adapters on the first set of fresh connections. The guest used controlled local servers. The positive proxy check used an HTTP test response instead of public TLS.
+* The packaged Windows bridge then tried the same Include profile against a deliberately unavailable upstream. Both HTTPS verification targets reached the proxy and the bridge reported failure as expected.
+* None of these tests proves seamless survival of open sessions or physical ISP failover with the production TUN active. A gateway with a failed Internet link can remain present.
+
 ### Optional live switching
 
 The checkbox under the executable list is off by default. With at least one enabled app backup, Pulse compares the complete saved plan against available adapters every four seconds. An incomplete plan triggers no switch. Three identical changes trigger reconnection of the same TUN profile. The old engine must exit before a new one can start. Primary return uses the same checks, with a 60-second cooldown after reconnection. A changed plan between checks cancels the switch or attempts recovery. A failed HTTPS check permits one rollback to the original adapter IDs if still available.

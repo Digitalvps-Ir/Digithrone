@@ -148,6 +148,7 @@ chrome.webview.addEventListener('message',e=>{
   if(!m.fault)return
  }
  if(m.pathInventory){if($('#edit.routes'))routePanel.update(m);return}
+ if(m.pathConflict){busy=false;render();return toast('پیش از اتصال، فهرست تفکیک و قوانین فعال کارت‌ها را بررسی کنید. برای هر برنامه فقط یک مسیر انتخاب کنید')}
  if(m.missingPath||m.pathLocked||m.pathUnsupported){
   busy=false;render()
   return toast(m.pathLocked?'قواعد Raw قفل شده‌اند. یک مسیر قابل ویرایش انتخاب کنید':m.pathUnsupported?'برای این پروفایل مسیر VPN را روی خودکار بگذارید':'کارت در دسترس نیست · '+m.missingPath)

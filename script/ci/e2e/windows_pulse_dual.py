@@ -10,6 +10,7 @@ import json
 import subprocess
 import sys
 import tempfile
+from itertools import product
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "pulse"))
@@ -30,8 +31,8 @@ with tempfile.TemporaryDirectory() as tmp:
  d=sqlite3.connect(root/'config/throne.db')
  defaults.create(d)
  fixture.seed(d)
- for j,(left,right) in enumerate([(args.first,args.second),(args.second,args.first)]):
-  q=dict(mode='off',apps='',engine='sing-box',vpn=left,rules=[
+ for j,((left,right),mode) in enumerate(product([(args.first,args.second),(args.second,args.first)],['off','include','exclude'])):
+  q=dict(mode=mode,apps='selected.exe',engine='sing-box',vpn=left,rules=[
     dict(app='Discord.exe',interface=right,backup=left),dict(app=r'C:\Games\game.exe',interface=left)])
   conf,plan=uplinks.prepare(q,nics)
   overrides,chosen=uplinks.compile_paths(conf,plan,nics)
@@ -53,5 +54,15 @@ with tempfile.TemporaryDirectory() as tmp:
     matches=[r for r in cfg['route']['rules'] if rule['app'] in r.get(name,[])]
     assert len(matches)==1 and bound[matches[0]['outbound']]==rule['name'],matches
    assert cfg['route']['find_process']
-   print('PASS',f.name,left,right,'two simultaneous routes and process discovery')
+   rules=cfg['route']['rules']
+   selected=[i for i,r in enumerate(rules) if 'selected.exe' in r.get('process_name',[])]
+   if mode=='off':
+    assert not selected
+   else:
+    assert len(selected)==1
+    idx=selected[0]
+    assert rules[idx]['outbound']==('proxy' if mode=='include' else 'direct')
+    assert all(any(row['app'] in r.get('process_name',[])+r.get('process_path',[]) for r in rules[:idx]) for row in chosen)
+    if mode=='include':assert rules[idx+1].get('outbound')=='direct'
+   print('PASS',f.name,left,right,mode,'two simultaneous routes and process discovery')
  d.close()

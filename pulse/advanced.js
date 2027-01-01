@@ -18,7 +18,7 @@ function splitView(s){
  '<p>پس از سه بررسی متوالی، TUN با همان پروفایل دوباره متصل می‌شود. وقفه و عبور موقت ترافیک از مسیر ویندوز ممکن است. نیازمند کارت پشتیبان است و با Kill Switch اجرا نمی‌شود. فقط وضعیت کارت و دروازه بررسی می‌شود.</p>'+
  '<div id="paths"></div><details id="advancedSplit" '+(s.mode!=='off'?'open':'')+'><summary>تفکیک سایر برنامه‌ها</summary>'+
  '<label>حالت تفکیک<select id="splitMode">'+options({off:'قواعد عادی پروفایل',include:'فقط برنامه‌های فهرست از پروکسی',exclude:'برنامه‌های فهرست مستقیم'},s.mode)+'</select></label>'+
- '<label>هر نام یا مسیر EXE در یک سطر<textarea id="splitApps" dir="ltr" placeholder="app.exe">'+esc(s.apps)+'</textarea></label></details>'+
+ '<small>در حالت «فقط برنامه‌های فهرست»، برنامه‌های دیگر حتی روی پورت محلی می‌توانند مستقیم وصل شوند. آزمون داخلی Pulse جداگانه از پروکسی عبور می‌کند.</small><label>هر نام یا مسیر EXE در یک سطر<textarea id="splitApps" dir="ltr" placeholder="app.exe">'+esc(s.apps)+'</textarea></label></details>'+
  '<p>فقط برای ترافیک دریافتی sing-box TUN. تنظیمات DNS جداگانه است. تست HTTPS مستقیم به Google ارسال می‌شود.</p>'+
  '<div class="pathBar pathSave"><small id="pathHint" role="status"></small><div class="grow"></div>'+B('savesplit','ذخیره برای اتصال بعدی','primary')+'</div></div>')
  const el=$('#edit.routes')
@@ -38,7 +38,7 @@ function splitView(s){
   $('#nics').innerHTML=nics.map(n=>{
    return '<div class="nic">'+I(n.kind==='wifi'?'wifi':'ethernet-port',19)+'<bdi>'+esc(n.name)+'</bdi>'+(n.routes||[n]).map(r=>{
     const result=results.find(x=>x.id===n.id&&x.ip===r.ip)
-    return '<span dir="ltr">IPv'+(r.family||4)+(result?' · '+(result.ms==null?'بدون پاسخ':result.ms+' ms'):'')+'<br>'+esc(r.ip)+' → '+esc(r.gateway)+'</span>'
+    return '<span dir="ltr">IPv'+(r.family||4)+(result?' · '+(result.error==='accessDenied'?'ویندوز دسترسی مستقیم را رد کرد (10013)':result.ms==null?'بدون پاسخ':result.ms+' ms'):'')+'<br>'+esc(r.ip)+' → '+esc(r.gateway)+'</span>'
    }).join('')+'</div>'
   }).join('')||'<p>کارت فعال دارای آدرس و دروازه پیدا نشد.</p>'
   $('#uplink').innerHTML=choose(s,'vpn','خودکار · ویندوز')
@@ -92,15 +92,17 @@ function splitView(s){
   },
   save:()=>{
    let mode=$('#splitMode').value,apps=$('#splitApps').value,engine=$('#tunEngine').value
-   let seen=mode==='off'?[]:apps.toLowerCase().split(/\r?\n/).map(a=>a.trim().replaceAll('/','\\')).filter(Boolean)
+   let seen=[],selected=mode==='off'?[]:apps.toLowerCase().split(/\r?\n/).map(a=>a.trim().replaceAll('/','\\')).filter(Boolean)
    let error=t=>{$('#pathHint').textContent=t;toast(t)}
-   if(mode!=='off'&&!seen.length)return error('فهرست تفکیک خالی است')
+   if(mode!=='off'&&!selected.length)return error('فهرست تفکیک خالی است')
    if(engine!=='sing-box'&&(s.vpn||pathDraft.some(r=>r.enabled)))return error('مسیر اختصاصی به sing-box نیاز دارد')
    for(const r of pathDraft){
     let a=r.app.trim().toLowerCase().replaceAll('/','\\')
     if(!a.endsWith('.exe')||!r.interface)return error('نام EXE و کارت اصلی را مشخص کنید')
     if(r.backup===r.interface)return error('کارت اصلی و پشتیبان باید متفاوت باشند')
-    if(seen.some(b=>a===b||a.endsWith('\\'+b)||b.endsWith('\\'+a)))return error('برنامه تکراری یا دارای قانون متداخل است')
+    const overlaps=b=>a===b||a.endsWith('\\'+b)||b.endsWith('\\'+a)
+    if(seen.some(overlaps))return error('برای این برنامه قبلاً کارت شبکه تعیین شده است')
+    if(r.enabled&&selected.some(overlaps))return error('این برنامه در فهرست تفکیک هم هست. قانون کارت شبکه را غیرفعال کنید یا برنامه را از فهرست بردارید')
     seen.push(a)
    }
    change({op:'split',engine,autoFailover:$('#autoFailover').checked,vpn:s.vpn,vpnId:s.vpnId,mode,apps,rules:pathDraft})
