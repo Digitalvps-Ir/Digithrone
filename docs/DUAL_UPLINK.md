@@ -1,4 +1,17 @@
-# Physical network paths (Windows preview)
+# Physical network paths on Windows
+
+## Pulse 2.8.0
+
+With Pulse disconnected, open the cable icon in the header or the split settings. The top selector chooses the **proxy uplink**. Leave it on Automatic for WireGuard or other VPN endpoints. A row in the app list chooses a **direct** path for that application, bypassing the proxy. Apps without an override follow the ordinary split and routing policy.
+
+1. Add a running process by executable name for all its installed copies, or browse to a specific local EXE to restrict the match to that path. Include child processes that make their own network connections. A full path may need updating after an application upgrade.
+2. For example, select Wi-Fi for Discord.exe and Ethernet for a game. Choose a backup only if using that other network is acceptable. Clear a row's checkbox to pause it without deleting the selection. Pulse rejects conflicting name and path rules.
+3. Save, then connect in sing-box TUN mode. In an active session with path rules, the cable icon shows configured paths and backup selection. It is not a packet counter. Existing TCP sessions may need reopening.
+4. If an adapter is lost, Pulse warns without tearing down the entire TUN session. Reconnect to evaluate the adapters again. A primary with an address and gateway but a failed Internet connection still counts as available. The direct HTTPS test is optional and has no effect on selection.
+
+Pulse remembers a Windows adapter ID, not a specific wireless network. Using the same adapter on a different SSID can use a different Internet provider. Existing alias-only rules adopt adapter IDs when saved. Use the refresh icon after a network change. A replacement adapter with the same name must be explicitly selected. This release validates IPv4 adapters. DNS, traffic outside TUN and applications using an explicit proxy may follow different paths.
+
+## Classic client
 
 DigiThrone can bind a sing-box or Xray VLESS proxy uplink to a chosen Windows network interface and send selected applications directly through a chosen interface. Find both controls in **Split Tunneling → Network paths**. **Automatic** keeps the existing Windows default-route behavior.
 
