@@ -1,6 +1,6 @@
 # Physical network paths on Windows
 
-## Pulse 3.0.1
+## Pulse 3.0.2
 
 With Pulse disconnected, open the cable icon in the header or the split settings. The top selector chooses the **proxy uplink**. Leave it on Automatic for WireGuard or other VPN endpoints. A row in the app list chooses a **direct** path for that application, bypassing the proxy. Apps without an override follow the ordinary split and routing policy.
 
@@ -18,6 +18,24 @@ For a repeatable Windows configuration test, run `python ../script/ci/e2e/window
 The checkbox under the executable list is off by default. With at least one enabled app backup, Pulse compares the complete saved plan against available adapters every four seconds. An incomplete plan triggers no switch. Three identical changes trigger reconnection of the same TUN profile. The old engine must exit before a new one can start. Primary return uses the same checks, with a 60-second cooldown after reconnection. A changed plan between checks cancels the switch or attempts recovery. A failed HTTPS check permits one rollback to the original adapter IDs if still available.
 
 All apps may lose their current connections. Windows can send traffic outside the tunnel during reconnection. Do not enable this on a remote-only machine. Switching is disabled with Kill Switch, for non-TUN sessions and when Windows VPN or an external WireGuard tunnel owns the connection. This is adapter failover, not an ISP health monitor. A status check after resume does not automatically redial a stopped VPN.
+
+### DNS on IPv4-only networks
+
+Open Advanced settings and choose the DNS address family while disconnected. Reconnect to apply it. The choice affects generated engine sessions. Pulse leaves Windows adapter bindings and stored route profiles alone.
+
+* **Automatic** considers addresses and gateways on active Ethernet and Wi-Fi adapters at connection time. With only IPv4 available, the direct resolver uses IPv4. Resolution of the outbound host follows the selected uplink. An ordinary proxy with IPv6 disabled on TUN also filters AAAA answers in the managed remote resolver. This last filter is skipped for WireGuard, OpenVPN, IKEv2, MASQUE and custom profiles.
+* **IPv4 only** is useful when a network advertises an IPv6 gateway but cannot deliver IPv6 traffic. It limits the managed resolvers and outbound domain resolution even on a dual-stack network. An IPv6-only service can become unavailable.
+* **Manual** keeps the existing profile behavior. Automatic mode also defers to explicit domain strategies. A custom DNS object takes precedence in all modes.
+
+Automatic selection does not measure ISP health. It cannot change literal destinations, DNS inside applications, or Windows VPN behavior. A virtual VPN default route alone does not establish physical IPv6 connectivity.
+
+### Validation for 3.0.2
+
+* On an isolated Windows 10 guest with two IPv4 gateways, a test DNS server returned both A and AAAA records. An explicit request for A succeeded through both the core listener and TUN. In automatic and IPv4-only modes, requests for AAAA returned NOERROR with zero answers and no matching query at the direct peer. Manual mode forwarded both request types. Each mode also passed an HTTP payload through the test proxy.
+* In Windows Sandbox with no eligible physical gateway, automatic mode kept the profile policy. With DNS over TCP via a local SOCKS test peer, the IPv4-only policy returned IPv4 answers and empty AAAA responses. The stricter assertion of zero upstream AAAA traffic failed on an immediate first A lookup on the local listener. A separate AAAA query for that A lookup's name was observed over IPv4. Its origin is unresolved. Repeated requests and a separate run after a 5-second wait with TUN queried first passed. This setting controls address selection and client-facing answers. It is not a firewall or a guarantee against every auxiliary DNS lookup.
+* In a separate dual-stack run the guest reached an isolated IPv6 TCP endpoint through each adapter and the peer observed both expected source addresses. Two test processes reached distinct IPv4 interfaces, switched to the configured backup after one adapter went down and returned to their original paths when it came back. The availability check used a local HTTP peer in place of the public HTTPS target. No Internet was connected to either virtual adapter. This run preceded the final Raw DNS ordering fix.
+
+* The final build's session logic was tested on two IPv4-only virtual links with the same two processes. One handover attempt reached the backup from both apps but failed before confirming the proxy payload. A repeat checked the primary paths, backup, automatic return and proxy payload at all three stages. The test covered new requests, not uninterrupted streams. Switching remains opt-in and can disrupt active connections.
 
 ### Validation for 3.0.1
 

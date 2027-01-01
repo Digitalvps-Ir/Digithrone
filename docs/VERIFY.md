@@ -1,17 +1,21 @@
 # Windows release verification
 
-## DigiThrone 3.0.1 with Pulse UI
+## DigiThrone 3.0.2 with Pulse UI
 
 Download all three files together. Check the expected build commit and workflow for each file in PowerShell. GitHub provenance does not provide Windows Authenticode signing.
 
 ```powershell
 $repo = 'Digitalvps-Ir/Digithrone'
-$sha = 'c4d2e1ad4ae07900ad8448867391bfafa88102d4'
+$sha = '3ab377559f4645b952ad76d981301e877b1233f1'
 foreach ($file in 'SHA256SUMS','DigiThrone-Pulse-Setup-x64.exe','DigiThrone-Pulse-Windows-x64.zip') {
     gh attestation verify $file --repo $repo --source-digest $sha --source-ref refs/heads/main --signer-workflow "$repo/.github/workflows/pulse-windows.yml"
     if ($LASTEXITCODE) { throw "Verification failed for $file" }
 }
 ```
+
+[Windows 3.0.2 build and tests](https://github.com/Digitalvps-Ir/Digithrone/actions/runs/53109041484) and [release verification](https://github.com/Digitalvps-Ir/Digithrone/actions/runs/53109749410) cover all three assets. After verifying provenance, compare both file hashes with SHA256SUMS.
+
+For [DigiThrone 3.0.1](https://github.com/Digitalvps-Ir/Digithrone/releases/tag/v3.0.1), use its own assets and set `$sha` to `c4d2e1ad4ae07900ad8448867391bfafa88102d4`.
 
 [Windows 3.0.1 build and tests](https://github.com/Digitalvps-Ir/Digithrone/actions/runs/53103574140) and [release verification](https://github.com/Digitalvps-Ir/Digithrone/actions/runs/53104267780) cover the three published artifacts. Check the SHA256SUMS entries against the downloaded files.
 
@@ -26,6 +30,8 @@ For [Pulse 2.7.0 recovery](../backups/windows/pulse-2.7.0), use its own three as
 [Windows test run for 3.0.0](https://github.com/Digitalvps-Ir/Digithrone/actions/runs/53100892859) covers local peers and Windows VPN profile management. Successful profile creation does not establish connectivity to a PPTP or L2TP/IPsec provider. Physical sleep and resume and independent ISP failover still require device testing.
 
 ### When TUF is unreachable
+
+For 3.0.2 the setup SHA-256 is `38554d67139b86ae169954140ad3800b0781f3615d39d039881b763c29d3824b`.
 
 For 3.0.1 the setup SHA-256 is `16bd8db9e0d36fba39888f5ea7a2ba66411c224eb946ed56ff65464336624fcf`. Verify provenance independently of the download.
 

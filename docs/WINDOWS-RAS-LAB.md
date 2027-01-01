@@ -70,3 +70,14 @@ A fresh probe compiled the native RAS source at `c4d2e1ad4ae07900ad8448867391bfa
 * A separate run with 800 MiB guest RAM and a working VirtIO display driver advertised S3. For PPTP and L2TP/IPsec separately the guest accepted standby and QMP confirmed suspended, then running after wake. Each session returned to idle with zero automatic redials. Cleanup succeeded and a fresh connection passed the PPP echo for each protocol. These results establish recovery by reconnecting. Neither session persisted through sleep. They do not establish hardware sleep behavior or uninterrupted remote access.
 
 The release uses the same native implementation behind the Windows VPN panel. The probe exercised the retry-enabled native call, while the Pulse panel uses a user-initiated dial without automatic redial. Physical handover, third-party provider compatibility and hardware power management remain device-specific tests.
+
+## DigiThrone 3.0.2 Windows 10 sleep and recovery
+
+On Windows 10 Pro, the Pulse VPN manager called the packaged native RAS library with a temporary standard-user profile on a private, isolated network. The test explicitly selected one reconnect on wake. For each protocol it required a connected session and an ICMP reply from the private VPN peer before standby. QEMU observed the guest in S3, waited eight seconds and confirmed it was running after wake. Windows returned success from standby. The harness called the manager's suspend and resume methods directly, so the desktop window's power notification delivery was outside this test.
+
+| Protocol | After S3 | Stable network wait | Result |
+| --- | --- | --- | --- |
+| L2TP/IPsec | Old handle invalid | 20 seconds | One redial, connected, PPP peer replied, stop released the session |
+| PPTP | Old handle invalid | 6 seconds | One redial, connected, PPP peer replied, stop released the session |
+
+This option defaults to off. The observed reconnects created new sessions. Applications may lose open connections. A different network needs review. These checks do not establish continuous Internet service, physical laptop sleep, Modern Standby or interoperability with commercial providers.
