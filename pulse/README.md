@@ -4,6 +4,8 @@ DigiThrone owns the engine, connection state, profiles and routing rules. Pulse 
 
 ## Changes in 3.0.3
 
+* The Pulse theme shows a rotatable offline globe, live core traffic and a compact profile list. Country markers use previously recorded profile countries or flag hints. They are approximate and do not identify a verified exit IP. Moving lines represent measured traffic direction, not a geographic route trace. Drag or use the arrow keys to rotate. Home recenters. Reduced motion and the application animation preference are respected.
+
 * Settings now group network paths, routing, DNS, tunnel options and recovery in one searchable window. Search supports Persian labels and technical names. Advanced controls and reset are separate from everyday settings.
 
 * Split Apps now detects overlapping executable names and paths across the two lists, including imported rules. Direct assignments remain independent of Include and Exclude. Startup checks use the proxy even in Include mode.

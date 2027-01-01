@@ -1,0 +1,55 @@
+.Pulse .pulseTop .earthPanel{position:relative;isolation:isolate;padding:0;display:grid;grid-template-columns:minmax(190px,.87fr) minmax(0,1.35fr);direction:rtl;gap:0;overflow:hidden;background:radial-gradient(ellipse at 25% 78%,#0d426065,transparent 64%),var(--panel)}
+.Pulse.light .pulseTop .earthPanel{background:radial-gradient(ellipse at 25% 70%,#d5ebfa,transparent 70%),var(--panel)}
+.earthView{position:relative;grid-column:2;grid-row:1;direction:ltr;min-width:0}
+#planet{width:100%;height:100%;position:absolute;inset:0;display:block;touch-action:none;cursor:grab;outline-offset:-4px}
+#planet:active{cursor:grabbing}
+.earthView .centerMap{position:absolute;left:12px;top:12px;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:50%;width:30px;height:30px;min-height:30px;padding:0}
+.pinLabel{position:absolute;transform:translateX(-50%);font-size:12px;border:1px solid var(--line);background:var(--panel);color:var(--fg);padding:4px 9px;white-space:nowrap;border-radius:7px;pointer-events:none}
+.flowView{display:flex;flex-direction:column;min-width:0;padding:21px 22px 17px 4px;grid-column:1;grid-row:1;justify-content:center;gap:4px}
+.geoTitle{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.place{font-size:19px;font-weight:600;line-height:1.55;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.mapProfile{color:var(--muted);font-size:12px;white-space:nowrap;text-align:right;text-overflow:ellipsis;overflow:hidden;display:block}
+.flowView #speed{margin-top:10px;gap:7px;display:grid;grid-template-columns:1fr 1fr}
+.flowView #speed small{gap:4px;font-size:11px}
+.flowView #speed bdi{font-size:14px;font-variant-numeric:tabular-nums;direction:ltr;text-align:right;white-space:nowrap}
+.flowView #speed bdi span{font-size:10px;font-weight:400;color:var(--muted)}
+.flowView #plot{flex:0 0 36px;min-height:36px;place-items:center start;background:linear-gradient(transparent 96%,var(--line) 96%)}
+.flowView #plot small,.proxyPort{font-size:11px;color:var(--muted)}
+.proxyPort{direction:ltr;text-align:right;min-height:14px;margin-top:3px}
+@media(max-width:1020px){.Pulse .pulseTop .earthPanel{grid-template-columns:177px minmax(0,1fr)}.flowView{padding:15px 14px 12px 2px}.flowView #speed bdi span{display:block}}
+@media(max-width:780px){.Pulse .pulseTop .earthPanel{grid-template-columns:minmax(155px,.84fr) minmax(0,1.3fr);min-height:180px}.flowView{gap:1px}.flowView #plot{min-height:28px;flex-basis:28px}.flowView #speed{margin-top:6px}.place{font-size:16px}.earthView .centerMap{left:8px;top:8px}}
+@media(max-width:440px){.Pulse .pulseTop .earthPanel{grid-template-columns:145px minmax(0,1fr)}.flowView #speed bdi{font-size:12px}.flowView #speed small{font-size:10px}.geoTitle{font-size:11px}.flowView #plot small{font-size:10px}.flowView{padding-inline:10px 0}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media(max-width:830px){
+ .Pulse .list .tableWrap .server{min-width:0;grid-template-columns:minmax(100px,1.6fr) minmax(74px,1fr) 88px repeat(3,minmax(64px,.86fr)) 32px;gap:5px;padding-inline:5px}
+}
+@media(max-width:660px){
+ .Pulse .list .tableWrap .server{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) 32px;grid-template-rows:auto auto;column-gap:5px;row-gap:0;min-height:60px;padding:2px 8px 7px}
+ .Pulse .list .tableWrap .heads{grid-template-rows:auto;min-height:32px;padding:0 8px}
+ .Pulse .server.heads span{display:none}
+ .Pulse .server .name{grid-column:1/3;gap:5px}
+ .Pulse .server .name bdi{max-width:calc(100% - 22px)}
+ .Pulse .server small{display:none}
+ .Pulse .server>bdi{font-size:11.5px}
+ .Pulse .server>bdi:first-of-type{color:var(--muted);font-size:11px}
+ .Pulse .server .icon{grid-column:4;grid-row:1/3}
+ .Pulse .list .title{gap:5px}
+ .Pulse .list .title h2{font-size:14px}
+ .Pulse .list .title .badge{display:none}
+ .Pulse .list #groups{font-size:11px;max-width:94px;padding:0 3px}
+ .Pulse .list .title button.soft{font-size:11px;padding-inline:6px}
+ .Pulse .list .title button.soft svg{display:none}
+ .Pulse .list{padding:12px}
+ .Pulse .quick .controls button{min-height:36px}
+}
+
+@media(max-width:660px){
+ .Pulse .list .title button.icon svg{display:block}
+ .Pulse .list .title button.icon{display:inline-flex;min-width:28px;width:28px}
+ .Pulse .list .title .grow{min-width:0}
+}
+@media(max-width:400px){
+ .Pulse .list .title{gap:3px}
+ .Pulse .list .title h2{font-size:13px}
+ .Pulse .list #groups{max-width:83px}
+}

@@ -18,12 +18,14 @@ function graph(i){
 }
 function plot(){
  if(!$('#speed'))return
- let last=points.at(-1)
- $('#speed').innerHTML=['دانلود','آپلود'].map((l,i)=>'<div><small>'+l+'</small><bdi>'+(last?last[i].toFixed(2)+' Mbps':'—')+'</bdi></div>').join('')
- $('#plot').innerHTML=last?'<svg width="100%" height="100%" viewBox="0 0 500 100" preserveAspectRatio="none">'+graph(0)+graph(1)+'</svg>':'<small>ترافیک پس از اتصال نمایش داده می‌شود</small>'
+ let last=active!==null&&!unhealthy?points.at(-1):null
+ $('#speed').innerHTML=['دانلود','آپلود'].map((l,i)=>'<div><small>'+I(i?'arrow-up':'arrow-down',14)+l+'</small><bdi>'+(last?last[i].toFixed(2)+' <span>Mbps</span>':'—')+'</bdi></div>').join('')
+ $('#plot').innerHTML=last?'<svg width="100%" height="100%" viewBox="0 0 500 100" preserveAspectRatio="none">'+graph(0)+graph(1)+'</svg>':'<small>'+(active===null?'در انتظار اتصال':'در انتظار آمار')+'</small>'
+ Earth.wake()
 }
 let statsPending=false,unhealthy=false
 function render(){
+ Earth.unmount()
  document.body.className='Pulse'+(light?' light':'')
  if(!model||offline){$('#app').innerHTML='<p style="margin:auto">'+(offline?'ارتباط با بخش محلی قطع شد. برنامه را دوباره باز کنید.':'در حال خواندن پروفایل‌ها…')+'</p>';return}
  if(!profiles.length){$('#app').innerHTML='<div style="margin:auto">'+B('new','افزودن پروفایل','primary')+B('vpnList','VPN ویندوز')+B('feeds','اشتراک‌ها')+B('settings','تنظیمات')+'</div>';return}
@@ -34,12 +36,12 @@ function render(){
  <div class="quality">${metrics.map((k,i)=>'<div><small>'+labels[i]+'</small><bdi>'+val(p,k)+'</bdi></div>').join('')}</div>
  <div class="chips">${['local','system','tun'].map((m,i)=>B('mode:'+m,['محلی','پروکسی سیستم','TUN'][i],m===mode?'on':model.blocked&&i?'locked':'')).join('')}</div>
  <div class="controls">${B('connect',I('power')+' '+(busy?'در حال بررسی…':swap?'تغییر سرور':active==null?'اتصال':'قطع اتصال'),'primary connect')}${swap?B('stop','قطع','soft'):''}</div></section>
- <section class="panel plot"><div class="title"><h2>ترافیک</h2><div class="grow"></div><bdi>${port?'127.0.0.1:'+port:'—'}</bdi></div><div id="speed"></div><div id="plot"></div></section></div>
+ ${Earth.markup()}</div>
  <section class="panel list"><div class="title"><h2>پروفایل‌ها</h2>${badge(profiles.length)}${ib('new','plus','افزودن پروفایل')}${ib('inspect:'+p.id,'sliders-horizontal','ویرایش پروفایل انتخاب‌شده')}<select id="groups" aria-label="گروه"><option value="">همهٔ گروه‌ها</option>${[...new Set(profiles.map(p=>p.group))].map(g=>'<option '+(g===groupFilter?'selected':'')+'>'+esc(g)+'</option>').join('')}</select><div class="grow"></div>${B('test',I('gauge')+' تست همه','soft')}</div>
  <div class="search">${I('search')}<input id="query" placeholder="جستجوی پروفایل" value="${esc(search)}"></div>
  <div class="tableWrap"><div class="server heads"><span>نام</span><span>گروه</span><span>پروتکل</span>${labels.map((l,i)=>B('sort:'+i,l+(metrics[i]===sort?(asc===1?' ↑':' ↓'):''))).join('')}<span></span></div><div id="rows">${list()}</div></div></section></article>
  <footer>${attached?'تونل ویندوز فعال می‌ماند · فقط پروکسی محلی DigiThrone قطع می‌شود':isolated?(probeWindows?'آزمون با DNS ویندوز':'آزمون با DoH خارج از تونل'):p.type==='wireguard'?('DNS · '+esc(dnsName(p.id))):'۱۰ درخواست ICMP به میزبان هر پروفایل · جیتر میانگین اختلاف پینگ‌های متوالی است'}<div class="grow"></div><span id="status"></span></footer>`
- plot();tick()
+ Earth.mount();plot();tick()
 }
 function tick(){if($('#timer'))$('#timer').textContent=active==null?'':new Date(Date.now()-start).toISOString().slice(11,19)}
 const captions={test_concurrent:'تست هم‌زمان',url_test_timeout_ms:'مهلت اتصال (ms)',vpn_mtu:'MTU تونل',dns_cache_capacity:'ظرفیت کش DNS',vpn_strict_route:'مسیریابی سخت‌گیرانه',vpn_ipv6:'IPv6 تونل',enable_dns_routing:'مسیریابی DNS',dns_disable_cache:'غیرفعال‌سازی کش DNS',dns_reverse_mapping:'نگاشت معکوس',dns_optimistic:'کش خوش‌بینانه',remote_dns_disable_ipv6:'غیرفعال کردن IPv6 در DNS راه‌دور',direct_dns_disable_ipv6:'غیرفعال کردن IPv6 در DNS مستقیم',enable_tun_routing:'قواعد مسیریابی تونل',vpn_auto_redirect:'هدایت خودکار',split_tunnel_dns:'تفکیک DNS',traffic_graph_smooth:'نمودار هموار',enable_stats:'ثبت آمار',dns_use_hosts:'فایل hosts',disable_private_range_bypass:'غیرفعال کردن استثنای شبکه‌های خصوصی',disable_traffic_aggregation:'توقف تجمیع ترافیک',xray_mux_default_on:'Xray Mux',mux_default_on:'Multiplex',ui_animations:'حرکت رابط'}
@@ -90,6 +92,7 @@ document.onkeydown=e=>{
 document.onclick=e=>{
  let a=e.target.closest('[data-a]')?.dataset.a;if(!a)return
  let [op,n]=a.split(':'),id=Number(n)
+ if(op==='centerMap')return Earth.recenter()
  if(op==='recovery'){
   panel('پشتیبان و بازیابی','<p>نسخهٔ پشتیبان رمزگذاری‌شده شامل پروفایل‌ها، اشتراک‌ها، قوانین و تنظیمات DigiThrone است. بازیابی به همین حساب ویندوز نیاز دارد. اطلاعات ورود VPN ویندوز جداگانه نگهداری می‌شود.</p>'+B('checkpoint',model.hasRestore?'جایگزینی پشتیبان قبلی':'ایجاد پشتیبان','primary')+(model.hasRestore?B('recoverAsk','بازیابی آخرین پشتیبان','soft'):''))
   return
@@ -167,6 +170,7 @@ chrome.webview.addEventListener('message',e=>{
   livePaths=m.paths||[];lostPaths=[]
   if(m.switchFailed)toast('اتصال مجدد انجام نشد. کارت‌ها و وضعیت TUN را بررسی کنید')
   if(m.rebound){
+   busy=false
    const note='مسیر برنامه‌ها بدون راه‌اندازی مجدد TUN تغییر کرد'
    events.unshift(note);toast(note)
   }
@@ -223,7 +227,7 @@ chrome.webview.addEventListener('message',e=>{
  if(m.rates){points.push(m.rates);points=points.slice(-60);plot();return}
  if(m.result){let r=m.result;pending.delete(r.id);let p=profiles.find(p=>p.id===r.id);if(!p)return;Object.assign(p,r);if(r.error)p.check='خطای '+r.error;else if(p.check?.startsWith('خطای '))delete p.check
  if(!sort&&p.id!==picked){let el=document.querySelector('[data-a="pick:'+p.id+'"]')?.parentElement;if(el)el.querySelectorAll(':scope > bdi').forEach((b,i)=>{if(i){b.textContent=val(p,metrics[i-1]);b.classList.toggle('warn',i===3&&p.loss>0)}});return}}
- if('active' in m){busy=false;active=m.active;attached=!!m.attached;isolated=!!m.isolated;port=m.port;if(active!=null&&!isolated){A().check='HTTPS تأیید شد';events.unshift(new Date().toLocaleTimeString()+' · '+A().name+' · '+mode+' · HTTPS ✓')};start=Date.now();previous=null;points=[]}
+ if('active' in m&&!m.rebound){busy=false;active=m.active;attached=!!m.attached;isolated=!!m.isolated;port=m.port;if(active!=null&&!isolated){A().check='HTTPS تأیید شد';events.unshift(new Date().toLocaleTimeString()+' · '+A().name+' · '+mode+' · HTTPS ✓')};start=Date.now();previous=null;points=[]}
  if(m.totals){let now=performance.now();if(previous){points.push(m.totals.map((v,i)=>Math.max(0,v-previous.v[i])*8/1000/Math.max(1,now-previous.t)));points=points.slice(-60)}previous={v:m.totals,t:now};plot();return}
  if('failure' in m){let row=profiles.find(p=>p.id===m.failure)
  if(row){row.check=m.dnsError?(m.handshake?'پاسخ WireGuard · خطای DNS':'خطای DNS'):m.handshake?'پاسخ WireGuard · بدون HTTPS':'HTTPS ناموفق';events.unshift(new Date().toLocaleTimeString()+' · '+row.name+' · '+row.check)}}
@@ -233,4 +237,3 @@ chrome.webview.addEventListener('message',e=>{
  let focus=$('#query')===document.activeElement,pos=$('#query')?.selectionStart,scroll=$('.tableWrap')?.scrollTop;render();if(scroll)$('.tableWrap').scrollTop=scroll;if(focus){$('#query').focus();$('#query').setSelectionRange(pos,pos)}
 })
 setInterval(()=>{tick();if(active!=null&&!busy&&!offline&&!statsPending){statsPending=true;send('stats')}},1000)
-render();send('init')
