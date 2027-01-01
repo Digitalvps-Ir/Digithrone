@@ -135,6 +135,7 @@ func (s *server) Start(ctx context.Context, in *gen.LoadConfigReq) (out *gen.Err
 		stopSidecars()
 		return
 	}
+	watchWireGuard(box)
 	if paths != nil {
 		go paths.Serve(box.Context(), func(tag string) apppaths.Selector {
 			outbound, _ := box.Outbound().Outbound(tag)
