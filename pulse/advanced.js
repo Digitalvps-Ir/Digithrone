@@ -1,24 +1,108 @@
-let pathDraft=[],expertDraft
+let pathDraft=[],expertDraft,routePanel,livePaths=[],lostPaths=[]
+function pathStatus(){
+ panel('مسیرهای این اتصال','<p>قواعد تنظیم‌شده برای TUN · وضعیت کارت‌ها هر چهار ثانیه بررسی می‌شود.</p>'+
+ livePaths.map(r=>'<div class="pathLive"><bdi dir="ltr">'+esc(r.app)+'</bdi><bdi>'+esc(r.name)+'</bdi><small>'+(lostPaths.includes(r.name)?'در دسترس نیست':r.fallback?'پشتیبان':'اصلی')+'</small></div>').join('')+
+ '<p>برای ویرایش یا تغییر مسیر، ابتدا اتصال Pulse را قطع کنید.</p>')
+}
 function splitView(s){
- pathDraft=s.rules.map(r=>({...r}))
- const optionsFor=selected=>options(Object.fromEntries(['',...new Set([...s.interfaces,selected].filter(Boolean))].map(n=>[n,n?(s.interfaces.includes(n)?n:n+' · در دسترس نیست'):'خودکار'])),selected)
- panel('تفکیک برنامه‌ها و اینترنت','<div id="edit" class="network">'+
- '<label>هستهٔ TUN<select id="tunEngine">'+options({'sing-box':'sing-box',zeltun:'ZelTun'},s.engine)+'</select></label>'+
- '<label>اینترنت VPN<select id="uplink">'+optionsFor(s.vpn)+'</select></label>'+
- '<label>حالت تفکیک<select id="splitMode">'+options({off:'خاموش',include:'فقط برنامه‌های فهرست از پروکسی',exclude:'برنامه‌های فهرست مستقیم'},s.mode)+'</select></label>'+
- '<label>یک نام یا مسیر exe در هر سطر<textarea id="splitApps" dir="ltr" placeholder="app.exe">'+esc(s.apps)+'</textarea></label>'+
- '<p>اینترنت مستقیم هر برنامه · فقط sing-box</p><div id="paths"></div>'+B('appendpath','افزودن برنامه','soft')+
- '<p>هنگام فعال بودن TUN اعمال می‌شود. برای حذف محدودیت رابط، حالت خودکار را انتخاب کنید.</p>'+B('savesplit','ذخیره','primary')+'</div>')
- function paint(){
-  $('#paths').innerHTML=pathDraft.map((r,i)=>'<div class="netrow"><input aria-label="برنامه" placeholder="game.exe" value="'+esc(r.app)+'" dir="ltr"><select aria-label="اینترنت">'+optionsFor(r.interface)+'</select>'+ib('droppath:'+i,'x','حذف')+'</div>').join('')
-  $$('#paths .netrow').forEach((el,i)=>{
-   el.querySelector('input').oninput=e=>pathDraft[i].app=e.target.value
-   el.querySelector('select').onchange=e=>pathDraft[i].interface=e.target.value
-   el.querySelector('button').onclick=e=>{e.stopPropagation();pathDraft.splice(i,1);paint()}
-  })
+ pathDraft=s.rules.map(r=>({enabled:true,...r}))
+ let nics=s.adapters||s.interfaces.map(name=>({id:name,name})),results=[],processes=[]
+ panel('مسیر اینترنت برنامه‌ها','<div id="edit" class="network routes">'+
+ '<div class="pathBar"><b>کارت‌های شبکه</b><div class="grow"></div>'+ib('refreshPaths','rotate-ccw','به‌روزرسانی کارت‌ها')+B('testPaths',I('activity')+' تست HTTPS','soft','درخواست مستقیم از هر کارت به Google')+'</div><div id="nics"></div>'+
+ '<div class="pathCols"><label>مسیر خود VPN<select id="uplink"></select></label><label>هستهٔ TUN<select id="tunEngine">'+options({'sing-box':'sing-box',zeltun:'ZelTun'},s.engine)+'</select></label></div>'+
+ '<p>برای WireGuard و سایر تونل‌های VPN، مسیر خود VPN را روی خودکار بگذارید.</p>'+
+ '<div class="pathBar"><b>خروج مستقیم برنامه‌ها</b><div class="grow"></div>'+B('running',I('monitor')+' در حال اجرا','soft')+B('files',I('folder-open')+' فایل EXE','soft')+ib('appendpath','plus','ورود دستی','soft')+'</div>'+
+ '<div id="processBox" hidden><input id="filterExe" dir="ltr" placeholder="Search .exe" aria-label="جستجوی برنامه"><div id="processList"></div></div>'+
+ '<p>ترافیک این برنامه‌ها از پروکسی عبور نمی‌کند. مسیر پشتیبان فقط هنگام شروع TUN و در نبود کارت اصلی انتخاب می‌شود.</p>'+
+ '<div id="paths"></div><details id="advancedSplit" '+(s.mode!=='off'?'open':'')+'><summary>تفکیک سایر برنامه‌ها</summary>'+
+ '<label>حالت تفکیک<select id="splitMode">'+options({off:'قواعد عادی پروفایل',include:'فقط برنامه‌های فهرست از پروکسی',exclude:'برنامه‌های فهرست مستقیم'},s.mode)+'</select></label>'+
+ '<label>هر نام یا مسیر EXE در یک سطر<textarea id="splitApps" dir="ltr" placeholder="app.exe">'+esc(s.apps)+'</textarea></label></details>'+
+ '<p>فقط برای ترافیک دریافتی sing-box TUN. تنظیمات DNS جداگانه است. تست HTTPS مستقیم به Google ارسال می‌شود.</p>'+
+ '<div class="pathBar pathSave"><small id="pathHint" role="status"></small><div class="grow"></div>'+B('savesplit','ذخیره برای اتصال بعدی','primary')+'</div></div>')
+ const el=$('#edit.routes')
+ let choose=(obj,key,empty)=>{
+  let name=obj[key]||'',uid=obj[key+'Id']
+  const match=nics.find(n=>uid?n.id===uid:n.name===name)
+  if(match){obj[key]=name=match.name;obj[key+'Id']=match.id}
+  let selected=match?match.id:name?'missing':''
+  return options(Object.fromEntries([['',empty],...(selected==='missing'?[['missing',name+' · ناموجود']]:[]),...nics.map(n=>[n.id,n.name])]),selected)
  }
- paint()
- $('[data-a="appendpath"]').onclick=e=>{e.stopPropagation();pathDraft.push({app:'',interface:''});paint()}
+ function set(obj,key,val){
+  if(val==='missing')return
+  obj[key]=nics.find(n=>n.id===val)?.name||''
+  obj[key+'Id']=val
+ }
+ function paintNics(){
+  $('#nics').innerHTML=nics.map(n=>{
+   let result=results.find(x=>x.id===n.id&&x.ip===n.ip)
+   return '<div class="nic">'+I(n.kind==='wifi'?'wifi':'ethernet-port',19)+'<bdi>'+esc(n.name)+'</bdi><small dir="ltr">'+(result?(result.ms==null?'بدون پاسخ':result.ms+' ms'):'IPv4')+'</small><span dir="ltr" title="IP و دروازه">'+esc(n.ip)+' → '+esc(n.gateway)+'</span></div>'
+  }).join('')||'<p>کارت دارای IPv4 و دروازه پیدا نشد.</p>'
+  $('#uplink').innerHTML=choose(s,'vpn','خودکار · ویندوز')
+  $('#uplink').onchange=e=>set(s,'vpn',e.target.value)
+ }
+ function paint(){
+  $('#paths').innerHTML=pathDraft.map((r,i)=>'<div class="netrow"><input type="checkbox" aria-label="فعال" '+(r.enabled?'checked':'')+'><input aria-label="برنامه" placeholder="game.exe" value="'+esc(r.app)+'" title="'+esc(r.app)+'" dir="ltr"><select aria-label="کارت اصلی" title="کارت اصلی">'+choose(r,'interface','انتخاب کارت')+'</select><select aria-label="پشتیبان" title="پشتیبان">'+choose(r,'backup','بدون پشتیبان')+'</select>'+ib('droppath:'+i,'x','حذف')+'</div>').join('')||'<div class="pathEmpty">برای افزودن یک یا چند برنامه، فایل یا نام آن‌ها را انتخاب کنید.</div>'
+  $$('#paths .netrow').forEach((row,i)=>{
+   const r=pathDraft[i],inputs=row.querySelectorAll('input'),selects=row.querySelectorAll('select')
+   inputs[0].onchange=e=>r.enabled=e.target.checked
+   inputs[1].oninput=e=>r.app=e.target.value
+   selects[0].onchange=e=>set(r,'interface',e.target.value)
+   selects[1].onchange=e=>set(r,'backup',e.target.value)
+   row.querySelector('button').onclick=e=>{e.stopPropagation();pathDraft.splice(i,1);paint()}
+  })
+  $('#pathHint').textContent=pathDraft.length+' برنامه'
+ }
+ function add(items){
+  for(const app of items){
+   if(pathDraft.length>=128){toast('حداکثر ۱۲۸ برنامه');break}
+   if(app&&pathDraft.some(r=>r.app.toLowerCase()===app.toLowerCase())){toast('برنامه در فهرست وجود دارد');continue}
+   pathDraft.push({app,interface:'',enabled:true})
+  }
+  paint()
+ }
+ function list(){
+  let f=$('#filterExe').value.toLowerCase(),box=$('#processList')
+  box.replaceChildren()
+  for(let name of processes.filter(a=>a.toLowerCase().includes(f))){
+   let b=document.createElement('button');b.textContent=name;b.dir='ltr';b.type='button'
+   b.onclick=()=>{add([name]);b.disabled=true}
+   box.append(b)
+  }
+ }
+ function on(action,fn){el.querySelector('[data-a="'+action+'"]').onclick=e=>{e.stopPropagation();fn(e.currentTarget)}}
+ on('appendpath',()=>{add(['']);$('#paths .netrow:last-child input[dir]')?.focus()})
+ on('files',()=>send('pickExe'))
+ on('running',()=>{if($('#processBox').hidden)send('runningApps');else $('#processBox').hidden=true})
+ on('refreshPaths',()=>change({op:'pathInventory'}))
+ on('testPaths',b=>{if(change({op:'pathInventory',test:true})){b.disabled=true;b.textContent='در حال آزمون…'}})
+ $('#filterExe').oninput=list
+ routePanel={
+  pick:(type,items)=>{
+   if(type==='pickExe')add(items)
+   else{processes=items;$('#processBox').hidden=false;list();$('#filterExe').focus()}
+  },
+  update:m=>{
+   nics=m.pathInventory;results=m.checks||[]
+   let b=el.querySelector('[data-a="testPaths"]');b.disabled=false;b.innerHTML=I('activity')+' تست HTTPS'
+   paintNics();paint()
+  },
+  save:()=>{
+   let mode=$('#splitMode').value,apps=$('#splitApps').value,engine=$('#tunEngine').value
+   let seen=mode==='off'?[]:apps.toLowerCase().split(/\r?\n/).map(a=>a.trim().replaceAll('/','\\')).filter(Boolean)
+   let error=t=>{$('#pathHint').textContent=t;toast(t)}
+   if(mode!=='off'&&!seen.length)return error('فهرست تفکیک خالی است')
+   if(engine!=='sing-box'&&(s.vpn||pathDraft.some(r=>r.enabled)))return error('مسیر اختصاصی به sing-box نیاز دارد')
+   for(const r of pathDraft){
+    let a=r.app.trim().toLowerCase().replaceAll('/','\\')
+    if(!a.endsWith('.exe')||!r.interface)return error('نام EXE و کارت اصلی را مشخص کنید')
+    if(r.backup===r.interface)return error('کارت اصلی و پشتیبان باید متفاوت باشند')
+    if(seen.some(b=>a===b||a.endsWith('\\'+b)||b.endsWith('\\'+a)))return error('برنامه تکراری یا دارای قانون متداخل است')
+    seen.push(a)
+   }
+   change({op:'split',engine,vpn:s.vpn,vpnId:s.vpnId,mode,apps,rules:pathDraft})
+  }
+ }
+ paintNics();paint()
 }
 function expertView(s){
  expertDraft=s.values
@@ -37,9 +121,10 @@ function expertView(s){
  panel('تنظیمات پیشرفته','<div id="edit" class="network"><p>تغییرات هسته در اتصال بعدی محلی کامل، پروکسی سیستم یا TUN اعمال می‌شوند.</p>'+html+B('saveexpert','ذخیرهٔ تغییرات','primary')+'</div>')
 }
 function networkAction(op){
+ if(op==='viewSplit'&&active!=null&&livePaths.length){pathStatus();return true}
  if(op==='viewSplit'||op==='viewExpert'){change({op});return true}
  if(op==='savesplit'){
-  change({op:'split',engine:$('#tunEngine').value,vpn:$('#uplink').value,mode:$('#splitMode').value,apps:$('#splitApps').value,rules:pathDraft})
+  routePanel.save()
   return true
  }
  if(op==='saveexpert'){

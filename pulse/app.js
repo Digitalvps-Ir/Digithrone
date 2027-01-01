@@ -27,7 +27,7 @@ function render(){
  if(!model||offline){$('#app').innerHTML='<p style="margin:auto">'+(offline?'ارتباط با بخش محلی قطع شد. برنامه را دوباره باز کنید.':'در حال خواندن پروفایل‌ها…')+'</p>';return}
  if(!profiles.length){$('#app').innerHTML='<div style="margin:auto">'+B('new','افزودن پروفایل','primary')+B('vpnList','VPN ویندوز')+B('feeds','اشتراک‌ها')+B('settings','تنظیمات')+'</div>';return}
  let p=P(),swap=active!=null&&picked!==active
- $('#app').innerHTML=`<header>${brand()}<i class="sep"></i><strong>Pulse</strong><div class="grow"></div><small>${ras.phase?esc(phases[ras.phase]):model.blocked?'شبکه در حال استفاده':'هستهٔ مستقل'}</small>${ib('vpnList','shield-check','VPN ویندوز · PPTP / L2TP')}${ib('feeds','cloud-download','اشتراک‌ها')}${ib('log','terminal','گزارش اتصال')}${ib('theme',light?'moon':'sun','ظاهر')}${ib('settings','settings','تنظیمات')}</header>
+ $('#app').innerHTML=`<header>${brand()}<i class="sep"></i><strong>Pulse</strong><div class="grow"></div><small>${ras.phase?esc(phases[ras.phase]):model.blocked?'شبکه در حال استفاده':'هستهٔ مستقل'}</small>${ib('viewSplit','cable',lostPaths.length?'مسیر قطع شده':'مسیر اینترنت برنامه‌ها',lostPaths.length?'warn':'')}${ib('vpnList','shield-check','VPN ویندوز · PPTP / L2TP')}${ib('feeds','cloud-download','اشتراک‌ها')}${ib('log','terminal','گزارش اتصال')}${ib('theme',light?'moon':'sun','ظاهر')}${ib('settings','settings','تنظیمات')}</header>
  <article><div class="pulseTop"><section class="quick panel"><div class="live"><em class="${active==null?'off':''}"></em><b>${ras.phase?esc(phases[ras.phase]):active==null?'قطع':swap?'متصل به '+esc(A().name):attached?'محلی · WireGuard ویندوز':isolated?'محلی · فقط WireGuard':mode==='local'||mode==='native'?'پروکسی محلی':mode==='tun'?'TUN فعال':'پروکسی سیستم'}</b><div class="grow"></div><bdi id="timer"></bdi></div>
  <div class="chosenName"><bdi>${esc(p.name)}</bdi><small>${esc(names[p.type]||p.type)}</small>${p.type==='wireguard'?ib('wgtest:'+p.id,'activity','آزمون مسیر WireGuard'):''}${p.check?badge(esc(p.check)):''}</div>
  <div class="quality">${metrics.map((k,i)=>'<div><small>'+labels[i]+'</small><bdi>'+val(p,k)+'</bdi></div>').join('')}</div>
@@ -126,6 +126,24 @@ document.onclick=e=>{
 }
 chrome.webview.addEventListener('message',e=>{
  let m=e.data
+ if(typeof m==='string'){
+  if($('#edit.routes')&&/^(runningApps|pickExe):/.test(m))routePanel.pick(m.split(':')[0],m.slice(m.indexOf(':')+1).split('\n').filter(Boolean))
+  return
+ }
+ if(m.pathInventory){if($('#edit.routes'))routePanel.update(m);return}
+ if(m.missingPath||m.pathLocked||m.pathUnsupported){
+  busy=false;render()
+  return toast(m.pathLocked?'قواعد Raw قفل شده‌اند. یک مسیر قابل ویرایش انتخاب کنید':m.pathUnsupported?'برای این پروفایل مسیر VPN را روی خودکار بگذارید':'کارت در دسترس نیست · '+m.missingPath)
+ }
+ if(m.lostPaths){
+  lostPaths=m.lostPaths
+  let text=lostPaths.length?'کارت قطع شد. مسیرها را بررسی کنید · '+lostPaths.join('، '):'کارت دوباره شناسایی شد. اتصال برنامه را بررسی کنید'
+  events.unshift(text);render();toast(text);return
+ }
+ if('active' in m){
+  livePaths=m.paths||[];lostPaths=[]
+  if(livePaths.some(p=>p.fallback))toast('مسیر پشتیبان انتخاب شد · جزئیات در بخش مسیرها')
+ }
  if(m.vpn)return vpnReceive(m.vpn)
  if(m.fault==='importNative'){busy=false;render();return toast('ورود پروفایل انجام نشد. یک فایل مستقل با اطلاعات کامل انتخاب کنید')}
  if(m.fault==='vpn'){vpnTick=false;return toast('درخواست VPN انجام نشد. وضعیت ویندوز را بررسی کنید')}

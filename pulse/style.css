@@ -43,4 +43,23 @@
 .network .netrow{display:grid;grid-template-columns:1fr 1fr 36px;gap:6px;align-items:center;margin-bottom:6px}
 .network .netrow>*{min-width:0}
 #edit.network textarea{min-height:75px}
+.dialog:has(.routes){width:min(720px,100%)}
+.routes p,.pathEmpty,.routes small,.pathLive small{color:var(--muted);font-size:12px;line-height:1.85}
+.pathBar,.pathLive,.nic{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pathBar{padding-block:6px}
+.pathBar button{min-height:34px;font-size:12px;gap:6px}
+.pathCols,#nics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.nic{background:var(--soft);padding:12px;border-radius:11px;gap:7px;overflow-wrap:anywhere}
+.nic svg{color:var(--blue)}
+.nic small{margin-inline-start:auto}
+.nic span{flex-basis:100%;font:12px Inter;color:var(--muted);text-align:end}
+.pathLive,.pathEmpty{padding:12px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.pathLive bdi:first-child{flex:1}
+#edit.routes .netrow{grid-template-columns:22px 1.45fr 1fr 1fr 34px;padding-block:3px}
+#edit.routes .netrow input[type=checkbox]{accent-color:var(--a);height:16px;width:16px}
+.netrow:has(:not(:checked)[type=checkbox])>select{opacity:.62}
+#processList{display:flex;gap:4px;flex-wrap:wrap;max-height:132px;overflow:auto;padding-block:7px}
+#processList button{background:var(--soft);font:12px Inter;max-width:100%;overflow-wrap:anywhere;padding:7px}
+.pathSave{position:sticky;bottom:0;background:var(--panel);border-top:1px solid var(--line);padding-block:11px}
+@media(max-width:580px){#edit.routes .netrow{grid-template-columns:22px 1fr 1fr 32px}#edit.routes .netrow input[dir]{grid-column:2/4}#edit.routes .netrow button{grid-column:4;grid-row:1}#edit.routes .netrow select:first-of-type{grid-column:2}.pathCols,#nics{grid-template-columns:1fr}.pathBar b{flex-basis:100%}}
 .tools-grid{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}

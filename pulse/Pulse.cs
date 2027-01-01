@@ -14,7 +14,7 @@ class Pulse : Form {
  SetProcessDPIAware();Application.EnableVisualStyles();Application.Run(new Pulse());}
  }
  Pulse(){
- Text="DigiThrone Pulse 2.7.1  |  Stable";
+ Text="DigiThrone Pulse 2.8.0  |  Stable";
  Icon=System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);
  StartPosition=FormStartPosition.CenterScreen;
  var area=Screen.PrimaryScreen.WorkingArea;
@@ -35,6 +35,24 @@ class Pulse : Form {
  core.WebMessageReceived+=(s,e)=>{
  if(e.Source!=home+"#fa" && e.Source!=home)return;
  string msg=e.TryGetWebMessageAsString();
+ if(msg=="pickExe" || msg=="runningApps"){
+ BeginInvoke((Action)(()=>{
+ if(IsDisposed)return;
+ var files=new System.Collections.Generic.SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+ if(msg=="pickExe"){
+ using(var picker=new OpenFileDialog{Filter="Windows applications (*.exe)|*.exe",Multiselect=true,RestoreDirectory=true,CheckFileExists=true}){
+ if(picker.ShowDialog(this)==DialogResult.OK)foreach(var file in picker.FileNames)if(String.Equals(Path.GetExtension(file),".exe",StringComparison.OrdinalIgnoreCase))files.Add(file);
+ }
+ }else{
+ int session=System.Diagnostics.Process.GetCurrentProcess().SessionId;
+ foreach(var proc in System.Diagnostics.Process.GetProcesses())using(proc){
+ try{if(proc.SessionId==session)files.Add(proc.ProcessName+".exe");}catch(System.ComponentModel.Win32Exception){}catch(InvalidOperationException){}
+ }
+ }
+ if(!IsDisposed)core.PostWebMessageAsString(msg+":"+String.Join("\n",files));
+ }));
+ return;
+ }
  if(msg=="init"){
  if(worker!=null)return;
  var info=new System.Diagnostics.ProcessStartInfo(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"PulseBridge.exe"));

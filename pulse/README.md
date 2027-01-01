@@ -1,4 +1,12 @@
-# DigiThrone Pulse for Windows x64 · 2.7.1 Stable
+# DigiThrone Pulse for Windows x64 · 2.8.0 Stable
+
+## Network paths
+
+Open the network icon in the header while disconnected. Select running process names, browse for one or more local executables, or enter an executable name. Set the direct adapter for each app, optionally assign a backup, and connect with sing-box TUN. The VPN uplink is separate. Leave it Automatic for WireGuard and other VPN endpoints. The original Windows routes and adapter metrics remain unchanged by the picker.
+
+* Rules take precedence over ordinary profile routes for matching captured traffic. A direct path bypasses the proxy. System Proxy, local listeners, ZelTun, locked Raw profiles and custom full configs cannot apply these bindings. DNS keeps its normal policy.
+* The saved Windows adapter ID survives DHCP and renames. Backup selection occurs only at TUN startup when the primary adapter lacks a usable address or gateway. A reachable gateway does not prove Internet access. There is no mid-session failover or kill switch. Reconnect manually after a loss warning.
+* Optional HTTPS checks send direct IPv4 requests to Google connectivity endpoints via each eligible adapter using Windows DNS. Times include TCP, TLS and the HTTP response. They are not ICMP latency or proof that a particular application used that path.
 
 Use the per-user installer or extract the complete archive to a new local directory. Run DigiThrone-Pulse.exe on Windows x64 with WebView2 Runtime. This Persian-language desktop package includes Python, the Pulse helpers and the DigiThrone 2.6.1 Windows engine. No separate DigiThrone installation is required.
 

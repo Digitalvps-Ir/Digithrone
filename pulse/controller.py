@@ -47,7 +47,7 @@ def proxy_matches(port):
 
 class NetworkSession:
  def __init__(self,i,mode,db,install,settings):
-  self.i=i;self.mode=mode;self.children=[];self.db=db;self.install=install;self.settings=settings;self.host=None;self.home=None
+  self.i=i;self.mode=mode;self.children=[];self.db=db;self.install=install;self.settings=settings;self.host=None;self.home=None;self.bindings={}
  def start(self):
   if blocked():raise RuntimeError('conflict')
   self.home=Path(tempfile.mkdtemp(dir=root,prefix='session-'))
@@ -59,6 +59,7 @@ class NetworkSession:
   with closing(sqlite3.connect(self.home/'config/throne.db')) as d, d:
    self.db.backup(d)
    vals={k:v for k,v in self.settings.items() if k in switches or k in limits or k in choices}
+   if self.mode=='tun':vals.update(self.bindings)
    if d.execute("select 1 from profiles where id=? and type='wireguard'",(self.i,)).fetchone():
     vals.update(wg.native_overrides(self.settings,self.i))
    vals.update(url_scheme_auto_register='false',file_assoc_auto_register='false',core_dns_in_lan='false',windows_set_admin='false',remember_id=str(self.i))

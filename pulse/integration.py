@@ -75,6 +75,10 @@ with tempfile.TemporaryDirectory() as root:
     try:
         read()
         info=send(op='viewSplit')['splitView']
+        if info['adapters']:
+            n=info['adapters'][0]
+            send(op='split',mode='off',apps='',rules=[dict(app='game.exe',interface=n['name'])],vpn='',engine='sing-box')
+            assert send(op='viewSplit')['splitView']['rules'][0]['interfaceId']==n['id']
         send(op='split',mode='include',apps='app.exe',rules=[],vpn='',engine='sing-box')
         assert send(op='viewSplit')['splitView']['apps']=='app.exe'
         send(op='expert',values=dict(dns_query_timeout='4s'))

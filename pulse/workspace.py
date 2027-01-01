@@ -159,8 +159,8 @@ def change(db,source,q):
         if not db.execute("select 1 from profiles where id=? and type='wireguard'",(i,)).fetchone():raise ValueError()
         state.setdefault('wgResolvers',{})[str(i)]=q['value']
     elif op=='split':
-        import advanced
-        state['split']=advanced.split(q,advanced.interfaces())
+        import uplinks
+        state['split'],state['paths']=uplinks.prepare(q,uplinks.inventory(),state.get('paths'))
     elif op=='expert':
         import advanced
         state.setdefault('expert',{}).update(advanced.validate(q['values']))
@@ -168,7 +168,7 @@ def change(db,source,q):
         import advanced
         state['listener']=advanced.port_check(q['port'])
     elif op=='resetexpert':
-        for name in ('expert','split','listener'):state.pop(name,None)
+        for name in ('expert','split','paths','listener'):state.pop(name,None)
     elif op=='resolver':
         from urllib.parse import urlsplit
         value=q['remote'].strip()

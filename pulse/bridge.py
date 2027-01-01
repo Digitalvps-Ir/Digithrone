@@ -7,7 +7,7 @@ import controller as ctl
 import workspace as ws,base64
 import subscriptions as feeds,defaults,advanced
 import wireguard_runtime as wg
-import winvpn,vault,native_import,native
+import winvpn,vault,native_import,native,uplinks
 original=Path(os.environ['LOCALAPPDATA'])/'Programs'/'DigiThrone'
 install=base/'engine' if (base/'engine/DigiThrone.exe').is_file() else original
 loop='127.0.0.1'
@@ -252,7 +252,12 @@ def main():
       finally:
        if current is not candidate:candidate.close()
       continue
-     if q['op']=='viewSplit':emit(splitView=advanced.current(settings));continue
+     if q['op']=='viewSplit':
+      emit(splitView=uplinks.view(settings,changes.get('paths'),uplinks.inventory()));continue
+     if q['op']=='pathInventory':
+      nics=uplinks.inventory()
+      emit(pathInventory=nics,checks=uplinks.check(nics) if q.get('test') is True else None)
+      continue
      if q['op']=='viewExpert':emit(expertView=advanced.view(settings));continue
      if q['op']=='inspect':
       r=rows[int(q['id'])];o,h,p=ws.target(r['type'],json.loads(r['outbound_json']))
@@ -263,6 +268,7 @@ def main():
       except Exception:emit(fault='feed');continue
      else:
       try:i=ws.change(db,source,q)
+      except uplinks.Unavailable as err:emit(missingPath=str(err));continue
       except OSError:
        if q['op']=='listener':emit(fault='port');continue
        raise
@@ -297,6 +303,22 @@ def main():
       try:advanced.port_check(settings['pulse_port'])
       except OSError:emit(fault='port');continue
      candidate=Session(i) if mode in ('local','reuse') else ctl.NetworkSession(i,mode,db,install,settings)
+     if mode=='tun':
+      nics=uplinks.inventory()
+      try:candidate.bindings,chosen=uplinks.compile_paths(settings,changes.get('paths'),nics)
+      except uplinks.Unavailable as err:emit(missingPath=str(err));continue
+      vpnName=candidate.bindings['vpn_uplink_interface']
+      if vpnName and rows[i]['type'] in ('wireguard','openvpn','ikev2','masque','masque-client'):
+       emit(pathUnsupported=True);continue
+      if vpnName:chosen.append(dict(app='VPN',name=vpnName,fallback=False))
+      routeData=routes.get(int(settings.get('current_route_id') or 0),{})
+      if chosen and routeData.get('is_raw') and routeData.get('prevent_modifications'):
+       emit(pathLocked=True);continue
+      candidate.chosen=chosen
+      names={p['name'] for p in chosen}
+      candidate.identities={(n['name'],n['id']) for n in nics if n['name'] in names}
+      candidate.missing=set()
+      candidate.lastCheck=time.monotonic()
      try:
       if mode=='reuse':candidate.start(reuse=True)
       else:candidate.start()
@@ -307,11 +329,18 @@ def main():
      except Exception:
       candidate.close();emit(failure=i,dnsError=getattr(candidate,'dns_error',False),handshake=getattr(candidate,'handshake',False));continue
      if current:current.close()
-     current=candidate;emit(active=i,port=current.port,attached=bool(getattr(current,'attached','')))
+     current=candidate;emit(active=i,port=current.port,paths=getattr(current,'chosen',[]),attached=bool(getattr(current,'attached','')))
     elif op=='stats' and current:
      if isinstance(current,ctl.NetworkSession):
       if current.host.process.poll() is not None:current.close();current=None;emit(active=None)
-      else:emit(rates=current.rates())
+      else:
+       if getattr(current,'identities',None) and time.monotonic()-current.lastCheck>=4:
+        current.lastCheck=time.monotonic()
+        missing=current.identities-{(n['name'],n['id']) for n in uplinks.inventory()}
+        if missing!=current.missing:
+         current.missing=missing
+         emit(lostPaths=sorted(name for name,_ in missing))
+       emit(rates=current.rates())
      elif rows[current.i]['type']=='wireguard' and ((adapters:=wg.running()) or current.attached) and (not current.attached or wg.match(rows[current.i],adapters)!=current.attached):
       current.close();current=None;emit(active=None,detached=True)
      elif any(p.poll()!=None for p in current.children):
