@@ -1,6 +1,13 @@
-# DigiThrone 3.0.0 for Windows x64 · Pulse UI
+# DigiThrone 3.0.1 for Windows x64 · Pulse UI
 
 Pulse is the interface. Local, System Proxy, TUN and WireGuard diagnostics use the DigiThrone 2.6.1 native engine. The separate PulseCore executable is no longer included. The local transport uses the native headless API. Windows System Proxy and TUN use the native desktop controller. The Windows VPN panel uses Windows RAS.
+
+## Changes in 3.0.1
+
+* The adapter list now checks Windows link state and matches addresses to gateways by IP family. The cable panel displays both families when available. It tracks the adapter ID across renames.
+* Pulse checks the local listener and native mode after wake and during use. A failed check leaves the disconnect control available. A successful check does not measure Internet access.
+* Advanced settings add static DNS mappings, a local resolver address and NTP routing. Editable Raw routes accept destination ports, TCP or UDP, executable names and paths. Group-specific locked Raw routes now block incompatible path assignments.
+* Automatic backup and return are experimental and off by default. Review the network section before enabling this option.
 
 ## Install and upgrade
 
@@ -27,8 +34,11 @@ Select a profile and choose Local, System Proxy or TUN. Local opens a loopback l
 Open the cable icon while disconnected. Select running process names, browse for one or more local executables, or enter an executable name. Assign a direct adapter to each app, optionally assign a backup, then connect with sing-box TUN. A direct path bypasses the proxy. Leave the proxy uplink on Automatic for WireGuard and other VPN endpoints.
 
 * These rules apply to connections captured by sing-box TUN. They do not override DNS policy, explicit application proxies, locked Raw profiles, custom full configs or ZelTun.
-* The saved adapter ID survives DHCP and renames. A backup is selected at connection time when the primary lacks a usable address or gateway. There is no mid-session failover. Internet reachability is separate from gateway presence.
-* Optional HTTPS tests send direct requests to Google through each eligible IPv4 adapter using Windows DNS. Times include connection setup, TLS and HTTP.
+* The saved adapter ID survives DHCP and renames. A backup is selected at connection time when the primary lacks a usable address or gateway. By default Pulse only warns during a session. Internet reachability is separate from gateway presence.
+* Optional HTTPS tests send direct requests to Google through each eligible IPv4 and IPv6 path using Windows DNS. Times include connection setup, TLS and HTTP.
+
+* **Optional live switching** requires an enabled app rule with an explicit backup. Three matching polls (about 12 seconds) trigger a full tunnel reconnect, including when the primary returns. The switch affects all apps. Existing connections may break and traffic may follow Windows routes outside the tunnel during the gap. Leave it off for remote sessions or if any direct traffic is unacceptable. Kill Switch disables this feature. A provider outage with a working gateway does not trigger switching.
+* If the new session fails, Pulse attempts the previous assignment once if all its adapters are still available. Otherwise it reports failure. No third network is selected. Reconnect manually after a failed switch.
 
 ## Verification and build
 

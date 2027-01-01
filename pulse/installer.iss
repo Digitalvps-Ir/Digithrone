@@ -1,9 +1,9 @@
 [Setup]
 AppId=DigitalVPS.DigiThrone.Pulse
 AppName=DigiThrone
-AppVersion=3.0.0
-AppVerName=DigiThrone 3.0.0 · Pulse
-VersionInfoVersion=3.0.0.0
+AppVersion=3.0.1
+AppVerName=DigiThrone 3.0.1 · Pulse
+VersionInfoVersion=3.0.1.0
 AppPublisher=DigitalVPS
 DefaultDirName={localappdata}\Programs\DigiThrone-Pulse\Stable
 PrivilegesRequired=lowest

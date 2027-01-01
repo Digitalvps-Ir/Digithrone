@@ -80,11 +80,13 @@ with tempfile.TemporaryDirectory() as root:
         info=send(op='viewSplit')['splitView']
         if info['adapters']:
             n=info['adapters'][0]
-            send(op='split',mode='off',apps='',rules=[dict(app='game.exe',interface=n['name'])],vpn='',engine='sing-box')
+            send(op='split',mode='off',apps='',rules=[dict(app='game.exe',interface=n['name'])],vpn='',engine='sing-box',autoFailover=True)
+            assert send(op='viewSplit')['splitView']['autoFailover'] is True
             assert send(op='viewSplit')['splitView']['rules'][0]['interfaceId']==n['id']
         send(op='split',mode='include',apps='app.exe',rules=[],vpn='',engine='sing-box')
         assert send(op='viewSplit')['splitView']['apps']=='app.exe'
-        send(op='expert',values=dict(dns_query_timeout='4s'))
+        send(op='expert',values=dict(dns_query_timeout='4s',ntp_outbound='proxy',dns_predefined_rules='::1 local.test'))
+        assert send(op='viewExpert')['expertView']['values']['dns_predefined_rules']=='::1 local.test'
         assert send(op='viewExpert')['expertView']['values']['dns_query_timeout']=='4s'
         assert send(op='listener',port='0')['snapshot']['listener']==0
         assert send(op='checkpoint')['snapshot']['hasRestore']

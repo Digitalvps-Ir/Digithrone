@@ -63,6 +63,16 @@ class TestWorkspace(unittest.TestCase):
   self.assertEqual(rules[1]['outbound'],-2)
   w.change(self.db,self.source,dict(op='unrule',index=0,id=2))
   self.assertFalse(w.read()['rules'])
+ def test_rule_types(self):
+  self.db.executescript('''alter table route_profiles add column raw_route;alter table route_profiles add column is_raw;
+  update route_profiles set is_raw=1,raw_route='{"rules":[]}' where id=2;''')
+  for k,v in [('port','443'),('network','TCP'),('process_name','voice.exe'),('process_path',r'C:\Game\game.exe')]:
+   w.change(self.db,self.source,dict(id=2,op='rule',field=k,value=v,via='direct'))
+  for k,v in [('port','65536'),('network','HTTP'),('process_name','a.bat'),('process_path','game.exe')]:
+   with self.assertRaises(ValueError):w.change(self.db,self.source,dict(id=2,op='rule',field=k,value=v,via='direct'))
+  rules=w.read()['rules']['2']['items']
+  self.assertEqual(rules[-1]['port'],[443])
+  self.assertEqual(rules[-2]['network'],['tcp'])
  def test_wireguard(self):
   k=base64.b64encode(bytes(range(32))).decode()
   data=f'[Interface]\nPrivateKey={k}\nAddress=10.0.0.1/32\n[Peer]\nPublicKey={k}\nEndpoint=example.com:51820\nAllowedIPs=10.0.0.0/8'

@@ -103,6 +103,69 @@ class Session(ctl.NetworkSession):
   except TimeoutError:return 'Timeout'
   except Exception:return 'Failed'
   finally:c.close()
+def start_verified(candidate):
+ if candidate.mode=='reuse':candidate.start(reuse=True)
+ else:candidate.start()
+ if Session.verify(candidate):return
+ if rows[candidate.i]['type']=='wireguard' and Session.probe(candidate,'www.microsoft.com')==200:return
+ if not Session.verify(candidate,'connectivitycheck.gstatic.com'):raise RuntimeError('https')
+
+
+def bind_paths(candidate,nics,bindings,chosen,cooldown=0):
+ candidate.bindings=bindings
+ candidate.chosen=list(chosen)
+ vpn_name=bindings['vpn_uplink_interface']
+ if vpn_name:candidate.chosen.append(dict(app='VPN',name=vpn_name,fallback=False))
+ candidate.monitor=uplinks.PathMonitor(settings,changes.get('paths'),bindings,nics,time.monotonic(),cooldown)
+
+
+def rebind(current,target,vpn):
+ # Recheck the complete assignment before stopping, then again before starting.
+ plan=changes.get('paths')
+ def permitted():
+  return (current.mode=='tun' and current.monitor.enabled and settings.get('kill_switch')!='true'
+          and not vpn.reserved() and not wg.running())
+ if not permitted():return current
+ nics=uplinks.inventory()
+ try:
+  if uplinks.compile_paths(settings,plan,nics)[0]!=target:return current
+ except uplinks.Unavailable:return current
+ if not current.check_mode():return current
+ emit(switching=True)
+ try:
+  current.close()
+  if current.host.process.poll() is None:
+   current.monitor.enabled=False
+   emit(switchIncomplete=True)
+   return current
+  for rollback in (False,True):
+   if not permitted() or ctl.blocked():break
+   nics=uplinks.inventory()
+   if rollback:
+    if not current.monitor.identities.issubset({(n['name'],n['id']) for n in nics}):break
+    bindings=current.bindings
+    chosen=[p for p in current.chosen if p['app']!='VPN']
+   else:
+    try:bindings,chosen=uplinks.compile_paths(settings,plan,nics)
+    except uplinks.Unavailable:continue
+    if bindings!=target:continue
+   candidate=Session(current.i,'tun')
+   bind_paths(candidate,nics,bindings,chosen,60)
+   try:
+    start_verified(candidate)
+   except Exception:
+    candidate.close()
+    if candidate.host and getattr(candidate.host,'process',None) and candidate.host.process.poll() is None:break
+    continue
+   candidate.monitor.until=time.monotonic()+60
+   emit(active=candidate.i,port=candidate.port,paths=candidate.chosen,rebound=True,rollback=rollback)
+   return candidate
+ except Exception:
+  pass
+ emit(active=None,switchFailed=True)
+ return None
+
+
 def main():
  load()
  vpn=winvpn.open_manager()
@@ -227,40 +290,49 @@ def main():
       vpnName=candidate.bindings['vpn_uplink_interface']
       if vpnName and rows[i]['type'] in ('wireguard','openvpn','ikev2','masque','masque-client'):
        emit(pathUnsupported=True);continue
-      if vpnName:chosen.append(dict(app='VPN',name=vpnName,fallback=False))
-      routeData=routes.get(int(settings.get('current_route_id') or 0),{})
+      groupRoute=db.execute('select route_id from groups where id=?',(rows[i]['gid'],)).fetchone()
+      routeId=groupRoute[0] if groupRoute and (groupRoute[0] or 0)>0 else int(settings.get('current_route_id') or 0)
+      routeData=routes.get(routeId,{})
       if chosen and routeData.get('is_raw') and routeData.get('prevent_modifications'):
        emit(pathLocked=True);continue
-      candidate.chosen=chosen
-      names={p['name'] for p in chosen}
-      candidate.identities={(n['name'],n['id']) for n in nics if n['name'] in names}
-      candidate.missing=set()
-      candidate.lastCheck=time.monotonic()
+      bind_paths(candidate,nics,candidate.bindings,chosen)
      try:
-      if mode=='reuse':candidate.start(reuse=True)
-      else:candidate.start()
-      if not Session.verify(candidate):
-       if rows[i]['type']=='wireguard':
-        if Session.probe(candidate,'www.microsoft.com')!=200 and not Session.verify(candidate,'connectivitycheck.gstatic.com'):raise RuntimeError('https')
-       elif not Session.verify(candidate,'connectivitycheck.gstatic.com'):raise RuntimeError('https')
+      start_verified(candidate)
      except Exception:
       candidate.close();emit(failure=i,dnsError=getattr(candidate,'dns_error',False),handshake=getattr(candidate,'handshake',False));continue
      if current:current.close()
      current=candidate;emit(active=i,port=current.port,paths=getattr(current,'chosen',[]),attached=bool(getattr(current,'attached','')))
+    elif op=='resume':
+     if current:
+      current.lastHealth=-100
+      monitor=getattr(current,'monitor',None)
+      if monitor:monitor.target=None;monitor.last=-100
+      emit(unhealthy=not current.check_mode())
+     elif vpn.lib.vpn_phase():emit(vpn=dict(vpn.state(True),tick=True))
     elif op=='stats' and current:
      if rows[current.i]['type']=='wireguard' and ((adapters:=wg.running()) or current.attached) and (not current.attached or wg.match(rows[current.i],adapters)!=current.attached):
       current.close();current=None;emit(active=None,detached=True)
      else:
       if current.host.process.poll() is not None:current.close();current=None;emit(active=None)
       else:
-       if getattr(current,'identities',None) and time.monotonic()-current.lastCheck>=4:
-        current.lastCheck=time.monotonic()
-        missing=current.identities-{(n['name'],n['id']) for n in uplinks.inventory()}
-        if missing!=current.missing:
-         current.missing=missing
-         emit(lostPaths=sorted(name for name,_ in missing))
+       now=time.monotonic()
+       monitor=getattr(current,'monitor',None)
+       if monitor and monitor.identities and now-monitor.last>=4:
+        previous=monitor.missing
+        target=monitor.sample(uplinks.inventory(),now)
+        if monitor.missing!=previous:emit(lostPaths=sorted(name for name,_ in monitor.missing))
+        if target:
+         current=rebind(current,target,vpn)
+         if not current:continue
+       if now-getattr(current,'lastHealth',0)>=12:
+        current.lastHealth=now
+        if not current.check_mode():
+         emit(unhealthy=True)
+         current.lastHealth=now-8
+         continue
+        emit(unhealthy=False)
        emit(rates=current.rates())
-   except Exception:emit(fault=op)
+   except Exception:emit(fault='stats' if op=='resume' else op)
  finally:
   if current:current.close()
   vpn.lib.vpn_shutdown()

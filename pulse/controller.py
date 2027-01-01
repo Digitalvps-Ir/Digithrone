@@ -102,6 +102,15 @@ class NetworkSession:
    except OSError:pass
    time.sleep(.15)
   raise RuntimeError('network not ready')
+ def check_mode(self):
+  status=self.host.api('GET','status')
+  if (status['state']!='running' or status['tun']!=(self.mode=='tun') or
+      status['system_proxy']!=(self.mode=='system') or status['inbound']['port']!=self.port):return False
+  if self.settings.get('kill_switch')=='true' and status.get('kill_switch')!='armed':return False
+  if self.mode=='system' and not proxy_matches(self.port):return False
+  try:
+   with socket.create_connection(('127.0.0.1',self.port),timeout=.5):return True
+  except OSError:return False
  def rates(self):
   data=self.host.api('GET','stats/live')
   return [sum(data[key][d] for key in ('direct','proxy'))*8/1000000 for d in ('down','up')]

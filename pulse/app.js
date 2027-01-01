@@ -22,13 +22,14 @@ function plot(){
  $('#speed').innerHTML=['دانلود','آپلود'].map((l,i)=>'<div><small>'+l+'</small><bdi>'+(last?last[i].toFixed(2)+' Mbps':'—')+'</bdi></div>').join('')
  $('#plot').innerHTML=last?'<svg width="100%" height="100%" viewBox="0 0 500 100" preserveAspectRatio="none">'+graph(0)+graph(1)+'</svg>':'<small>ترافیک پس از اتصال نمایش داده می‌شود</small>'
 }
+let statsPending=false,unhealthy=false
 function render(){
  document.body.className='Pulse'+(light?' light':'')
  if(!model||offline){$('#app').innerHTML='<p style="margin:auto">'+(offline?'ارتباط با بخش محلی قطع شد. برنامه را دوباره باز کنید.':'در حال خواندن پروفایل‌ها…')+'</p>';return}
  if(!profiles.length){$('#app').innerHTML='<div style="margin:auto">'+B('new','افزودن پروفایل','primary')+B('vpnList','VPN ویندوز')+B('feeds','اشتراک‌ها')+B('settings','تنظیمات')+'</div>';return}
  let p=P(),swap=active!=null&&picked!==active
  $('#app').innerHTML=`<header>${brand()}<i class="sep"></i><strong>Pulse</strong><div class="grow"></div><small>${ras.phase?esc(phases[ras.phase]):model.blocked?'شبکه در حال استفاده':'هستهٔ DigiThrone'}</small>${ib('viewSplit','cable',lostPaths.length?'مسیر قطع شده':'مسیر اینترنت برنامه‌ها',lostPaths.length?'warn':'')}${ib('vpnList','shield-check','VPN ویندوز · PPTP / L2TP')}${ib('feeds','cloud-download','اشتراک‌ها')}${ib('log','terminal','گزارش اتصال')}${ib('theme',light?'moon':'sun','ظاهر')}${ib('settings','settings','تنظیمات')}</header>
- <article><div class="pulseTop"><section class="quick panel"><div class="live"><em class="${active==null?'off':''}"></em><b>${ras.phase?esc(phases[ras.phase]):active==null?'قطع':swap?'متصل به '+esc(A().name):attached?'محلی · WireGuard ویندوز':isolated?'محلی · فقط WireGuard':mode==='local'||mode==='native'?'پروکسی محلی':mode==='tun'?'TUN فعال':'پروکسی سیستم'}</b><div class="grow"></div><bdi id="timer"></bdi></div>
+ <article><div class="pulseTop"><section class="quick panel"><div class="live"><em class="${active==null||unhealthy?'off':''}"></em><b>${ras.phase?esc(phases[ras.phase]):active==null?'قطع':unhealthy?'اتصال تأیید نشد':swap?'متصل به '+esc(A().name):attached?'محلی · WireGuard ویندوز':isolated?'محلی · فقط WireGuard':mode==='local'||mode==='native'?'پروکسی محلی':mode==='tun'?'TUN فعال':'پروکسی سیستم'}</b><div class="grow"></div><bdi id="timer"></bdi></div>
  <div class="chosenName"><bdi>${esc(p.name)}</bdi><small>${esc(names[p.type]||p.type)}</small>${p.type==='wireguard'?ib('wgtest:'+p.id,'activity','آزمون مسیر WireGuard'):''}${p.check?badge(esc(p.check)):''}</div>
  <div class="quality">${metrics.map((k,i)=>'<div><small>'+labels[i]+'</small><bdi>'+val(p,k)+'</bdi></div>').join('')}</div>
  <div class="chips">${['local','system','tun'].map((m,i)=>B('mode:'+m,['محلی','پروکسی سیستم','TUN'][i],m===mode?'on':model.blocked&&i?'locked':'')).join('')}</div>
@@ -137,6 +138,15 @@ chrome.webview.addEventListener('message',e=>{
   if($('#edit.routes')&&/^(runningApps|pickExe):/.test(m))routePanel.pick(m.split(':')[0],m.slice(m.indexOf(':')+1).split('\n').filter(Boolean))
   return
  }
+ if(m.switchIncomplete){busy=false;statsPending=false;render();return toast('توقف هسته تأیید نشد. جابه‌جایی خودکار متوقف شد')}
+ if(m.switching){busy=true;unhealthy=true;render();return toast('در حال تغییر مسیر و اتصال مجدد TUN')}
+ if(m.rates||'active' in m||m.fault==='stats'||m.unhealthy)statsPending=false
+ if('unhealthy' in m||m.fault==='stats'){
+  let changed=unhealthy
+  unhealthy=m.unhealthy!==false
+  if(changed!==unhealthy){render();toast(unhealthy?'وضعیت هسته، پورت یا حالت اتصال تأیید نشد':'اتصال هسته دوباره تأیید شد')}
+  if(!m.fault)return
+ }
  if(m.pathInventory){if($('#edit.routes'))routePanel.update(m);return}
  if(m.missingPath||m.pathLocked||m.pathUnsupported){
   busy=false;render()
@@ -148,8 +158,14 @@ chrome.webview.addEventListener('message',e=>{
   events.unshift(text);render();toast(text);return
  }
  if('active' in m){
+  unhealthy=false
   livePaths=m.paths||[];lostPaths=[]
-  if(livePaths.some(p=>p.fallback))toast('مسیر پشتیبان انتخاب شد · جزئیات در بخش مسیرها')
+  if(m.switchFailed)toast('اتصال مجدد انجام نشد. کارت‌ها و وضعیت TUN را بررسی کنید')
+  if(m.rebound){
+   const note=m.rollback?'مسیر قبلی بازیابی شد':'اتصال TUN با مسیر جدید تأیید شد'
+   events.unshift(note);toast(note)
+  }
+  if(!m.rebound&&livePaths.some(p=>p.fallback))toast('مسیر پشتیبان انتخاب شد · جزئیات در بخش مسیرها')
  }
  if(m.vpn)return vpnReceive(m.vpn)
  if(m.fault==='importNative'){busy=false;render();return toast('ورود پروفایل انجام نشد. یک فایل مستقل با اطلاعات کامل انتخاب کنید')}
@@ -211,5 +227,5 @@ chrome.webview.addEventListener('message',e=>{
  if(m.offline)offline=true
  let focus=$('#query')===document.activeElement,pos=$('#query')?.selectionStart,scroll=$('.tableWrap')?.scrollTop;render();if(scroll)$('.tableWrap').scrollTop=scroll;if(focus){$('#query').focus();$('#query').setSelectionRange(pos,pos)}
 })
-setInterval(()=>{tick();if(active!=null&&!busy&&!offline)send('stats')},1000)
+setInterval(()=>{tick();if(active!=null&&!busy&&!offline&&!statsPending){statsPending=true;send('stats')}},1000)
 render();send('init')

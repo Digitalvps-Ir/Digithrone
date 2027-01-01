@@ -8,51 +8,81 @@ class Unavailable(ValueError):
     pass
 
 
+# Prefixes of the Windows IP Helper structures through FirstGatewayAddress.
+class Address(C.Structure):
+    pass
+Address._fields_=[('header',C.c_uint64),('next',C.POINTER(Address)),
+                  ('addr',C.c_void_p),('length',C.c_int)]
+class Adapter(C.Structure):
+    pass
+U=C.c_uint32
+Adapter._fields_=[('length',U),('index',U),('next',C.POINTER(Adapter)),
+    ('uid',C.c_char_p),('addresses',C.POINTER(Address)),('unused',C.c_void_p*5),
+    ('name',C.c_wchar_p),('mac',C.c_ubyte*8),('maclen',U),('flags',U),
+    ('mtu',U),('kind',U),('oper',U),('index6',U),('zones',U*16),
+    ('prefix',C.c_void_p),('tx',C.c_uint64),('rx',C.c_uint64),
+    ('wins',C.c_void_p),('gateways',C.POINTER(Address))]
+
+
+def addresses(ptr,gateway=False):
+    result={}
+    while ptr:
+        entry=ptr.contents
+        ptr=entry.next
+        if not entry.addr or entry.length<16:continue
+        family=C.c_ushort.from_address(entry.addr).value
+        if family==socket.AF_INET:raw=C.string_at(entry.addr+4,4)
+        elif family==socket.AF_INET6 and entry.length>=28:raw=C.string_at(entry.addr+8,16)
+        else:continue
+        a=ipaddress.ip_address(raw)
+        if a.is_unspecified or a.is_loopback or a.is_multicast or str(a)=='255.255.255.255':continue
+        if a.is_link_local and not (gateway and a.version==6):continue
+        result.setdefault(a.version,str(a))
+    return result
+
+
 def inventory():
-    api=C.windll.iphlpapi
-    size=C.c_ulong(16384)
+    size=U(16384)
     for _ in range(3):
         buf=C.create_string_buffer(size.value)
-        code=api.GetAdaptersInfo(buf,C.byref(size))
+        code=C.windll.iphlpapi.GetAdaptersAddresses(socket.AF_UNSPEC,0x8e,None,buf,C.byref(size))
         if code!=111:break
-    if code:return []
-    cur=C.cast(buf,C.POINTER(advanced.Adapter))
+    if code:raise OSError(code,'adapter inventory')
+    cur=C.cast(buf,C.POINTER(Adapter))
     result=[]
     while cur:
         nic=cur.contents
         cur=nic.next
-        if nic.kind not in (6,71):continue
-        luid=C.c_uint64()
-        alias=C.create_unicode_buffer(257)
-        if api.ConvertInterfaceIndexToLuid(nic.index,C.byref(luid)):continue
-        if api.ConvertInterfaceLuidToAlias(C.byref(luid),alias,len(alias)):continue
-        def usable(node):
-            while node:
-                try:
-                    a=ipaddress.IPv4Address(node.addr.decode('ascii'))
-                    if not (a.is_loopback or a.is_link_local or a.is_multicast or a.is_unspecified or int(a)==0xffffffff):
-                        return str(a)
-                except ValueError:pass
-                node=C.cast(node.next,C.POINTER(advanced.Addr)).contents if node.next else None
-            return ''
-        ip,gw=usable(nic.ip),usable(nic.gateway)
-        if ip and gw:
-            result.append(dict(name=alias.value,id=nic.name.decode('ascii').lower(),index=nic.index,
-                               kind='wifi' if nic.kind==71 else 'lan',ip=ip,gateway=gw))
+        if nic.kind not in (6,71) or nic.oper!=1 or not nic.name or not nic.uid:continue
+        ips=addresses(nic.addresses)
+        gateways=addresses(nic.gateways,True)
+        routes=[dict(family=v,ip=ips[v],gateway=gateways[v],index=index)
+                for v,index in ((4,nic.index),(6,nic.index6)) if index and v in ips and v in gateways]
+        if routes:
+            result.append(dict(name=nic.name,id=nic.uid.decode('ascii').lower(),routes=routes,
+                               kind='wifi' if nic.kind==71 else 'lan',**routes[0]))
     return sorted(result,key=lambda v:v['name'].casefold())
+
+
+def bind_socket(sock,n):
+    if n.get('family')==6:
+        sock.setsockopt(socket.IPPROTO_IPV6,31,n['index'])
+    else:
+        sock.setsockopt(socket.IPPROTO_IP,31,socket.htonl(n['index']))
+    sock.bind((n['ip'],0))
 
 
 def probe(n):
     # Direct, explicitly requested, fixed destinations. No profile or OS proxy.
     for host in ('www.gstatic.com','connectivitycheck.gstatic.com'):
         try:
-            addr=socket.gethostbyname(host)
+            family=socket.AF_INET6 if n.get('family')==6 else socket.AF_INET
+            addr=socket.getaddrinfo(host,443,family,socket.SOCK_STREAM)[0][4]
             t=time.monotonic()
-            with socket.socket(socket.AF_INET,socket.SOCK_STREAM) as sock:
+            with socket.socket(family,socket.SOCK_STREAM) as sock:
                 sock.settimeout(3)
-                sock.setsockopt(socket.IPPROTO_IP,31,socket.htonl(n['index']))
-                sock.bind((n['ip'],0))
-                sock.connect((addr,443))
+                bind_socket(sock,n)
+                sock.connect(addr)
                 with ssl.create_default_context().wrap_socket(sock,server_hostname=host) as tls:
                     tls.sendall(f'GET /generate_204 HTTP/1.1\r\nHost: {host}\r\nConnection: close\r\n\r\n'.encode())
                     with http.client.HTTPResponse(tls) as res:
@@ -65,7 +95,7 @@ def probe(n):
 
 def check(nics):
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
-        return list(pool.map(probe,nics))
+        return list(pool.map(probe,[dict(route,id=n['id']) for n in nics for route in n.get('routes',[n])]))
 
 
 def resolve(rule,key,nics):
@@ -78,7 +108,7 @@ def resolve(rule,key,nics):
 
 
 def view(settings,plan,nics):
-    data=advanced.current(settings)
+    data=advanced.current(settings,[])
     if plan:
         data.update(plan)
     for r,key in [(data,'vpn')]+[(r,k) for r in data['rules'] for k in ('interface','backup')]:
@@ -104,7 +134,9 @@ def overlaps(a,b):
 
 def prepare(q,nics,previous=None):
     # Only resolve identities from local inventory. Never trust caller supplied aliases.
-    plan={'vpn':'','rules':[]}
+    auto=q.get('autoFailover',False)
+    if type(auto) is not bool:raise ValueError()
+    plan={'vpn':'','rules':[],'autoFailover':auto}
     def remember(obj,key,target):
         if not obj.get(key):return
         name=resolve(obj,key,nics)
@@ -157,3 +189,50 @@ def compile_paths(settings,plan,nics):
         rows.append(json.dumps(dict(app=rule['app'],interface=name)))
         used.append(dict(app=rule['app'],name=name,fallback=fallback))
     return dict(vpn_uplink_interface=vpn,app_uplink_rules=json.dumps(rows)),used
+
+class PathMonitor:
+    """Require repeated, identical observations. Never invent an adapter."""
+    def __init__(self, settings, plan, bindings, nics, now, cooldown=0):
+        self.settings=settings
+        self.plan=plan
+        self.bindings=bindings
+        self.last=now
+        self.until=now+cooldown
+        self.target=None
+        self.count=0
+        self.missing=set()
+        self.identities=self.used(bindings,nics)
+        self.enabled=bool(plan and plan.get('autoFailover') is True
+                          and settings.get('kill_switch')!='true'
+                          and settings.get('tun_engine','sing-box')=='sing-box'
+                          and any(r.get('enabled',True) and r.get('backupId') for r in plan['rules']))
+
+    @staticmethod
+    def used(bindings,nics):
+        names={json.loads(r)['interface'] for r in json.loads(bindings['app_uplink_rules'])}
+        names.add(bindings['vpn_uplink_interface'])
+        return {(n['name'],n['id']) for n in nics if n['name'] in names}
+
+    def sample(self,nics,now):
+        if now-self.last<4:return
+        gap=now-self.last
+        self.last=now
+        self.missing=self.identities-{(n['name'],n['id']) for n in nics}
+        if gap>15:self.target=None
+        if not self.enabled or now<self.until:return
+        try:
+            bindings,_=compile_paths(self.settings,self.plan,nics)
+        except Unavailable:
+            self.target=None
+            return
+        if bindings==self.bindings:
+            self.target=None
+            return
+        if bindings!=self.target:
+            self.target=bindings
+            self.count=0
+        self.count+=1
+        if self.count>=3:
+            self.target=None
+            self.until=now+60
+            return bindings

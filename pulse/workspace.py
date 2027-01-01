@@ -196,7 +196,15 @@ def change(db,source,q):
             field=q['field']
             value=q['value'].strip()
             if field=='ip_cidr':value=str(ipaddress.ip_network(value,strict=True))
-            elif field in ('domain','domain_suffix'):value=host(value.lstrip('.'))
+            elif field in ('domain','domain_suffix'):value=host(value.lstrip('.')).lower()
+            elif field=='port':value=number(value)
+            elif field=='network':
+                value=value.lower()
+                if value not in ('tcp','udp'):raise ValueError()
+            elif field in ('process_name','process_path'):
+                import uplinks
+                value=uplinks.normalize(value)
+                if ('\\' in value)!=(field=='process_path'):raise ValueError()
             else:raise ValueError()
             rule={'action':'route',field:[value],'outbound':{'proxy':-1,'direct':-2}[q['via']]}
             if rule in spec['items'] or len(spec['items'])>=128:raise ValueError()

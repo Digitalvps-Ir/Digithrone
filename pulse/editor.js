@@ -68,8 +68,8 @@ function editorAction(op,id){
  }
  if(op==='rules'){
   let items=model.customRules?.[id]||[]
-  let listing=items.map((r,i)=>'<div class="pref"><bdi>'+esc(r.domain?.[0]??r.domain_suffix?.[0]??r.ip_cidr?.[0])+'</bdi> '+(r.outbound===-2?'مستقیم':'پروکسی')+B('unrule:'+i,'حذف')+'</div>').join('')
-  panel('قواعد اختصاصی Pulse','<p>قواعد جدید پس از تشخیص ترافیک و پیش از قواعد اولیه بررسی می‌شوند. آخرین قاعده اولویت دارد.</p><div id="edit" data-route="'+id+'"><label>نوع<select id="field"><option value="domain_suffix">دامنه و زیردامنه‌ها</option><option value="domain">دامنهٔ دقیق</option><option value="ip_cidr">IP / CIDR</option></select></label><label>مقصد<input id="destination" dir="ltr" maxlength="253"></label><label>مسیر<select id="via"><option value="proxy">پروکسی</option><option value="direct">مستقیم</option></select></label>'+B('rule:'+id,'افزودن قاعده','primary')+listing+'</div>')
+  let listing=items.map((r,i)=>'<div class="pref"><bdi>'+esc(r.domain?.[0]??r.domain_suffix?.[0]??r.ip_cidr?.[0]??r.process_name?.[0]??r.process_path?.[0]??r.network?.[0]??('Port '+r.port?.[0]))+'</bdi> '+(r.outbound===-2?'مستقیم':'پروکسی')+B('unrule:'+i,'حذف')+'</div>').join('')
+  panel('قواعد اختصاصی Pulse','<p>قواعد جدید پس از تشخیص ترافیک و پیش از قواعد اولیه بررسی می‌شوند. آخرین قاعده اولویت دارد.</p><div id="edit" data-route="'+id+'"><label>نوع<select id="field"><option value="domain_suffix">دامنه و زیردامنه‌ها</option><option value="domain">دامنهٔ دقیق</option><option value="ip_cidr">IP / CIDR</option><option value="port">پورت مقصد</option><option value="network">TCP یا UDP</option><option value="process_name">نام فایل EXE</option><option value="process_path">مسیر کامل EXE</option></select></label><label>مقصد<input id="destination" dir="ltr" maxlength="1024"></label><label>مسیر<select id="via"><option value="proxy">پروکسی</option><option value="direct">مستقیم</option></select></label>'+B('rule:'+id,'افزودن قاعده','primary')+listing+'</div>')
   return true
  }
  if(op==='rule'){change({op,id,field:$('#field').value,value:$('#destination').value,via:$('#via').value});return true}

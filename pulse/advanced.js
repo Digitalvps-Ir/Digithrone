@@ -13,7 +13,9 @@ function splitView(s){
  '<p>برای WireGuard و سایر تونل‌های VPN، مسیر خود VPN را روی خودکار بگذارید.</p>'+
  '<div class="pathBar"><b>خروج مستقیم برنامه‌ها</b><div class="grow"></div>'+B('running',I('monitor')+' در حال اجرا','soft')+B('files',I('folder-open')+' فایل EXE','soft')+ib('appendpath','plus','ورود دستی','soft')+'</div>'+
  '<div id="processBox" hidden><input id="filterExe" dir="ltr" placeholder="Search .exe" aria-label="جستجوی برنامه"><div id="processList"></div></div>'+
- '<p>ترافیک این برنامه‌ها از پروکسی عبور نمی‌کند. مسیر پشتیبان فقط هنگام شروع TUN و در نبود کارت اصلی انتخاب می‌شود.</p>'+
+ '<p>ترافیک این برنامه‌ها از پروکسی عبور نمی‌کند. در شروع TUN اگر کارت اصلی در دسترس نباشد، پشتیبان انتخاب می‌شود.</p>'+
+ '<label class="failover"><input type="checkbox" id="autoFailover" '+(s.autoFailover?'checked':'')+'>جابه‌جایی خودکار و بازگشت به کارت اصلی</label>'+
+ '<p>پس از سه بررسی متوالی، TUN با همان پروفایل دوباره متصل می‌شود. وقفه و عبور موقت ترافیک از مسیر ویندوز ممکن است. نیازمند کارت پشتیبان است و با Kill Switch اجرا نمی‌شود. فقط وضعیت کارت و دروازه بررسی می‌شود.</p>'+
  '<div id="paths"></div><details id="advancedSplit" '+(s.mode!=='off'?'open':'')+'><summary>تفکیک سایر برنامه‌ها</summary>'+
  '<label>حالت تفکیک<select id="splitMode">'+options({off:'قواعد عادی پروفایل',include:'فقط برنامه‌های فهرست از پروکسی',exclude:'برنامه‌های فهرست مستقیم'},s.mode)+'</select></label>'+
  '<label>هر نام یا مسیر EXE در یک سطر<textarea id="splitApps" dir="ltr" placeholder="app.exe">'+esc(s.apps)+'</textarea></label></details>'+
@@ -34,9 +36,11 @@ function splitView(s){
  }
  function paintNics(){
   $('#nics').innerHTML=nics.map(n=>{
-   let result=results.find(x=>x.id===n.id&&x.ip===n.ip)
-   return '<div class="nic">'+I(n.kind==='wifi'?'wifi':'ethernet-port',19)+'<bdi>'+esc(n.name)+'</bdi><small dir="ltr">'+(result?(result.ms==null?'بدون پاسخ':result.ms+' ms'):'IPv4')+'</small><span dir="ltr" title="IP و دروازه">'+esc(n.ip)+' → '+esc(n.gateway)+'</span></div>'
-  }).join('')||'<p>کارت دارای IPv4 و دروازه پیدا نشد.</p>'
+   return '<div class="nic">'+I(n.kind==='wifi'?'wifi':'ethernet-port',19)+'<bdi>'+esc(n.name)+'</bdi>'+(n.routes||[n]).map(r=>{
+    const result=results.find(x=>x.id===n.id&&x.ip===r.ip)
+    return '<span dir="ltr">IPv'+(r.family||4)+(result?' · '+(result.ms==null?'بدون پاسخ':result.ms+' ms'):'')+'<br>'+esc(r.ip)+' → '+esc(r.gateway)+'</span>'
+   }).join('')+'</div>'
+  }).join('')||'<p>کارت فعال دارای آدرس و دروازه پیدا نشد.</p>'
   $('#uplink').innerHTML=choose(s,'vpn','خودکار · ویندوز')
   $('#uplink').onchange=e=>set(s,'vpn',e.target.value)
  }
@@ -99,21 +103,21 @@ function splitView(s){
     if(seen.some(b=>a===b||a.endsWith('\\'+b)||b.endsWith('\\'+a)))return error('برنامه تکراری یا دارای قانون متداخل است')
     seen.push(a)
    }
-   change({op:'split',engine,vpn:s.vpn,vpnId:s.vpnId,mode,apps,rules:pathDraft})
+   change({op:'split',engine,autoFailover:$('#autoFailover').checked,vpn:s.vpn,vpnId:s.vpnId,mode,apps,rules:pathDraft})
   }
  }
  paintNics();paint()
 }
 function expertView(s){
  expertDraft=s.values
- const names={domain_strategy:'ترتیب انتخاب IP در DNS',outbound_domain_strategy:'انتخاب IP خروجی',dns_query_timeout:'مهلت DNS',dns_optimistic_timeout:'مهلت کش خوش‌بینانه',vpn_tun_ipv4_cidr:'آدرس IPv4 تونل',vpn_tun_ipv6_cidr:'آدرس IPv6 تونل',vpn_private_ranges:'محدوده‌های خصوصی، هر سطر یک CIDR',ntp_interval:'دورهٔ همگام‌سازی',ntp_server_address:'سرور زمان',mux_mode:'حالت Mux',xray_mux_xudp_proxy_udp443:'UDP 443 در XUDP',fragment_size:'اندازهٔ قطعات',fragment_sleep:'فاصلهٔ ارسال قطعات'}
+ const names={ntp_outbound:'مسیر همگام‌سازی زمان',core_box_underlying_dns:'DNS پایه · آدرس IP یا local',dns_predefined_rules:'نگاشت DNS · در هر سطر IP و نام‌های دامنه',domain_strategy:'ترتیب انتخاب IP در DNS',outbound_domain_strategy:'انتخاب IP خروجی',dns_query_timeout:'مهلت DNS',dns_optimistic_timeout:'مهلت کش خوش‌بینانه',vpn_tun_ipv4_cidr:'آدرس IPv4 تونل',vpn_tun_ipv6_cidr:'آدرس IPv6 تونل',vpn_private_ranges:'محدوده‌های خصوصی، هر سطر یک CIDR',ntp_interval:'دورهٔ همگام‌سازی',ntp_server_address:'سرور زمان',mux_mode:'حالت Mux',xray_mux_xudp_proxy_udp443:'UDP 443 در XUDP',fragment_size:'اندازهٔ قطعات',fragment_sleep:'فاصلهٔ ارسال قطعات'}
  let html=''
- for(let [label,pattern] of [['DNS و زمان',/dns_|strategy|ntp_/],['شبکهٔ خصوصی و TUN',/^vpn_/],['QUIC و HTTP/2',/^h2_|quic_/],['Mux و انتقال',/mux_|fragment_/]]){
+ for(let [label,pattern] of [['DNS و زمان',/dns_|_dns$|strategy|ntp_/],['شبکهٔ خصوصی و TUN',/^vpn_/],['QUIC و HTTP/2',/^h2_|quic_/],['Mux و انتقال',/mux_|fragment_/]]){
   html+='<details><summary>'+label+'</summary>'
   for(let [k,v] of Object.entries(s.values)){
    if(!pattern.test(k))continue
    const range=s.numbers[k],items=s.choices[k],id=' data-advanced="'+esc(k)+'" dir="ltr"'
-   let input=items?'<select'+id+'>'+options(Object.fromEntries([...new Set([v,...items])].map(a=>[a,a||'پیش‌فرض'])),v)+'</select>':k==='vpn_private_ranges'?'<textarea'+id+'>'+esc(v)+'</textarea>':'<input'+id+' value="'+esc(v)+'" '+(range?'type="number" min="'+range[0]+'" max="'+range[1]+'"':/timeout|period|interval/.test(k)?'placeholder="5s"':'')+'>'
+   let input=items?'<select'+id+'>'+options(Object.fromEntries([...new Set([v,...items])].map(a=>[a,a||'پیش‌فرض'])),v)+'</select>':['vpn_private_ranges','dns_predefined_rules'].includes(k)?'<textarea'+id+'>'+esc(v)+'</textarea>':'<input'+id+' value="'+esc(v)+'" '+(range?'type="number" min="'+range[0]+'" max="'+range[1]+'"':/timeout|period|interval/.test(k)?'placeholder="5s"':'')+'>'
    html+='<label>'+esc(names[k]||k.replaceAll('_',' '))+input+'</label>'
   }
   html+='</details>'

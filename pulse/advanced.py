@@ -16,24 +16,8 @@ Adapter._fields_=[('next',C.POINTER(Adapter)),('combo',C.c_uint),('name',C.c_cha
                   ('cur',C.c_void_p),('ip',Addr),('gateway',Addr)]
 
 def interfaces():
-    # Match the native IPv4 Ethernet / WLAN requirement. The core rechecks at start.
-    size=C.c_ulong()
-    api=C.windll.iphlpapi
-    if api.GetAdaptersInfo(None,C.byref(size))!=111:return []
-    buf=C.create_string_buffer(size.value)
-    if api.GetAdaptersInfo(buf,C.byref(size)):return []
-    cur=C.cast(buf,C.POINTER(Adapter))
-    result=[]
-    while cur:
-        nic=cur.contents
-        if nic.kind in (6,71) and nic.gateway.addr not in (b'',b'0.0.0.0') and nic.ip.addr not in (b'',b'0.0.0.0'):
-            luid=C.c_uint64()
-            alias=C.create_unicode_buffer(257)
-            if (not api.ConvertInterfaceIndexToLuid(nic.index,C.byref(luid)) and
-                not api.ConvertInterfaceLuidToAlias(C.byref(luid),alias,len(alias))):
-                result.append(alias.value)
-        cur=nic.next
-    return sorted(set(result))
+    import uplinks
+    return [n['name'] for n in uplinks.inventory()]
 
 def app_name(v):
     v=v.strip()
@@ -61,13 +45,14 @@ def split(q,active):
     return dict(split_tunnel_apps=json.dumps(apps),split_tunnel_mode=mode,
                 vpn_uplink_interface=vpn,app_uplink_rules=json.dumps(rules),tun_engine=engine)
 
-def current(settings):
+def current(settings,names=None):
     return dict(mode=settings.get('split_tunnel_mode','off'),engine=settings.get('tun_engine','sing-box'),
-                vpn=settings.get('vpn_uplink_interface',''),interfaces=interfaces(),
+                vpn=settings.get('vpn_uplink_interface',''),interfaces=interfaces() if names is None else names,
                 apps='\n'.join(json.loads(settings.get('split_tunnel_apps') or '[]')),
                 rules=[json.loads(r) for r in json.loads(settings.get('app_uplink_rules') or '[]')])
 
-choices={'domain_strategy':['','prefer_ipv4','prefer_ipv6','ipv4_only','ipv6_only'],
+choices={'ntp_outbound':['direct','proxy'],
+         'domain_strategy':['','prefer_ipv4','prefer_ipv6','ipv4_only','ipv6_only'],
          'outbound_domain_strategy':['','prefer_ipv4','prefer_ipv6','ipv4_only','ipv6_only'],
          'xray_mux_xudp_proxy_udp443':['reject','allow','skip'],
          'mux_mode':['max_streams','max_connections']}
@@ -76,7 +61,7 @@ numbers={
          'h2_max_concurrent_streams':(0,65535),'quic_initial_packet_size':(0,65527),
          'mux_brutal_up_mbps':(0,100000),'mux_brutal_down_mbps':(0,100000),
          'xray_mux_xudp_concurrency':(0,1024)}
-fields=['h2_idle_timeout','h2_keep_alive_period','dns_query_timeout','dns_optimistic_timeout','ntp_interval','ntp_server_address',
+fields=['dns_predefined_rules','core_box_underlying_dns','h2_idle_timeout','h2_keep_alive_period','dns_query_timeout','dns_optimistic_timeout','ntp_interval','ntp_server_address',
         'vpn_tun_ipv4_cidr','vpn_tun_ipv6_cidr','vpn_private_ranges','fragment_size','fragment_sleep']
 def validate(values):
     out={}
@@ -88,11 +73,26 @@ def validate(values):
         elif k in numbers:
             a,b=numbers[k]
             if v and (not v.isdecimal() or not a<=int(v)<=b):raise ValueError()
+        elif k=='dns_predefined_rules':
+            import workspace
+            if len(v)>32768 or len(v.splitlines())>512:raise ValueError()
+            for line in v.splitlines():
+                parts=line.partition('#')[0].split()
+                if not parts:continue
+                if len(parts)<2 or '%' in parts[0]:raise ValueError()
+                ipaddress.ip_address(parts[0])
+                for name in parts[1:]:workspace.host(name.rstrip('.'))
+            v=json.dumps(v.splitlines())
+        elif k=='core_box_underlying_dns':
+            if v and v!='local':
+                if '%' in v:raise ValueError()
+                v=str(ipaddress.ip_address(v))
         elif k=='vpn_private_ranges':
             v=json.dumps([str(ipaddress.ip_network(x.strip(),strict=True)) for x in v.splitlines() if x.strip()])
         elif v:
             if k.startswith('vpn_tun'):
                 ip=ipaddress.ip_interface(v)
+                if '%' in v or ip.ip.is_loopback or ip.ip.is_link_local or ip.network.prefixlen==0:raise ValueError()
                 if ip.version!=(4 if 'ipv4' in k else 6) or ip.ip.is_multicast or ip.ip.is_unspecified or '/' not in v:raise ValueError()
             elif k=='ntp_server_address':
                 import workspace
@@ -106,7 +106,9 @@ def validate(values):
 
 def view(settings):
     values={k:settings.get(k,'') for k in [*fields,*numbers,*choices]}
-    values['vpn_private_ranges']='\n'.join(json.loads(values['vpn_private_ranges'] or '[]'))
+    for k in ('vpn_private_ranges','dns_predefined_rules'):
+        values[k]='\n'.join(json.loads(values[k] or '[]'))
+    if not values['ntp_outbound']:values['ntp_outbound']='direct'
     return dict(values=values,choices=choices,numbers=numbers)
 
 def port_check(value):
