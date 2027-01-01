@@ -54,6 +54,10 @@ fn port(v: &Value) -> Result<u16> {
         .ok_or(BAD)
 }
 impl Server {
+    #[cfg(windows)]
+    pub(crate) fn set_address(&mut self, ip: std::net::IpAddr) {
+        self.host = ip.to_string()
+    }
     pub fn parse(p: &Profile) -> Result<Self> {
         let d: Value = serde_json::from_str(&p.outbound).map_err(|_| BAD)?;
         if p.protocol == "vmess" && d["type"] == "vmess" {
@@ -109,7 +113,13 @@ impl Server {
                     return Err("TLS fingerprint unsupported");
                 }
                 keys(opts, &["serverName", "fingerprint"])?;
-                Some(opts["serverName"].as_str().unwrap_or(host).to_owned())
+                Some(
+                    opts["serverName"]
+                        .as_str()
+                        .filter(|v| !v.is_empty())
+                        .unwrap_or(host)
+                        .to_owned(),
+                )
             }
             Some("none") if t.get("tlsSettings").is_none() => None,
             _ => return Err(BAD),

@@ -1,7 +1,7 @@
 #[cfg(windows)]
 fn run() -> digithrone::store::Result<()> {
     use digithrone::{policy, transport, windows::installed};
-    let snap = installed()?;
+    let mut snap = installed()?;
     let mut args = std::env::args().skip(1);
     match args.next().as_deref() {
         Some("--verify-migration") => {
@@ -13,12 +13,36 @@ fn run() -> digithrone::store::Result<()> {
                 .next()
                 .and_then(|s| s.parse().ok())
                 .ok_or("Specify one profile id")?;
-            let cfg = transport::for_snapshot(&snap, id)?;
+            let mut cfg = transport::for_snapshot(&snap, id)?;
             let binding = args
                 .next()
                 .map(|n| digithrone::egress::Egress::select(&n))
                 .transpose()?
                 .unwrap_or_default();
+            let mut trial = None;
+            let mut remember = false;
+            if let Some(exe) = args.next() {
+                if exe == "--lan-test" || exe == "--lan-save" {
+                    remember = exe == "--lan-save";
+                    let addr = args
+                        .next()
+                        .ok_or("Expected private peer address")?
+                        .parse()
+                        .map_err(|_| "Invalid peer address")?;
+                    trial = Some(digithrone::library::LocalPeer::candidate(
+                        &snap.profiles[&id],
+                        &binding,
+                        addr,
+                    )?);
+                } else {
+                    let name = args.next().ok_or("Expected application interface")?;
+                    snap.workspace["paths"] =
+                        serde_json::json!({"rules":[{"app":exe,"interface":name}]});
+                }
+            }
+            let (binding, apps) = digithrone::uplink::WindowsUnderlay::prepare(&snap, binding)?;
+            let lan =
+                transport::local_peer(&mut cfg, &snap.profiles[&id], &binding, trial.as_ref())?;
             let router = digithrone::windows::router(&snap)?;
             let rt = tokio::runtime::Builder::new_multi_thread()
                 .worker_threads(2)
@@ -26,12 +50,23 @@ fn run() -> digithrone::store::Result<()> {
                 .build()
                 .map_err(|_| "Runtime failed")?;
             let session = rt
-                .block_on(transport::Listener::on(cfg, Some(router), 0, binding))
+                .block_on(transport::Listener::with_apps(
+                    cfg,
+                    Some(router),
+                    0,
+                    binding,
+                    apps,
+                ))
                 .map_err(|_| "Bind failed")?;
             println!("{}", session.address);
             let mut line = String::new();
             let _ = std::io::stdin().read_line(&mut line);
             if let Some(stats) = &session.wireguard {
+                println!("LAN endpoint selected={lan}");
+                if remember && let Some(candidate) = &trial {
+                    candidate.remember(stats)?;
+                    println!("Saved authenticated LAN peer in Rust library")
+                }
                 println!(
                     "WG sent/received/inner/tcp {:?} retries={} failure={:?}",
                     stats.read(),

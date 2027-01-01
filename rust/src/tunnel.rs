@@ -39,6 +39,16 @@ pub struct Options {
     ip: Ipv4Addr,
 }
 impl Options {
+    #[cfg(windows)]
+    pub(crate) fn set_address(&mut self, ip: std::net::IpAddr) {
+        self.host = ip.to_string()
+    }
+    #[cfg(windows)]
+    pub(crate) fn set_local_peer(&mut self, peer: &crate::library::LocalPeer) {
+        self.pin = None;
+        self.host = peer.addr.ip().to_string();
+        self.port = peer.addr.port();
+    }
     pub fn resolver(&mut self, v: &str) -> Result<()> {
         let ip = v.parse().map_err(|_| "Unsupported WireGuard DNS policy")?;
         if !self.peer.covers(ip) {

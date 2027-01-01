@@ -23,6 +23,7 @@ use windows_sys::{
     core::w,
 };
 
+mod apps;
 mod tray;
 mod view;
 use windows_sys::Win32::UI::{
@@ -78,6 +79,7 @@ fn wide(s: &str) -> Vec<u16> {
 type Sample = (i64, Result<Quality>);
 struct App {
     db: Snapshot,
+    app_rules: Vec<(String, String)>,
     supported: BTreeSet<i64>,
     rows: Vec<i64>,
     pending: BTreeSet<i64>,
@@ -97,6 +99,8 @@ struct App {
     history: History,
     hover: Hit,
     want_system: bool,
+    want_tun: bool,
+    capture: Option<digithrone::device::Device>,
     pins: digithrone::library::Pins,
     rt: Runtime,
     lease: Option<digithrone::proxy::Lease>,
@@ -133,6 +137,7 @@ impl App {
             .is_none_or(|v| v != "false");
         let saved = digithrone::library::appearance()?;
         let mut this = Self {
+            app_rules: vec![],
             system_motion: enabled != 0,
             advanced: false,
             profile_cursor: (0, 0),
@@ -155,6 +160,8 @@ impl App {
             globe: Globe::default(),
             hover: Hit::None,
             want_system: false,
+            want_tun: false,
+            capture: None,
             pins: digithrone::library::pins()?,
             db,
             rt,
@@ -173,6 +180,7 @@ impl App {
         Ok(this)
     }
     fn rebuild(&mut self) {
+        self.app_rules = apps::items(&self.db);
         self.codes = self
             .db
             .profiles
@@ -223,6 +231,7 @@ impl App {
         match self.page {
             0 => self.rows.len(),
             1 => self.db.routes.len(),
+            3 => self.app_rules.len(),
             _ if self.advanced => self.db.settings.len() + 1,
             _ => 6,
         }
@@ -258,6 +267,10 @@ impl App {
         };
     }
     fn system(&mut self) {
+        if self.capture.is_some() {
+            self.status = "Stop TUN before changing system proxy".into();
+            return;
+        }
         use digithrone::proxy::Lease;
         if let Some(lease) = self.lease.as_mut() {
             if let Err(e) = lease.restore() {
@@ -316,8 +329,7 @@ impl App {
         match digithrone::library::save_pin(p, next.map(String::as_str)) {
             Ok(pins) => {
                 self.pins = pins;
-                self.status =
-                    "Saved for this server only. DNS and Direct use Windows routes".into();
+                self.status = "کارت شبکهٔ اتصال به این سرور در نسخهٔ Rust ذخیره شد".into();
             }
             Err(e) => self.status = e.into(),
         }
@@ -371,7 +383,15 @@ impl App {
             Err(e) => self.status = e.into(),
         }
     }
+    fn stop_device(&mut self) {
+        if let Some(device) = self.capture.take() {
+            let _ = self.rt.block_on(device.shutdown());
+        }
+    }
     fn toggle(&mut self) {
+        if self.page == 3 {
+            return;
+        }
         if self.page == 2 {
             if self.advanced {
                 self.preference(5)
@@ -388,10 +408,11 @@ impl App {
         }
 
         if let Some((_, s)) = self.active.take() {
+            self.stop_device();
             self.rt.block_on(s.shutdown());
             self.want_system = false;
             self.history = History::default();
-            self.status = "Local listener stopped".into();
+            self.status = "Stopped".into();
             return;
         }
         if self.page == 1 {
@@ -419,15 +440,40 @@ impl App {
         else {
             return;
         };
-        match transport::for_snapshot(&self.db, p.id).and_then(|c| {
+        if self.want_tun {
+            match self
+                .rt
+                .block_on(digithrone::capture::start(&self.db, p.id, &self.pins))
+            {
+                Ok((s, dev)) => {
+                    self.history = History::default();
+                    self.capture = Some(dev);
+                    self.active = Some((p.id, s));
+                    self.status = "TUN IPv4 · TCP + DNS".into()
+                }
+                Err(e) => self.status = e.into(),
+            }
+            return;
+        }
+        match transport::for_snapshot(&self.db, p.id).and_then(|mut c| {
             let router = digithrone::windows::router(&self.db)?;
+            let (mut link, apps) = digithrone::uplink::WindowsUnderlay::prepare(
+                &self.db,
+                digithrone::egress::Egress::for_profile(p, &self.pins)?,
+            )?;
+            if p.protocol == "wireguard" && link.name().is_none() {
+                let aliases = digithrone::uplink::aliases()?;
+                if let [alias] = aliases.as_slice() {
+                    let only = digithrone::egress::Egress::select(alias)?;
+                    if transport::local_peer(&mut c, p, &only, None)? {
+                        link = only;
+                    }
+                }
+            } else {
+                transport::local_peer(&mut c, p, &link, None)?;
+            }
             self.rt
-                .block_on(Listener::on(
-                    c,
-                    Some(router),
-                    self.port,
-                    digithrone::egress::Egress::for_profile(p, &self.pins)?,
-                ))
+                .block_on(Listener::with_apps(c, Some(router), self.port, link, apps))
                 .map_err(|_| "Local TCP or WireGuard UDP port unavailable")
         }) {
             Err(e) => self.status = e.into(),
@@ -483,7 +529,7 @@ impl App {
                 }
             });
         }
-        self.status = "Testing original endpoints over the current IPv4 route".into();
+        self.status = "آزمون ICMP آدرس اصلی سرورها از مسیر فعلی ویندوز".into();
     }
     fn poll(&mut self) -> bool {
         if let Some(rx) = self.rx.as_ref() {
@@ -499,7 +545,7 @@ impl App {
                     Err(_) => {
                         self.rx = None;
                         self.pending.clear();
-                        self.status = "پینگ، جیتر و افت بسته مربوط به مسیر ویندوز هستند و اتصال تونل را تأیید نمی‌کنند".into();
+                        self.status = "افت ICMP مربوط به آدرس اصلی سرور است و به‌تنهایی قطع بودن تونل را نشان نمی‌دهد".into();
                         return true;
                     }
                 }
@@ -558,11 +604,15 @@ impl Canvas {
         }
     }
 }
-fn choose(owner: HWND) -> Result<Option<std::path::PathBuf>> {
+fn choose(owner: HWND, executable: bool) -> Result<Option<std::path::PathBuf>> {
     use std::os::windows::ffi::OsStringExt;
     use windows_sys::Win32::UI::Controls::Dialogs::*;
     let mut buffer = vec![0u16; 32768];
-    let filters = wide("WireGuard or proxy links\0*.conf;*.txt\0All files\0*.*\0");
+    let filters = if executable {
+        wide("Applications\0*.exe\0")
+    } else {
+        wide("WireGuard or proxy links\0*.conf;*.txt\0All files\0*.*\0")
+    };
     let mut dlg = OPENFILENAMEW {
         lStructSize: size_of::<OPENFILENAMEW>() as u32,
         hwndOwner: owner,
@@ -785,6 +835,72 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
             InvalidateRect(hwnd, null(), 0);
             return 0;
         }
+        if a.page == 0
+            && a.want_tun
+            && a.active.is_none()
+            && ((msg == WM_LBUTTONUP && hit == Hit::Primary)
+                || (msg == WM_KEYDOWN && wp == 13 && lp & (1 << 30) == 0))
+        {
+            if a.rx.is_some() {
+                a.status = "Wait for probes to finish".into();
+                return 0;
+            }
+            if MessageBoxW(
+                hwnd,
+                w!(
+                    "Experimental IPv4 TUN changes Windows routes. Only TCP and captured DNS are relayed. Other UDP will stop working. IPv6 and more-specific routes may bypass this tunnel. Do not start during a remote session or alongside another VPN. Continue?"
+                ),
+                w!("DigiThrone Rust"),
+                MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2,
+            ) != IDYES
+            {
+                return 0;
+            }
+        }
+        if a.page == 3
+            && (msg == WM_LBUTTONUP
+                && matches!(
+                    hit,
+                    Hit::Primary | Hit::RemoveSplit | Hit::RestoreSplit | Hit::ModeSplit
+                )
+                || msg == WM_KEYDOWN && matches!(wp, 13 | 45 | 46 | 77) && lp & (1 << 30) == 0)
+        {
+            if a.active.is_some() || testing {
+                a.status = "برای تغییر قوانین ابتدا اتصال محلی و آزمون را متوقف کنید".into();
+            } else {
+                let rules = digithrone::split::Rules::from_snapshot(&a.db);
+                drop(a);
+                let result = apps::change(
+                    hwnd,
+                    rules,
+                    if msg == WM_LBUTTONUP {
+                        hit
+                    } else if wp == 77 {
+                        Hit::ModeSplit
+                    } else if wp == 46 {
+                        Hit::RemoveSplit
+                    } else {
+                        Hit::Primary
+                    },
+                    idx,
+                );
+                if let Ok(mut a) = (*ptr).try_borrow_mut() {
+                    match result {
+                        Ok(true) => {
+                            a.refresh();
+                            a.tab(3);
+                            if a.status == "Snapshot refreshed" {
+                                a.status = "قوانین نسخهٔ Rust ذخیره شد".into()
+                            }
+                        }
+                        Ok(false) => (),
+                        Err(e) => a.status = e.into(),
+                    }
+                }
+            }
+            InvalidateRect(hwnd, null(), 0);
+            return 0;
+        }
         if msg == WM_KEYDOWN && wp == 46 && a.page == 0 && lp & (1 << 30) == 0 {
             if testing || a.active.is_some() {
                 a.status = "Stop the listener and tests before removal".into()
@@ -823,7 +939,7 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
                 a.status = "Stop the listener and finish testing before import".into()
             } else {
                 drop(a);
-                let file = choose(hwnd);
+                let file = choose(hwnd, false);
                 let Ok(mut app) = (*ptr).try_borrow_mut() else {
                     return 0;
                 };
@@ -855,6 +971,16 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
             }
             WM_SIZE => a.select(idx, visible),
             WM_TIMER => {
+                if a.capture.as_ref().is_some_and(|d| {
+                    d.stopped() || a.active.as_ref().is_none_or(|(_, s)| s.stopped())
+                }) {
+                    a.stop_device();
+                    if let Some((_, s)) = a.active.take() {
+                        a.rt.block_on(s.shutdown());
+                    }
+                    a.status = "TUN worker stopped. Check server and uplink.".into();
+                    InvalidateRect(hwnd, null(), 0);
+                }
                 if IsIconic(hwnd) != 0 {
                     return 0;
                 }
@@ -895,6 +1021,8 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
 
                 76 => a.preference(1),
                 113 => a.tab(2),
+                114 => a.tab(3),
+                27 if a.page == 3 => a.tab(1),
                 27 if a.page == 2 && a.advanced => a.preference(5),
                 27 => {
                     a.query.clear();
@@ -944,7 +1072,16 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
                         a.status = "No proxy to restore".into()
                     }
                 }
+                Hit::Tun if a.active.is_none() => {
+                    a.want_system = false;
+                    a.want_tun = true;
+                    a.status = "Experimental · IPv4 TCP + DNS only · Administrator required".into();
+                }
+                Hit::Tun | Hit::Local | Hit::System if a.capture.is_some() || hit == Hit::Tun => {
+                    a.status = "Stop the current connection before switching TUN".into();
+                }
                 Hit::Local | Hit::System => {
+                    a.want_tun = false;
                     let system = hit == Hit::System;
                     if a.active.is_some() {
                         if system != a.lease.is_some() {
@@ -1090,6 +1227,7 @@ pub fn run() {
             DispatchMessageW(&msg);
         }
         let mut a = app.into_inner();
+        a.stop_device();
         drop(a.lease.take());
         if let Some((_, listener)) = a.active.take() {
             a.rt.block_on(listener.shutdown());

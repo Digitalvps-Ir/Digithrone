@@ -223,7 +223,7 @@ impl Canvas {
             .enumerate()
         {
             let x = 16 + i as i32 * 44;
-            let selected = i + a.page == 3;
+            let selected = i + (if a.page == 3 { 1 } else { a.page }) == 3;
             let hover = a.hover == l.hit(x + 20, 26);
             let bg = if selected || hover { c.base } else { c.panel };
             if selected || hover {
@@ -328,6 +328,18 @@ impl Canvas {
                 "خطای وایرگارد"
             } else if waiting {
                 "در انتظار پاسخ"
+            } else if wg.is_some_and(|v| v.read()[3] > 0) {
+                if a.capture.is_some() {
+                    "TUN · WireGuard ✓"
+                } else if a.lease.is_some() {
+                    "System · WireGuard ✓"
+                } else {
+                    "Local · WireGuard ✓"
+                }
+            } else if wg.is_some() {
+                "آمادهٔ آزمون ترافیک"
+            } else if a.capture.is_some() {
+                "TUN · TCP + DNS"
             } else if a.lease.is_some() {
                 "پروکسی سیستم فعال"
             } else if running {
@@ -377,7 +389,7 @@ impl Canvas {
                 )
             }
             if top >= 300 {
-                for (i, title) in ["پینگ", "جیتر", "افت بسته"].iter().enumerate() {
+                for (i, title) in ["پینگ", "جیتر", "افت ICMP"].iter().enumerate() {
                     let x = rx + (2 - i as i32) * rw / 3;
                     let score = id.and_then(|id| a.scores.get(&id));
                     self.text(x, 148, rw / 3, title, c.muted, 3);
@@ -392,7 +404,7 @@ impl Canvas {
                 }
             }
             self.round(rx, top - 101, rw, 34, 8, c.bg, c.line);
-            for (i, title) in ["TUN  —", "پروکسی سیستم", "محلی"].iter().enumerate()
+            for (i, title) in ["TUN IPv4", "پروکسی سیستم", "محلی"].iter().enumerate()
             {
                 let x = rx + i as i32 * rw / 3;
                 let chosen = if running {
@@ -400,7 +412,13 @@ impl Canvas {
                 } else {
                     a.want_system
                 };
-                let on = if chosen { i == 1 } else { i == 2 };
+                let on = if a.want_tun {
+                    i == 0
+                } else if chosen {
+                    i == 1
+                } else {
+                    i == 2
+                };
                 if on {
                     self.round(x + 3, top - 98, rw / 3 - 6, 28, 6, c.base, c.base)
                 }
@@ -421,6 +439,8 @@ impl Canvas {
                 "انتخاب پروفایل"
             } else if !supported {
                 "جزئیات ناسازگاری"
+            } else if a.want_tun {
+                "شروع آزمایشی TUN"
             } else if a.want_system {
                 "فعال‌سازی پروکسی سیستم"
             } else {
@@ -448,7 +468,7 @@ impl Canvas {
             w - 168,
             top + 11,
             128,
-            ["پروفایل‌ها", "مسیریابی", "تنظیمات"][a.page],
+            ["پروفایل‌ها", "مسیریابی", "تنظیمات", "برنامه‌ها"][a.page],
             c.fg,
             2,
         );
@@ -499,7 +519,7 @@ impl Canvas {
             if w >= 1050 {
                 self.text(l.metric(0) + 155, top + 51, 111, "گروه", c.muted, 0)
             }
-            for (i, t) in ["پینگ", "جیتر", "افت بسته"].iter().enumerate() {
+            for (i, t) in ["پینگ", "جیتر", "افت ICMP"].iter().enumerate() {
                 let title = if a.sort == Some(i) {
                     format!("↑ {t}")
                 } else {
@@ -507,7 +527,24 @@ impl Canvas {
                 };
                 self.text(l.metric(i) - 83, top + 51, 83, &title, c.muted, 0);
             }
+        } else if a.page == 3 {
+            button(34, 130, "افزودن برنامه");
+            button(174, 103, "حذف قانون");
+            button(287, 110, "حالت فهرست");
+            button(407, 105, "بازنشانی");
+            button(522, 83, "بازگشت");
+            self.text(
+                42,
+                top + 49,
+                w - 90,
+                "اتصال‌های TCP در تونل و پروکسی محلی  ·  مسدودسازی مقصد اولویت دارد",
+                c.muted,
+                0,
+            );
         } else {
+            if a.page == 1 {
+                button(228, 162, "تفکیک برنامه‌ها   F3");
+            }
             button(
                 34,
                 182,
@@ -543,7 +580,8 @@ impl Canvas {
                     "تنظیمات مستقل نسخهٔ Rust".to_string()
                 }
             };
-            self.text(238, top + 12, w - 444, &message, c.muted, 6);
+            let x = if a.page == 1 { 400 } else { 238 };
+            self.text(x, top + 12, w - x - 192, &message, c.muted, 6);
             self.text(
                 42,
                 top + 48,
@@ -564,7 +602,9 @@ impl Canvas {
                 38,
                 first + 5,
                 w - 76,
-                if a.query.is_empty() {
+                if a.page == 3 {
+                    "برنامه‌ای انتخاب نشده است"
+                } else if a.query.is_empty() {
                     "برای شروع یک پروفایل وارد کنید"
                 } else {
                     "پروفایلی پیدا نشد"
@@ -686,6 +726,11 @@ impl Canvas {
                         6,
                     )
                 }
+            } else if a.page == 3 {
+                if let Some((exe, action)) = a.app_rules.get(i) {
+                    self.text(46, ty, 204, action, c.accent, 7);
+                    self.text(270, ty, w - 318, exe, c.fg, 0);
+                }
             } else if !a.advanced {
                 let (icon, title, value) = match i {
                     0 => (
@@ -772,8 +817,9 @@ impl Canvas {
             Hit::Uplink => "انتخاب رابط خروجی سرور پیش از اتصال  ·  U",
             Hit::Refresh => "بازخوانی",
             Hit::Archive => "انتقال یک نسخه رمزگذاری‌شده از داده‌های فعلی به کتابخانه Rust",
-            Hit::Page(i) => ["پروفایل‌ها", "مسیریابی", "تنظیمات"][i],
+            Hit::Page(i) => ["پروفایل‌ها", "مسیریابی", "تنظیمات", "برنامه‌ها"][i],
             Hit::Probe(_) => "تست پینگ، جیتر و افت بسته با ICMP",
+            Hit::ModeSplit => "تغییر حالت همهٔ برنامه‌های فهرست   M",
             Hit::Restore => "بازیابی پروکسی قبلی",
             Hit::Group => "نمایش گروه بعدی",
             Hit::Sort(_) => "مرتب‌سازی صعودی",

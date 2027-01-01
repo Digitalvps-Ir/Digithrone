@@ -74,7 +74,7 @@ fn inventory() -> Result<Vec<Nic>> {
     }
     Err("Adapter list changed")
 }
-fn pid(local: SocketAddr, remote: SocketAddr) -> Option<u32> {
+pub(crate) fn pid(local: SocketAddr, remote: SocketAddr) -> Option<u32> {
     let (SocketAddr::V4(l), SocketAddr::V4(r)) = (local, remote) else {
         return None;
     };
@@ -117,6 +117,9 @@ fn pid(local: SocketAddr, remote: SocketAddr) -> Option<u32> {
         }
     }
     None
+}
+pub fn adapter_id(alias: &str) -> Result<String> {
+    Ok(Binding::select(alias)?.id().to_owned())
 }
 pub fn aliases() -> Result<Vec<String>> {
     Ok(inventory()?.into_iter().map(|n| n.alias).collect())
@@ -186,6 +189,9 @@ pub struct WindowsUnderlay {
     nics: Vec<Nic>,
 }
 impl WindowsUnderlay {
+    pub fn inspect_only() -> Self {
+        Self { nics: Vec::new() }
+    }
     pub fn plan(s: &Snapshot) -> Result<(Self, Plan)> {
         let nics = inventory()?;
         let adapters = nics
@@ -197,6 +203,29 @@ impl WindowsUnderlay {
             .collect::<Vec<_>>();
         let plan = policy::compile(s, &adapters)?;
         Ok((Self { nics }, plan))
+    }
+    pub fn prepare(
+        snapshot: &Snapshot,
+        mut link: crate::egress::Egress,
+    ) -> Result<(crate::egress::Egress, Option<crate::tun::Apps>)> {
+        let (driver, mut policy) = Self::plan(snapshot)?;
+        if let Some(vpn) = policy.vpn.take() {
+            if link.name().is_some_and(|name| name != vpn) {
+                return Err("VPN and profile interface rules conflict");
+            }
+            if link.name().is_none() {
+                link = crate::egress::Egress::select(&vpn)?
+            }
+        }
+        let apps = if policy.bindings.is_empty() && matches!(policy.mode.as_str(), "" | "off") {
+            None
+        } else {
+            Some(crate::tun::Apps {
+                driver: std::sync::Arc::new(driver),
+                policy,
+            })
+        };
+        Ok((link, apps))
     }
     pub fn count(&self) -> usize {
         self.nics.len()

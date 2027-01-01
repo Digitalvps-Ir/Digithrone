@@ -72,7 +72,7 @@ fn location() -> Result<PathBuf> {
 }
 fn connect(path: &Path) -> Result<Connection> {
     let conn = Connection::open(path).map_err(|_| DB)?;
-    conn.execute_batch("PRAGMA trusted_schema=OFF; PRAGMA synchronous=FULL; CREATE TABLE IF NOT EXISTS pins(profile INTEGER PRIMARY KEY, envelope BLOB NOT NULL); CREATE TABLE IF NOT EXISTS profiles(id INTEGER PRIMARY KEY AUTOINCREMENT, payload BLOB NOT NULL);").map_err(|_|DB)?;
+    conn.execute_batch("PRAGMA trusted_schema=OFF; PRAGMA synchronous=FULL; CREATE TABLE IF NOT EXISTS local_peer(profile INTEGER NOT NULL,adapter TEXT NOT NULL,payload BLOB NOT NULL,PRIMARY KEY(profile,adapter)); CREATE TABLE IF NOT EXISTS split(id INTEGER PRIMARY KEY CHECK(id=1), protected BLOB NOT NULL); CREATE TABLE IF NOT EXISTS pins(profile INTEGER PRIMARY KEY, envelope BLOB NOT NULL); CREATE TABLE IF NOT EXISTS profiles(id INTEGER PRIMARY KEY AUTOINCREMENT, payload BLOB NOT NULL);").map_err(|_|DB)?;
     Ok(conn)
 }
 pub type Pins = BTreeMap<i64, (String, String, String)>;
@@ -256,6 +256,79 @@ pub fn import_base() -> Result<()> {
     std::fs::create_dir_all(dest.parent().ok_or(DB)?).map_err(|_| DB)?;
     migrate(&mut connect(&dest)?, windows::source()?)
 }
+fn restore_split(db: &Connection, s: &mut Snapshot) -> Result<()> {
+    use rusqlite::OptionalExtension;
+    let data: Option<Vec<u8>> = db
+        .query_row("SELECT protected FROM split WHERE id=1", [], |row| {
+            row.get(0)
+        })
+        .optional()
+        .map_err(|_| BAD)?;
+    if let Some(data) = data {
+        let (hash, body) = data.split_at_checked(32).ok_or(BAD)?;
+        if hash != &Sha256::digest(body)[..] {
+            return Err(BAD);
+        }
+        let raw = windows::unprotect(body.to_vec())?;
+        let (tag, mode, list, paths): (String, String, Vec<String>, serde_json::Value) =
+            serde_json::from_slice(&raw).map_err(|_| BAD)?;
+        if tag != "DigiThroneSplit1" {
+            return Err(BAD);
+        }
+        crate::split::Rules { mode, list, paths }.overlay(s)?
+    }
+    Ok(())
+}
+fn write_split(db: &mut Connection, r: &crate::split::Rules) -> Result<()> {
+    let mut plain = Zeroizing::new(
+        serde_json::to_vec(&("DigiThroneSplit1", &r.mode, &r.list, &r.paths)).map_err(|_| DB)?,
+    );
+    let sealed = seal(&mut plain)?;
+    let tx = db
+        .transaction_with_behavior(TransactionBehavior::Immediate)
+        .map_err(|_| DB)?;
+    tx.execute(
+        "INSERT OR REPLACE INTO split(id,protected) VALUES(1,?)",
+        [sealed],
+    )
+    .map_err(|_| DB)?;
+    let mut check = blank();
+    restore_split(&tx, &mut check)?;
+    if &crate::split::Rules::from_snapshot(&check)? != r {
+        return Err(BAD);
+    }
+    tx.commit().map_err(|_| DB)
+}
+pub fn save_split(r: &crate::split::Rules) -> Result<()> {
+    let mut check = blank();
+    r.overlay(&mut check)?;
+    crate::uplink::WindowsUnderlay::plan(&check)?;
+    let path = location()?;
+    std::fs::create_dir_all(path.parent().ok_or(DB)?).map_err(|_| DB)?;
+    write_split(&mut connect(&path)?, r)
+}
+pub fn reset_split() -> Result<()> {
+    let path = location()?;
+    if path.try_exists().map_err(|_| BAD)? {
+        connect(&path)?
+            .execute("DELETE FROM split WHERE id=1", [])
+            .map_err(|_| DB)?;
+    }
+    Ok(())
+}
+#[test]
+fn encrypted_app_rules() {
+    let mut db = connect(Path::new(":memory:")).unwrap();
+    let mut s = blank();
+    let mut mode = crate::split::Rules::from_snapshot(&s).unwrap();
+    mode.add("voice.exe", "exclude", None).unwrap();
+    write_split(&mut db, &mode).unwrap();
+    restore_split(&db, &mut s).unwrap();
+    assert_eq!(mode, crate::split::Rules::from_snapshot(&s).unwrap());
+    db.execute("UPDATE split SET protected=zeroblob(55)", [])
+        .unwrap();
+    assert!(restore_split(&db, &mut s).is_err());
+}
 pub fn load() -> Result<Snapshot> {
     let path = location()?;
     let db = if path.try_exists().map_err(|_| BAD)? {
@@ -269,7 +342,8 @@ pub fn load() -> Result<Snapshot> {
         None => blank(),
     };
     if let Some(db) = db {
-        add_local(&mut s, &db)?
+        add_local(&mut s, &db)?;
+        restore_split(&db, &mut s)?;
     }
     Ok(s)
 }
@@ -327,6 +401,8 @@ fn remove(db: &mut Connection, expected: &Profile) -> Result<()> {
     {
         return Err("The profile changed. Refresh first.");
     }
+    tx.execute("DELETE FROM local_peer WHERE profile=?", [expected.id])
+        .map_err(|_| DB)?;
     tx.execute("DELETE FROM pins WHERE profile=?", [expected.id])
         .map_err(|_| DB)?;
     if tx
@@ -459,6 +535,115 @@ pub fn import_file(s: &Snapshot, path: &Path) -> Result<usize> {
     std::fs::create_dir_all(dest.parent().ok_or(DB)?).map_err(|_| DB)?;
     save(&mut connect(&dest)?, s, batch)
 }
+pub struct LocalPeer {
+    pub(crate) addr: std::net::SocketAddrV4,
+    profile: i64,
+    fingerprint: String,
+    guid: String,
+    gateway: String,
+}
+impl LocalPeer {
+    pub fn candidate(
+        p: &Profile,
+        link: &crate::egress::Egress,
+        addr: std::net::SocketAddrV4,
+    ) -> Result<Self> {
+        if p.protocol != "wireguard" || addr.port() == 0 {
+            return Err("Invalid local WireGuard peer");
+        }
+        let nic = link
+            .binding
+            .as_ref()
+            .ok_or("Select a physical interface first")?;
+        let gateway =
+            windows::lan_key(nic.index(), *addr.ip()).ok_or("Peer is not on the selected LAN")?;
+        Ok(Self {
+            profile: p.id,
+            addr,
+            fingerprint: p.fingerprint(),
+            guid: nic.id().to_owned(),
+            gateway,
+        })
+    }
+    pub fn remember(&self, stats: &crate::tunnel::Counters) -> Result<()> {
+        if stats.read()[2] == 0 || stats.read()[3] == 0 || stats.failure().is_some() {
+            return Err("No authenticated WireGuard traffic");
+        }
+        let nic = crate::uplink::Binding::from_guid(&self.guid)?;
+        if windows::lan_key(nic.index(), *self.addr.ip()).as_ref() != Some(&self.gateway) {
+            return Err("Network changed");
+        }
+        let mut bytes = Zeroizing::new(
+            serde_json::to_vec(&(
+                "DigiThronePeer1",
+                self.profile,
+                &self.fingerprint,
+                &self.guid,
+                &self.gateway,
+                self.addr,
+            ))
+            .map_err(|_| DB)?,
+        );
+        let blob = seal(&mut bytes)?;
+        let dest = location()?;
+        std::fs::create_dir_all(dest.parent().ok_or(DB)?).map_err(|_| DB)?;
+        connect(&dest)?
+            .execute(
+                "INSERT OR REPLACE INTO local_peer(profile,adapter,payload) VALUES(?,?,?)",
+                rusqlite::params![self.profile, &self.guid, blob],
+            )
+            .map_err(|_| DB)?;
+        Ok(())
+    }
+    pub(crate) fn read(p: &Profile, link: &crate::egress::Egress) -> Result<Option<Self>> {
+        use rusqlite::OptionalExtension;
+        let Some(nic) = link.binding.as_ref() else {
+            return Ok(None);
+        };
+        let path = location()?;
+        if !path.try_exists().map_err(|_| DB)? {
+            return Ok(None);
+        }
+        let blob: Option<Vec<u8>> = connect(&path)?
+            .query_row(
+                "SELECT payload FROM local_peer WHERE profile=? AND adapter=?",
+                rusqlite::params![p.id, nic.id()],
+                |r| r.get(0),
+            )
+            .optional()
+            .map_err(|_| DB)?;
+        let Some(blob) = blob else { return Ok(None) };
+        let (hash, body) = blob.split_at_checked(32).ok_or(BAD)?;
+        if hash != &Sha256::digest(body)[..] {
+            return Err(BAD);
+        }
+        let raw = windows::unprotect(body.to_vec())?;
+        let (tag, profile, fingerprint, guid, gateway, addr): (
+            String,
+            i64,
+            String,
+            String,
+            String,
+            std::net::SocketAddrV4,
+        ) = serde_json::from_slice(&raw).map_err(|_| BAD)?;
+        if tag != "DigiThronePeer1" || p.id != profile || nic.id() != guid {
+            return Err(BAD);
+        }
+        if p.fingerprint() != fingerprint
+            || windows::lan_key(nic.index(), *addr.ip()).as_ref() != Some(&gateway)
+        {
+            return Ok(None);
+        }
+        Ok(Some(Self {
+            profile,
+            fingerprint,
+            guid,
+            gateway,
+            addr,
+        }))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

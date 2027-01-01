@@ -21,6 +21,7 @@ pub enum Hit {
     Probe(usize),
     Primary,
     Import,
+    Tun,
     Local,
     System,
     Refresh,
@@ -28,6 +29,9 @@ pub enum Hit {
     Sort(usize),
     Archive,
     Uplink,
+    RemoveSplit,
+    RestoreSplit,
+    ModeSplit,
 }
 impl Layout {
     pub fn new(w: i32, h: i32, page: usize) -> Self {
@@ -80,13 +84,26 @@ impl Layout {
             }
             if (self.top - 102..self.top - 66).contains(&y) {
                 return match (x - self.split - 20) * 3 / (self.w - self.split - 56) {
-                    0 => None,
+                    0 => Tun,
                     1 => System,
                     _ => Local,
                 };
             }
         }
         if (self.top + 6..self.top + 47).contains(&y) {
+            if self.page == 1 && (228..390).contains(&x) {
+                return Page(3);
+            }
+            if self.page == 3 {
+                match x {
+                    34..=164 => return Primary,
+                    174..=277 => return RemoveSplit,
+                    287..=397 => return ModeSplit,
+                    407..=512 => return RestoreSplit,
+                    522..=605 => return Page(1),
+                    _ => return None,
+                }
+            }
             if self.page != 0 {
                 return if (32..220).contains(&x) {
                     Primary
@@ -138,9 +155,20 @@ mod tests {
     fn no_collisions() {
         for w in [760, 840, 1024, 1280, 1920] {
             for h in [460, 520, 600, 720, 820, 1080] {
-                for page in 0..3 {
+                for page in 0..4 {
                     let l = Layout::new(w, h, page);
                     assert!(l.first + l.visible() as i32 * l.row <= h - 40);
+                    if page == 3 {
+                        for (x, hit) in [
+                            (56, Hit::Primary),
+                            (198, Hit::RemoveSplit),
+                            (338, Hit::ModeSplit),
+                            (444, Hit::RestoreSplit),
+                            (575, Hit::Page(1)),
+                        ] {
+                            assert_eq!(l.hit(x, l.top + 24), hit);
+                        }
+                    }
                     for i in 0..l.visible() {
                         assert_eq!(l.hit(w - 64, l.first + (i as i32) * l.row + 7), Hit::Row(i))
                     }
@@ -148,6 +176,7 @@ mod tests {
                         assert_eq!(l.hit(l.search().0 + 8, l.top + 18), Hit::Search);
                         assert_eq!(l.hit(w - 105, l.top - 38), Hit::Primary);
                         assert_eq!(l.hit(w - 105, l.top - 80), Hit::Local);
+                        assert_eq!(l.hit(l.split + 30, l.top - 80), Hit::Tun);
                         for i in 0..3 {
                             assert_eq!(l.hit(l.metric(i) - 5, l.top + 65), Hit::Sort(i))
                         }

@@ -4,7 +4,7 @@ use tokio::net::{TcpStream, UdpSocket};
 #[derive(Default, Clone)]
 pub struct Egress {
     #[cfg(windows)]
-    binding: Option<crate::uplink::Binding>,
+    pub(crate) binding: Option<crate::uplink::Binding>,
 }
 impl Egress {
     #[cfg(windows)]

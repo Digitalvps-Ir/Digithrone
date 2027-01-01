@@ -23,6 +23,8 @@ use tokio::{
 };
 
 pub enum Backend {
+    #[cfg(windows)]
+    Advanced(crate::advanced::Advanced),
     Shadowsocks(Box<ServerConfig>),
     Stream(crate::stream::Server),
     WireGuard(Box<crate::tunnel::Options>),
@@ -36,6 +38,13 @@ impl From<ServerConfig> for Backend {
 pub fn config(profile: &Profile) -> Result<Backend> {
     if profile.protocol == "wireguard" {
         return crate::tunnel::Options::parse(profile).map(|p| Backend::WireGuard(Box::new(p)));
+    }
+    #[cfg(windows)]
+    if profile.protocol == "xrayvless" {
+        return match crate::stream::Server::parse(profile) {
+            Ok(plain) => Ok(Backend::Stream(plain)),
+            Err(_) => crate::advanced::Advanced::parse(profile).map(Backend::Advanced),
+        };
     }
     if matches!(profile.protocol.as_str(), "vmess" | "xrayvless") {
         return crate::stream::Server::parse(profile).map(Backend::Stream);
@@ -188,7 +197,31 @@ impl AsyncWrite for Meter<'_> {
         Pin::new(&mut *self.0).poll_shutdown(cx)
     }
 }
+async fn app_direct(
+    driver: &dyn crate::tun::Underlay,
+    dst: &Address,
+    alias: Option<&str>,
+) -> io::Result<TcpStream> {
+    let addrs = match dst {
+        Address::SocketAddress(a) => vec![*a],
+        Address::DomainNameAddress(name, port) => tokio::net::lookup_host((name.as_str(), *port))
+            .await?
+            .collect(),
+    };
+    let mut last = io::ErrorKind::NetworkUnreachable.into();
+    for a in addrs
+        .into_iter()
+        .filter(|a| a.is_ipv4() && !a.ip().is_loopback() && !a.ip().is_unspecified())
+    {
+        match driver.direct(a, alias).await {
+            Ok(stream) => return Ok(stream),
+            Err(e) => last = e,
+        }
+    }
+    Err(last)
+}
 async fn relay(
+    apps: Option<Arc<crate::tun::Apps>>,
     egress: crate::egress::Egress,
     traffic: Arc<Traffic>,
     mut client: TcpStream,
@@ -197,14 +230,30 @@ async fn relay(
     router: Option<Arc<crate::routing::Router>>,
 ) -> io::Result<()> {
     let (dst, socks, prefix) = timeout(Duration::from_secs(5), request(&mut client)).await??;
+    use crate::policy::AppDecision;
     use crate::routing::PathChoice::*;
-    match router.as_ref().map(|r| r.decide(&dst)).unwrap_or(Proxy) {
+    let app = match &apps {
+        Some(plan) => plan.classify(client.peer_addr()?, client.local_addr()?),
+        None => AppDecision::Routed,
+    };
+    let choice = match (
+        router.as_ref().map(|r| r.decide(&dst)).unwrap_or(Proxy),
+        &app,
+    ) {
+        (Block, _) | (_, AppDecision::Block) => Block,
+        (_, AppDecision::Direct(_)) => Direct,
+        (path, _) => path,
+    };
+    match choice {
         Block => {
             reply(&mut client, socks, false).await?;
             return Ok(());
         }
         Direct => {
             let connect = async {
+                if let (Some(plan), AppDecision::Direct(interface)) = (&apps, &app) {
+                    return app_direct(plan.driver.as_ref(), &dst, interface.as_deref()).await;
+                }
                 match &dst {
                     Address::SocketAddress(a) => TcpStream::connect(*a).await,
                     Address::DomainNameAddress(name, port) => {
@@ -247,6 +296,21 @@ async fn relay(
                 return Err(io::ErrorKind::ConnectionRefused.into());
             }
         },
+        #[cfg(windows)]
+        Backend::Advanced(server) => {
+            let result = timeout(Duration::from_secs(17), server.open(&dst, &egress)).await;
+            let Ok(Ok(mut pipe)) = result else {
+                reply(&mut client, socks, false).await?;
+                return Err(io::ErrorKind::ConnectionRefused.into());
+            };
+            if prefix.is_empty() {
+                reply(&mut client, socks, true).await?
+            } else {
+                pipe.write_all(&prefix).await?
+            }
+            copy_bidirectional(&mut Meter(&mut client, &traffic), &mut pipe).await?;
+            return Ok(());
+        }
         Backend::Stream(s) => {
             let result = timeout(Duration::from_secs(12), s.open(&dst, &egress)).await;
             let Ok(Ok(stream)) = result else {
@@ -297,6 +361,13 @@ pub struct Listener {
     task: tokio::task::JoinHandle<()>,
 }
 impl Listener {
+    pub fn stopped(&self) -> bool {
+        self.task.is_finished()
+            || self
+                .wireguard
+                .as_ref()
+                .is_some_and(|wg| wg.failure().is_some())
+    }
     pub async fn bind(cfg: impl Into<Backend>) -> io::Result<Self> {
         Self::routed(cfg.into(), None, 0).await
     }
@@ -313,6 +384,33 @@ impl Listener {
         port: u16,
         egress: crate::egress::Egress,
     ) -> io::Result<Self> {
+        Self::with_apps(cfg, router, port, egress, None).await
+    }
+    pub async fn with_apps(
+        cfg: Backend,
+        router: Option<crate::routing::Router>,
+        port: u16,
+        egress: crate::egress::Egress,
+        apps: Option<crate::tun::Apps>,
+    ) -> io::Result<Self> {
+        Self::listen(cfg, router, port, egress, apps, false).await
+    }
+    #[cfg(windows)]
+    pub(crate) async fn internal(cfg: Backend, egress: crate::egress::Egress) -> io::Result<Self> {
+        Self::listen(cfg, None, 0, egress, None, true).await
+    }
+    async fn listen(
+        cfg: Backend,
+        router: Option<crate::routing::Router>,
+        port: u16,
+        egress: crate::egress::Egress,
+        apps: Option<crate::tun::Apps>,
+        _internal: bool,
+    ) -> io::Result<Self> {
+        if apps.as_ref().is_some_and(|a| a.policy.vpn.is_some()) {
+            return Err(io::ErrorKind::InvalidInput.into());
+        }
+        let apps = apps.map(Arc::new);
         let router = router.map(Arc::new);
         let socket = TcpListener::bind((Ipv4Addr::LOCALHOST, port)).await?;
         let address = socket.local_addr()?;
@@ -340,7 +438,10 @@ impl Listener {
                     Some(_)=sessions.join_next(),if !sessions.is_empty()=>{},
                     accepted=socket.accept(),if sessions.len()<64=>{
                         match accepted{
-                            Ok((s,addr)) if addr.ip().is_loopback()=>{sessions.spawn(relay(egress.clone(),counters.clone(),s,cfg.clone(),ctx.clone(),router.clone()));},
+                            Ok((s,addr)) if addr.ip().is_loopback()=>{
+                                #[cfg(windows)]
+                                if _internal && crate::uplink::pid(addr,address)!=Some(std::process::id()){continue}
+                                sessions.spawn(relay(apps.clone(),egress.clone(),counters.clone(),s,cfg.clone(),ctx.clone(),router.clone()));},
                             Ok(_)=>(),
                             Err(_)=>break,
                         }
@@ -381,4 +482,24 @@ pub fn for_snapshot(s: &crate::store::Snapshot, id: i64) -> Result<Backend> {
         opts.resolver(v.as_str().ok_or("Invalid resolver")?)?;
     }
     Ok(c)
+}
+
+#[cfg(windows)]
+pub fn local_peer(
+    cfg: &mut Backend,
+    p: &Profile,
+    link: &crate::egress::Egress,
+    probe: Option<&crate::library::LocalPeer>,
+) -> Result<bool> {
+    if let Backend::WireGuard(opts) = cfg {
+        if let Some(peer) = probe {
+            opts.set_local_peer(peer);
+            return Ok(true);
+        }
+        if let Some(peer) = crate::library::LocalPeer::read(p, link)? {
+            opts.set_local_peer(&peer);
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }

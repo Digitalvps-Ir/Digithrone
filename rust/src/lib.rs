@@ -1,3 +1,9 @@
+#[cfg(windows)]
+pub mod advanced;
+#[cfg(windows)]
+pub mod capture;
+#[cfg(windows)]
+pub mod device;
 pub mod egress;
 pub mod import;
 pub mod layout;
@@ -7,7 +13,10 @@ pub mod policy;
 #[cfg(any(test, windows))]
 pub mod proxy;
 pub mod pulse;
+#[cfg(windows)]
+pub mod routes;
 pub mod routing;
+pub mod split;
 pub mod store;
 mod stream;
 pub mod transport;

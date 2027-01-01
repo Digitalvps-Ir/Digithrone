@@ -136,7 +136,18 @@ fn parse(input: &str, default: &str) -> Result<(String, String, Value)> {
         for (key, value) in url.query_pairs() {
             if !matches!(
                 key.as_ref(),
-                "type" | "security" | "sni" | "path" | "host" | "encryption" | "flow" | "fp"
+                "type"
+                    | "security"
+                    | "sni"
+                    | "path"
+                    | "host"
+                    | "encryption"
+                    | "flow"
+                    | "fp"
+                    | "pbk"
+                    | "sid"
+                    | "spx"
+                    | "mode"
             ) || fields
                 .insert(key.into_owned(), value.into_owned())
                 .is_some()
@@ -157,12 +168,33 @@ fn parse(input: &str, default: &str) -> Result<(String, String, Value)> {
         };
         let host = url.host_str().ok_or(BAD)?;
         let mut transport = json!({"network":network,"security":security});
-        if security == "tls" {
+        if (network != "xhttp" && fields.contains_key("mode"))
+            || (security != "reality"
+                && ["pbk", "sid", "spx"]
+                    .iter()
+                    .any(|k| fields.contains_key(*k)))
+        {
+            return Err(BAD);
+        }
+        if security == "reality" {
+            if val("pbk").is_empty() || val("sni").is_empty() {
+                return Err(BAD);
+            }
+            transport["realitySettings"] = json!({"password":val("pbk"),"shortId":val("sid"),"serverName":val("sni"),"fingerprint":val("fp")});
+            if !val("spx").is_empty() {
+                transport["realitySettings"]["spiderX"] = json!(val("spx"))
+            }
+        } else if security == "tls" {
             transport["tlsSettings"] = json!({"serverName":if val("sni").is_empty(){host}else{val("sni")},"fingerprint":val("fp")})
         } else if !val("sni").is_empty() || !val("fp").is_empty() {
             return Err(BAD);
         }
-        if network == "ws" {
+        if network == "xhttp" {
+            transport["xhttpSettings"] = json!({"path":if val("path").is_empty(){"/"}else{val("path")},"mode":if val("mode").is_empty(){"auto"}else{val("mode")}});
+            if !val("host").is_empty() {
+                transport["xhttpSettings"]["host"] = json!(val("host"))
+            }
+        } else if network == "ws" {
             transport["wsSettings"] =
                 json!({"path":if val("path").is_empty(){"/"}else{val("path")}});
             if !val("host").is_empty() {

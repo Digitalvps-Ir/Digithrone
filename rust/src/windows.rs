@@ -191,3 +191,64 @@ pub(crate) fn matches_gateway(
             && format!("{:x}", Sha256::digest(raw)) == expected
     }
 }
+
+// Identify the gateway of exactly the pinned LAN and verify that the private
+// peer is on-link. The WireGuard handshake still authenticates the peer.
+pub(crate) fn lan_key(index: u32, ip: std::net::Ipv4Addr) -> Option<String> {
+    use sha2::{Digest, Sha256};
+    if !ip.is_private() {
+        return None;
+    }
+    let peer = u32::from_ne_bytes(ip.octets());
+    let mut routes = vec![0u32; 16384];
+    let mut addrs = vec![0u32; 16384];
+    let (mut rlen, mut alen) = (65536, 65536);
+    // IP Helper outputs DWORD-aligned count-prefixed tables. Both allocations
+    // are live until all entries have been consumed.
+    unsafe {
+        if GetIpForwardTable(routes.as_mut_ptr().cast(), &mut rlen, 0) != 0
+            || GetIpAddrTable(addrs.as_mut_ptr().cast(), &mut alen, 0) != 0
+        {
+            return None;
+        }
+        let (nr, na) = (routes[0] as usize, addrs[0] as usize);
+        if nr > 65532 / size_of::<MIB_IPFORWARDROW>() || na > 65532 / size_of::<MIB_IPADDRROW_XP>()
+        {
+            return None;
+        }
+        let rules =
+            std::slice::from_raw_parts(routes.as_ptr().add(1).cast::<MIB_IPFORWARDROW>(), nr);
+        let ips = std::slice::from_raw_parts(addrs.as_ptr().add(1).cast::<MIB_IPADDRROW_XP>(), na);
+        let mut defaults = rules.iter().filter(|r| {
+            r.dwForwardIfIndex == index
+                && r.dwForwardDest == 0
+                && r.dwForwardMask == 0
+                && r.dwForwardNextHop != 0
+        });
+        let gw = defaults.next()?.dwForwardNextHop;
+        if defaults.next().is_some() {
+            return None;
+        }
+        let src = ips.iter().find(|r| {
+            let mask = r.dwMask;
+            r.dwIndex == index
+                && r.dwAddr != 0
+                && r.dwAddr != peer
+                && mask != 0
+                && peer & mask == r.dwAddr & mask
+                && gw & mask == peer & mask
+                && peer & !mask != 0
+                && peer | mask != u32::MAX
+        })?;
+        let mut mac = [0u32; 2];
+        let mut len = 8;
+        if SendARP(gw, src.dwAddr, mac.as_mut_ptr().cast(), &mut len) != 0 || len != 6 {
+            return None;
+        }
+        let bytes = std::slice::from_raw_parts(mac.as_ptr().cast::<u8>(), 6);
+        if bytes[0] & 1 != 0 || bytes.iter().all(|v| *v == 0) {
+            return None;
+        }
+        Some(format!("{:x}", Sha256::digest(bytes)))
+    }
+}
