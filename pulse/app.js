@@ -51,15 +51,16 @@ let statsPending=false,unhealthy=false
 let switching=false
 function summaryCard(){
  const p=P(),swap=active!=null&&picked!==active
- return `<div class="live"><em class="${active==null||unhealthy?'off':''}"></em><b>${ras.phase?esc(phases[ras.phase]):active==null?'قطع':unhealthy?'اتصال تأیید نشد':switching?'در حال بررسی مسیر':swap?'متصل به '+esc(A().name):attached?'محلی · WireGuard ویندوز':isolated?'محلی · فقط WireGuard':mode==='local'||mode==='native'?'پروکسی محلی':mode==='tun'?'TUN فعال':'پروکسی سیستم'}</b><div class="grow"></div><bdi id="timer"></bdi></div>
+ return `<div class="live"><em class="${active==null||unhealthy?'off':''}"></em><b>${ras.phase?esc(phases[ras.phase]):active==null?'قطع':unhealthy?'اتصال تأیید نشد':switching?'در حال بررسی مسیر':swap?'متصل به '+esc(A().name):mode==='local'||mode==='native'?'پروکسی محلی':mode==='tun'?'TUN فعال':'پروکسی سیستم'}</b><div class="grow"></div><bdi id="timer"></bdi></div>
  <div class="chosenName">${swap?'<small class="selectedCaption">انتخاب</small>':''}${Earth.row(p)}<small>${esc(names[p.type]||p.type)}</small>${p.type==='wireguard'?ib('wgtest:'+p.id,'activity','آزمون مسیر WireGuard'):''}${p.check?badge(esc(p.check)):''}</div>
  <div class="quality">${metrics.map((k,i)=>'<div><small>'+labels[i]+'</small><bdi>'+val(p,k)+'</bdi></div>').join('')}</div>
  <div class="chips">${['local','system','tun'].map((m,i)=>B('mode:'+m,['محلی','پروکسی سیستم','TUN'][i],m===mode?'on':model.blocked&&i?'locked':'')).join('')}</div>
  <div class="controls">${B('connect',I('power')+' '+(busy?(switching?'در حال جابه‌جایی…':'در حال بررسی…'):swap?'تغییر سرور':active==null?'اتصال':'قطع اتصال'),'primary connect')}${swap?B('stop','قطع','soft'):''}</div>`
 }
+function wgResult(ms){return ms==null?'مسیر تأیید نشده':ms<0?'بدون پاسخ از تونل':'TCP · '+ms+' ms'}
 function footnote(){
  const p=P()
- return `${attached?'تونل ویندوز فعال می‌ماند · فقط پروکسی محلی DigiThrone قطع می‌شود':isolated?(probeWindows?'آزمون با DNS ویندوز':'آزمون با DoH خارج از تونل'):p.type==='wireguard'?('DNS · '+esc(dnsName(p.id))):'۱۰ درخواست ICMP به میزبان هر پروفایل · جیتر میانگین اختلاف پینگ‌های متوالی است'}<div class="grow"></div><span id="status"></span>`
+ return `${p.type==='wireguard'?('ICMP · '+esc(dnsName(p.id))):'۱۰ درخواست ICMP به میزبان هر پروفایل · جیتر میانگین اختلاف پینگ‌های متوالی است'}<div class="grow"></div><span id="status"></span>`
 }
 function replaceRows(){
  const table=$('.tableWrap'),scroll=table.scrollTop,focus=document.activeElement?.dataset.a
@@ -109,7 +110,7 @@ function renderPage(){
 }
 function tick(){if($('#timer'))$('#timer').textContent=active==null?'':new Date(Date.now()-start).toISOString().slice(11,19)}
 const captions={test_concurrent:'تست هم‌زمان',url_test_timeout_ms:'مهلت اتصال (ms)',vpn_mtu:'MTU تونل',dns_cache_capacity:'ظرفیت کش DNS',vpn_strict_route:'مسیریابی سخت‌گیرانه',vpn_ipv6:'IPv6 تونل',enable_dns_routing:'مسیریابی DNS',dns_disable_cache:'غیرفعال‌سازی کش DNS',dns_reverse_mapping:'نگاشت معکوس',dns_optimistic:'کش خوش‌بینانه',remote_dns_disable_ipv6:'غیرفعال کردن IPv6 در DNS راه‌دور',direct_dns_disable_ipv6:'غیرفعال کردن IPv6 در DNS مستقیم',enable_tun_routing:'قواعد مسیریابی تونل',vpn_auto_redirect:'هدایت خودکار',split_tunnel_dns:'تفکیک DNS',traffic_graph_smooth:'نمودار هموار',enable_stats:'ثبت آمار',dns_use_hosts:'فایل hosts',disable_private_range_bypass:'غیرفعال کردن استثنای شبکه‌های خصوصی',disable_traffic_aggregation:'توقف تجمیع ترافیک',xray_mux_default_on:'Xray Mux',mux_default_on:'Multiplex',ui_animations:'حرکت رابط'}
-const dnsLabels={tunnel:'DoH داخل تونل',doh:'DoH از مسیر ویندوز',windows:'DNS ویندوز'}
+const dnsLabels={inherit:'تنظیمات عمومی',tunnel:'DNS راه دور از تونل',doh:'DoH از مسیر ویندوز',windows:'DNS ویندوز'}
 function dnsName(id){
  const v=model.wgResolvers?.[id]||'tunnel'
  return dnsLabels[v]||v+' · داخل تونل'
@@ -124,12 +125,12 @@ function wireguardSettings(){
  })
  return rows.length?rows.join('')+'<p>برای هر پروفایل، مسیر DNS را جدا انتخاب کنید. دو گزینهٔ ویندوز ممکن است نام سایت‌ها را بیرون تونل بفرستند. تغییر پس از قطع اتصال و پایان آزمون‌ها ممکن است.</p>':'هنوز پروفایل WireGuard ندارید.'
 }
-let attached=false,probeWindows=false,isolated=false,requested=null,events=[],mode='local',section=0,groupFilter=''
+let requested=null,events=[],mode='local',section=0,groupFilter=''
 document.onchange=e=>{
  let t=e.target,k=t.dataset.pref
  if(t.id==='groups'){groupFilter=t.value;render();return}
  if(t.dataset.wg&&t.value==='custom'){
-  panel('DNS داخل تونل','<p>آدرس IPv4 سرور DNS این پروفایل را وارد کنید. درخواست‌ها از تونل WireGuard ارسال می‌شوند.</p><input id="wgIp" dir="ltr" required placeholder="10.0.0.1">'+B('savewg:'+t.dataset.wg,'ذخیره','primary'))
+  panel('DNS داخل تونل','<p>آدرس IPv4 یا IPv6 سرور DNS این پروفایل را وارد کنید. درخواست‌ها از تونل WireGuard ارسال می‌شوند.</p><input id="wgIp" dir="ltr" required placeholder="10.0.0.1">'+B('savewg:'+t.dataset.wg,'ذخیره','primary'))
   return
  }
  if(t.dataset.wg)return change({op:'wgResolver',id:Number(t.dataset.wg),value:t.value})
@@ -165,23 +166,20 @@ document.onclick=e=>{
  if(op==='recoverAsk'){panel('بازگردانی اطلاعات','<p>آخرین پشتیبان جایگزین وضعیت فعلی می‌شود. یک کپی از وضعیت فعلی هم نگه می‌داریم.</p>'+B('recoverNow','تأیید بازیابی','primary'));return}
  if(op==='recoverNow'){change({op:'restorePoint',confirmed:true});return}
  if(vpnAction(op,id))return
- if(ras.phase&&['connect','wgtest','mode','localwg','checkwg','reuse'].includes(op))return vpnSend('vpnList')
+ if(ras.phase&&['connect','wgtest','mode','checkwg'].includes(op))return vpnSend('vpnList')
  if(networkAction(op))return
  if(editorAction(op,id))return
  if(op==='close'){vpnPage=false;return $('#overlay').innerHTML=''}
  if(op==='tab'){section=id;return show()}
  if(op==='savewg')return change({op:'wgResolver',id,value:$('#wgIp').value.trim()})
- if(op==='reuse'&&!busy&&active==null){
-  $('#overlay').innerHTML='';picked=id;mode='local';busy=true;send('start:'+id+':reuse');render();return
- }
  if(op==='wgtest'){
-  if(active!=null||busy)return toast('ابتدا اتصال DigiThrone را قطع کنید')
-  panel('آزمون مسیر WireGuard','<p>در این آزمون، دیجی‌کالا، آپارات، گوگل و مایکروسافت از تونل انتخابی، بدون قواعد مستقیم و فیلتر تبلیغات بررسی می‌شوند. پیش‌فرض این آزمون DoH از مسیر ویندوز است. اتصال محلی حتی با دسترسی محدود فعال می‌شود و قواعد Direct را کنار می‌گذارد.</p><label class="pref"><span>فقط این بار از DNS ویندوز استفاده کن</span><input type="checkbox" id="sysDns"></label><div class="chips">'+B('checkwg:'+id,'فقط آزمون','soft')+B('localwg:'+id,'آزمون و اتصال محلی','primary')+'</div>')
+  if(active!=null||busy)return toast('آزمون زنده در وضعیت پروفایل فعال نمایش داده می‌شود')
+  panel('آزمون مستقل WireGuard','<p>با تنظیمات همین پروفایل، عبور TCP از داخل تونل سنجیده می‌شود. پس از آزمون، نشست بسته خواهد شد.</p>'+B('checkwg:'+id,'آزمون مسیر','primary'))
   return
  }
- if(op==='checkwg'||op==='localwg'){
+ if(op==='checkwg'){
   if(busy||active!==null||pending.size)return toast('ابتدا صبر کنید تا آزمون‌ها تمام شوند')
-  probeWindows=$('#sysDns').checked;$('#overlay').innerHTML='';mode='local';change({op:'wgProbe',id,systemDns:probeWindows,connect:op==='localwg'});busy=true;render();return
+  $('#overlay').innerHTML='';if(change({op:'wgProbe',id})){busy=true;render()}return
  }
  if(op==='mode'){requested=null;
   if(active!=null||busy)return toast('ابتدا اتصال DigiThrone را قطع کنید')
@@ -196,7 +194,7 @@ document.onclick=e=>{
  if(op==='sort'){asc=sort===metrics[id]?-asc:1;sort=metrics[id]}
  if(op==='test'){for(let p of profiles)if(!n||p.id===id)pending.add(p.id);send(a)}
  if(op==='connect'&&active!=null&&picked!==active&&!busy){
-  if(attached||isolated)return toast('ابتدا پروکسی تشخیصی را با دکمهٔ قطع ببندید')
+  if((P()?.type==='wireguard'||A()?.type==='wireguard')&&model.settings.kill_switch==='true')return toast('حفاظت فعال است. تغییر WireGuard به نشست تازه نیاز دارد')
   const from=active,to=picked
   panel('تغییر سرور','<p>از <bdi>'+esc(A().name)+'</bdi> به <bdi>'+esc(P().name)+'</bdi> برویم؟ ممکن است ارتباط لحظه‌ای قطع شود. در صورت خطا، اتصال قبلی دوباره امتحان می‌شود.</p>'+B('confirmSwitch:'+to+':'+from,'تأیید تغییر','primary')+B('close','لغو','soft'))
   $('.dialog [data-a^=confirmSwitch]').focus()
@@ -220,6 +218,11 @@ chrome.webview.addEventListener('message',e=>{
   if($('#edit.routes')&&/^(runningApps|pickExe):/.test(m))routePanel.pick(m.split(':')[0],m.slice(m.indexOf(':')+1).split('\n').filter(Boolean))
   return
  }
+ if(m.wgError){
+  busy=switching=statsPending=false
+  refreshCard()
+  return toast(({ranges:'محدودهٔ مجاز ثبت نشده. در ویرایش پروفایل، فایل اصلی را انتخاب کنید',target:'مقصد آزمون باید IP و پورت داخل محدودهٔ مجاز باشد',dns:'برای DNS سفارشی، گزینهٔ تنظیمات عمومی را انتخاب کنید',dnsRange:'DNS در محدودهٔ مجاز هیچ همتایی نیست'})[m.wgError]||'مشخصات WireGuard را بررسی کنید')
+ }
  if(m.switchResult){
   switching=busy=statsPending=false
   const text=({changed:'سرور تغییر کرد و اتصال تأیید شد',restored:'سرور جدید پاسخ نداد. اتصال قبلی بازیابی شد',refused:'اتصال تغییر نکرد. وضعیت شبکه یا تونل دیگر را بررسی کنید',protected:'برای حفاظت از ترافیک، تغییر نیازمند راه‌اندازی دوباره انجام نشد',failed:'هیچ‌یک از دو اتصال تأیید نشد',stopping:'توقف هسته هنوز تأیید نشده است',unverified:'بازگشت تأیید نشد. حفاظت فعال است، اتصال را بررسی کنید'})[m.switchResult]
@@ -235,10 +238,14 @@ chrome.webview.addEventListener('message',e=>{
  if(m.switchIncomplete){busy=false;statsPending=false;render();return toast('توقف هسته تأیید نشد. جابه‌جایی خودکار متوقف شد')}
  if(m.switching){busy=true;unhealthy=true;render();return toast('در حال تغییر مسیر و اتصال مجدد TUN')}
  if(m.rates||'active' in m||m.fault==='stats'||m.unhealthy)statsPending=false
+ if('wgMS' in m&&active!=null&&!('active' in m)&&A()?.type==='wireguard'){
+  A().check=wgResult(m.wgMS)
+  refreshCard()
+ }
  if('unhealthy' in m||m.fault==='stats'){
   let changed=unhealthy
   unhealthy=m.unhealthy!==false
-  if(changed!==unhealthy){render();toast(unhealthy?'وضعیت هسته، پورت یا حالت اتصال تأیید نشد':'اتصال هسته دوباره تأیید شد')}
+  if(changed!==unhealthy){render();toast(unhealthy?'سلامت مسیر یا هسته تأیید نشد':'اتصال هسته دوباره تأیید شد')}
   if(!m.fault)return
  }
  if(m.pathInventory){if($('#edit.routes'))routePanel.update(m);return}
@@ -277,20 +284,17 @@ chrome.webview.addEventListener('message',e=>{
  if(m.editor)return editForm(m.editor)
  if(m.wgBusy){
   busy=false;model.blocked=true;render()
-  const reuse=m.reusable&&active==null
-  panel('WireGuard ویندوز فعال است',reuse?'<p>نام و IP محلی این تونل با پروفایل انتخابی یکسان است. DigiThrone از همین کارت شبکه و DNS ویندوز برای پروکسی محلی استفاده می‌کند. قوانین مسیریابی DigiThrone در این حالت اعمال نمی‌شوند.</p>'+B('reuse:'+m.id,'استفاده از تونل فعال','primary'):'<p>برای اتصال مستقل، ابتدا تونل فعال را در برنامهٔ WireGuard قطع کنید. تنظیمات ویندوز تغییر نکرد.</p>')
+  panel('تداخل با تونل خارجی','<p>WireGuard ویندوز فعال است. برای جلوگیری از رقابت دو تونل ابتدا آن را قطع کنید. DigiThrone از پروفایل و مسیریابی داخلی خودش استفاده می‌کند.</p>')
   return
  }
- if(m.detached)toast('تونل ویندوز قطع شد و پروکسی محلی بسته شد')
- if(m.wgReport){
+ if(m.detached)toast('تونل خارجی فعال شد و نشست داخلی برای جلوگیری از تداخل متوقف شد')
+ if('wgReport' in m){
   busy=false
-  let results=Object.entries(m.wgReport),ok=results.filter(([,v])=>Number.isInteger(v)&&v>=200&&v<400).length
-  let title=ok===0?'بدون پاسخ موفق':ok===4?'هر چهار مقصد در دسترس':'دسترسی محدود · '+ok+' از ۴'
-  let r=profiles.find(p=>p.id===m.id)
+  let r=profiles.find(p=>p.id===m.id),title=wgResult(m.wgReport)
   if(r)r.check=title
   events.unshift(new Date().toLocaleTimeString()+' · '+title)
   render()
-  panel(title,results.map(([host,v])=>'<div class="pref"><bdi>'+esc(host)+'</bdi><bdi>'+esc(v)+'</bdi></div>').join('')+'<p>'+(m.connected?'پروکسی محلی روی 127.0.0.1:'+port+' فعال است. این حالت از قواعد مستقیم استفاده نمی‌کند.':'آزمون پایان یافت. پروکسی سیستم و TUN تغییر نکردند.')+'</p>')
+  panel('نتیجهٔ WireGuard','<p>'+esc(title)+'</p><p>این زمان مربوط به اتصال TCP از داخل تونل است. مقصد آزمون را در ویرایش پروفایل تنظیم کنید.</p>')
   return
  }
  if(m.waitForIdle){busy=false;vpnTick=false;render()} if(m.waitForIdle)return toast('آزمون یا اتصال DigiThrone هنوز فعال است')
@@ -321,11 +325,12 @@ chrome.webview.addEventListener('message',e=>{
  }
  if(p.id===picked)refreshCard()
  return}
- if('active' in m&&!m.rebound){busy=false;active=m.active;attached=!!m.attached;isolated=!!m.isolated;port=m.port;if(active!=null&&!isolated){A().check='HTTPS تأیید شد';events.unshift(new Date().toLocaleTimeString()+' · '+A().name+' · '+mode+' · HTTPS ✓')};start=Date.now();previous=null;points=[];chartScale=0;chartPrevious=[]}
+ if('active' in m&&!m.rebound){busy=false;active=m.active;port=m.port;unhealthy=false
+ if(active!=null){let wg=A().type==='wireguard';unhealthy=wg&&(m.wgMS==null||m.wgMS<0);A().check=wg?wgResult(m.wgMS):'HTTPS تأیید شد';events.unshift(new Date().toLocaleTimeString()+' · '+A().name+' · '+mode+' · '+A().check)};start=Date.now();previous=null;points=[];chartScale=0;chartPrevious=[]}
  if(m.totals){let now=performance.now();if(previous){points.push(m.totals.map((v,i)=>Math.max(0,v-previous.v[i])*8/1000/Math.max(1,now-previous.t)));points=points.slice(-60)}previous={v:m.totals,t:now};plot();return}
  if('failure' in m){let row=profiles.find(p=>p.id===m.failure)
- if(row){row.check=m.dnsError?(m.handshake?'پاسخ WireGuard · خطای DNS':'خطای DNS'):m.handshake?'پاسخ WireGuard · بدون HTTPS':'HTTPS ناموفق';events.unshift(new Date().toLocaleTimeString()+' · '+row.name+' · '+row.check)}}
- if('failure' in m||m.fault){if(m.fault==='stats'){previous=null;points=[];return plot()}if(m.fault==='save'){show();return toast('ذخیره نشد')}busy=false;toast(profiles.find(r=>r.id===m.failure)?.type==='wireguard'?'HTTPS تأیید نشد. آزمون مسیر کنار نام پروفایل و تنظیمات DNS را بررسی کنید':'اتصال تأیید نشد')}
+ if(row){row.check=row.type==='wireguard'?'مسیر تأیید نشد':'HTTPS ناموفق';events.unshift(new Date().toLocaleTimeString()+' · '+row.name+' · '+row.check)}}
+ if('failure' in m||m.fault){if(m.fault==='stats'){previous=null;points=[];return plot()}if(m.fault==='save'){show();return toast('ذخیره نشد')}busy=false;toast(profiles.find(r=>r.id===m.failure)?.type==='wireguard'?'عبور داده تأیید نشد. مقصد آزمون، پورت و محدودهٔ مجاز را بررسی کنید':'اتصال تأیید نشد')}
  if(m.offline&&offline)return
  if(m.offline)offline=true
  let focus=$('#query')===document.activeElement,pos=$('#query')?.selectionStart,scroll=$('.tableWrap')?.scrollTop;render();if(scroll)$('.tableWrap').scrollTop=scroll;if(focus){$('#query').focus();$('#query').setSelectionRange(pos,pos)}

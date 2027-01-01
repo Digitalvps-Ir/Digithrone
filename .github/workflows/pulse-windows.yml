@@ -93,6 +93,8 @@ jobs:
           python integration.py
           python native_smoke.py
           python native_switch_smoke.py local system tun
+          go build -C wgfixture -mod=readonly -o "$env:RUNNER_TEMP\wgfixture.exe" .
+          python wg_smoke.py "$env:RUNNER_TEMP\wgfixture.exe"
           New-Item -Type Directory release
           [IO.Compression.ZipFile]::CreateFromDirectory("$pwd\out","$pwd\release\DigiThrone-Windows-x64.zip")
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"

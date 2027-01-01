@@ -1,8 +1,17 @@
-# DigiThrone 3.0.4 for Windows x64
+# DigiThrone 3.0.5 for Windows x64
 
-DigiThrone owns the engine, connection state, profiles and routing rules. Pulse is the visual theme. Local, System Proxy, TUN and WireGuard diagnostics use the DigiThrone native runtime with the matching 3.0.4 Go core. The separate PulseCore executable is no longer included. The local transport uses the native headless API. Windows System Proxy and TUN use the native desktop controller. The Windows VPN panel uses Windows RAS.
+DigiThrone owns the engine, connection state, profiles and routing rules. Pulse is the visual theme. Local, System Proxy, TUN and WireGuard diagnostics use the DigiThrone native runtime with the matching 3.0.5 Go core. The separate PulseCore executable is no longer included. The local transport uses the native headless API. Windows System Proxy and TUN use the native desktop controller. The Windows VPN panel uses Windows RAS.
 
-## Changes in 3.0.4
+## WireGuard in 3.0.5
+
+* Import a WireGuard file in Profiles. Reopen the editor to replace a file or edit its peers. Leave the private and preshared key placeholders intact to preserve those secrets. Old profiles without AllowedIPs need their original file before use. The app never guesses their network scope.
+* Local, System Proxy and TUN now use the same internal WireGuard endpoint. The WireGuard app and its service are unnecessary. Stop any external WireGuard tunnel before starting an internal one. Unrelated local proxies can run while an external tunnel is active.
+* The internal endpoint accepts multiple peers, repeated addresses, AllowedIPs, keepalives, an explicit listen port and optional uplink selection. The editor retains the DNS address list and selects its first server. Global DNS routing stays enabled when configured. Resolve custom DNS conflicts explicitly. Scripts, Table directives and DNS search domains are rejected.
+* A separate TCP check goes through the endpoint, even when a Direct rule matches that destination. The default full-tunnel checks use Cloudflare or Quad9 IPs on port 443. Set a reachable IP:port inside the peer network for private tunnels. A profile without a target stays unverified. A failed target may also indicate filtering. This check measures TCP, not the time of the last handshake, ICMP or the success of every remote peer.
+* Profile changes involving WireGuard still rebuild the session. Kill Switch blocks disruptive transitions. Use the cable panel to set Split Apps in TUN. A new Windows integration test uses an ephemeral WireGuard peer, an out-of-range address, a stopped peer and included and excluded processes.
+* The native controller remains pinned for compatibility. WireGuard now goes through its raw endpoint interface, bypassing the older WireGuard serializer. The matching Go engine checks the selected endpoint. Diagnostics no longer replace routing with an empty policy.
+
+## Previous changes in 3.0.4
 
 * The desktop globe follows display refresh, keeps traffic moving during drags and decelerates after release. Flags move below the marker near the upper edge. Scroll vertically on touch screens or drag horizontally to rotate. Use Home to recenter.
 * Selecting a profile retains the globe and scroll position. Traffic is labelled with the connected profile during preview. Explicit country tags such as [DE] work without guessing from ordinary two-letter words. WireGuard has a separate protocol icon.
@@ -36,14 +45,14 @@ Only upgrade after backing up the classic database, the DigiThrone data director
 
 Select a profile and choose Local, System Proxy or TUN. Local opens a loopback listener. TUN requires Windows privileges. Select a new profile and confirm Change server. DigiThrone checks the target, mode, listener and HTTPS traffic and attempts to restore the previous server on failure. Changes can interrupt existing connections. Protocol-specific options or a live app path channel can require a new engine session. With Kill Switch enabled, incompatible switches are refused. Disconnect before editing routing policy. Existing external VPNs and system proxy ownership can block startup. The application checks HTTPS before reporting a successful connection. ICMP loss and jitter describe reachability of the server address, not the tunneled link.
 
-* WireGuard supports single-peer file import and per-profile DNS settings. The diagnostic action checks four HTTPS sites with a temporary proxy-only route and bypasses adblock downloads for that diagnostic session. Regular connections keep their original filter policy. DNS can use Windows or an external HTTPS resolver. Matching an official Windows tunnel by adapter name and local IPv4 address allows direct reuse without attempting a second peer. It does not verify the peer key.
+* WireGuard uses the same routing policy as other profiles. The temporary check closes its own session.
 * Windows PPTP and L2TP/IPsec controls remain experimental. Do not assume provider connectivity based on profile creation. PPTP is obsolete. Review Windows routes and DNS after disconnect warnings.
 * Import self-contained OpenVPN profiles or compatible IKEv2 and MASQUE JSON with the native parser. External certificate files and interactive sign-ins are not supported by this importer.
 * The subscription editor accepts supported VLESS, Shadowsocks and VMess links over HTTPS. Subscription refresh is manual. Some advanced chains, custom DNS objects, profile types and rule editors are not exposed in Pulse. Session auto-updates remain disabled. The native engine is not modified by this release.
 
 ## Network paths
 
-Open the cable icon while disconnected. Select running process names, browse for one or more local executables, or enter an executable name. Assign a direct adapter to each app, optionally assign a backup, then connect with sing-box TUN. A direct path bypasses the proxy. Leave the proxy uplink on Automatic for WireGuard and other VPN endpoints.
+Open the cable icon while disconnected. Select running process names, browse for one or more local executables, or enter an executable name. Assign a direct adapter to each app, optionally assign a backup, then connect with sing-box TUN. A direct path bypasses the proxy. WireGuard supports adapter selection. Other VPN endpoints may require Automatic.
 
 * These rules apply to connections captured by sing-box TUN. Unless you explicitly configure a per-app resolver they preserve DNS policy. They cannot override explicit application proxies, locked Raw profiles, custom full configs or ZelTun.
 * The saved adapter ID survives DHCP and renames. A backup is selected at connection time when the primary lacks a usable address or gateway. By default DigiThrone only warns during a session. Internet reachability is separate from gateway presence.

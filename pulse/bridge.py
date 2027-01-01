@@ -33,13 +33,14 @@ def load():
  settings.update({k:v for k,v in ctl.read().items() if k in ctl.switches or k in ctl.limits or k in ctl.choices or k.startswith('wg_')})
  for i,r in rows.items():
   if r['type']=='wireguard':
-   settings['resolver_'+str(i)]=changes.get('wgResolvers',{}).get(str(i),wg.policy(settings,i))
+   dns=json.loads(r['outbound_json']).get('digithrone_dns')
+   settings['resolver_'+str(i)]=changes.get('wgResolvers',{}).get(str(i),dns[0] if dns else wg.policy(settings,i))
 def rule_count(i,r):
  if not r['is_raw']:return db.execute('select count(*) from route_rules where route_profile_id=?',(i,)).fetchone()[0]
  try:return len(json.loads(r['raw_route']).get('rules',[]))
  except (ValueError,TypeError,AttributeError):return None
 def summary():
- safe='current_route_id remember_id remember_enable inbound_socks_port core_dns_in_port tun_mode_enabled system_proxy_enabled vpn_mtu vpn_strict_route enable_tun_routing random_inbound_port enable_dns_routing dns_disable_cache test_concurrent url_test_timeout_ms xray_mux_default_on mux_default_on'.split()
+ safe='kill_switch current_route_id remember_id remember_enable inbound_socks_port core_dns_in_port tun_mode_enabled system_proxy_enabled vpn_mtu vpn_strict_route enable_tun_routing random_inbound_port enable_dns_routing dns_disable_cache test_concurrent url_test_timeout_ms xray_mux_default_on mux_default_on'.split()
  safe+=list(ctl.choices)+ctl.switches+list(ctl.limits)+[k for k in settings if k.startswith("wg_")]
  return dict(hasRestore=unified.path().with_suffix('.restore').is_file(),wgResolvers={str(i):wg.policy(settings,i) for i,r in rows.items() if r['type']=='wireguard'},listener=settings['pulse_port'],resolver=changes.get('resolver',{}),feeds=feeds.inventory(db,changes),customRules={k:v["items"] for k,v in changes.get("rules",{}).items()},choices=ctl.choices,skipped=skipped,modified=[k for k,v in changes.get('profiles',{}).items() if v['source'] is not None],groupNames=groups,routeInfo=[dict(id=i,name=r['name'],raw=bool(r['is_raw']),rules=rule_count(i,r)) for i,r in routes.items()],blocked=ctl.blocked(),limits=ctl.limits,switches=ctl.switches,keys=sorted(k for k in settings if not k.startswith("wg_")),profiles=[dict(id=i,name=r['name'] or 'Profile '+str(i),gid=r['gid'],group=groups.get(r['gid'],''),type=r['type'],country=r['test_country'] or '') for i,r in rows.items()],settings={k:settings[k] for k in safe if k in settings},count=db.execute("select count(*) from settings").fetchone()[0],groups=len(groups),routes=len(routes))
 def server(i):
@@ -72,16 +73,10 @@ def measure(i,n=10):
 class Session(ctl.NetworkSession):
  def __init__(self,i,mode='local'):
   self.i=i;self.mode=mode;self.handshake=None;self.dns_error=False;self.home=None;self.host=None;self.attached='';self.bindings={}
- def start(self,isolated=False,reuse=False,system_dns=False):
-  if rows[self.i]['type']=='wireguard':
-   active=wg.running()
-   if active:
-    if not reuse:raise RuntimeError('wireguard active')
-    self.attached=wg.match(rows[self.i],active)
-    if not self.attached:raise RuntimeError('adapter mismatch')
-   elif reuse:raise RuntimeError('adapter gone')
+ def start(self):
+  if rows[self.i]['type']=='wireguard' and wg.running():raise RuntimeError('wireguard active')
   self.db=db;self.settings=settings;self.install=install
-  self.isolated=isolated;self.system_dns=system_dns
+  self.isolated=False
   super().start()
  def verify(self,target='www.gstatic.com'):
   c=http.client.HTTPSConnection(loop,self.port,timeout=max(3,min(15,int(settings["url_test_timeout_ms"])/1000)),context=ssl.create_default_context())
@@ -105,13 +100,17 @@ class Session(ctl.NetworkSession):
   except Exception:return 'Failed'
   finally:c.close()
 def start_verified(candidate):
- if candidate.mode=='reuse':candidate.start(reuse=True)
- else:candidate.start()
+ candidate.start()
  verify_traffic(candidate)
 
 def verify_traffic(candidate):
+ if rows[candidate.i]['type']=='wireguard':
+  health=candidate.health
+  if not health.targets:return
+  ms=health.sample(wait=11)
+  if ms is None or ms<0:raise RuntimeError('wireguard data path')
+  return
  if Session.verify(candidate):return
- if rows[candidate.i]['type']=='wireguard' and Session.probe(candidate,'www.microsoft.com')==200:return
  if not Session.verify(candidate,'connectivitycheck.gstatic.com'):raise RuntimeError('https')
 
 
@@ -153,13 +152,16 @@ class SwitchGuard(Exception):
 
 def prepare_session(i,mode):
  candidate=Session(i,mode)
+ if rows[i]['type']=='wireguard' and 'outbound_json' in rows[i]:
+  try:wg.prepare(json.loads(rows[i]['outbound_json']),settings,i)
+  except wg.ProfileError as e:raise SwitchGuard(wgError=str(e))
  if mode=='tun':
   nics=uplinks.inventory()
   try:candidate.bindings,chosen=uplinks.compile_paths(settings,changes.get('paths'),nics)
   except uplinks.Unavailable as err:raise SwitchGuard(missingPath=str(err))
   except uplinks.PathConflict:raise SwitchGuard(pathConflict=True)
   vpnName=candidate.bindings['vpn_uplink_interface']
-  if vpnName and rows[i]['type'] in ('wireguard','openvpn','ikev2','masque','masque-client'):
+  if vpnName and rows[i]['type'] in ('openvpn','ikev2','masque','masque-client'):
    raise SwitchGuard(pathUnsupported=True)
   groupRoute=db.execute('select route_id from groups where id=?',(rows[i]['gid'],)).fetchone()
   routeId=groupRoute[0] if groupRoute and (groupRoute[0] or 0)>0 else int(settings.get('current_route_id') or 0)
@@ -191,8 +193,8 @@ def select_live(current,profile):
 def switch_profile(current,expected,target,vpn):
  # The bridge processes commands serially. Reject delayed requests before touching the engine.
  if (not current or current.i!=expected or target not in rows or target==expected
-     or current.attached or current.isolated or current.mode=='reuse' or getattr(current,'switch_unverified',False)
-     or vpn.reserved() or wg.running()):
+     or getattr(current,'switch_unverified',False)
+     or vpn.reserved() or (wg.running() and (current.mode!='local' or 'wireguard' in {rows[expected]['type'],rows[target]['type']}))):
   return current,'refused'
  mode=current.mode
  verify_identity(current,expected)
@@ -222,7 +224,7 @@ def switch_profile(current,expected,target,vpn):
  current.close()
  if current.host.process.poll() is None:return current,'stopping'
  def open_checked(next_session):
-  if vpn.reserved() or ctl.blocked():return None
+  if vpn.reserved() or ctl.blocked(allow_wireguard=mode=='local' and rows[next_session.i]['type']!='wireguard'):return None
   if settings.get('pulse_port'):advanced.port_check(settings['pulse_port'])
   start_verified(next_session)
   verify_identity(next_session,next_session.i)
@@ -242,6 +244,7 @@ def switch_profile(current,expected,target,vpn):
 
 
 def main():
+ ctl.reclaim_sessions()
  load()
  vpn=winvpn.open_manager()
  emit(snapshot=summary())
@@ -279,7 +282,7 @@ def main():
       continue
      if q['op']=='importNative':
       try:
-       if vpn.reserved() or ctl.blocked():emit(conflict=True);continue
+       if vpn.reserved() or ctl.blocked(allow_wireguard=True):emit(conflict=True);continue
        i=native_import.add(q,db,source,install)
        load();emit(snapshot=summary(),changed=i,action='importNative')
       except Exception:emit(fault='importNative')
@@ -291,22 +294,15 @@ def main():
       i=int(q['id'])
       if rows[i]['type']!='wireguard':raise ValueError()
       active=wg.running()
-      if active:emit(wgBusy=True,reusable=bool(wg.match(rows[i],active)),id=i);continue
-      candidate=Session(i)
+      if active:emit(wgBusy=True,id=i);continue
+      try:candidate=prepare_session(i,'local')
+      except SwitchGuard as err:emit(**err.reason);continue
       try:
-       candidate.start(isolated=True,system_dns=q.get('systemDns') is True)
-       with cf.ThreadPoolExecutor(4) as checks:
-        hosts=['www.digikala.com','www.aparat.com','www.gstatic.com','www.microsoft.com']
-        result=dict(zip(hosts,checks.map(candidate.probe,hosts)))
-       limited=any(isinstance(v,int) and 200<=v<400 for v in result.values())
-       if q.get('connect') is True and limited:
-        current=candidate
-        emit(active=i,port=candidate.port,isolated=True)
-       emit(wgReport=result,id=i,connected=current is candidate,handshake=candidate.handshake)
-      except (RuntimeError,TimeoutError,OSError):
-       emit(probeFailed=True)
-      finally:
-       if current is not candidate:candidate.close()
+       candidate.start()
+       health=candidate.health
+       emit(wgReport=health.sample(11) if health.targets else None,id=i)
+      except Exception:emit(probeFailed=True)
+      finally:candidate.close()
       continue
      if q['op']=='viewSplit':
       emit(splitView=uplinks.view(settings,changes.get('paths'),uplinks.inventory()));continue
@@ -320,13 +316,18 @@ def main():
       emit(expertView=dict(advanced.view(settings),family=settings['pulse_family'],families=families));continue
      if q['op']=='inspect':
       r=rows[int(q['id'])];o,h,p=ws.target(r['type'],json.loads(r['outbound_json']))
-      emit(editor=dict(id=r['id'],host=o[h],port=o[p]))
+      data=dict(id=r['id'],host=o[h],port=o[p])
+      if r['type']=='wireguard':
+       doc=json.loads(r['outbound_json'])
+       data.update(config=ws.editable_wireguard(doc),probe=doc.get('digithrone_probe',''))
+      emit(editor=data)
       continue
      if q['op'] in ('addfeed','refreshfeed','resetfeed'):
       try:i=feeds.update(db,q)
       except Exception:emit(fault='feed');continue
      else:
       try:i=ws.change(db,source,q)
+      except wg.ProfileError as err:emit(wgError=str(err));continue
       except uplinks.Unavailable as err:emit(missingPath=str(err));continue
       except OSError:
        if q['op']=='listener':emit(fault='port');continue
@@ -343,7 +344,7 @@ def main():
      if outcome in ('refused','protected','stopping','unverified'):
       emit(switchResult=outcome);continue
      emit(active=current.i if current else None,port=current.port if current else None,
-          paths=getattr(current,'chosen',[]),switchResult=outcome)
+          paths=getattr(current,'chosen',[]),switchResult=outcome,wgMS=current.health.ms if current and hasattr(current,'health') else None)
     elif op=='stop':
      if current:current.close();current=None
      emit(active=None)
@@ -357,13 +358,12 @@ def main():
     elif op=='start':
      if vpn.reserved():emit(conflict=True);continue
      i=int(a[1]);mode=a[2] if len(a)>2 else 'local'
-     if i not in rows or mode not in ('local','native','system','tun','reuse'):raise ValueError()
-     if mode=='reuse' and rows[i]['type']!='wireguard':raise ValueError()
+     if i not in rows or mode not in ('local','native','system','tun'):raise ValueError()
      if settings.get('kill_switch')=='true' and mode!='tun':emit(protectionRequired=True);continue
-     if rows[i]['type']=='wireguard' and mode!='reuse':
+     if rows[i]['type']=='wireguard':
       active=wg.running()
-      if active:emit(wgBusy=True,reusable=bool(wg.match(rows[i],active)),id=i);continue
-     if current or ctl.blocked(allow_wireguard=mode=='reuse'):emit(conflict=True);continue
+      if active:emit(wgBusy=True,id=i);continue
+     if current or ctl.blocked(allow_wireguard=mode=='local' and rows[i]['type']!='wireguard'):emit(conflict=True);continue
      if settings['pulse_port']:
       if current:emit(fault='fixed');continue
       try:advanced.port_check(settings['pulse_port'])
@@ -375,7 +375,7 @@ def main():
      except Exception:
       candidate.close();emit(failure=i,dnsError=getattr(candidate,'dns_error',False),handshake=getattr(candidate,'handshake',False));continue
      if current:current.close()
-     current=candidate;emit(active=i,port=current.port,paths=getattr(current,'chosen',[]),attached=bool(getattr(current,'attached','')))
+     current=candidate;emit(active=i,port=current.port,paths=getattr(current,'chosen',[]),wgMS=current.health.ms if hasattr(current,'health') else None)
     elif op=='suspend':
      if not current:vpn.suspend()
     elif op=='resume':
@@ -388,7 +388,7 @@ def main():
     elif op=='stats' and current:
      if getattr(current,'switch_unverified',False):
       emit(unhealthy=True);continue
-     if rows[current.i]['type']=='wireguard' and ((adapters:=wg.running()) or current.attached) and (not current.attached or wg.match(rows[current.i],adapters)!=current.attached):
+     if rows[current.i]['type']=='wireguard' and wg.running():
       current.close();current=None;emit(active=None,detached=True)
      else:
       if current.host.process.poll() is not None:current.close();current=None;emit(active=None)
@@ -408,7 +408,10 @@ def main():
          emit(unhealthy=True)
          current.lastHealth=now-8
          continue
-        emit(unhealthy=False)
+        if getattr(current,'health',None):
+         ms=current.health.sample()
+         emit(unhealthy=ms is None or ms<0,wgMS=ms)
+        else:emit(unhealthy=False)
        emit(rates=current.rates())
    except Exception:emit(fault='stats' if op=='resume' else op)
  finally:

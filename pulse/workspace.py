@@ -64,28 +64,78 @@ def key(s):
     if len(base64.b64decode(s,validate=True))!=32: raise ValueError()
     return s
 
-def wireguard(text, metadata=None):
-    import configparser
-    c=configparser.ConfigParser(interpolation=None,inline_comment_prefixes=('#',';'))
-    c.read_string(text.lstrip('\ufeff'))
-    if set(c.sections())!={'Interface','Peer'} or c.defaults(): raise ValueError()
-    a,p=c['Interface'],c['Peer']
-    if set(a)-{'address','privatekey','mtu','dns','listenport'} or set(p)-{'publickey','presharedkey','allowedips','endpoint','persistentkeepalive'}:raise ValueError()
-    if 'ListenPort' in a:number(a['ListenPort'],0)
-    if metadata is not None and 'DNS' in a:
-        for token in a['DNS'].split(','):
-            try:resolver=ipaddress.IPv4Address(token.strip())
-            except ValueError:continue
-            if resolver.is_unspecified or resolver.is_multicast or resolver.is_loopback:continue
-            metadata['resolver']=str(resolver)
-            break
-    h,port=p['Endpoint'].rsplit(':',1)
-    peer=dict(address=host(h.strip('[]')),port=number(port),public_key=key(p['PublicKey']),
-              allowed_ips=[str(ipaddress.ip_network(v.strip(),strict=False)) for v in p['AllowedIPs'].split(',')])
-    if 'PresharedKey' in p: peer['pre_shared_key']=key(p['PresharedKey'])
-    if 'PersistentKeepalive' in p: peer['persistent_keepalive_interval']=number(p['PersistentKeepalive'],0)
-    return dict(type='wireguard',private_key=key(a['PrivateKey']),mtu=number(a.get('MTU',1420),576,9000),
-                address=[str(ipaddress.ip_interface(v.strip())) for v in a['Address'].split(',')],peers=[peer])
+def wireguard(text, metadata=None, previous=None):
+    """Strict wg-quick data only. Never accept command or script directives."""
+    if len(text.encode('utf8'))>65536 or '\0' in text:raise ValueError()
+    a={};peers=[];section=None
+    for raw in text.lstrip('\ufeff').splitlines():
+        line=raw.split('#',1)[0].split(';',1)[0].strip()
+        if not line:continue
+        if line.lower()=='[interface]':
+            if section is not None:raise ValueError()
+            section=a;continue
+        if line.lower()=='[peer]':
+            if section is None or len(peers)>=64:raise ValueError()
+            section={};peers.append(section);continue
+        name,eq,v=line.partition('=')
+        name=name.strip().lower();v=v.strip()
+        if section is None or not eq or not v:raise ValueError()
+        if name in section:
+            if name not in ('address','dns','allowedips'):raise ValueError()
+            v=section[name]+','+v
+        section[name]=v
+    if not peers or set(a)-{'address','privatekey','mtu','dns','listenport'}:raise ValueError()
+    def secret(v,old):
+        return key(old if previous and v=='<keep>' else v)
+    def parts(v):return [s.strip() for s in v.split(',')]
+    old=previous or {}
+    out=dict(type='wireguard',private_key=secret(a['privatekey'],old.get('private_key')),
+             address=[str(ipaddress.ip_interface(v)) for v in parts(a['address'])],
+             mtu=number(a.get('mtu',1420),576,9000),peers=[])
+    if 'listenport' in a:out['listen_port']=number(a['listenport'],0)
+    if 'dns' in a:
+        resolvers=[]
+        for v in parts(a['dns']):
+            ip=ipaddress.ip_address(v)
+            if ip.is_unspecified or ip.is_multicast or ip.is_loopback or ip.is_link_local:raise ValueError()
+            if str(ip) not in resolvers:resolvers.append(str(ip))
+        out['digithrone_dns']=resolvers
+        if metadata is not None:metadata['resolver']=resolvers[0]
+    networks=set();public=set()
+    for p in peers:
+        if set(p)-{'publickey','presharedkey','allowedips','endpoint','persistentkeepalive'}:raise ValueError()
+        h,port=p['endpoint'].rsplit(':',1)
+        pub=key(p['publickey'])
+        if pub in public:raise ValueError()
+        public.add(pub)
+        peer=dict(address=host(h.strip('[]')),port=number(port),public_key=pub,allowed_ips=[])
+        for token in parts(p['allowedips']):
+            net=ipaddress.ip_network(token,strict=False)
+            if net in networks:raise ValueError()
+            networks.add(net);peer['allowed_ips'].append(str(net))
+        if 'presharedkey' in p:
+            oldpeer=next((x for x in old.get('peers',[]) if x['public_key']==pub),{})
+            peer['pre_shared_key']=secret(p['presharedkey'],oldpeer.get('pre_shared_key'))
+        if 'persistentkeepalive' in p:
+            v=p['persistentkeepalive']
+            peer['persistent_keepalive_interval']=0 if v.lower()=='off' else number(v,0)
+        out['peers'].append(peer)
+    return out
+
+def editable_wireguard(d):
+    # The renderer never receives stored private or pre-shared keys.
+    lines=['[Interface]','PrivateKey = <keep>','Address = '+', '.join(d['address']),
+           'MTU = '+str(d.get('mtu',1420))]
+    if 'listen_port' in d:lines.append('ListenPort = '+str(d['listen_port']))
+    if d.get('digithrone_dns'):lines.append('DNS = '+', '.join(d['digithrone_dns']))
+    for p in d['peers']:
+        h=p['address']
+        if ':' in h:h='['+h+']'
+        lines.extend(['','[Peer]','PublicKey = '+p['public_key'],'Endpoint = '+h+':'+str(p['port']),
+                      'AllowedIPs = '+', '.join(p.get('allowed_ips',[]))])
+        if p.get('pre_shared_key'):lines.append('PresharedKey = <keep>')
+        if 'persistent_keepalive_interval' in p:lines.append('PersistentKeepalive = '+str(p['persistent_keepalive_interval']))
+    return '\n'.join(lines)
 
 def make(q,old,metadata=None):
     name=q['name'].strip()
@@ -93,6 +143,11 @@ def make(q,old,metadata=None):
     kind=old['type'] if old else q['kind']
     if old:
         d=json.loads(old['outbound_json'])
+        if kind=='wireguard' and q.get('config'):
+            prev=d
+            d=wireguard(q['config'],metadata,prev)
+            if prev.get('digithrone_dns')==d.get('digithrone_dns'):metadata.pop('resolver',None)
+            elif not d.get('digithrone_dns'):metadata['resolver']='inherit'
     elif kind=='wireguard':
         d=wireguard(q['config'],metadata)
     elif kind=='shadowsocks':
@@ -103,7 +158,12 @@ def make(q,old,metadata=None):
     elif kind=='xrayvless':
         d=dict(protocol='vless',settings=dict(id=str(uuid.UUID(q['secret'])),encryption='none'),streamSettings=dict(network='tcp',security='tls',tlsSettings=dict(serverName=host(q['sni'] or q['host']))))
     else: raise ValueError()
-    if old or kind!='wireguard':
+    if kind=='wireguard' and 'probe' in q:
+        import wireguard_runtime as wg
+        if q['probe'].strip():
+            d['digithrone_probe']=wg.target(q['probe'],d)
+        else:d.pop('digithrone_probe',None)
+    if kind!='wireguard' or (old and not q.get('config')):
         o,h,p=target(kind,d)
         o[h],o[p]=host(q['host']),number(q['port'])
     return dict(name=name,type=kind,gid=int(q['group']),outbound_json=json.dumps(d))
@@ -155,8 +215,8 @@ def change(db,source,q):
     i=int(q.get('id',0))
     edits=state.setdefault('profiles',{})
     if op=='wgResolver':
-        if q['value'] not in ('windows','doh','tunnel'):
-            addr=ipaddress.IPv4Address(str(q['value']))
+        if q['value'] not in ('windows','doh','tunnel','inherit'):
+            addr=ipaddress.ip_address(str(q['value']))
             if addr.is_multicast or addr.is_loopback or addr.is_unspecified:raise ValueError()
         if not db.execute("select 1 from profiles where id=? and type='wireguard'",(i,)).fetchone():raise ValueError()
         state.setdefault('wgResolvers',{})[str(i)]=q['value']
@@ -229,6 +289,8 @@ def change(db,source,q):
         if op=='copy' and str(q['id']) in resolvers:resolvers[str(i)]=resolvers[str(q['id'])]
         if op=='new' or not row:resolvers.pop(str(i),None)
         if 'resolver' in metadata:resolvers[str(i)]=metadata['resolver']
+        if row and row['type']=='wireguard' and not old and 'resolver' not in metadata:
+            resolvers[str(i)]='inherit'
         if not row and i not in source:edits.pop(str(i))
         else: edits[str(i)]=dict(source=source.get(i),row=row)
     else:raise ValueError()

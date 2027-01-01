@@ -10,7 +10,7 @@ import workspace as ws
 types=('openvpn','ikev2','masque','masque-client')
 
 def parse(text,install):
-    if ctl.blocked():raise RuntimeError('conflict')
+    if ctl.blocked(allow_wireguard=True):raise RuntimeError('conflict')
     if not isinstance(text,str) or not 1<=len(text)<=65536 or '\x00' in text:raise ValueError()
     with tempfile.TemporaryDirectory(dir=ctl.root,prefix='import-') as tmp:
         home=Path(tmp)

@@ -1,61 +1,144 @@
-"""Keep the user's Windows tunnel and a second WireGuard peer from racing."""
+"""WireGuard profile policy and independent, endpoint-only reachability."""
 import ctypes as C
 import ipaddress
 import json
+import secrets
+import socket
+import time
 import winreg
-from advanced import Adapter
+
+class ProfileError(ValueError):pass
 
 def running():
+    # Enumerate both address families. A tunnel name is never authorization to reuse it.
+    import uplinks
     api=C.windll.iphlpapi
-    size=C.c_ulong()
+    size=C.c_uint32(16384)
     for _ in range(3):
-        buf=C.create_string_buffer(max(size.value,16384))
-        size.value=len(buf)
-        code=api.GetAdaptersInfo(buf,C.byref(size))
-        if code==0:break
-        if code==232:return {}
-        if code!=111:raise OSError(code)
-    else:raise OSError('adapter inventory changed')
+        buf=C.create_string_buffer(size.value)
+        code=api.GetAdaptersAddresses(socket.AF_UNSPEC,0x0e,None,buf,C.byref(size))
+        if code!=111:break
+    if code==232:return {}
+    if code:raise OSError(code)
     result={}
-    cur=C.cast(buf,C.POINTER(Adapter))
+    cur=C.cast(buf,C.POINTER(uplinks.Adapter))
     while cur:
         nic=cur.contents
         cur=nic.next
-        if nic.kind!=53 or nic.ip.addr in (b'',b'0.0.0.0'):continue
-        luid=C.c_uint64()
-        alias=C.create_unicode_buffer(257)
-        if api.ConvertInterfaceIndexToLuid(nic.index,C.byref(luid)):continue
-        if api.ConvertInterfaceLuidToAlias(C.byref(luid),alias,len(alias)):continue
+        if nic.oper!=1 or not nic.name:continue
         try:
             with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE,
-                'SYSTEM\\CurrentControlSet\\Services\\WireGuardTunnel$'+alias.value):
-                result[alias.value]=nic.ip.addr.decode()
+                'SYSTEM\\CurrentControlSet\\Services\\WireGuardTunnel$'+nic.name):
+                result[nic.name]=tuple(uplinks.addresses(nic.addresses).values())
         except FileNotFoundError:pass
     return result
-
-def match(row,active):
-    if row['type']!='wireguard':return ''
-    addresses={str(ipaddress.ip_interface(a).ip) for a in json.loads(row['outbound_json'])['address']}
-    for alias,address in active.items():
-        if alias.casefold()==row['name'].casefold() and address in addresses:return alias
-    return ''
 
 def policy(settings,i):
     return settings.get('resolver_'+str(i)) or ('doh' if settings.get('wg_'+str(i))=='true' else 'tunnel')
 
-def diagnostic_overrides(settings,i,windows=False):
-    # Only the explicit diagnostic session bypasses ordinary profile filtering.
-    # Otherwise even a successful peer requires an unrelated remote adblock download.
-    policy='windows' if windows else 'doh'
-    return dict(native_overrides({**settings,'resolver_'+str(i):policy},i),
-                adblock_enable='false',split_tunnel_mode='off',app_uplink_rules='[]',
-                vpn_uplink_interface='',enable_tun_routing='false')
-
 def native_overrides(settings,i):
     mode=policy(settings,i)
-    if mode=='tunnel':return dict(dns_final_out='remote',use_dns_object='false',enable_dns_routing='false')
+    if mode=='inherit':return {}
+    if mode=='tunnel':return dict(dns_final_out='remote')
+    if settings.get('use_dns_object')=='true':raise ProfileError('dns')
     if mode not in ('doh','windows'):
-        return dict(remote_dns=str(ipaddress.IPv4Address(mode)),dns_final_out='remote',enable_dns_routing='false',use_dns_object='false')
+        return dict(remote_dns=str(ipaddress.ip_address(mode)),dns_final_out='remote')
     resolver='local' if mode=='windows' else settings['remote_dns']
-    if mode=='doh' and not resolver.startswith('https://'):raise ValueError()
-    return dict(direct_dns=resolver,dns_final_out='direct',enable_dns_routing='false',use_dns_object='false')
+    if mode=='doh' and not resolver.startswith('https://'):raise ProfileError('dns')
+    return dict(direct_dns=resolver,dns_final_out='direct')
+
+def covers(doc,ip):
+    return any(ip in ipaddress.ip_network(c) for p in doc['peers'] for c in p.get('allowed_ips',[]))
+
+def target(value,doc):
+    try:
+        h,port=value.strip().rsplit(':',1)
+        ip=ipaddress.ip_address(h.strip('[]'))
+        if not 1<=int(port)<=65535 or ip.is_multicast or ip.is_unspecified or ip.is_loopback or ip.is_link_local or '%' in h or not covers(doc,ip):raise ValueError()
+        return ('['+str(ip)+']' if ip.version==6 else str(ip))+':'+str(int(port))
+    except (TypeError,ValueError):raise ProfileError('target') from None
+
+def targets(doc):
+    # A restricted profile must opt into a probe inside its own network.
+    if doc.get('digithrone_probe'):return [target(doc['digithrone_probe'],doc)]
+    nets=[v for p in doc['peers'] for v in p.get('allowed_ips',[])]
+    families={ipaddress.ip_interface(a).version for a in doc['address']}
+    if '0.0.0.0/0' in nets and 4 in families:return ['1.1.1.1:443','9.9.9.9:443']
+    if '::/0' in nets and 6 in families:return ['[2606:4700:4700::1111]:443','[2620:fe::fe]:443']
+    return []
+
+def physical_binding(doc,nics):
+    # Ask Windows before TUN owns default routes. UDP connect here sends no data.
+    # Do not pin to a tunnel, to a stale IP, or to the wrong NIC for mixed peers.
+    matches=set()
+    for p in doc['peers']:
+        try:
+            addr=ipaddress.ip_address(p['address'])
+            if addr.is_loopback:return ''
+            with socket.socket(socket.AF_INET if addr.version==4 else socket.AF_INET6,socket.SOCK_DGRAM) as sock:
+                sock.connect((str(addr),p['port']))
+                source=sock.getsockname()[0]
+            nic=next((n['name'] for n in nics if any(r['ip']==source for r in n['routes'])),None)
+            if not nic:return ''
+            matches.add(nic)
+        except (OSError,ValueError):return ''
+    return matches.pop() if len(matches)==1 else ''
+
+def endpoint(doc,binding=''):
+    # The legacy serializer rewrites AllowedIPs. Pass a typed endpoint through
+    # the native raw endpoint API, only in the disposable session database.
+    fields=('type','address','mtu','private_key','listen_port','peers','amnezia_wg','workers','udp_timeout')
+    data={k:doc[k] for k in fields if k in doc}
+    if data.get('type')!='wireguard' or not data.get('peers'):raise ProfileError('profile')
+    for peer in data['peers']:
+        if not peer.get('allowed_ips'):raise ProfileError('ranges')
+        for prefix in peer['allowed_ips']:ipaddress.ip_network(prefix)
+    if binding:data['bind_interface']=binding
+    else:
+        for version,field,loop in [(4,'inet4_bind_address','127.0.0.1'),(6,'inet6_bind_address','::1')]:
+            try:addrs=[ipaddress.ip_address(p['address']) for p in data['peers']]
+            except ValueError:break
+            if all(a.version==version and a.is_loopback for a in addrs):data[field]=loop
+    return dict(type='custom',subtype='outbound',config=json.dumps(data))
+
+def prepare(doc,settings,i,binding=''):
+    endpoint(doc,binding)
+    mode=policy(settings,i)
+    if mode not in ('windows','doh','tunnel','inherit') and not covers(doc,ipaddress.ip_address(mode)):
+        raise ProfileError('dnsRange')
+    return native_overrides(settings,i)
+
+class Health:
+    """Only non-secret reachability and timing are sent back by the current core."""
+    def __init__(self,folder,doc):
+        self.nonce=secrets.token_hex(32)
+        self.socket=None
+        self.at=0
+        self.ms=None
+        self.targets=targets(doc)
+        if not self.targets:return
+        sock=socket.socket(socket.AF_INET,socket.SOCK_DGRAM)
+        self.socket=sock
+        sock.bind(('127.0.0.1',0))
+        sock.setblocking(False)
+        (folder/'digithrone-wg.json').write_text(json.dumps(dict(Targets=self.targets,Nonce=self.nonce,Port=sock.getsockname()[1])),encoding='ascii')
+
+    def sample(self,wait=0):
+        if not self.socket:return None
+        import select
+        until=time.monotonic()+wait
+        for _ in range(64):
+            if not select.select([self.socket],[],[],max(0,until-time.monotonic()) if not self.at else 0)[0]:break
+            try:
+                packet,src=self.socket.recvfrom(512)
+                r=json.loads(packet)
+                if (src[0]=='127.0.0.1' and secrets.compare_digest(r['Nonce'],self.nonce)
+                    and type(r['MS']) is int and -1<=r['MS']<=30000):
+                    self.at=time.monotonic()
+                    self.ms=r['MS']
+            except (OSError,KeyError,ValueError,TypeError):continue
+        if time.monotonic()-self.at>26:return None
+        return self.ms
+
+    def close(self):
+        if self.socket:self.socket.close()

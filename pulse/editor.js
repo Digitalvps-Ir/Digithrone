@@ -17,19 +17,26 @@ function editForm(data={}){
  let p=profiles.find(r=>r.id===data.id)
  let kinds={wireguard:'WireGuard',shadowsocks:'Shadowsocks',vmess:'VMess · TCP',xrayvless:'VLESS · TCP + TLS'}
  let field=(key,label,value='',type='text')=>'<label>'+label+'<input autocomplete="off" type="'+type+'" name="'+key+'" value="'+esc(value)+'" maxlength="256" dir="auto"></label>'
+ const wgFields='<div id="wg"><label>فایل WireGuard<input type="file" id="conf" accept=".conf"></label><textarea name="config" spellcheck="false" autocomplete="off" maxlength="65536" dir="ltr" aria-label="WireGuard" placeholder="[Interface] … [Peer]">'+esc(data.config||'')+'</textarea>'+
+ (p?'<small>برای نگه داشتن کلیدهای ذخیره‌شده، عبارت &lt;keep&gt; را تغییر ندهید.</small>':'')+
+ field('probe','مقصد آزمون داخل تونل · IP:Port',data.probe)+
+ '<small>برای شبکهٔ خصوصی، مقصد TCP مجاز وارد کنید. پیش‌فرض مسیر کامل 1.1.1.1 یا 9.9.9.9 روی پورت 443 است. اولین DNS فایل فعال می‌شود. بقیه در پروفایل می‌مانند.</small></div>'
  panel(p?'ویرایش پروفایل':'پروفایل جدید','<form id="edit" autocomplete="off" data-id="'+(p?.id??'')+'">'+
  field('name','نام',p?.name)+'<label>گروه<select name="group">'+options(model.groupNames,p?.gid)+'</select></label>'+
  (p?'':'<label>پروتکل<select id="kind" name="kind">'+options(kinds,'wireguard')+'</select></label>')+
  '<div id="endpoint">'+field('host','میزبان',data.host)+field('port','پورت',data.port,'number')+'</div>'+
- (p?'<p>کلیدها و سایر مشخصات پروفایل حفظ می‌شوند.</p>':'<div id="wg"><label>فایل تک‌همتای WireGuard<input type="file" id="conf" accept=".conf"></label><textarea name="config" maxlength="65536" dir="ltr" placeholder="[Interface] … [Peer]"></textarea><p>اولین DNS معتبر IPv4 فایل از مسیر تونل استفاده می‌شود. فایل اصلی تغییر نمی‌کند.</p></div><div id="auth">'+field('secret','رمز یا UUID','','password')+'<label id="method">رمزنگاری<select name="method"><option>aes-256-gcm</option><option>aes-128-gcm</option><option>chacha20-ietf-poly1305</option></select></label><div id="sni">'+field('sni','SNI (اختیاری)')+'</div></div>')+
+ (p?(p.type==='wireguard'?wgFields:'<p>کلیدها و سایر مشخصات پروفایل حفظ می‌شوند.</p>'):wgFields+'<div id="auth">'+field('secret','رمز یا UUID','','password')+'<label id="method">رمزنگاری<select name="method"><option>aes-256-gcm</option><option>aes-128-gcm</option><option>chacha20-ietf-poly1305</option></select></label><div id="sni">'+field('sni','SNI (اختیاری)')+'</div></div>')+
  '<div class="chips">'+B('commit',p?'ذخیره':'افزودن','primary')+(p?B('copy','ذخیرهٔ کپی')+B('remove','حذف از DigiThrone'):'')+'</div></form>')
  let f=$('#edit')
  f.onsubmit=e=>{e.preventDefault();f.querySelector('[data-a="commit"]').click()}
+ if(p?.type==='wireguard')$('#endpoint').hidden=true
  if(!p){
   f.insertAdjacentHTML('beforeend','<div class="chips">'+B('vpnList','PPTP / L2TP','soft')+B('importPage','OpenVPN / IKEv2 / MASQUE','soft')+'</div>')
   let update=()=>{let kind=$('#kind').value,wg=kind==='wireguard';$('#wg').hidden=!wg;$('#endpoint').hidden=$('#auth').hidden=wg;$('#method').hidden=kind!=='shadowsocks';$('#sni').hidden=kind!=='xrayvless'}
   $('#kind').onchange=update;update()
-  $('#conf').onchange=async e=>{let file=e.target.files[0];if(!file)return;if(file.size>65536)return toast('فایل بزرگ است');f.elements.config.value=await file.text();if(!f.elements.name.value)f.elements.name.value=file.name.replace(/\.conf$/i,'')}
+ }
+ if($('#conf')){
+  $('#conf').onchange=async e=>{let file=e.target.files[0];if(!file)return;if(file.size>65536){f.elements.config.value='';return toast('فایل بزرگ است')};f.elements.config.value=await file.text();if(!f.elements.name.value)f.elements.name.value=file.name.replace(/\.conf$/i,'')}
  }
  f.elements.name.focus()
 }
@@ -89,5 +96,5 @@ function editorAction(op,id){
 
 function showFeeds(){
  let list=(model.feeds||[]).map(f=>'<div class="pref"><span>'+esc(f.name)+'<small>'+(f.updated?new Date(f.updated*1000).toLocaleString('fa-IR'):'از نسخهٔ اصلی')+'</small></span><div>'+B('refreshfeed:'+f.id,'به‌روزرسانی')+(f.updated?B('askreset:'+f.id,f.added?'حذف':'بازگردانی'):'')+'</div></div>').join('')
- panel('اشتراک‌ها',list+'<div id="edit"><label>نام گروه<input id="feedname" autocomplete="off" maxlength="100"></label><label>لینک HTTPS<input id="feedurl" type="password" maxlength="8192" autocomplete="off" dir="ltr"></label>'+B('addfeed','دریافت و افزودن','primary')+'<p>اشتراک متنی یا Base64 شامل VLESS، Shadowsocks و VMess. به‌روزرسانی فقط در DigiThrone اعمال می‌شود. در صورت خطا فهرست قبلی حفظ می‌شود.</p></div>')
+ panel('اشتراک‌ها',list+'<div id="edit"><label>نام گروه<input id="feedname" autocomplete="off" maxlength="100"></label><label>لینک HTTPS<input id="feedurl" type="password" maxlength="8192" autocomplete="off" dir="ltr"></label>'+B('addfeed','دریافت و افزودن','primary')+'<p>اشتراک متنی یا Base64 شامل WireGuard، VLESS، Shadowsocks و VMess. به‌روزرسانی فقط در DigiThrone اعمال می‌شود. در صورت خطا فهرست قبلی حفظ می‌شود.</p></div>')
 }

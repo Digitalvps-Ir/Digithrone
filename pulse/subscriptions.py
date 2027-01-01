@@ -11,7 +11,25 @@ def decode(s):
 def parse(line):
     a=urlsplit(line)
     name=unquote(a.fragment)
-    if a.scheme=='ss':
+    if a.scheme in ('wg','wireguard'):
+        q={}
+        for k,v in parse_qsl(a.query.replace('+','%2B'),keep_blank_values=True):
+            k=k.lower().replace('_','')
+            if k in q:raise ValueError()
+            q[k]=v
+        if set(q)-{'publickey','presharedkey','address','allowedips','dns','mtu','listenport','persistentkeepalive','persistentkeepaliveinterval'}:raise ValueError()
+        if a.password or not a.hostname or not a.port or a.path not in ('','/'):raise ValueError()
+        addr=ws.host(a.hostname)
+        if any(any(c in v for c in '\n\r#;') for v in q.values()):raise ValueError()
+        lines=['[Interface]','PrivateKey='+ws.key(unquote(a.username or '')),'Address='+q['address']]
+        for k in ('dns','mtu','listenport'):
+            if k in q:lines.append(k+'='+q[k])
+        lines+=['[Peer]','Endpoint='+addr+':'+str(a.port),'PublicKey='+q['publickey'],'AllowedIPs='+q['allowedips']]
+        if 'presharedkey' in q:lines.append('PresharedKey='+q['presharedkey'])
+        if 'persistentkeepalive' in q or 'persistentkeepaliveinterval' in q:lines.append('PersistentKeepalive='+q.get('persistentkeepalive',q.get('persistentkeepaliveinterval')))
+        kind='wireguard'
+        d=ws.wireguard('\n'.join(lines))
+    elif a.scheme=='ss':
         if a.query: raise ValueError()
         if '@' not in a.netloc:
             a=urlsplit('ss://'+decode(line[5:].split('#')[0]))
@@ -59,7 +77,9 @@ def parse(line):
 
 def parse_all(text):
     text=text.strip()
-    if '://' not in text:text=decode(text)
+    if '://' not in text and not text.lower().startswith('[interface]'):text=decode(text)
+    if text.lstrip().lower().startswith('[interface]'):
+        return [dict(type='wireguard',name='WireGuard',outbound_json=json.dumps(ws.wireguard(text)))]
     result={}
     for line in text.splitlines():
         if not line.strip():continue
