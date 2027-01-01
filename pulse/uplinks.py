@@ -192,6 +192,9 @@ def prepare(q,nics,previous=None):
         seen.append(app)
         rule=dict(app=app,enabled=item.get('enabled',True))
         if type(rule['enabled']) is not bool or not item['interface']:raise ValueError()
+        if item.get('dns'):
+            from path_control import resolver
+            rule['dns']=resolver(item['dns'])
         remember(item,'interface',rule)
         remember(item,'backup',rule)
         if rule['interface']==rule.get('backup'):raise ValueError()

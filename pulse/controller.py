@@ -102,6 +102,10 @@ class NetworkSession:
    vals.update(url_scheme_auto_register='false',file_assoc_auto_register='false',core_dns_in_lan='false',windows_set_admin='false',remember_id=str(self.i))
    d.executemany('insert or replace into settings(key,value) values(?,?)',vals.items())
   if self.conflict():raise RuntimeError('conflict')
+  if self.mode=='tun' and getattr(self,'path_rows',None):
+   from path_control import Channel
+   self.channel=Channel(self.path_rows)
+   self.channel.open(self.home/'config',vals.get('direct_dns_disable_ipv6',self.settings.get('direct_dns_disable_ipv6'))=='true')
   self.host=Desktop(self.home,self.settings.get("pulse_port",0),headless=self.mode in ('local','native','reuse'),install=self.install)
   self.host.start()
   if self.attached:
@@ -109,6 +113,7 @@ class NetworkSession:
    if wg.match(row,wg.running())!=self.attached:raise RuntimeError('adapter gone')
   self.host.api('PUT','connection',dict(profile=self.i))
   if self.mode in ('tun','system'):self.host.modes(self.mode)
+  if getattr(self,'channel',None):self.channel.attach(self.chosen[:len(self.path_rows)])
   status=self.host.api('GET','status')
   if status['state']!='running' or status['tun']!=(self.mode=='tun') or status['system_proxy']!=(self.mode=='system'):raise RuntimeError('mode')
   if self.settings.get('kill_switch')=='true' and status.get('kill_switch')!='armed':raise RuntimeError('protection not armed')
@@ -135,6 +140,7 @@ class NetworkSession:
   data=self.host.api('GET','stats/live')
   return [sum(data[key][d] for key in ('direct','proxy'))*8/1000000 for d in ('down','up')]
  def close(self):
+  if getattr(self,'channel',None):self.channel.close()
   if self.host and hasattr(self.host,'process'):
    self.host.close()
    try:self.host.process.wait(timeout=10)

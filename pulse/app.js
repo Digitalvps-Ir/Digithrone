@@ -138,6 +138,8 @@ chrome.webview.addEventListener('message',e=>{
   if($('#edit.routes')&&/^(runningApps|pickExe):/.test(m))routePanel.pick(m.split(':')[0],m.slice(m.indexOf(':')+1).split('\n').filter(Boolean))
   return
  }
+ if(m.pathControlLost){busy=false;statsPending=false;render();return toast('تغییر مسیر تأیید نشد. جابه‌جایی خودکار متوقف شد. مسیرها را بررسی کنید')}
+ if(m.pathDnsConflict){busy=false;render();return toast('DNS اختصاصی برنامه با تنظیم سفارشی DNS یا Fake DNS سازگار نیست')}
  if(m.switchIncomplete){busy=false;statsPending=false;render();return toast('توقف هسته تأیید نشد. جابه‌جایی خودکار متوقف شد')}
  if(m.switching){busy=true;unhealthy=true;render();return toast('در حال تغییر مسیر و اتصال مجدد TUN')}
  if(m.rates||'active' in m||m.fault==='stats'||m.unhealthy)statsPending=false
@@ -163,7 +165,7 @@ chrome.webview.addEventListener('message',e=>{
   livePaths=m.paths||[];lostPaths=[]
   if(m.switchFailed)toast('اتصال مجدد انجام نشد. کارت‌ها و وضعیت TUN را بررسی کنید')
   if(m.rebound){
-   const note=m.rollback?'مسیر قبلی بازیابی شد':'اتصال TUN با مسیر جدید تأیید شد'
+   const note='مسیر برنامه‌ها بدون راه‌اندازی مجدد TUN تغییر کرد'
    events.unshift(note);toast(note)
   }
   if(!m.rebound&&livePaths.some(p=>p.fallback))toast('مسیر پشتیبان انتخاب شد · جزئیات در بخش مسیرها')

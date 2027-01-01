@@ -1,6 +1,6 @@
 # Physical network paths on Windows
 
-## Pulse 3.0.2
+## Pulse 3.0.3
 
 With Pulse disconnected, open the cable icon in the header or the split settings. The top selector chooses the **proxy uplink**. Leave it on Automatic for WireGuard or other VPN endpoints. A row in the app list chooses a **direct** path for that application, bypassing the proxy. Apps without an override follow the ordinary split and routing policy.
 
@@ -13,7 +13,7 @@ Pulse remembers a Windows adapter ID, not a specific wireless network. Using the
 
 For a repeatable Windows configuration test, run `python ../script/ci/e2e/windows_pulse_dual.py "Ethernet" "Wi-Fi"` from the built `pulse` directory with two active adapter names. This uses synthetic SOCKS and VLESS profiles, tests executable name and full-path matches and swaps the two interfaces. It never opens a TUN or confirms live packet delivery.
 
-### Split Apps with two adapters (development build)
+### Split Apps with two adapters
 
 The first applicable app rule wins in sing-box TUN. A direct adapter rule selects a physical interface and bypasses the proxy. Keep that executable out of the active Split Apps list. The editor lets you pause the physical rule before adding the executable to Split Apps. The bridge also checks restored and imported plans at connection time.
 
@@ -25,7 +25,7 @@ The first applicable app rule wins in sing-box TUN. A direct adapter rule select
 
 A name applies to all copies of an executable. A path applies to that copy. A name overlapping a full path is a conflict across the two active lists. A locked Raw profile cannot accept generated sing-box process rules. Choose an editable profile. These rules do not pin all DNS lookups to the selected interface. DNS from a browser or a shared Windows resolver can have a different process identity.
 
-The bundled engine can apply Include's direct fallback to clients of the mixed listener too. An explicit local proxy setting alone therefore does not ensure that an unlisted process uses the proxy in this mode. The development build adds the exact packaged worker path to the temporary Include list so its startup and rebind checks reach the proxy. The user's saved list stays unchanged. Keep the worker out of direct adapter rules and the Exclude list.
+The bundled engine can apply Include's direct fallback to clients of the mixed listener too. An explicit local proxy setting alone therefore does not ensure that an unlisted process uses the proxy in this mode. Pulse adds the exact packaged worker path to the temporary Include list so its startup and rebind checks reach the proxy. The user's saved list stays unchanged. Keep the worker out of direct adapter rules and the Exclude list.
 
 ### Repeatable live egress check
 
@@ -43,9 +43,13 @@ The test takes the generated direct outbounds and process rules, uses a loopback
 
 ### Optional live switching
 
-The checkbox under the executable list is off by default. With at least one enabled app backup, Pulse compares the complete saved plan against available adapters every four seconds. An incomplete plan triggers no switch. Three identical changes trigger reconnection of the same TUN profile. The old engine must exit before a new one can start. Primary return uses the same checks, with a 60-second cooldown after reconnection. A changed plan between checks cancels the switch or attempts recovery. A failed HTTPS check permits one rollback to the original adapter IDs if still available.
+The checkbox under the executable list is off by default. With at least one enabled app backup, Pulse compares the complete saved plan against available adapters every four seconds. An incomplete plan triggers no switch. Three matching checks switch new connections to a preconfigured adapter through the running sing-box selector. The primary returns after a 60-second cooldown and another stable sample. Loss of the control channel stops automatic changes and leaves the tunnel up. Reconnect manually to re-evaluate the plan.
 
-All apps may lose their current connections. Windows can send traffic outside the tunnel during reconnection. Do not enable this on a remote-only machine. Switching is disabled with Kill Switch, for non-TUN sessions and when Windows VPN or an external WireGuard tunnel owns the connection. This is adapter failover, not an ISP health monitor. A status check after resume does not automatically redial a stopped VPN.
+Existing flows on a disconnected adapter can break. The checkbox is unavailable with Kill Switch. Switching is suppressed outside TUN and while Windows VPN or external WireGuard owns the connection. Detection relies on the adapter address and gateway, so a provider outage while the gateway remains available does not trigger it.
+
+### Optional per-app DNS
+
+Enable the DNS fields in the adapter editor and enter an IPv4 resolver for each applicable executable. A blank field preserves the ordinary DNS rules. When sing-box identifies an intercepted DNS query as coming from that process, it sends the query directly to that resolver over UDP port 53 via the assigned adapter. This discloses the query to the chosen network and resolver. The override takes priority over ordinary DNS routing. Use a trusted resolver reachable from both links. In managed IPv4-only mode AAAA queries get an empty answer. Custom DNS objects and FakeDNS are incompatible with this option. The Windows DNS Client service, caches, explicit proxies and application-encrypted DNS may prevent per-process attribution. No system resolver changes are made.
 
 ### DNS on IPv4-only networks
 

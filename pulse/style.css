@@ -58,6 +58,8 @@
 .pathLive,.pathEmpty{padding:12px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 .pathLive bdi:first-child{flex:1}
 #edit.routes .netrow{grid-template-columns:22px 1.45fr 1fr 1fr 34px;padding-block:3px}
+#edit.routes .netrow input.pathDns{grid-column:2/-2;height:30px;font-size:12px}
+#edit.routes:not(:has(#showPathDns:checked)) :is(.pathDns,#pathDnsHelp){display:none}
 #edit.routes .netrow input[type=checkbox]{accent-color:var(--a);height:16px;width:16px}
 .netrow:has(:not(:checked)[type=checkbox])>select{opacity:.62}
 #processList{display:flex;gap:4px;flex-wrap:wrap;max-height:132px;overflow:auto;padding-block:7px}

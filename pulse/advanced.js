@@ -15,7 +15,9 @@ function splitView(s){
  '<div id="processBox" hidden><input id="filterExe" dir="ltr" placeholder="Search .exe" aria-label="جستجوی برنامه"><div id="processList"></div></div>'+
  '<p>ترافیک این برنامه‌ها از پروکسی عبور نمی‌کند. در شروع TUN اگر کارت اصلی در دسترس نباشد، پشتیبان انتخاب می‌شود.</p>'+
  '<label class="failover"><input type="checkbox" id="autoFailover" '+(s.autoFailover?'checked':'')+'>جابه‌جایی خودکار و بازگشت به کارت اصلی</label>'+
- '<p>پس از سه بررسی متوالی، TUN با همان پروفایل دوباره متصل می‌شود. وقفه و عبور موقت ترافیک از مسیر ویندوز ممکن است. نیازمند کارت پشتیبان است و با Kill Switch اجرا نمی‌شود. فقط وضعیت کارت و دروازه بررسی می‌شود.</p>'+
+ '<p>پس از سه بررسی، مسیر اتصال‌های جدید تغییر می‌کند و TUN روشن می‌ماند. اتصال روی کارت قطع‌شده ممکن است نیاز به اتصال مجدد داشته باشد. نیازمند پشتیبان است و با Kill Switch فعال نیست.</p>'+
+ '<label class="failover"><input type="checkbox" id="showPathDns" '+(pathDraft.some(r=>r.dns)?'checked':'')+'>نمایش DNS اختصاصی هر برنامه</label>'+
+ '<small id="pathDnsHelp">اختیاری · آدرس IPv4 سرویس DNS با UDP روی پورت ۵۳ که از هر دو کارت در دسترس باشد. فقط درخواست‌های شناسایی‌شدهٔ همان برنامه را مستقیم می‌فرستد. درخواست مرورگر با DoH و سرویس مشترک ویندوز جداست. برای حذف، فیلد را خالی کنید.</small>'+
  '<div id="paths"></div><details id="advancedSplit" '+(s.mode!=='off'?'open':'')+'><summary>تفکیک سایر برنامه‌ها</summary>'+
  '<label>حالت تفکیک<select id="splitMode">'+options({off:'قواعد عادی پروفایل',include:'فقط برنامه‌های فهرست از پروکسی',exclude:'برنامه‌های فهرست مستقیم'},s.mode)+'</select></label>'+
  '<small>در حالت «فقط برنامه‌های فهرست»، برنامه‌های دیگر حتی روی پورت محلی می‌توانند مستقیم وصل شوند. آزمون داخلی Pulse جداگانه از پروکسی عبور می‌کند.</small><label>هر نام یا مسیر EXE در یک سطر<textarea id="splitApps" dir="ltr" placeholder="app.exe">'+esc(s.apps)+'</textarea></label></details>'+
@@ -45,11 +47,12 @@ function splitView(s){
   $('#uplink').onchange=e=>set(s,'vpn',e.target.value)
  }
  function paint(){
-  $('#paths').innerHTML=pathDraft.map((r,i)=>'<div class="netrow"><input type="checkbox" aria-label="فعال" '+(r.enabled?'checked':'')+'><input aria-label="برنامه" placeholder="game.exe" value="'+esc(r.app)+'" title="'+esc(r.app)+'" dir="ltr"><select aria-label="کارت اصلی" title="کارت اصلی">'+choose(r,'interface','انتخاب کارت')+'</select><select aria-label="پشتیبان" title="پشتیبان">'+choose(r,'backup','بدون پشتیبان')+'</select>'+ib('droppath:'+i,'x','حذف')+'</div>').join('')||'<div class="pathEmpty">برای افزودن یک یا چند برنامه، فایل یا نام آن‌ها را انتخاب کنید.</div>'
+  $('#paths').innerHTML=pathDraft.map((r,i)=>'<div class="netrow"><input type="checkbox" aria-label="فعال" '+(r.enabled?'checked':'')+'><input aria-label="برنامه" placeholder="game.exe" value="'+esc(r.app)+'" title="'+esc(r.app)+'" dir="ltr"><select aria-label="کارت اصلی" title="کارت اصلی">'+choose(r,'interface','انتخاب کارت')+'</select><select aria-label="پشتیبان" title="پشتیبان">'+choose(r,'backup','بدون پشتیبان')+'</select>'+ib('droppath:'+i,'x','حذف')+'<input class="pathDns" aria-label="DNS اختصاصی" dir="ltr" placeholder="DNS · IPv4" value="'+esc(r.dns||'')+'"></div>').join('')||'<div class="pathEmpty">برای افزودن یک یا چند برنامه، فایل یا نام آن‌ها را انتخاب کنید.</div>'
   $$('#paths .netrow').forEach((row,i)=>{
    const r=pathDraft[i],inputs=row.querySelectorAll('input'),selects=row.querySelectorAll('select')
    inputs[0].onchange=e=>r.enabled=e.target.checked
    inputs[1].oninput=e=>r.app=e.target.value
+   inputs[2].oninput=e=>r.dns=e.target.value.trim()
    selects[0].onchange=e=>set(r,'interface',e.target.value)
    selects[1].onchange=e=>set(r,'backup',e.target.value)
    row.querySelector('button').onclick=e=>{e.stopPropagation();pathDraft.splice(i,1);paint()}
@@ -99,6 +102,7 @@ function splitView(s){
    for(const r of pathDraft){
     let a=r.app.trim().toLowerCase().replaceAll('/','\\')
     if(!a.endsWith('.exe')||!r.interface)return error('نام EXE و کارت اصلی را مشخص کنید')
+    if(r.dns&&(!/^(?:\d{1,3}\.){3}\d{1,3}$/.test(r.dns)||r.dns.split('.').some(n=>String(+n)!==n||+n>255)||/^(?:127\.|169\.254\.|0\.0\.0\.0$|255\.255\.255\.255$)/.test(r.dns)||(+r.dns.split('.')[0]>=224&&+r.dns.split('.')[0]<240)))return error('آدرس IPv4 معتبر برای DNS وارد کنید')
     if(r.backup===r.interface)return error('کارت اصلی و پشتیبان باید متفاوت باشند')
     const overlaps=b=>a===b||a.endsWith('\\'+b)||b.endsWith('\\'+a)
     if(seen.some(overlaps))return error('برای این برنامه قبلاً کارت شبکه تعیین شده است')

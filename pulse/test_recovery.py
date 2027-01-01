@@ -32,26 +32,50 @@ class PathRecovery(unittest.TestCase):
         for t in range(4,40,4):
             self.assertIsNone(self.m.sample([dict(self.nics[1],id='replacement')],t))
 
-    def test_restart_same_profile_and_restore(self):
+    def test_keep_tunnel_when_switching(self):
         for success in (True,False):
             with self.subTest(success=success),patch.multiple(bridge,settings=self.settings,
-                    changes={'paths':self.plan},create=True),patch.object(bridge.ctl,'blocked',return_value=False),\
-                    patch.object(bridge.wg,'running',return_value=[]),patch.object(bridge,'emit') as emit,\
-                    patch.object(u,'inventory',side_effect=[self.nics[1:],self.nics[1:],self.nics]),\
-                    patch.object(bridge,'Session') as session,patch.object(bridge,'start_verified') as start:
-                old=Mock(i=42,mode='tun',monitor=self.m,chosen=self.paths,bindings=self.old)
-                old.host.process.poll.return_value=0
+                    changes={'paths':self.plan},create=True),patch.object(bridge.wg,'running',return_value=[]),patch.object(bridge,'emit') as emit,patch.object(u,'inventory',return_value=self.nics[1:]),patch.object(bridge,'Session') as session:
+                old=Mock(i=42,mode='tun',monitor=self.m,chosen=self.paths,bindings=self.old,port=1)
                 vpn=Mock()
                 vpn.reserved.return_value=False
-                next1,next2=Mock(host=None),Mock(host=None)
-                session.side_effect=[next1,next2]
-                start.side_effect=[None] if success else [RuntimeError(),None]
-                out=bridge.rebind(old,self.new,vpn)
-                self.assertIs(out,next1 if success else next2)
-                self.assertEqual(out.bindings,self.new if success else self.old)
-                self.assertEqual(session.call_args_list,[call(42,'tun')]*(1 if success else 2))
-                self.assertEqual(emit.call_args.kwargs['rollback'],not success)
-                old.close.assert_called_once()
+                if not success:old.channel.select.side_effect=ConnectionError()
+                self.assertIs(bridge.rebind(old,self.new,vpn),old)
+                old.channel.select.assert_called_once()
+                session.assert_not_called()
+                old.close.assert_not_called()
+                self.assertEqual(old.bindings,self.new if success else self.old)
+                self.assertEqual(old.monitor.enabled,success)
+                self.assertTrue(emit.call_args.kwargs['rebound' if success else 'pathControlLost'])
+
+    def test_path_channel(self):
+        import path_control as pc, tempfile, threading
+        from pathlib import Path
+        for bad in ('::1','127.0.0.1','224.0.0.1','0.0.0.0','169.254.1.2','255.255.255.255','localhost',1):
+            with self.assertRaises(ValueError):pc.resolver(bad)
+        self.assertEqual(pc.resolver(' 192.0.2.53 '),'192.0.2.53')
+        rows=pc.build(self.plan,self.nics,self.paths,True)
+        for invalid in ([],[dict(self.paths[0],name='VPN')],[dict(self.paths[0],app='other.exe')]):
+            with self.assertRaises(ValueError):pc.vector(rows,invalid)
+        with tempfile.TemporaryDirectory() as folder:
+            c=pc.Channel(rows)
+            c.open(Path(folder),True)
+            seen=[]
+            def worker():
+                with socket.create_connection(c.listener.getsockname(),timeout=3) as s:
+                    s.sendall((c.nonce+chr(10)).encode())
+                    for _ in range(2):
+                        seen.append(pc.receive(s,2))
+                        s.sendall(seen[-1])
+            thread=threading.Thread(target=worker,daemon=True)
+            thread.start()
+            try:
+                c.attach(self.paths)
+                self.assertFalse(c.file.exists())
+                c.select(u.compile_paths(self.settings,self.plan,self.nics[1:])[1])
+                thread.join(4)
+                self.assertEqual(seen,[bytes([48,10]),bytes([49,10])])
+            finally:c.close()
 
     def test_external_lease(self):
         with patch.object(bridge,'settings',self.settings,create=True),patch.object(bridge,'changes',{},create=True):

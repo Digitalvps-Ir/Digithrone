@@ -1,14 +1,13 @@
-# DigiThrone 3.0.2 for Windows x64 · Pulse UI
+# DigiThrone 3.0.3 for Windows x64 · Pulse UI
 
-Pulse is the interface. Local, System Proxy, TUN and WireGuard diagnostics use the DigiThrone 2.6.1 native engine. The separate PulseCore executable is no longer included. The local transport uses the native headless API. Windows System Proxy and TUN use the native desktop controller. The Windows VPN panel uses Windows RAS.
+Pulse is the interface. Local, System Proxy, TUN and WireGuard diagnostics use the DigiThrone native runtime with the matching 3.0.3 Go core. The separate PulseCore executable is no longer included. The local transport uses the native headless API. Windows System Proxy and TUN use the native desktop controller. The Windows VPN panel uses Windows RAS.
 
-## Changes in 3.0.2
+## Changes in 3.0.3
 
-* On IPv4-only links Pulse now uses IPv4 for direct DNS and endpoint resolution by default. In IPv4-only TUN sessions for ordinary proxy profiles it also suppresses AAAA replies through the managed remote resolver. Advanced settings let you choose automatic, IPv4 DNS or existing manual behavior. Automatic mode respects explicit address strategies. Custom DNS objects, literal addresses, third-party DNS and Windows adapter settings are outside this control.
-* Fixed a DNS timeout in editable Raw profiles whose first rule is a plain sniff. Session generation now lets the bundled engine run discovery before DNS and per-app routing. Stored, locked and custom DNS routes are preserved.
-* Windows VPN offers one optional reconnect after suspend for the current PPTP or L2TP/IPsec session. The default is off. A stopped session, an authentication error, a competing connection or a pending network review prevents automatic dialing. A changed network still needs review. You can cancel while waiting.
-* Immediately after acknowledging a network change, a new L2TP request waits for a stable adapter snapshot before dialing. The countdown resets on a changed address or gateway. A wait expires after 90 seconds. This reduces rapid retries and cannot guarantee provider availability.
-* Windows 10 isolated tests with two adapters observed separate process egress, backup and return while running sing-box TUN. Switching still restarts the tunnel. Read the interruption warning below.
+* Split Apps now detects overlapping executable names and paths across the two lists, including imported rules. Direct assignments remain independent of Include and Exclude. Startup checks use the proxy even in Include mode.
+* Optional switching moves new connections between the two selected adapters within the running sing-box TUN. An adapter loss may break its existing connections. Detection checks the adapter and gateway, so it cannot detect every provider outage.
+* Optional per-app IPv4 DNS uses the selected direct adapter for intercepted queries with a matching process. Queries go directly to the selected resolver over UDP. Shared Windows DNS and encrypted browser DNS may not match. Leave the field empty to preserve normal DNS routing.
+* The installer contains an updated native core. Windows may ask for administrator approval on first TUN use. The build has GitHub provenance and no Authenticode signature.
 
 [Build verification](https://github.com/Digitalvps-Ir/Digithrone/blob/main/docs/VERIFY.md) · [Network tests](https://github.com/Digitalvps-Ir/Digithrone/blob/main/docs/DUAL_UPLINK.md) · [Windows VPN tests](https://github.com/Digitalvps-Ir/Digithrone/blob/main/docs/WINDOWS-RAS-LAB.md)
 
@@ -40,8 +39,8 @@ Open the cable icon while disconnected. Select running process names, browse for
 * The saved adapter ID survives DHCP and renames. A backup is selected at connection time when the primary lacks a usable address or gateway. By default Pulse only warns during a session. Internet reachability is separate from gateway presence.
 * Optional HTTPS tests send direct requests to Google through each eligible IPv4 and IPv6 path using Windows DNS. Times include connection setup, TLS and HTTP.
 
-* **Optional live switching** requires an enabled app rule with an explicit backup. Three matching polls (about 12 seconds) trigger a full tunnel reconnect, including when the primary returns. The switch affects all apps. Existing connections may break and traffic may follow Windows routes outside the tunnel during the gap. Leave it off for remote sessions or if any direct traffic is unacceptable. Kill Switch disables this feature. A provider outage with a working gateway does not trigger switching.
-* If the new session fails, Pulse attempts the previous assignment once if all its adapters are still available. Otherwise it reports failure. No third network is selected. Reconnect manually after a failed switch.
+* **Optional live switching** requires an enabled app rule with an explicit backup. Three matching polls (about 12 seconds) trigger a switch of new connections. Return to the primary has a 60-second cooldown. Kill Switch disables this feature. A provider outage with a working gateway does not trigger switching.
+* If the controller loses contact, switching stops. Reconnect manually to refresh the available adapters.
 
 ## Verification and build
 

@@ -6,7 +6,7 @@ import controller as ctl
 import workspace as ws,base64
 import subscriptions as feeds,advanced
 import wireguard_runtime as wg
-import winvpn,unified,native_import,uplinks
+import winvpn,unified,native_import,uplinks,path_control
 original=Path(os.environ['LOCALAPPDATA'])/'Programs'/'DigiThrone'
 install=(base if getattr(sys,'frozen',False) else base/'out')/'engine'
 loop='127.0.0.1'
@@ -118,53 +118,30 @@ def bind_paths(candidate,nics,bindings,chosen,cooldown=0):
  vpn_name=bindings['vpn_uplink_interface']
  if vpn_name:candidate.chosen.append(dict(app='VPN',name=vpn_name,fallback=False))
  candidate.monitor=uplinks.PathMonitor(settings,changes.get('paths'),bindings,nics,time.monotonic(),cooldown)
+ if changes.get('paths') and not cooldown:
+  candidate.path_rows=path_control.build(changes['paths'],nics,chosen,candidate.monitor.enabled)
 
 
 def rebind(current,target,vpn):
- # Recheck the complete assignment before stopping, then again before starting.
- plan=changes.get('paths')
- def permitted():
-  return (current.mode=='tun' and current.monitor.enabled and settings.get('kill_switch')!='true'
-          and not vpn.reserved() and not wg.running())
- if not permitted():return current
+ # Changing the network of one application must never tear down the whole TUN.
+ monitor=current.monitor
+ if (current.mode!='tun' or not monitor.enabled or settings.get('kill_switch')=='true'
+     or vpn.reserved() or wg.running()):return current
  nics=uplinks.inventory()
- try:
-  if uplinks.compile_paths(settings,plan,nics)[0]!=target:return current
+ try:bindings,chosen=uplinks.compile_paths(settings,changes.get('paths'),nics)
  except uplinks.Unavailable:return current
- if not current.check_mode():return current
- emit(switching=True)
+ if bindings!=target or not current.check_mode():return current
  try:
-  current.close()
-  if current.host.process.poll() is None:
-   current.monitor.enabled=False
-   emit(switchIncomplete=True)
-   return current
-  for rollback in (False,True):
-   if not permitted() or ctl.blocked():break
-   nics=uplinks.inventory()
-   if rollback:
-    if not current.monitor.identities.issubset({(n['name'],n['id']) for n in nics}):break
-    bindings=current.bindings
-    chosen=[p for p in current.chosen if p['app']!='VPN']
-   else:
-    try:bindings,chosen=uplinks.compile_paths(settings,plan,nics)
-    except uplinks.Unavailable:continue
-    if bindings!=target:continue
-   candidate=Session(current.i,'tun')
-   bind_paths(candidate,nics,bindings,chosen,60)
-   try:
-    start_verified(candidate)
-   except Exception:
-    candidate.close()
-    if candidate.host and getattr(candidate.host,'process',None) and candidate.host.process.poll() is None:break
-    continue
-   candidate.monitor.until=time.monotonic()+60
-   emit(active=candidate.i,port=candidate.port,paths=candidate.chosen,rebound=True,rollback=rollback)
-   return candidate
- except Exception:
-  pass
- emit(active=None,switchFailed=True)
- return None
+  if not getattr(current,'channel',None):raise ConnectionError()
+  if bindings['vpn_uplink_interface']!=current.bindings['vpn_uplink_interface']:raise ValueError()
+  current.channel.select(chosen)
+ except (OSError,ValueError):
+  monitor.enabled=False
+  emit(pathControlLost=True)
+  return current
+ bind_paths(current,nics,bindings,chosen,60)
+ emit(active=current.i,port=current.port,paths=current.chosen,rebound=True)
+ return current
 
 
 def main():
@@ -300,7 +277,11 @@ def main():
       routeData=routes.get(routeId,{})
       if routeData.get('is_raw') and routeData.get('prevent_modifications') and uplinks.requires_editable_route(settings,candidate.bindings,chosen):
        emit(pathLocked=True);continue
-      bind_paths(candidate,nics,candidate.bindings,chosen)
+      try:bind_paths(candidate,nics,candidate.bindings,chosen)
+      except ValueError:emit(pathConflict=True);continue
+      if changes.get('paths'):
+       if any(r['DNS'] for r in candidate.path_rows) and (settings.get('use_dns_object')=='true' or routeData.get('custom_dns') or settings.get('fakedns')=='true'):
+        emit(pathDnsConflict=True);continue
      try:
       start_verified(candidate)
      except Exception:
