@@ -1,4 +1,14 @@
-# DigiThrone 3.0.4 on Windows
+# DigiThrone 3.0.5 on Windows
+
+## WireGuard in 3.0.5
+
+DigiThrone runs a userspace WireGuard endpoint. The encrypted profile stays typed as WireGuard. At startup the native raw endpoint API receives the exact peer networks. This bypasses the older controller's WireGuard serializer. An ordinary Direct rule can send traffic outside a peer. An Include app rule takes precedence over ordinary destination rules.
+
+* Edit a legacy profile and choose its original file if the network ranges are missing. Private and preshared keys remain hidden. Retain the placeholders to keep the stored keys. Repeated Address, DNS and AllowedIPs and multiple peers are supported. The first DNS address is active. Other addresses remain in the profile. With a custom DNS object use the inherited policy. Unsupported scripts, Table directives and DNS search domains are rejected.
+* The full-tunnel default probes TCP port 443 on Cloudflare or Quad9. Configure a reachable IP:port within the peer network for private access. A profile with no suitable target stays unverified. This check measures one TCP destination. It cannot verify every peer, DNS or the last handshake. Traffic charts aggregate direct and proxy data.
+* Local non-WireGuard profiles can run while external WireGuard is active. An internal WireGuard connection requires a separate session. External adapter reuse has been removed. Switching from or to WireGuard can interrupt connections. The Kill Switch refuses that rebuild.
+* The [Windows workflow](https://github.com/Digitalvps-Ir/Digithrone/actions/runs/53132945154) exercises a disposable WireGuard peer, out-of-range destinations, peer shutdown, local and system modes, TUN capture, process inclusion and exclusion. These tests cannot verify live providers, physical adapter failover or all DNS and IPv6 paths.
+
 
 The program, engine and routing rules belong to DigiThrone. Pulse is the visual theme. The setup and ZIP now use the DigiThrone name. The existing installation directory, executable, encrypted store and application ID remain compatible with earlier builds.
 
@@ -7,6 +17,12 @@ The program, engine and routing rules belong to DigiThrone. Pulse is the visual 
 1. Disconnect the old client and exit it. Keep its installer and the original user data. Keep personal backups off GitHub.
 2. Close the classic client before launching version 3. Check that the installer and ZIP belong to the same build as their [verified checksums](VERIFY.md).
 3. Install with the same Windows account. The setup retains the 2.x Pulse application ID to replace it in place. It removes the obsolete PulseCore executable. An independently installed classic copy has its own uninstaller. Do not use that uninstaller to migrate data.
+
+## 3.0.5 verification
+
+The [Windows build](https://github.com/Digitalvps-Ir/Digithrone/actions/runs/53132945154) and [draft verification](https://github.com/Digitalvps-Ir/Digithrone/actions/runs/53134138948) cover the published packages. An offline Windows Sandbox upgraded 3.0.4 to 3.0.5 and retained the encrypted settings, a custom listener and the DNS timeout. The test also restarted the bridge, verified the IP family setting and uninstalled the test installation.
+
+Two disposable peer configurations exercised TUN, inclusion, exclusion of a different process, exclusion of the test process and a second TUN startup. The test checked a server-specific HTTP response inside WireGuard. The excluded process did not reach that peer. The offline test cannot establish public internet access for Direct traffic or connectivity to third-party providers. Do not activate the same client identity in two clients for a comparison.
 
 ## 3.0.4 switching and motion checks
 
@@ -30,7 +46,7 @@ At first launch the bridge reads the existing Pulse snapshot or the classic data
 
 The new file is `%LOCALAPPDATA%\DigiThronePulseDesktop\digithrone-v3.dpapi`. It contains a serialized SQLite database and a UI metadata table with the overrides, local preferences and undo information. DPAPI protects this file for the current Windows user. The bridge validates each new store before replacing the previous one. Original inputs are not synchronized after migration.
 
-The bridge materializes a working database for the native engine. Local uses headless mode. Every mode starts the installed engine at the same path. No engine executable is copied into a disposable session. WireGuard diagnostics skip remote adblock downloads and direct routing rules only for the explicit test session. System Proxy and TUN use the standard native controller. The process controller is bound to loopback. The per-session files are private and can contain credentials. On normal disconnect the session is closed and the working directory is removed. After a crash, keep recovery data private and make sure no process owns the session before cleaning it up. Native edits made directly in the disposable session do not update the durable store.
+The bridge materializes a working database for the native engine. Local uses headless mode. Every mode starts the installed engine at the same path. No engine executable is copied into a disposable session. WireGuard diagnostics close their temporary session. The endpoint-specific reachability check cannot succeed through a Direct rule. System Proxy and TUN use the standard native controller. The process controller is bound to loopback. The per-session files are private and can contain credentials. On normal disconnect the session is closed and the working directory is removed. After a crash, keep recovery data private and make sure no process owns the session before cleaning it up. Native edits made directly in the disposable session do not update the durable store.
 
 ## Recovery
 

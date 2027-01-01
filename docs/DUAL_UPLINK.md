@@ -2,7 +2,7 @@
 
 ## DigiThrone 3.0.3
 
-With DigiThrone disconnected, open the cable icon in the header or the split settings. The top selector chooses the **proxy uplink**. Leave it on Automatic for WireGuard or other VPN endpoints. A row in the app list chooses a **direct** path for that application, bypassing the proxy. Apps without an override follow the ordinary split and routing policy.
+With DigiThrone disconnected, open the cable icon in the header or the split settings. The top selector chooses the **proxy uplink**. WireGuard supports Automatic or a selected adapter in sing-box TUN. Leave other VPN endpoints on Automatic. A row in the app list chooses a **direct** path for that application, bypassing the proxy. Apps without an override follow the ordinary split and routing policy.
 
 1. Add a running process by executable name for all its installed copies, or browse to a specific local EXE to restrict the match to that path. Include child processes that make their own network connections. A full path may need updating after an application upgrade.
 2. For example, select Wi-Fi for Discord.exe and Ethernet for a game. Choose a backup only if using that other network is acceptable. Clear a row's checkbox to pause it without deleting the selection. DigiThrone rejects conflicting name and path rules.
@@ -99,7 +99,7 @@ The open network picker refreshes every three seconds while focused. It waits fo
 - A selected proxy uplink overrides per-profile interface binding on network-dialing sing-box proxy outbounds and generated Xray VLESS outbounds, including XHTTP download dials. An outbound with a separate network strategy or source-address binding is rejected rather than silently combined with the new setting.
 - Only active interfaces with a usable address and a Windows default gateway appear. This excludes internal WSL switches without a gateway while allowing an external Hyper-V switch that genuinely carries the LAN route. If a selected interface disappears, configuration generation fails with an error instead of silently switching that rule to another interface.
 - Application DNS still follows DigiThrone's DNS rules and Windows resolver behavior. This preview does not guarantee that each app's DNS queries use the same physical interface as its data connection.
-- The proxy uplink selector supports sing-box proxy outbounds and generated Xray VLESS outbounds. Other Xray protocols and VPN endpoints, including WireGuard, OpenVPN and IKEv2, are not covered by that selector yet. The Zeltun engine, custom full configs and verbatim Raw routes do not support these physical-path settings.
+- The proxy uplink selector supports sing-box proxy outbounds, WireGuard endpoints and generated Xray VLESS outbounds. Other Xray protocols and VPN endpoints, including OpenVPN and IKEv2, are not covered by that selector yet. The Zeltun engine, custom full configs and verbatim Raw routes do not support these physical-path settings.
 
 The app's own System Proxy may redirect a program to the mixed listener before TUN process matching. For accurate per-program physical routing, test that program with System Proxy off on a disposable machine or ensure it does not explicitly use the system proxy.
 
