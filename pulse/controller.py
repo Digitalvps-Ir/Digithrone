@@ -48,6 +48,19 @@ def proxy_matches(port):
    return bool(re.search(r'(?:^|[=;]|://)(?:127\.0\.0\.1|localhost):'+str(port)+r'(?:$|[; ])',server,re.I))
  except OSError:return False
 
+def prepare_dns_rules(db):
+ # In the bundled native generator a leading raw sniff suppresses the
+ # early sniff, but the raw list itself executes *after* DNS and split rules.
+ # Remove only the redundant plain marker in this disposable database.
+ for rid,raw in db.execute('select id,raw_route from route_profiles where is_raw=1 and prevent_modifications=0').fetchall():
+  try:route=json.loads(raw)
+  except (TypeError,ValueError):continue
+  rules=route.get('rules') if isinstance(route,dict) else None
+  if not isinstance(rules,list) or not rules or rules[0]!={'action':'sniff'}:continue
+  if any(isinstance(r,dict) and r.get('action')=='hijack-dns' for r in rules):continue
+  route['rules']=rules[1:]
+  db.execute('update route_profiles set raw_route=? where id=?',(json.dumps(route),rid))
+
 class NetworkSession:
  def __init__(self,i,mode,db,install,settings):
   self.i=i;self.mode=mode;self.children=[];self.db=db;self.install=install;self.settings=settings;self.host=None;self.home=None;self.bindings={};self.attached='';self.isolated=False;self.system_dns=False
@@ -65,6 +78,7 @@ class NetworkSession:
   from contextlib import closing
   with closing(sqlite3.connect(self.home/'config/throne.db')) as d, d:
    self.db.backup(d)
+   prepare_dns_rules(d)
    vals={k:v for k,v in self.settings.items() if k in switches or k in limits or k in choices}
    if self.mode=='tun':vals.update(self.bindings)
    if not self.attached and not self.isolated and self.settings.get('pulse_family','auto')!='manual':

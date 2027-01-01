@@ -98,3 +98,20 @@ class PathRecovery(unittest.TestCase):
                   dict(use_dns_object='true'),dict(pulse_family='manual')):
             self.assertEqual(u.family_overrides(s,[v4],'tun','vless',{}),{})
         self.assertEqual(u.family_overrides(dict(pulse_family='ipv4'),[v4,v6],'local','vless',{})['remote_dns_disable_ipv6'],'true')
+
+    def test_raw_dns_order(self):
+        import json,sqlite3,controller
+        db=sqlite3.connect(':memory:')
+        self.addCleanup(db.close)
+        db.execute('create table route_profiles(id integer,raw_route text,is_raw integer,prevent_modifications integer)')
+        sniff={'action':'sniff'}
+        route={'action':'route','outbound':-1}
+        for rid,rules in enumerate(([sniff,route],[sniff,route],[sniff,route],
+                                    [dict(sniff,timeout='2s'),route],[sniff,{'action':'hijack-dns','protocol':'dns'}])):
+            db.execute('insert into route_profiles values(?,?,?,?)',(rid,json.dumps({'rules':rules,'final':-1}),rid!=2,rid==1))
+        before=dict(db.execute('select id,raw_route from route_profiles'))
+        controller.prepare_dns_rules(db)
+        after=dict(db.execute('select id,raw_route from route_profiles'))
+        self.assertEqual(json.loads(after.pop(0)),{'rules':[route],'final':-1})
+        before.pop(0)
+        self.assertEqual(before,after)
