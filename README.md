@@ -15,7 +15,7 @@
 
 [Download Pulse](https://github.com/Digitalvps-Ir/Digithrone/releases/latest) · [Setup and limitations](pulse/README.md) · [Verify the release](docs/VERIFY.md)
 
-Pulse reads existing classic profiles and saves edits separately. Select DNS per profile in Settings → WireGuard. Exit the classic client before using system proxy or TUN. A matching Windows WireGuard tunnel can supply a local proxy without starting a second peer.
+Pulse 2.7.1 imports existing classic profiles once and protects the snapshot with Windows DPAPI. Edits stay separate. Use the shield to manage Windows PPTP and L2TP/IPsec profiles (experimental). Select DNS per profile in Settings → WireGuard. Exit the classic client before using system proxy or TUN. A matching Windows WireGuard tunnel can supply a local proxy without starting a second peer.
 
 ![Pulse showing synthetic profiles and test measurements](docs/screenshots/pulse-270.png)
 
