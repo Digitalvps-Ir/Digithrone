@@ -43,6 +43,14 @@ def match(row,active):
 def policy(settings,i):
     return settings.get('resolver_'+str(i)) or ('doh' if settings.get('wg_'+str(i))=='true' else 'tunnel')
 
+def diagnostic_overrides(settings,i,windows=False):
+    # Only the explicit diagnostic session bypasses ordinary profile filtering.
+    # Otherwise even a successful peer requires an unrelated remote adblock download.
+    policy='windows' if windows else 'doh'
+    return dict(native_overrides({**settings,'resolver_'+str(i):policy},i),
+                adblock_enable='false',split_tunnel_mode='off',app_uplink_rules='[]',
+                vpn_uplink_interface='',enable_tun_routing='false')
+
 def native_overrides(settings,i):
     mode=policy(settings,i)
     if mode=='tunnel':return dict(dns_final_out='remote',use_dns_object='false',enable_dns_routing='false')

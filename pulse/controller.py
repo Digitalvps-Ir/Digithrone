@@ -59,9 +59,8 @@ class NetworkSession:
  def start(self):
   if self.conflict():raise RuntimeError('conflict')
   self.home=Path(tempfile.mkdtemp(dir=root,prefix='session-'))
-  for fn in ('DigiThrone.exe','DigiThroneCore.exe','wintun.dll','zeltun.dll','libcronet.dll'):
-   shutil.copyfile(self.install/fn,self.home/fn)
-  shutil.copytree(self.install/'rule-sets',self.home/'rule-sets')
+  # Keep one installed engine identity for elevation and firewall rules.
+  # Only runtime data belongs in the session directory.
   (self.home/'config').mkdir()
   from contextlib import closing
   with closing(sqlite3.connect(self.home/'config/throne.db')) as d, d:
@@ -76,15 +75,14 @@ class NetworkSession:
     route=d.execute("select coalesce(max(id),0)+1 from route_profiles").fetchone()[0]
     d.execute("insert into route_profiles(id,name,is_raw,raw_route) values(?,?,1,?)",(route,'Diagnostic',json.dumps(dict(rules=[],final=-1))))
     d.execute('update groups set route_id=-1 where id=(select gid from profiles where id=?)',(self.i,))
-    vals.update(current_route_id=str(route),split_tunnel_mode='off',app_uplink_rules='[]',vpn_uplink_interface='')
-    policy='windows' if self.attached or self.system_dns else 'doh'
-    vals.update(wg.native_overrides({**self.settings,'resolver_'+str(self.i):policy},self.i))
+    vals.update(current_route_id=str(route))
+    vals.update(wg.diagnostic_overrides(self.settings,self.i,bool(self.attached or self.system_dns)))
    elif d.execute("select 1 from profiles where id=? and type='wireguard'",(self.i,)).fetchone():
     vals.update(wg.native_overrides(self.settings,self.i))
    vals.update(url_scheme_auto_register='false',file_assoc_auto_register='false',core_dns_in_lan='false',windows_set_admin='false',remember_id=str(self.i))
    d.executemany('insert or replace into settings(key,value) values(?,?)',vals.items())
   if self.conflict():raise RuntimeError('conflict')
-  self.host=Desktop(self.home,self.settings.get("pulse_port",0),headless=self.mode in ('local','native','reuse'))
+  self.host=Desktop(self.home,self.settings.get("pulse_port",0),headless=self.mode in ('local','native','reuse'),install=self.install)
   self.host.start()
   if self.attached:
    row=self.db.execute('select * from profiles where id=?',(self.i,)).fetchone()

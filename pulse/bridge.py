@@ -165,6 +165,8 @@ def main():
         current=candidate
         emit(active=i,port=candidate.port,isolated=True)
        emit(wgReport=result,id=i,connected=current is candidate,handshake=candidate.handshake)
+      except (RuntimeError,TimeoutError,OSError):
+       emit(probeFailed=True)
       finally:
        if current is not candidate:candidate.close()
       continue

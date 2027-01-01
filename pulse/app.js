@@ -107,7 +107,7 @@ document.onclick=e=>{
  }
  if(op==='wgtest'){
   if(active!=null||busy)return toast('ابتدا اتصال Pulse را قطع کنید')
-  panel('آزمون مسیر WireGuard','<p>دیجی‌کالا، آپارات، گوگل و مایکروسافت فقط از تونل انتخابی بررسی می‌شوند. پیش‌فرض این آزمون DoH از مسیر ویندوز است. اتصال محلی حتی با دسترسی محدود فعال می‌شود و قواعد Direct را کنار می‌گذارد.</p><label class="pref"><span>فقط این بار از DNS ویندوز استفاده کن</span><input type="checkbox" id="sysDns"></label><div class="chips">'+B('checkwg:'+id,'فقط آزمون','soft')+B('localwg:'+id,'آزمون و اتصال محلی','primary')+'</div>')
+  panel('آزمون مسیر WireGuard','<p>در این آزمون، دیجی‌کالا، آپارات، گوگل و مایکروسافت از تونل انتخابی، بدون قواعد مستقیم و فیلتر تبلیغات بررسی می‌شوند. پیش‌فرض این آزمون DoH از مسیر ویندوز است. اتصال محلی حتی با دسترسی محدود فعال می‌شود و قواعد Direct را کنار می‌گذارد.</p><label class="pref"><span>فقط این بار از DNS ویندوز استفاده کن</span><input type="checkbox" id="sysDns"></label><div class="chips">'+B('checkwg:'+id,'فقط آزمون','soft')+B('localwg:'+id,'آزمون و اتصال محلی','primary')+'</div>')
   return
  }
  if(op==='checkwg'||op==='localwg'){
@@ -154,6 +154,7 @@ chrome.webview.addEventListener('message',e=>{
  if(m.vpn)return vpnReceive(m.vpn)
  if(m.fault==='importNative'){busy=false;render();return toast('ورود پروفایل انجام نشد. یک فایل مستقل با اطلاعات کامل انتخاب کنید')}
  if(m.fault==='vpn'){vpnTick=false;return toast('درخواست VPN انجام نشد. وضعیت ویندوز را بررسی کنید')}
+ if(m.probeFailed){busy=false;render();return toast('هسته نتوانست آزمون WireGuard را شروع کند. پورت، DNS و تونل فعال ویندوز را بررسی کنید')}
  if(m.protectionRequired){busy=false;render();return toast('کلید قطع اضطراری فعال است. اتصال امن را با TUN شروع کنید')}
  if(m.migrationConflict){offline=true;$('#app').innerHTML='<p style="margin:auto">داده‌های دو نسخه متفاوت یا آسیب‌دیده است. برای جلوگیری از بازنویسی، انتقال متوقف شد. هر دو نسخه حفظ شده‌اند.</p>';return}
  if('blocked' in m){model.blocked=m.blocked;if(m.blocked){mode='local';toast('برای جلوگیری از تداخل، ابتدا DigiThrone، تونل WireGuard و پروکسی فعال ویندوز را بررسی کنید')}else if(requested&&active==null&&!busy)mode=requested;requested=null}

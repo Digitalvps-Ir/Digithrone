@@ -19,7 +19,8 @@ def port(exclude=(),udp=False):
   except OSError:continue
  raise OSError('No free loopback port')
 class Desktop:
- def __init__(self,home,fixed=0,headless=False):
+ def __init__(self,home,fixed=0,headless=False,install=None):
+  self.install=Path(install or home).resolve()
   self.headless=headless
   self.fixed=fixed
   self.home=Path(home)
@@ -34,7 +35,7 @@ class Desktop:
    d.executemany('insert or replace into settings(key,value) values (?,?)',opts.items())
   d.close()
   args=['--headless','--no-resume','--data-dir',str(self.home),'--api-listen','127.0.0.1:'+str(self.port)] if self.headless else ['-appdata',str(self.home),'-tray']
-  self.process=subprocess.Popen([str(self.home/'DigiThrone.exe'),*args],cwd=self.home,stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,creationflags=subprocess.CREATE_NO_WINDOW)
+  self.process=subprocess.Popen([str(self.install/'DigiThrone.exe'),*args],cwd=self.home,stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,creationflags=subprocess.CREATE_NO_WINDOW)
   for n in range(60):
    if self.process.poll()!=None:raise RuntimeError('exit')
    try:return self.api('GET','status')

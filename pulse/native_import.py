@@ -1,7 +1,6 @@
 """Ask the bundled native parser to validate a single profile in a fresh database."""
 import json
 import sqlite3
-import shutil
 import tempfile
 from pathlib import Path
 import defaults
@@ -15,8 +14,6 @@ def parse(text,install):
     if not isinstance(text,str) or not 1<=len(text)<=65536 or '\x00' in text:raise ValueError()
     with tempfile.TemporaryDirectory(dir=ctl.root,prefix='import-') as tmp:
         home=Path(tmp)
-        for name in ('DigiThrone.exe','DigiThroneCore.exe','wintun.dll','zeltun.dll','libcronet.dll'):
-            shutil.copyfile(install/name,home/name)
         (home/'config').mkdir()
         db=sqlite3.connect(home/'config/throne.db')
         try:
@@ -24,7 +21,7 @@ def parse(text,install):
             with db:
                 for key in ('url_scheme_auto_register','file_assoc_auto_register','windows_set_admin','core_dns_in_lan','startup'):
                     db.execute('insert or replace into settings(key,value) values(?,?)',(key,'false'))
-            host=ctl.Desktop(home)
+            host=ctl.Desktop(home,install=install)
             try:
                 host.start()
                 host.api('POST','import',{'as':'profiles','group':1,'text':text,'wait':True})
