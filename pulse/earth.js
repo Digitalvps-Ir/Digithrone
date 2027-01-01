@@ -227,7 +227,15 @@ const Earth=(()=>{
    if(drag){
     if(e.pointerId!==drag.id)return
     const dx=e.clientX-drag.x,dy=e.clientY-drag.y
-    if(!drag.started&&Math.hypot(dx,dy)<(e.pointerType==='touch'?6:2))return
+    if(!drag.started){
+     if(Math.hypot(dx,dy)<(e.pointerType==='touch'?6:2))return
+     // Let the scroll container own a vertical gesture from the very first sample.
+     if(e.pointerType==='touch'&&Math.abs(dy)>=Math.abs(dx)){
+      drag=null
+      if(el.hasPointerCapture(e.pointerId))el.releasePointerCapture(e.pointerId)
+      wake();return
+     }
+    }
     const gain=50/Math.max(70,r),dt=Math.max(5,e.timeStamp-drag.t)
     const x=drag.lon-dx*gain,y=limit(drag.lat+dy*gain)
     const speed=d=>Math.max(-.24,Math.min(.24,d/dt))
@@ -242,6 +250,7 @@ const Earth=(()=>{
   el.onpointerleave=()=>label.hidden=true
   el.onpointerup=el.onpointercancel=el.onlostpointercapture=e=>{
    if(!drag||drag.id!==e.pointerId)return
+   if(e.type==='pointercancel'){yaw=drag.lon;tilt=drag.lat}
    if(e.type!=='pointerup'||e.timeStamp-drag.t>75||!drag.started)vx=vy=0
    drag=null;wake()
   }

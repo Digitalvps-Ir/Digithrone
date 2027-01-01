@@ -41,6 +41,20 @@ assert.equal(await p.locator('.earthFlag img').evaluate(e=>e.src===flags.JP&&e.n
 assert.match(await p.locator('#speed').innerText(),/3.25/)
 await p.locator('[data-a="pick:1"]').click()
 assert.equal(await p.locator('.earthFlag img').evaluate(e=>e.src===flags.DE),true)
+// A touch delegated to scrolling must not nudge the globe first.
+assert.ok(await p.evaluate(()=>{
+ const el=document.querySelector('#planet'),pin=document.querySelector('.earthFlag')
+ const initial=pin.style.transform
+ const capture=el.setPointerCapture
+ el.setPointerCapture=()=>{}
+ try{
+  const touch={pointerId:71,pointerType:'touch',isPrimary:true,clientX:44,clientY:70,button:0,timeStamp:100}
+  el.onpointerdown(touch)
+  el.onpointermove({...touch,clientY:55,timeStamp:120})
+  el.onpointermove({...touch,clientX:140,clientY:30,timeStamp:140})
+  return initial===pin.style.transform
+ }finally{el.setPointerCapture=capture}
+}))
 // Regression: selecting a server and receiving test results must not replace the globe or move the page.
 await p.setViewportSize({width:384,height:691})
 await p.evaluate(()=>{
