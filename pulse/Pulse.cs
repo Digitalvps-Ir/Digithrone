@@ -6,8 +6,6 @@ using Microsoft.Web.WebView2.Core;
 using System.Runtime.InteropServices;
 [assembly: System.Reflection.AssemblyTitle("DigiThrone")]
 [assembly: System.Reflection.AssemblyProduct("DigiThrone")]
-[assembly: System.Reflection.AssemblyProduct("DigiThrone")]
-[assembly: System.Reflection.AssemblyTitle("DigiThrone")]
 [assembly: System.Reflection.AssemblyCompany("DigitalVPS")]
 [assembly: System.Reflection.AssemblyFileVersion("3.0.3.0")]
 [assembly: System.Reflection.AssemblyVersion("3.0.3.0")]

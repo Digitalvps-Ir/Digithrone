@@ -7,7 +7,7 @@ on:
         required: true
         type: string
       version:
-        description: Pulse version (major.minor.patch)
+        description: DigiThrone version (major.minor.patch)
         required: true
         type: string
 permissions:
