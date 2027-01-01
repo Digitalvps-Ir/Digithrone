@@ -30,8 +30,15 @@ def parse(text,install):
                 host.api('POST','import',{'as':'profiles','group':1,'text':text,'wait':True})
             finally:
                 if hasattr(host,'process') and host.process.poll() is None:
-                    try:host.api('POST','shutdown',{})
-                    finally:host.process.wait(timeout=15)
+                    try:
+                        host.api('POST','shutdown',{})
+                        host.process.wait(timeout=15)
+                    except Exception:
+                        # This child only parses an isolated temporary database.
+                        if host.process.poll() is None:
+                            host.process.terminate()
+                            host.process.wait(timeout=10)
+                        raise
             result=db.execute('select type,name,outbound_json from profiles').fetchall()
             if len(result)!=1 or result[0][0] not in types:raise ValueError()
             kind,name,out=result[0]

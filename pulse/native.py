@@ -1,6 +1,8 @@
 import sys,os,subprocess,sqlite3,secrets,json,time,socket
 from pathlib import Path
 here=Path(sys.executable if getattr(sys,"frozen",False) else __file__).resolve().parent
+if not getattr(sys,'frozen',False) and (here/'out/PulseCtl.exe').is_file():
+ here=here/'out'
 def port(exclude=(),udp=False):
  for _ in range(32):
   try:
@@ -23,6 +25,7 @@ class Desktop:
   self.key=secrets.token_urlsafe(32)
   self.port=port((fixed,))
  def start(self):
+  if not (here/'PulseCtl.exe').is_file():raise FileNotFoundError('PulseCtl.exe')
   with sqlite3.connect(self.home/'config'/'throne.db') as d:
    mixed=self.fixed or port((self.port,),udp=True)
    dns=port((self.port,mixed),udp=True)
