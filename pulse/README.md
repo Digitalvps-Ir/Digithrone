@@ -1,8 +1,14 @@
-# DigiThrone 3.0.3 for Windows x64
+# DigiThrone 3.0.4 for Windows x64
 
-DigiThrone owns the engine, connection state, profiles and routing rules. Pulse is the visual theme. Local, System Proxy, TUN and WireGuard diagnostics use the DigiThrone native runtime with the matching 3.0.3 Go core. The separate PulseCore executable is no longer included. The local transport uses the native headless API. Windows System Proxy and TUN use the native desktop controller. The Windows VPN panel uses Windows RAS.
+DigiThrone owns the engine, connection state, profiles and routing rules. Pulse is the visual theme. Local, System Proxy, TUN and WireGuard diagnostics use the DigiThrone native runtime with the matching 3.0.4 Go core. The separate PulseCore executable is no longer included. The local transport uses the native headless API. Windows System Proxy and TUN use the native desktop controller. The Windows VPN panel uses Windows RAS.
 
-## Changes in 3.0.3
+## Changes in 3.0.4
+
+* The desktop globe follows display refresh, keeps traffic moving during drags and decelerates after release. Flags move below the marker near the upper edge. Scroll vertically on touch screens or drag horizontally to rotate. Use Home to recenter.
+* Selecting a profile retains the globe and scroll position. Traffic is labelled with the connected profile during preview. Explicit country tags such as [DE] work without guessing from ordinary two-letter words. WireGuard has a separate protocol icon.
+* Chart smoothing follows the graph and motion preferences. New installations enable smooth charts by default.
+
+## Previous improvements in 3.0.3
 
 * The Pulse theme shows a rotatable offline globe, live core traffic and a compact profile list. Country markers use previously recorded profile countries or flag hints. They are approximate and do not identify a verified exit IP. Moving lines represent measured traffic direction, not a geographic route trace. Drag or use the arrow keys to rotate. Home recenters. Reduced motion and the application animation preference are respected.
 
@@ -28,7 +34,7 @@ Only upgrade after backing up the classic database, the DigiThrone data director
 
 ## Connections
 
-Select a profile and choose Local, System Proxy or TUN. Local opens a loopback listener. TUN requires Windows privileges. Disconnect before changing profiles or routing policy. Existing external VPNs and system proxy ownership can block startup. The application checks HTTPS before reporting a successful connection. ICMP loss and jitter describe reachability of the server address, not the tunneled link.
+Select a profile and choose Local, System Proxy or TUN. Local opens a loopback listener. TUN requires Windows privileges. Select a new profile and confirm Change server. DigiThrone checks the target, mode, listener and HTTPS traffic and attempts to restore the previous server on failure. Changes can interrupt existing connections. Protocol-specific options or a live app path channel can require a new engine session. With Kill Switch enabled, incompatible switches are refused. Disconnect before editing routing policy. Existing external VPNs and system proxy ownership can block startup. The application checks HTTPS before reporting a successful connection. ICMP loss and jitter describe reachability of the server address, not the tunneled link.
 
 * WireGuard supports single-peer file import and per-profile DNS settings. The diagnostic action checks four HTTPS sites with a temporary proxy-only route and bypasses adblock downloads for that diagnostic session. Regular connections keep their original filter policy. DNS can use Windows or an external HTTPS resolver. Matching an official Windows tunnel by adapter name and local IPv4 address allows direct reuse without attempting a second peer. It does not verify the peer key.
 * Windows PPTP and L2TP/IPsec controls remain experimental. Do not assume provider connectivity based on profile creation. PPTP is obsolete. Review Windows routes and DNS after disconnect warnings.

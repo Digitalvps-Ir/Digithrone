@@ -41,6 +41,44 @@ assert.equal(await p.locator('.earthFlag img').evaluate(e=>e.src===flags.JP&&e.n
 assert.match(await p.locator('#speed').innerText(),/3.25/)
 await p.locator('[data-a="pick:1"]').click()
 assert.equal(await p.locator('.earthFlag img').evaluate(e=>e.src===flags.DE),true)
+// Regression: selecting a server and receiving test results must not replace the globe or move the page.
+await p.setViewportSize({width:384,height:691})
+await p.evaluate(()=>{
+ profiles[2].name='IN STOCK';profiles[3].name='[JP] Tokyo';profiles[6].country='AU'
+ profiles[0].country='SE';render()
+ window.initialGlobe=document.querySelector('#planet')
+ document.querySelector('article').scrollTop=205
+ document.querySelector('.tableWrap').scrollTop=80
+})
+assert.equal(await p.locator('[data-a="pick:3"] .nation').count(),0)
+assert.equal(await p.locator('[data-a="pick:4"] img').evaluate(el=>el.src===flags.JP),true)
+assert.equal(await p.locator('[data-a="pick:7"] img').evaluate(el=>el.src===flags.AU),true)
+assert.equal(await p.locator('.server .protocol .flag').count(),2)
+await p.evaluate(()=>{
+ window.scrollPair=()=>[document.querySelector('article').scrollTop,document.querySelector('.tableWrap').scrollTop]
+ window.where=scrollPair()
+ document.querySelector('[data-a="pick:2"]').click()
+ fire({result:{id:2,ping:44,jitter:2,loss:1}})
+})
+assert.ok(await p.evaluate(()=>where[0]>0&&scrollPair().join()===where.join()&&document.querySelector('#planet')===initialGlobe))
+assert.match(await p.locator('.proxyPort').innerText(),/Profile 1/)
+assert.match(await p.locator('.quality').innerText(),/44/)
+await p.locator('[data-a="connect"]').click()
+await p.locator('[data-a="close"]').first().click()
+assert.equal(await p.evaluate(()=>active),1)
+await p.locator('[data-a="connect"]').click()
+await p.locator('[data-a="confirmSwitch:2:1"]').click()
+assert.equal(await p.evaluate(()=>sent),'switch:1:2')
+await p.evaluate(()=>fire({active:1,port:10808,switchResult:'restored'}))
+assert.ok(await p.evaluate(()=>active===1&&picked===1&&!busy))
+await p.evaluate(()=>{document.querySelector('[data-a="pick:2"]').click();document.querySelector('[data-a="connect"]').click();document.querySelector('[data-a^="confirmSwitch:"]').click();fire({active:2,port:10808,switchResult:'changed'})})
+assert.ok(await p.evaluate(()=>active===2&&picked===2&&!switching&&!busy))
+await p.evaluate(()=>{
+ profiles[2].name='Profile 3';profiles[3].name='Profile 4';profiles[6].country=''
+ document.querySelector('[data-a="pick:1"]').click()
+ fire({active:1,port:10808})
+})
+await p.setViewportSize({width:1250,height:800})
 await p.evaluate(()=>{fire({active:null});profiles[0].country='';profiles[1].name='Profile 2';render()})
 assert.equal(await p.locator('.earthFlag').count(),0)
 await p.emulateMedia({reducedMotion:'no-preference'})

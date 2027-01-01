@@ -9,7 +9,7 @@ def create(db):
     db.execute("INSERT INTO route_profiles(id,name,is_raw,raw_route) VALUES(1,'Default',1,?)",(json.dumps(route),))
     settings=dict(current_group=1,current_route_id=1,test_concurrent=4,url_test_timeout_ms=6000,
         remote_dns='https://1.1.1.1/dns-query',direct_dns='local',use_dns_object='false',
-        dns_final_out='remote',dns_cache_capacity=4096,enable_stats='true',vpn_mtu=1500,
+        dns_final_out='remote',dns_cache_capacity=4096,enable_stats='true',traffic_graph_smooth='true',vpn_mtu=1500,
         vpn_strict_route='true',enable_tun_routing='true',dns_reverse_mapping='true',ui_animations='true',
         mux_concurrency=8,mux_max_connections=4,mux_min_streams=4,xray_mux_concurrency=8,
         xray_mux_max_connections=0,traffic_graph_seconds=60,ntp_server_port=123)

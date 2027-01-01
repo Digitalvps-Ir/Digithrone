@@ -10,37 +10,101 @@ function val(p,k){return pending.has(p.id)?'…':p[k]==null?'—':p[k]+(k==='los
 function list(){
  let rows=profiles.filter(p=>(!groupFilter||p.group===groupFilter)&&[p.name,p.group,p.type].join(' ').toLowerCase().includes(search.toLowerCase()))
  if(sort)rows.sort((a,b)=>a[sort]==null?(b[sort]==null?0:1):b[sort]==null?-1:asc*(a[sort]-b[sort]))
- return rows.map(p=>`<div class="server ${picked===p.id?'chosen':''}">${B('pick:'+p.id,Earth.row(p)+(p.id===active?'<em></em>':''),'name')}<small>${esc(p.group)}</small><bdi>${esc(names[p.type]||p.type)}</bdi>${metrics.map(k=>'<bdi class="'+(k==='loss'&&p[k]>0?'warn':'')+'">'+val(p,k)+'</bdi>').join('')}${ib('test:'+p.id,'refresh','آزمون ICMP')}</div>`).join('')||'<p>پروفایلی پیدا نشد</p>'
+ return rows.map(p=>`<div class="server ${picked===p.id?'chosen':''}">${B('pick:'+p.id,Earth.row(p)+(p.id===active?'<em></em>':''),'name')}<small>${esc(p.group)}</small><bdi class="protocol">${p.type==='wireguard'?flag('wg'):''}${esc(names[p.type]||p.type)}</bdi>${metrics.map(k=>'<bdi class="'+(k==='loss'&&p[k]>0?'warn':'')+'">'+val(p,k)+'</bdi>').join('')}${ib('test:'+p.id,'refresh','آزمون ICMP')}</div>`).join('')||'<p>پروفایلی پیدا نشد</p>'
 }
-function graph(i){
- let series=points.map(v=>v[i]),max=Math.max(.01,...points.flat()),pts=series.map((y,x)=>[x*500/59,90-y/max*80])
- return '<polyline points="'+pts.join(' ')+'" fill="none" stroke="'+(i?'var(--blue)':'var(--a)')+'" stroke-width="2" vector-effect="non-scaling-stroke"/>'
+let chartScale=0,chartPrevious=[]
+function chart(last){
+ const box=$('#plot')
+ if(!last){
+  chartScale=0;chartPrevious=[]
+  box.innerHTML='<small>'+(active===null?'در انتظار اتصال':'در انتظار آمار')+'</small>'
+  return
+ }
+ const smooth=model.settings.ui_animations!=='false'&&model.settings.traffic_graph_smooth!=='false'&&
+  !matchMedia('(prefers-reduced-motion: reduce)').matches&&!document.hidden&&!$('#overlay').childElementCount
+ const old=chartScale
+ chartScale=Math.max(.01,...points.flat(),smooth?old*.92:0)
+ if(!box.querySelector('svg')){
+  box.innerHTML='<svg width="100%" height="100%" viewBox="0 0 500 100" preserveAspectRatio="none">'+
+   ['--a','--blue'].map(ink=>'<polyline stroke="var('+ink+')" fill="none" stroke-width="2" vector-effect="non-scaling-stroke"/>').join('')+'</svg>'
+ }
+ const path=(series,i,scale)=>series.map((v,x)=>[x*500/59,90-v[i]/scale*80].join(',')).join(' ')
+ box.querySelectorAll('polyline').forEach((line,i)=>{
+  const to=path(points,i,chartScale)
+  line.replaceChildren();line.setAttribute('points',to)
+  if(!smooth||!old||!chartPrevious.length||last===chartPrevious.at(-1))return
+  const from=points.map((_,j)=>chartPrevious[Math.min(j,chartPrevious.length-1)])
+  const anim=document.createElementNS('http://www.w3.org/2000/svg','animate')
+  for(const [k,v] of Object.entries({attributeName:'points',from:path(from,i,old),to,dur:'0.35s',begin:'indefinite'}))anim.setAttribute(k,v)
+  line.append(anim);anim.beginElement()
+ })
+ chartPrevious=points.slice()
 }
 function plot(){
  if(!$('#speed'))return
  let last=active!==null&&!unhealthy?points.at(-1):null
  $('#speed').innerHTML=['دانلود','آپلود'].map((l,i)=>'<div><small>'+I(i?'arrow-up':'arrow-down',14)+l+'</small><bdi>'+(last?last[i].toFixed(2)+' <span>Mbps</span>':'—')+'</bdi></div>').join('')
- $('#plot').innerHTML=last?'<svg width="100%" height="100%" viewBox="0 0 500 100" preserveAspectRatio="none">'+graph(0)+graph(1)+'</svg>':'<small>'+(active===null?'در انتظار اتصال':'در انتظار آمار')+'</small>'
+ chart(last)
  Earth.wake()
 }
 let statsPending=false,unhealthy=false
+let switching=false
+function summaryCard(){
+ const p=P(),swap=active!=null&&picked!==active
+ return `<div class="live"><em class="${active==null||unhealthy?'off':''}"></em><b>${ras.phase?esc(phases[ras.phase]):active==null?'قطع':unhealthy?'اتصال تأیید نشد':switching?'در حال بررسی مسیر':swap?'متصل به '+esc(A().name):attached?'محلی · WireGuard ویندوز':isolated?'محلی · فقط WireGuard':mode==='local'||mode==='native'?'پروکسی محلی':mode==='tun'?'TUN فعال':'پروکسی سیستم'}</b><div class="grow"></div><bdi id="timer"></bdi></div>
+ <div class="chosenName">${swap?'<small class="selectedCaption">انتخاب</small>':''}${Earth.row(p)}<small>${esc(names[p.type]||p.type)}</small>${p.type==='wireguard'?ib('wgtest:'+p.id,'activity','آزمون مسیر WireGuard'):''}${p.check?badge(esc(p.check)):''}</div>
+ <div class="quality">${metrics.map((k,i)=>'<div><small>'+labels[i]+'</small><bdi>'+val(p,k)+'</bdi></div>').join('')}</div>
+ <div class="chips">${['local','system','tun'].map((m,i)=>B('mode:'+m,['محلی','پروکسی سیستم','TUN'][i],m===mode?'on':model.blocked&&i?'locked':'')).join('')}</div>
+ <div class="controls">${B('connect',I('power')+' '+(busy?(switching?'در حال جابه‌جایی…':'در حال بررسی…'):swap?'تغییر سرور':active==null?'اتصال':'قطع اتصال'),'primary connect')}${swap?B('stop','قطع','soft'):''}</div>`
+}
+function footnote(){
+ const p=P()
+ return `${attached?'تونل ویندوز فعال می‌ماند · فقط پروکسی محلی DigiThrone قطع می‌شود':isolated?(probeWindows?'آزمون با DNS ویندوز':'آزمون با DoH خارج از تونل'):p.type==='wireguard'?('DNS · '+esc(dnsName(p.id))):'۱۰ درخواست ICMP به میزبان هر پروفایل · جیتر میانگین اختلاف پینگ‌های متوالی است'}<div class="grow"></div><span id="status"></span>`
+}
+function replaceRows(){
+ const table=$('.tableWrap'),scroll=table.scrollTop,focus=document.activeElement?.dataset.a
+ $('#rows').innerHTML=list()
+ if(focus&&/^(pick|test):[0-9]+$/.test(focus))$('[data-a="'+focus+'"]')?.focus({preventScroll:true})
+ table.scrollTop=scroll
+}
+function refreshCard(){
+ if(!$('.quick'))return
+ const focus=$('.quick').contains(document.activeElement)?document.activeElement.dataset.a:''
+ $('.quick').innerHTML=summaryCard()
+ tick()
+ if(focus)$('[data-a="'+focus+'"]')?.focus({preventScroll:true})
+}
+function choose(id){
+ if(id===picked||!profiles.some(p=>p.id===id))return
+ picked=id
+ for(const row of $$('.server.chosen'))row.classList.remove('chosen')
+ $('[data-a="pick:'+id+'"]')?.closest('.server').classList.add('chosen')
+ $('.list .title [data-a^="inspect:"]').dataset.a='inspect:'+id
+ $('footer').innerHTML=footnote()
+ refreshCard();Earth.select()
+}
 function render(){
+ const top=$('article')?.scrollTop,rows=$('.tableWrap')?.scrollTop
+ const focus=document.activeElement?.dataset.a
+ renderPage()
+ if(top&&$('article'))$('article').scrollTop=top
+ if(rows&&$('.tableWrap'))$('.tableWrap').scrollTop=rows
+ if(focus&&!$('#overlay').childElementCount)document.querySelector('[data-a="'+CSS.escape(focus)+'"]')?.focus({preventScroll:true})
+}
+function renderPage(){
+
  Earth.unmount()
  document.body.className='Pulse'+(light?' light':'')
  if(!model||offline){$('#app').innerHTML='<p style="margin:auto">'+(offline?'ارتباط با بخش محلی قطع شد. برنامه را دوباره باز کنید.':'در حال خواندن پروفایل‌ها…')+'</p>';return}
  if(!profiles.length){$('#app').innerHTML='<div style="margin:auto">'+B('new','افزودن پروفایل','primary')+B('vpnList','VPN ویندوز')+B('feeds','اشتراک‌ها')+B('settings','تنظیمات')+'</div>';return}
  let p=P(),swap=active!=null&&picked!==active
  $('#app').innerHTML=`<header>${brand()}<div class="grow"></div><small>${ras.phase?esc(phases[ras.phase]):model.blocked?'شبکه در حال استفاده':''}</small>${ib('viewSplit','cable',lostPaths.length?'مسیر قطع شده':'مسیر اینترنت برنامه‌ها',lostPaths.length?'warn':'')}${ib('vpnList','shield-check','VPN ویندوز · PPTP / L2TP')}${ib('feeds','cloud-download','اشتراک‌ها')}${ib('log','terminal','گزارش اتصال')}${ib('theme',light?'moon':'sun','ظاهر')}${ib('settings','settings','تنظیمات')}</header>
- <article><div class="pulseTop"><section class="quick panel"><div class="live"><em class="${active==null||unhealthy?'off':''}"></em><b>${ras.phase?esc(phases[ras.phase]):active==null?'قطع':unhealthy?'اتصال تأیید نشد':swap?'متصل به '+esc(A().name):attached?'محلی · WireGuard ویندوز':isolated?'محلی · فقط WireGuard':mode==='local'||mode==='native'?'پروکسی محلی':mode==='tun'?'TUN فعال':'پروکسی سیستم'}</b><div class="grow"></div><bdi id="timer"></bdi></div>
- <div class="chosenName">${Earth.row(p)}<small>${esc(names[p.type]||p.type)}</small>${p.type==='wireguard'?ib('wgtest:'+p.id,'activity','آزمون مسیر WireGuard'):''}${p.check?badge(esc(p.check)):''}</div>
- <div class="quality">${metrics.map((k,i)=>'<div><small>'+labels[i]+'</small><bdi>'+val(p,k)+'</bdi></div>').join('')}</div>
- <div class="chips">${['local','system','tun'].map((m,i)=>B('mode:'+m,['محلی','پروکسی سیستم','TUN'][i],m===mode?'on':model.blocked&&i?'locked':'')).join('')}</div>
- <div class="controls">${B('connect',I('power')+' '+(busy?'در حال بررسی…':swap?'تغییر سرور':active==null?'اتصال':'قطع اتصال'),'primary connect')}${swap?B('stop','قطع','soft'):''}</div></section>
+ <article><div class="pulseTop"><section class="quick panel">${summaryCard()}</section>
  ${Earth.markup()}</div>
  <section class="panel list"><div class="title"><h2>پروفایل‌ها</h2>${badge(profiles.length)}${ib('new','plus','افزودن پروفایل')}${ib('inspect:'+p.id,'sliders-horizontal','ویرایش پروفایل انتخاب‌شده')}<select id="groups" aria-label="گروه"><option value="">همهٔ گروه‌ها</option>${[...new Set(profiles.map(p=>p.group))].map(g=>'<option '+(g===groupFilter?'selected':'')+'>'+esc(g)+'</option>').join('')}</select><div class="grow"></div>${B('test',I('gauge')+' تست همه','soft')}</div>
  <div class="search">${I('search')}<input id="query" placeholder="جستجوی پروفایل" value="${esc(search)}"></div>
  <div class="tableWrap"><div class="server heads"><span>نام</span><span>گروه</span><span>پروتکل</span>${labels.map((l,i)=>B('sort:'+i,l+(metrics[i]===sort?(asc===1?' ↑':' ↓'):''))).join('')}<span></span></div><div id="rows">${list()}</div></div></section></article>
- <footer>${attached?'تونل ویندوز فعال می‌ماند · فقط پروکسی محلی DigiThrone قطع می‌شود':isolated?(probeWindows?'آزمون با DNS ویندوز':'آزمون با DoH خارج از تونل'):p.type==='wireguard'?('DNS · '+esc(dnsName(p.id))):'۱۰ درخواست ICMP به میزبان هر پروفایل · جیتر میانگین اختلاف پینگ‌های متوالی است'}<div class="grow"></div><span id="status"></span></footer>`
+ <footer>${footnote()}</footer>`
  Earth.mount();plot();tick()
 }
 function tick(){if($('#timer'))$('#timer').textContent=active==null?'':new Date(Date.now()-start).toISOString().slice(11,19)}
@@ -128,13 +192,26 @@ document.onclick=e=>{
  if(op==='settings'){section=0;return show()}
  if(op==='log'){section=5;return show()}
  if(op==='theme'){light=!light;localStorage.setItem('appearance',light?'light':'dark')}
- if(op==='pick'&&!busy){
-  picked=id
-  // All profile types use the same native controller.
- }
+ if(op==='pick'){if(!busy)choose(id);return}
  if(op==='sort'){asc=sort===metrics[id]?-asc:1;sort=metrics[id]}
  if(op==='test'){for(let p of profiles)if(!n||p.id===id)pending.add(p.id);send(a)}
- if(op==='connect'&&active!=null&&picked!==active)return toast('برای تغییر سرور ابتدا اتصال DigiThrone را قطع کنید');if((op==='connect'||op==='stop')&&!busy){busy=true;send(op==='stop'||active===picked?'stop':'start:'+picked+':'+mode)}
+ if(op==='connect'&&active!=null&&picked!==active&&!busy){
+  if(attached||isolated)return toast('ابتدا پروکسی تشخیصی را با دکمهٔ قطع ببندید')
+  const from=active,to=picked
+  panel('تغییر سرور','<p>از <bdi>'+esc(A().name)+'</bdi> به <bdi>'+esc(P().name)+'</bdi> برویم؟ ممکن است ارتباط لحظه‌ای قطع شود. در صورت خطا، اتصال قبلی دوباره امتحان می‌شود.</p>'+B('confirmSwitch:'+to+':'+from,'تأیید تغییر','primary')+B('close','لغو','soft'))
+  $('.dialog [data-a^=confirmSwitch]').focus()
+  return
+ }
+ if(op==='confirmSwitch'){
+  $('#overlay').innerHTML=''
+  if(busy||ras.phase||id!==picked||active!==Number(a.split(':')[2])||id===active)return
+  switching=busy=true;refreshCard();send('switch:'+active+':'+id);return
+ }
+ if(op==='connect'||op==='stop'){
+  if(busy)return
+  busy=true;send(op==='stop'||active===picked?'stop':'start:'+picked+':'+mode)
+  refreshCard();return
+ }
  render()
 }
 chrome.webview.addEventListener('message',e=>{
@@ -143,6 +220,16 @@ chrome.webview.addEventListener('message',e=>{
   if($('#edit.routes')&&/^(runningApps|pickExe):/.test(m))routePanel.pick(m.split(':')[0],m.slice(m.indexOf(':')+1).split('\n').filter(Boolean))
   return
  }
+ if(m.switchResult){
+  switching=busy=statsPending=false
+  const text=({changed:'سرور تغییر کرد و اتصال تأیید شد',restored:'سرور جدید پاسخ نداد. اتصال قبلی بازیابی شد',refused:'اتصال تغییر نکرد. وضعیت شبکه یا تونل دیگر را بررسی کنید',protected:'برای حفاظت از ترافیک، تغییر نیازمند راه‌اندازی دوباره انجام نشد',failed:'هیچ‌یک از دو اتصال تأیید نشد',stopping:'توقف هسته هنوز تأیید نشده است',unverified:'بازگشت تأیید نشد. حفاظت فعال است، اتصال را بررسی کنید'})[m.switchResult]
+  if(['stopping','unverified'].includes(m.switchResult)){unhealthy=true;points=[];plot()}
+  if(m.switchResult==='restored')picked=m.active
+  events.unshift(text);toast(text)
+  if(!('active' in m))return refreshCard()
+ }
+ if(m.fault==='switch'){switching=busy=statsPending=false;refreshCard();return toast('تغییر سرور تأیید نشد. وضعیت اتصال را بررسی کنید')}
+ if(switching&&(m.pathConflict||m.pathLocked||m.pathDnsConflict||m.missingPath||m.pathUnsupported))switching=false
  if(m.pathControlLost){busy=false;statsPending=false;render();return toast('تغییر مسیر تأیید نشد. جابه‌جایی خودکار متوقف شد. مسیرها را بررسی کنید')}
  if(m.pathDnsConflict){busy=false;render();return toast('DNS اختصاصی برنامه با تنظیم سفارشی DNS یا Fake DNS سازگار نیست')}
  if(m.switchIncomplete){busy=false;statsPending=false;render();return toast('توقف هسته تأیید نشد. جابه‌جایی خودکار متوقف شد')}
@@ -226,8 +313,15 @@ chrome.webview.addEventListener('message',e=>{
  if(m.saved){model.settings[m.saved]=m.value;render();toast('ذخیره شد');return}
  if(m.rates){points.push(m.rates);points=points.slice(-60);plot();return}
  if(m.result){let r=m.result;pending.delete(r.id);let p=profiles.find(p=>p.id===r.id);if(!p)return;Object.assign(p,r);if(r.error)p.check='خطای '+r.error;else if(p.check?.startsWith('خطای '))delete p.check
- if(!sort&&p.id!==picked){let el=document.querySelector('[data-a="pick:'+p.id+'"]')?.parentElement;if(el)el.querySelectorAll(':scope > bdi').forEach((b,i)=>{if(i){b.textContent=val(p,metrics[i-1]);b.classList.toggle('warn',i===3&&p.loss>0)}});return}}
- if('active' in m&&!m.rebound){busy=false;active=m.active;attached=!!m.attached;isolated=!!m.isolated;port=m.port;if(active!=null&&!isolated){A().check='HTTPS تأیید شد';events.unshift(new Date().toLocaleTimeString()+' · '+A().name+' · '+mode+' · HTTPS ✓')};start=Date.now();previous=null;points=[]}
+ if(!$('#rows'))return
+ if(sort)replaceRows()
+ else{
+  const el=$('[data-a="pick:'+p.id+'"]')?.parentElement
+  el?.querySelectorAll(':scope > bdi').forEach((b,i)=>{if(i){b.textContent=val(p,metrics[i-1]);b.classList.toggle('warn',i===3&&p.loss>0)}})
+ }
+ if(p.id===picked)refreshCard()
+ return}
+ if('active' in m&&!m.rebound){busy=false;active=m.active;attached=!!m.attached;isolated=!!m.isolated;port=m.port;if(active!=null&&!isolated){A().check='HTTPS تأیید شد';events.unshift(new Date().toLocaleTimeString()+' · '+A().name+' · '+mode+' · HTTPS ✓')};start=Date.now();previous=null;points=[];chartScale=0;chartPrevious=[]}
  if(m.totals){let now=performance.now();if(previous){points.push(m.totals.map((v,i)=>Math.max(0,v-previous.v[i])*8/1000/Math.max(1,now-previous.t)));points=points.slice(-60)}previous={v:m.totals,t:now};plot();return}
  if('failure' in m){let row=profiles.find(p=>p.id===m.failure)
  if(row){row.check=m.dnsError?(m.handshake?'پاسخ WireGuard · خطای DNS':'خطای DNS'):m.handshake?'پاسخ WireGuard · بدون HTTPS':'HTTPS ناموفق';events.unshift(new Date().toLocaleTimeString()+' · '+row.name+' · '+row.check)}}

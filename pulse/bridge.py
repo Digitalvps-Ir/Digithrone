@@ -107,6 +107,9 @@ class Session(ctl.NetworkSession):
 def start_verified(candidate):
  if candidate.mode=='reuse':candidate.start(reuse=True)
  else:candidate.start()
+ verify_traffic(candidate)
+
+def verify_traffic(candidate):
  if Session.verify(candidate):return
  if rows[candidate.i]['type']=='wireguard' and Session.probe(candidate,'www.microsoft.com')==200:return
  if not Session.verify(candidate,'connectivitycheck.gstatic.com'):raise RuntimeError('https')
@@ -142,6 +145,100 @@ def rebind(current,target,vpn):
  bind_paths(current,nics,bindings,chosen,60)
  emit(active=current.i,port=current.port,paths=current.chosen,rebound=True)
  return current
+
+
+class SwitchGuard(Exception):
+ def __init__(self,**reason):
+  self.reason=reason
+
+def prepare_session(i,mode):
+ candidate=Session(i,mode)
+ if mode=='tun':
+  nics=uplinks.inventory()
+  try:candidate.bindings,chosen=uplinks.compile_paths(settings,changes.get('paths'),nics)
+  except uplinks.Unavailable as err:raise SwitchGuard(missingPath=str(err))
+  except uplinks.PathConflict:raise SwitchGuard(pathConflict=True)
+  vpnName=candidate.bindings['vpn_uplink_interface']
+  if vpnName and rows[i]['type'] in ('wireguard','openvpn','ikev2','masque','masque-client'):
+   raise SwitchGuard(pathUnsupported=True)
+  groupRoute=db.execute('select route_id from groups where id=?',(rows[i]['gid'],)).fetchone()
+  routeId=groupRoute[0] if groupRoute and (groupRoute[0] or 0)>0 else int(settings.get('current_route_id') or 0)
+  routeData=routes.get(routeId,{})
+  if routeData.get('is_raw') and routeData.get('prevent_modifications') and uplinks.requires_editable_route(settings,candidate.bindings,chosen):
+   raise SwitchGuard(pathLocked=True)
+  try:bind_paths(candidate,nics,candidate.bindings,chosen)
+  except ValueError:raise SwitchGuard(pathConflict=True)
+  if changes.get('paths'):
+   if any(r['DNS'] for r in candidate.path_rows) and (settings.get('use_dns_object')=='true' or routeData.get('custom_dns') or settings.get('fakedns')=='true'):
+    raise SwitchGuard(pathDnsConflict=True)
+ return candidate
+
+
+def verify_identity(session,profile):
+ status=session.host.api('GET','status')
+ if (status.get('profile') or {}).get('id')!=profile or not session.check_mode():
+  raise RuntimeError('profile or connection mode mismatch')
+
+
+def select_live(current,profile):
+ current.host.api('PUT','connection',dict(profile=profile))
+ verify_identity(current,profile)
+ current.i=profile
+ verify_traffic(current)
+ verify_identity(current,profile)
+
+
+def switch_profile(current,expected,target,vpn):
+ # The bridge processes commands serially. Reject delayed requests before touching the engine.
+ if (not current or current.i!=expected or target not in rows or target==expected
+     or current.attached or current.isolated or current.mode=='reuse' or getattr(current,'switch_unverified',False)
+     or vpn.reserved() or wg.running()):
+  return current,'refused'
+ mode=current.mode
+ verify_identity(current,expected)
+ candidate=prepare_session(target,mode)
+ # Profile-specific DNS, address family and per-app channels belong to the session.
+ # Regenerate these from the saved settings rather than reusing a stale configuration.
+ special={'wireguard','openvpn','ikev2','masque','masque-client','custom'}
+ rebuild=(bool(getattr(current,'channel',None)) or bool(getattr(candidate,'path_rows',None))
+          or current.bindings!=candidate.bindings
+          or rows[expected]['type'] in special or rows[target]['type'] in special)
+ if not rebuild:
+  try:
+   select_live(current,target)
+   return current,'changed'
+  except Exception:
+   try:
+    select_live(current,expected)
+    return current,'restored'
+   except Exception:
+    if settings.get('kill_switch')=='true':
+     current.switch_unverified=True
+     return current,'unverified'
+ elif settings.get('kill_switch')=='true':
+  return current,'protected'
+ # No overlapping listeners or tunnel owners. Never start a replacement
+ # while the previous process is still exiting.
+ current.close()
+ if current.host.process.poll() is None:return current,'stopping'
+ def open_checked(next_session):
+  if vpn.reserved() or ctl.blocked():return None
+  if settings.get('pulse_port'):advanced.port_check(settings['pulse_port'])
+  start_verified(next_session)
+  verify_identity(next_session,next_session.i)
+  return next_session
+ for profile in ([target,expected] if rebuild else [expected]):
+  next_session=None
+  try:
+   next_session=prepare_session(profile,mode)
+   if open_checked(next_session):
+    return next_session,'changed' if profile==target else 'restored'
+  except Exception:
+   if next_session:
+    next_session.close()
+    if getattr(next_session.host,'process',None) and next_session.host.process.poll() is None:
+     return next_session,'stopping'
+ return None,'failed'
 
 
 def main():
@@ -239,6 +336,14 @@ def main():
     elif op=='test':
      for i in ([int(a[1])] if len(a)>1 else rows):
       if i in rows and i not in pending:pending.add(i);pool.submit(test,i)
+    elif op=='switch':
+     try:
+      current,outcome=switch_profile(current,int(a[1]),int(a[2]),vpn)
+     except SwitchGuard as err:emit(**err.reason);continue
+     if outcome in ('refused','protected','stopping','unverified'):
+      emit(switchResult=outcome);continue
+     emit(active=current.i if current else None,port=current.port if current else None,
+          paths=getattr(current,'chosen',[]),switchResult=outcome)
     elif op=='stop':
      if current:current.close();current=None
      emit(active=None)
@@ -263,25 +368,8 @@ def main():
       if current:emit(fault='fixed');continue
       try:advanced.port_check(settings['pulse_port'])
       except OSError:emit(fault='port');continue
-     candidate=Session(i,mode)
-     if mode=='tun':
-      nics=uplinks.inventory()
-      try:candidate.bindings,chosen=uplinks.compile_paths(settings,changes.get('paths'),nics)
-      except uplinks.Unavailable as err:emit(missingPath=str(err));continue
-      except uplinks.PathConflict:emit(pathConflict=True);continue
-      vpnName=candidate.bindings['vpn_uplink_interface']
-      if vpnName and rows[i]['type'] in ('wireguard','openvpn','ikev2','masque','masque-client'):
-       emit(pathUnsupported=True);continue
-      groupRoute=db.execute('select route_id from groups where id=?',(rows[i]['gid'],)).fetchone()
-      routeId=groupRoute[0] if groupRoute and (groupRoute[0] or 0)>0 else int(settings.get('current_route_id') or 0)
-      routeData=routes.get(routeId,{})
-      if routeData.get('is_raw') and routeData.get('prevent_modifications') and uplinks.requires_editable_route(settings,candidate.bindings,chosen):
-       emit(pathLocked=True);continue
-      try:bind_paths(candidate,nics,candidate.bindings,chosen)
-      except ValueError:emit(pathConflict=True);continue
-      if changes.get('paths'):
-       if any(r['DNS'] for r in candidate.path_rows) and (settings.get('use_dns_object')=='true' or routeData.get('custom_dns') or settings.get('fakedns')=='true'):
-        emit(pathDnsConflict=True);continue
+     try:candidate=prepare_session(i,mode)
+     except SwitchGuard as err:emit(**err.reason);continue
      try:
       start_verified(candidate)
      except Exception:
@@ -298,6 +386,8 @@ def main():
       emit(unhealthy=not current.check_mode())
      else:emit(vpn=dict(vpn.resume(ctl.blocked),tick=True))
     elif op=='stats' and current:
+     if getattr(current,'switch_unverified',False):
+      emit(unhealthy=True);continue
      if rows[current.i]['type']=='wireguard' and ((adapters:=wg.running()) or current.attached) and (not current.attached or wg.match(rows[current.i],adapters)!=current.attached):
       current.close();current=None;emit(active=None,detached=True)
      else:
