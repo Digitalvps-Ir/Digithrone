@@ -29,7 +29,7 @@ Keep the executable named **digithrone-rust.exe**. Stable uses process names to 
 | --- | --- |
 | Profiles, Routing, Settings or Tab | Navigate with arrow keys, Home, End and Page Up/Down. |
 | Notification icon | Click to show the window. Right-click to open the menu for Settings (F2) or normal exit. Closing the window exits the preview. |
-| Import file or I | While idle, import a single-peer WireGuard .conf or a UTF-8 file of supported ss, vmess or vless links. The limit is 1 MiB and 2048 entries per file. One invalid entry rejects the batch. No external commands run. |
+| Import file or I | While idle, import a single-peer WireGuard .conf or a UTF-8 file of supported ss, vmess or vless links. A single Base64 envelope is accepted, including line wrapping, standard and URL-safe alphabets and optional padding. URLs are never fetched automatically. The limit is 1 MiB and 2048 entries per file. One invalid entry rejects the batch. No external commands run. |
 | Delete | Confirm removal of a locally imported profile. Stable entries cannot be removed here. |
 | Folder icon | Copy the current protected v3 snapshot to the local library after confirmation. An invalid replacement rolls back. |
 | F or click the search box | Search profile names, country and protocol. Ctrl+A selects the search text. Escape clears the search. The group button cycles the available groups. Select a metric header to sort. |
@@ -37,13 +37,13 @@ Keep the executable named **digithrone-rust.exe**. Stable uses process names to 
 | Globe in toolbar or U | While idle, cycle the selected profile between Windows routing and available uplinks. Applies to outer IPv4 server sockets only. Local proxy mode uses Windows routes for DNS and unpinned Direct traffic. TUN Direct sockets are bound to physical uplinks. Account protected bindings check the adapter identity and profile fingerprint. Missing adapters and changed profiles require reselection. |
 | Refresh or R | Reload the v3 snapshot and Rust library. Reset any session-only route override. |
 | Test all or T | Sample each filtered host 5, 10 (default) or 20 times using IPv4 ICMP over the current system route. Timeouts count as loss. DNS or API failures show N/A. Jitter uses adjacent replies. The row refresh icon tests a single host. These samples follow Windows routes even when a profile has an uplink pin. A ping does not prove a VPN handshake. |
-| Test UDP or F4 | From Profiles while idle, run three independent UDP checks through the selected profile to 1.1.1.1 port 53. The footer shows valid responses and the mean time for successes. Direct or blocked test destinations are refused by the UI. No system route is added. |
+| Test UDP or F4 | From Profiles while idle, run three independent UDP checks through the selected profile to 1.1.1.1 port 53. The footer shows valid responses and the mean time for successes. Results stay with the profile in memory. At 936 logical pixels or more, the list includes a UDP column. A narrower window shows the selected result on the test button. Changing an uplink clears that profile's old result. Direct or blocked test destinations are refused by the UI. No system route is added. |
 | Split Apps or F3 | While idle, choose an EXE with Insert. Select inclusion, exclusion or a physical uplink. M opens the list mode menu for an existing list. The off setting retains names. Delete removes a rule. Restore reloads the imported rules. Rules are stored separately with DPAPI. In local proxy mode only clients connecting to that listener are classified. |
 | TUN IPv4 | Experimental and off on startup. Requires administrator rights, an empty WinINet proxy state, and the verified amd64 Wintun 0.14.1 DLL beside the EXE. Choose a server uplink with U if more than one is present. Use an isolated machine. Do not start alongside Stable, another VPN or a remote session. |
 | Routing → Use route | Validate the selected raw route before using it for this session. The underlying Stable record stays unchanged. |
 | Settings | Click a row or use Up, Down and Enter. Change the palette, globe motion, compact rows or ICMP count. Windows can override motion. Imported settings open in a read-only view with sensitive values hidden. Escape returns to the local controls. |
 | Settings → Change port | Enter digits and press Enter to save. Escape cancels. Zero lets Windows choose a free port. The port is exclusive to this preview and is used on the next local start. Occupied ports fail without stopping other software. |
-| Start local or Enter on a profile | Listen on IPv4 loopback for SOCKS5 CONNECT, HTTP CONNECT and ordinary HTTP. Any local process able to reach this address can use it. Selecting another row does not silently switch a running connection. |
+| Start local or Enter on a profile | Listen on IPv4 loopback for SOCKS5 CONNECT and UDP ASSOCIATE, HTTP CONNECT and ordinary HTTP. Any local process able to reach this address can use it. Selecting another row does not silently switch a running connection. |
 | Enable system proxy | Explicitly request a WinINet proxy only from an empty direct state. Existing proxy or PAC state prevents activation. |
 | Stop local | Release owned proxy settings and close the listener and active connections. Normal exit also attempts cleanup. |
 | Restore proxy | After abnormal exit, request cleanup of an exact matching ownership record. Check Windows settings on error. There is no crash watchdog. |
@@ -56,13 +56,21 @@ The program reads the current user's encrypted v3 snapshot in memory. New instal
 | --- | --- | --- |
 | Profiles | v3 group, profile, edit and preference overlay, transactional file imports and local deletion | Older stores, subscription refresh, full editing and recovery |
 | Desktop | Pulse Win32 RTL layout, country globe, relay counters, per-profile UDP check, ICMP, search, filters, route selection and port input | Secondary Pulse screens, complete localization and UI Automation support, settings editors and diagnostics |
-| Proxy | Shadowsocks AEAD, VMess AEAD over TCP, VLESS TCP, WebSocket, TLS, supported encrypted VLESS and REALITY XHTTP via a pinned Rust library on Windows | Additional combinations of transport, flow and encryption, local SOCKS5 UDP ASSOCIATE and remaining providers |
+| Proxy | Shadowsocks AEAD, VMess AEAD over TCP, VLESS TCP, WebSocket, TLS, supported encrypted VLESS and REALITY XHTTP via a pinned Rust library on Windows | Additional combinations of transport, flow and encryption, SOCKS5 domain-addressed UDP, fragmentation and remaining providers |
 | WireGuard | One peer with BoringTun and an isolated smoltcp IPv4 stack, in-tunnel DNS, TCP and UDP, permitted IP checks and pinned LAN gateway validation | Multiple peers, handover and IPv6 |
 | Destination policy | Ordered raw destination rules, local binary domain and IP sets, reject, direct and proxy | Full rule grammar, DNS interception and sniffing. Direct uses the current OS route, which may include another VPN. |
 | Windows networking | WinINet ownership and recovery, adapter inventory, socket owner lookup, interface binding, Split Apps editor, Wintun capture with two owned IPv4 /1 routes, TCP, UDP and captured DNS | Fragmentation, IPv6, DNS policy, full VPN and dual ISP validation, recovery after sleep and network changes |
 | Distribution | Local Windows and Linux test targets and separate preview workflow | Signed release pipeline decisions, upgrade and rollback, clean-machine coverage and full regression testing |
 
 The `audit` binary reads the Stable snapshot. Its default report excludes profile names, endpoints and secrets. `--local ID` starts a loopback listener for a supported Stable profile until standard input closes. Do not pipe private configuration into logs or commit user data. Offline integration tests include synthetic encrypted WireGuard packets, a TCP exchange through the packet ingress, a fragmented WebSocket response and proxy ownership conflicts.
+
+## Local UDP and verification
+
+SOCKS5 UDP ASSOCIATE supports numeric IPv4 datagrams. The listener binds to loopback, matches the requested source address and port, verifies the first UDP sender against the TCP owner on Windows, and pins the client endpoint. Closing the TCP control socket tears down its UDP flows. Invalid headers, fragmented datagrams, unsafe destinations and unsupported address families are dropped. There are up to 16 flows per association. Direct and blocked destinations retain their routing and app rules. UDP DNS over the local SOCKS protocol stays UDP. No DNS requests are sent automatically for a failed packet.
+
+An explicit physical adapter with one usable IPv4 address binds that source before setting IP_UNICAST_IF. Multiple local addresses leave address selection to Windows on the specified adapter. New sockets re-read the local addresses. This does not migrate an existing association after a network change.
+
+Run `audit --udp-session ID ALIAS` for three queries over one SOCKS association and `audit --udp ID ALIAS` for fresh carrier associations. The session command follows local application and destination policy, which can include a direct route. Neither command changes system routes or tests Windows packet capture. A missing reply fails the command.
 
 ## Traffic boundaries
 

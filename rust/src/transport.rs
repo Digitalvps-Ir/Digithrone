@@ -89,7 +89,7 @@ pub fn config(profile: &Profile) -> Result<Backend> {
 fn invalid() -> io::Error {
     io::ErrorKind::InvalidData.into()
 }
-async fn request(s: &mut TcpStream) -> io::Result<(Address, bool, Vec<u8>)> {
+async fn request(s: &mut TcpStream) -> io::Result<(Address, bool, Vec<u8>, bool)> {
     let mut prefix = vec![];
     let first = s.read_u8().await?;
     let dest = match first {
@@ -103,6 +103,14 @@ async fn request(s: &mut TcpStream) -> io::Result<(Address, bool, Vec<u8>)> {
             s.write_all(&[5, 0]).await?;
             let mut cmd = [0; 3];
             s.read_exact(&mut cmd).await?;
+            if cmd == [5, 3, 0] {
+                return Ok((
+                    Address::read_from(s).await.map_err(|_| invalid())?,
+                    true,
+                    prefix,
+                    true,
+                ));
+            }
             if cmd != [5, 1, 0] {
                 s.write_all(&[5, 7, 0, 1, 0, 0, 0, 0, 0, 0]).await?;
                 return Err(invalid());
@@ -143,7 +151,7 @@ async fn request(s: &mut TcpStream) -> io::Result<(Address, bool, Vec<u8>)> {
     {
         return Err(invalid());
     }
-    Ok((dest, first == 5, prefix))
+    Ok((dest, first == 5, prefix, false))
 }
 use std::{
     pin::Pin,
@@ -229,13 +237,28 @@ async fn relay(
     ctx: Arc<Context>,
     router: Option<Arc<crate::routing::Router>>,
 ) -> io::Result<()> {
-    let (dst, socks, prefix) = timeout(Duration::from_secs(5), request(&mut client)).await??;
+    let (dst, socks, prefix, udp) = timeout(Duration::from_secs(5), request(&mut client)).await??;
     use crate::policy::AppDecision;
     use crate::routing::PathChoice::*;
     let app = match &apps {
         Some(plan) => plan.classify(client.peer_addr()?, client.local_addr()?),
         None => AppDecision::Routed,
     };
+    if udp {
+        return crate::datagram::associate(
+            client,
+            dst,
+            apps,
+            router,
+            crate::datagram::Relay {
+                cfg,
+                egress,
+                traffic,
+            },
+            app,
+        )
+        .await;
+    }
     let choice = match (
         router.as_ref().map(|r| r.decide(&dst)).unwrap_or(Proxy),
         &app,

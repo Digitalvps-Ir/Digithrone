@@ -95,8 +95,7 @@ impl Relay {
         let dest = Address::SocketAddress(remote);
         match &*self.cfg {
             Backend::Shadowsocks(server) => {
-                let socket = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0)).await?;
-                self.egress.bind_udp(&socket)?;
+                let socket = self.egress.udp(0).await?;
                 let peer =
                     tokio::net::lookup_host((server.addr().host().as_str(), server.addr().port()))
                         .await?
@@ -155,7 +154,131 @@ pub(crate) async fn run(
     relay: Option<Relay>,
     mtu: u16,
 ) -> io::Result<()> {
-    let (mut reader, mut writer) = socket.split();
+    let (reader, writer) = socket.split();
+    forward(
+        reader,
+        writer,
+        Path {
+            dns_proxy: Some(proxy),
+            apps: Some(apps),
+            router,
+            relay,
+            mtu,
+            fixed: None,
+        },
+    )
+    .await
+}
+type Packet = (Vec<u8>, SocketAddr, SocketAddr);
+struct Path {
+    dns_proxy: Option<SocketAddr>,
+    apps: Option<Arc<Apps>>,
+    router: Option<Arc<Router>>,
+    relay: Option<Relay>,
+    fixed: Option<AppDecision>,
+    mtu: u16,
+}
+
+fn decode(frame: &[u8]) -> Option<(SocketAddr, Vec<u8>)> {
+    if frame.len() < 10 || frame[..4] != [0, 0, 0, 1] {
+        return None;
+    }
+    let ip = Ipv4Addr::new(frame[4], frame[5], frame[6], frame[7]);
+    let remote = SocketAddr::from((ip, u16::from_be_bytes([frame[8], frame[9]])));
+    allowed(remote).then(|| (remote, frame[10..].to_vec()))
+}
+
+/// RFC 1928 UDP for numeric IPv4 destinations. Control lifetime, source endpoint
+/// and Windows owner are pinned. A SOCKS request never invokes the TUN DNS shim.
+pub(crate) async fn associate(
+    mut control: tokio::net::TcpStream,
+    requested: Address,
+    apps: Option<Arc<Apps>>,
+    router: Option<Arc<Router>>,
+    relay: Relay,
+    decision: AppDecision,
+) -> io::Result<()> {
+    let peer = control.peer_addr()?;
+    let permitted = matches!(&requested, Address::SocketAddress(SocketAddr::V4(a)) if a.ip().is_unspecified() || a.ip().is_loopback() && std::net::IpAddr::V4(*a.ip())==peer.ip());
+    if !permitted || decision == AppDecision::Block {
+        control.write_all(&[5, 2, 0, 1, 0, 0, 0, 0, 0, 0]).await?;
+        return Ok(());
+    }
+    #[cfg(windows)]
+    let owner =
+        crate::uplink::pid(peer, control.local_addr()?).ok_or(io::ErrorKind::PermissionDenied)?;
+    let socket = Arc::new(UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)).await?);
+    let [a, b] = socket.local_addr()?.port().to_be_bytes();
+    control.write_all(&[5, 0, 0, 1, 127, 0, 0, 1, a, b]).await?;
+    let port = requested.port();
+    let input = socket.clone();
+    let reader = futures_util::stream::unfold(
+        (input, vec![0u8; 65536], None),
+        move |(s, mut buf, mut pinned)| async move {
+            loop {
+                let (n, from) = s.recv_from(&mut buf).await.ok()?;
+                if from.ip() != peer.ip()
+                    || (port != 0 && port != from.port())
+                    || pinned.is_some_and(|x| x != from)
+                {
+                    continue;
+                }
+                let Some((dest, data)) = decode(&buf[..n]) else {
+                    continue;
+                };
+                if pinned.is_none() {
+                    #[cfg(windows)]
+                    if crate::uplink::udp_pid(from) != Some(owner) {
+                        continue;
+                    }
+                    s.connect(from).await.ok()?;
+                    pinned = Some(from);
+                }
+                return Some(((data, from, dest), (s, buf, pinned)));
+            }
+        },
+    );
+    let writer =
+        futures_util::sink::unfold(socket, |s, (data, from, _client): Packet| async move {
+            let SocketAddr::V4(a) = from else {
+                return Err(io::ErrorKind::Unsupported.into());
+            };
+            let mut frame = Vec::with_capacity(data.len() + 10);
+            frame.extend_from_slice(&[0, 0, 0, 1]);
+            frame.extend_from_slice(&a.ip().octets());
+            frame.extend_from_slice(&a.port().to_be_bytes());
+            frame.extend_from_slice(&data);
+            s.send(&frame).await?;
+            Ok::<_, io::Error>(s)
+        });
+    let path = Path {
+        apps,
+        router,
+        relay: Some(relay),
+        fixed: Some(decision),
+        dns_proxy: None,
+        mtu: 1500,
+    };
+    tokio::select! {
+        _=control.read_u8()=>Ok(()),
+        result=forward(Box::pin(reader),Box::pin(writer),path)=>result
+    }
+}
+async fn forward(
+    mut reader: impl futures_util::Stream<Item = Packet> + Unpin,
+    mut writer: impl futures_util::Sink<Packet, Error = io::Error> + Unpin,
+    path: Path,
+) -> io::Result<()> {
+    let Path {
+        apps,
+        router,
+        relay,
+        mtu,
+        dns_proxy,
+        fixed,
+    } = path;
+    let limit = if fixed.is_some() { 16 } else { LIMIT };
+
     let mut flows: HashMap<Pair, Flow> = HashMap::new();
     let (replies, mut incoming) = mpsc::channel::<Reply>(128);
     let mut sessions = JoinSet::new();
@@ -182,7 +305,7 @@ pub(crate) async fn run(
                 if !allowed(remote)||data.len()>max{continue}
                 let path=router.as_ref().map(|r|r.decide(&Address::SocketAddress(remote))).unwrap_or(PathChoice::Proxy);
                 if path==PathChoice::Block{continue}
-                if remote.port()==53{
+                if remote.port()==53 && let Some(proxy)=dns_proxy {
                     if queries.len()<64{queries.spawn(async move{
                         let answer=timeout(Duration::from_secs(5),dns(proxy,remote,&data)).await.ok()?.ok()?;
                         Some((answer,remote,local))
@@ -190,25 +313,29 @@ pub(crate) async fn run(
                     continue
                 }
                 let pair=(local,remote);
-                let action=match apps.classify_udp(local) {
+                let action=match fixed.clone().unwrap_or_else(||apps.as_ref().map_or(AppDecision::Block,|a|a.classify_udp(local))) {
                     AppDecision::Block=>{flows.remove(&pair);continue}
                     AppDecision::Routed if path==PathChoice::Direct=>AppDecision::Direct(None),
                     a=>a
                 };
                 if flows.get(&pair).is_some_and(|f| f.input.is_closed() || f.action!=action || f.last.elapsed()>=IDLE){flows.remove(&pair);}
                 if !flows.contains_key(&pair){
-                    if flows.len()>=LIMIT||sessions.len()>=LIMIT{continue}
+                    if flows.len()>=limit||sessions.len()>=limit{continue}
                     let (input,rx)=mpsc::channel(24);
                     next=next.wrapping_add(1);
                     let channel=Channel{input:rx,output:Output{pair,id:next,replies:replies.clone()}};
                     let route=action.clone();
-                    let driver=apps.driver.clone();
+                    let driver=apps.as_ref().map(|a|a.driver.clone());
                     let via=relay.clone();
                     let task=sessions.spawn(async move{
                         match route{
                             AppDecision::Routed=>via.ok_or(io::ErrorKind::Unsupported)?.serve(remote,channel).await,
                             AppDecision::Direct(alias)=>{
-                                let s=driver.direct_udp(remote,alias.as_deref()).await?;
+                                let s=if let Some(driver)=driver{driver.direct_udp(remote,alias.as_deref()).await?}
+                                else if alias.is_none(){
+                                    let s=UdpSocket::bind((Ipv4Addr::UNSPECIFIED,0)).await?;
+                                    s.connect(remote).await?;s
+                                }else{return Err(io::ErrorKind::PermissionDenied.into())};
                                 channel.direct(s).await
                             }
                             AppDecision::Block=>Err(io::ErrorKind::PermissionDenied.into())
@@ -300,6 +427,73 @@ mod tests {
         .await
         .unwrap();
         listener.shutdown().await
+    }
+    #[tokio::test]
+    async fn socks_udp_source_framing_and_shutdown() {
+        use tokio::net::TcpStream;
+        timeout(Duration::from_secs(8), async {
+            let socket = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+            let server = ServerConfig::new(
+                socket.local_addr().unwrap(),
+                "fixture",
+                CipherKind::CHACHA20_POLY1305,
+            )
+            .unwrap();
+            let peer = ProxySocket::from_socket(
+                UdpSocketType::Server,
+                Context::new_shared(ServerType::Server),
+                &server,
+                shadowsocks::net::UdpSocket::from(socket),
+            );
+            let listener = Listener::bind(server).await.unwrap();
+            let mut ctl = TcpStream::connect(listener.address).await.unwrap();
+            let udp = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+            let [a, b] = udp.local_addr().unwrap().port().to_be_bytes();
+            ctl.write_all(&[5, 1, 0, 5, 3, 0, 1, 0, 0, 0, 0, a, b])
+                .await
+                .unwrap();
+            let mut reply = [0; 12];
+            ctl.read_exact(&mut reply).await.unwrap();
+            assert_eq!(&reply[..10], &[5, 0, 5, 0, 0, 1, 127, 0, 0, 1]);
+            let dest = (
+                Ipv4Addr::LOCALHOST,
+                u16::from_be_bytes([reply[10], reply[11]]),
+            );
+            let alien = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+            let mut pkt = [0, 0, 0, 1, 198, 51, 100, 8, 1, 187, 7];
+            alien.send_to(&pkt, dest).await.unwrap();
+            pkt[2] = 1;
+            udp.send_to(&pkt, dest).await.unwrap();
+            let mut buf = [0u8; 256];
+            assert!(
+                timeout(Duration::from_millis(100), peer.recv_from(&mut buf))
+                    .await
+                    .is_err()
+            );
+            pkt[2] = 0;
+            for i in [3, 4, 5] {
+                pkt[10] = i;
+                udp.send_to(&pkt, dest).await.unwrap();
+                let (n, from, to, _) = peer.recv_from(&mut buf).await.unwrap();
+                assert_eq!(to.to_string(), "198.51.100.8:443");
+                assert_eq!(&buf[..n], &[i]);
+                peer.send_to(from, &to, &[i + 1]).await.unwrap();
+                let (n, _) = udp.recv_from(&mut buf).await.unwrap();
+                pkt[10] += 1;
+                assert_eq!(&buf[..n], &pkt);
+            }
+            drop(ctl);
+            for _ in 0..50 {
+                if UdpSocket::bind(dest).await.is_ok() {
+                    listener.shutdown().await;
+                    return;
+                }
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+            panic!("association still listening after TCP closed")
+        })
+        .await
+        .unwrap()
     }
     #[test]
     fn refuse_unsafe_destinations() {

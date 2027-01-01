@@ -118,7 +118,7 @@ pub(crate) fn pid(local: SocketAddr, remote: SocketAddr) -> Option<u32> {
     }
     None
 }
-fn udp_pid(local: SocketAddr) -> Option<u32> {
+pub(crate) fn udp_pid(local: SocketAddr) -> Option<u32> {
     let SocketAddr::V4(addr) = local else {
         return None;
     };
@@ -208,6 +208,36 @@ impl Binding {
         }
         bind_interface(socket, self.0.index)
     }
+}
+// Pin the source as well as IP_UNICAST_IF on a single-address NIC. Re-read
+// after DHCP changes. For multiple addresses Windows chooses on that NIC.
+pub(crate) fn udp_source(index: u32) -> io::Result<std::net::Ipv4Addr> {
+    use std::net::Ipv4Addr;
+    let mut storage = vec![0u32; 16384];
+    let mut size = 65536;
+    // SAFETY: IP Helper writes a DWORD count followed by DWORD-aligned rows.
+    let rows = unsafe {
+        let code = GetIpAddrTable(storage.as_mut_ptr().cast(), &mut size, 0);
+        if code != 0 {
+            return Err(io::Error::from_raw_os_error(code as i32));
+        }
+        let count = storage[0] as usize;
+        if count > (65536 - 4) / size_of::<MIB_IPADDRROW_XP>() {
+            return Err(io::ErrorKind::InvalidData.into());
+        }
+        std::slice::from_raw_parts(storage.as_ptr().add(1).cast::<MIB_IPADDRROW_XP>(), count)
+    };
+    let mut ips = rows
+        .iter()
+        .filter(|r| r.dwIndex == index)
+        .map(|r| Ipv4Addr::from(r.dwAddr.to_ne_bytes()))
+        .filter(|a| !a.is_unspecified() && !a.is_loopback() && !a.is_link_local());
+    let first = ips.next().ok_or(io::ErrorKind::AddrNotAvailable)?;
+    Ok(if ips.next().is_some() {
+        Ipv4Addr::UNSPECIFIED
+    } else {
+        first
+    })
 }
 fn bind_interface(socket: &impl AsRawSocket, index: u32) -> io::Result<()> {
     let idx = index.to_be_bytes();
@@ -319,7 +349,8 @@ impl Underlay for WindowsUnderlay {
         alias: Option<&'a str>,
     ) -> Pin<Box<dyn Future<Output = io::Result<tokio::net::UdpSocket>> + Send + 'a>> {
         Box::pin(async move {
-            let socket = tokio::net::UdpSocket::bind("0.0.0.0:0").await?;
+            let idx = self.index(alias)?;
+            let socket = tokio::net::UdpSocket::bind((udp_source(idx)?, 0)).await?;
             bind_interface(&socket, self.index(alias)?)?;
             socket.connect(remote).await?;
             Ok(socket)

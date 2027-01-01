@@ -24,7 +24,6 @@ use std::{
 };
 use tokio::{
     io::{AsyncRead, AsyncWrite, DuplexStream, ReadBuf},
-    net::UdpSocket,
     sync::{Notify, mpsc, oneshot},
     task::JoinHandle,
 };
@@ -498,8 +497,7 @@ impl Drop for Tunnel {
 }
 impl Tunnel {
     pub async fn start(o: Options, egress: &crate::egress::Egress) -> io::Result<Self> {
-        let socket = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, o.local_port)).await?;
-        egress.bind_udp(&socket)?;
+        let socket = egress.udp(o.local_port).await?;
         #[cfg(windows)]
         let selected = egress.index();
         let mut stack = Stack::new(o.ip, o.peer.mtu(), &o.dns)?;

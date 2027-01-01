@@ -11,7 +11,7 @@ fn run() -> digithrone::store::Result<()> {
             digithrone::library::verify_migration()?;
             println!("In-memory migration and invalid replacement check PASS");
         }
-        Some(mode @ ("--local" | "--udp")) => {
+        Some(mode @ ("--local" | "--udp" | "--udp-session")) => {
             let id = args
                 .next()
                 .and_then(|s| s.parse().ok())
@@ -61,14 +61,22 @@ fn run() -> digithrone::store::Result<()> {
                     apps,
                 ))
                 .map_err(|_| "Bind failed")?;
-            if mode == "--udp" {
-                let samples = rt.block_on(udp_probe::measure(&session));
+            if mode == "--udp" || mode == "--udp-session" {
+                let result = if mode == "--udp" {
+                    Ok(rt.block_on(udp_probe::measure(&session)))
+                } else {
+                    rt.block_on(association(&session))
+                };
+                if let Some(stats) = &session.wireguard {
+                    println!("WG sent/received/inner/tcp {:?}", stats.read())
+                }
                 rt.block_on(session.shutdown());
+                let samples = result.map_err(|_| "UDP association failed")?;
                 println!("UDP samples {}/{}", samples.len(), udp_probe::COUNT);
                 if samples.len() != udp_probe::COUNT {
                     return Err("Incomplete UDP responses");
                 }
-                println!("Profile UDP query PASS");
+                println!("UDP query PASS");
                 return Ok(());
             }
             println!("{}", session.address);
@@ -193,4 +201,68 @@ fn main() {
 fn main() {
     eprintln!("This utility requires Windows");
     std::process::exit(1)
+}
+// An explicit end-to-end SOCKS5 check. Keep one control connection open for
+// all samples. Late replies cannot be mistaken for the next DNS transaction.
+#[cfg(windows)]
+async fn association(listener: &digithrone::transport::Listener) -> std::io::Result<Vec<u128>> {
+    use std::{
+        io,
+        net::Ipv4Addr,
+        time::{Duration, Instant},
+    };
+    use tokio::{
+        io::{AsyncReadExt, AsyncWriteExt},
+        net::{TcpStream, UdpSocket},
+        time::timeout,
+    };
+    let mut ctl = TcpStream::connect(listener.address).await?;
+    let socket = UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)).await?;
+    let [hi, lo] = socket.local_addr()?.port().to_be_bytes();
+    ctl.write_all(&[5, 1, 0, 5, 3, 0, 1, 127, 0, 0, 1, hi, lo])
+        .await?;
+    let mut response = [0; 12];
+    timeout(Duration::from_secs(5), ctl.read_exact(&mut response)).await??;
+    if response[..10] != [5, 0, 5, 0, 0, 1, 127, 0, 0, 1] {
+        return Err(io::ErrorKind::InvalidData.into());
+    }
+    socket
+        .connect((
+            Ipv4Addr::LOCALHOST,
+            u16::from_be_bytes([response[10], response[11]]),
+        ))
+        .await?;
+    let mut samples = Vec::new();
+    let std::net::SocketAddr::V4(target) = udp_probe::TARGET else {
+        return Err(io::ErrorKind::Unsupported.into());
+    };
+    let mut header = vec![0, 0, 0, 1];
+    header.extend_from_slice(&target.ip().octets());
+    header.extend_from_slice(&target.port().to_be_bytes());
+    let mut buffer = [0; 2048];
+    let id = getrandom::u32().map_err(|_| io::ErrorKind::Other)? as u16;
+    for i in 0..udp_probe::COUNT {
+        let mut query = udp_probe::query();
+        query[..2].copy_from_slice(&id.wrapping_add(i as u16).to_be_bytes());
+        let start = Instant::now();
+        socket
+            .send(&[header.as_slice(), query.as_slice()].concat())
+            .await?;
+        let read = async {
+            loop {
+                let n = socket.recv(&mut buffer).await?;
+                if buffer[..n].starts_with(&header)
+                    && udp_probe::valid(&buffer[header.len()..n], &query)
+                {
+                    return Ok::<_, io::Error>(());
+                }
+            }
+        };
+        if let Ok(result) = timeout(Duration::from_secs(4), read).await {
+            result?;
+            samples.push(start.elapsed().as_millis());
+        }
+    }
+    drop(ctl);
+    Ok(samples)
 }

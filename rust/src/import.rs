@@ -216,6 +216,28 @@ pub fn profiles(text: &str, name: &str) -> Result<Vec<Profile>> {
     if text.len() > 1024 * 1024 || text.is_empty() {
         return Err(BAD);
     }
+    // A subscription export may be a line-wrapped base64 envelope.
+    // Decode at most once and keep the original all-or-nothing transaction.
+    let decoded;
+    let text = if !text.contains("://") && !text.contains("[Interface]") {
+        let compact = Zeroizing::new(
+            text.bytes()
+                .filter(|b| !b.is_ascii_whitespace())
+                .collect::<Vec<_>>(),
+        );
+        decoded = Zeroizing::new(
+            [STANDARD, STANDARD_NO_PAD, URL_SAFE, URL_SAFE_NO_PAD]
+                .iter()
+                .find_map(|e| e.decode(&*compact).ok())
+                .ok_or(BAD)?,
+        );
+        std::str::from_utf8(&decoded)
+            .map_err(|_| BAD)?
+            .trim_start_matches('\u{feff}')
+            .trim()
+    } else {
+        text
+    };
     let mut rows = vec![];
     let lines: Vec<&str> = if text.contains("[Interface]") {
         vec![text]
@@ -257,6 +279,21 @@ mod tests {
         let rows = profiles(link, "test").unwrap();
         assert_eq!(rows[0].name, "unit");
         assert!(profiles(&link.replace("security=tls", "security=reality"), "test").is_err())
+    }
+    #[test]
+    fn subscription_files() {
+        let one =
+            "vless://11111111-2222-4333-8444-555555555555@localhost:443?security=tls&type=ws#one";
+        let both = format!("{one}\n{}", one.replace("#one", "#two"));
+        for engine in [STANDARD, STANDARD_NO_PAD, URL_SAFE, URL_SAFE_NO_PAD] {
+            let data = engine.encode(&both);
+            let wrapped = format!("{}\r\n{}", &data[..17], &data[17..]);
+            let rows = profiles(&wrapped, "file").unwrap();
+            assert_eq!(rows.len(), 2);
+            assert_eq!(rows[1].name, "two");
+            assert!(profiles(&engine.encode(&data), "file").is_err());
+            assert!(profiles(&engine.encode(format!("{one}\ninvalid")), "file").is_err())
+        }
     }
     #[test]
     fn wireguard_single_peer() {

@@ -2,22 +2,54 @@
 
 This is a local Windows x64 development build on the Rust feature branch. Stable is the read-only compatibility reference. Public release and automatic replacement are disabled.
 
-The final Windows GNU x64 binary is a development build. All 37 native Windows tests and all 32 Linux tests passed. These suites overlap. Formatting and strict all-target Clippy passed for both targets.
+The final Windows GNU x64 binary is a development build. All 39 native Windows tests and all 34 Linux tests passed. These suites overlap. Formatting and strict all-target Clippy passed for both targets.
 
 ## What was exercised
 
 | Path | Result | Scope |
 | --- | --- | --- |
 | Store | PASS | Compared the protected v3 snapshot in memory against the existing reader. Includes group and profile fingerprints, settings, preference and workspace overlays, raw routes and rule counts. Verified rollback on invalid replacement. |
-| Real proxies | Intermittent, final round passed | Seven profiles on Wi-Fi and Ethernet, HTTPS through HTTP CONNECT and SOCKS5h. An earlier run returned 24/28 successes. The repeat returned 28/28 HTTP 204 responses. All 14 temporary listeners released their ports in the repeat. |
+| Real proxies | Intermittent | 24/28 HTTPS 204 responses through HTTP CONNECT and SOCKS5h. Four failures on one WireGuard profile. All 14 temporary listeners released their ports. |
 | VLESS | PASS for two saved profiles | Both transports completed real requests. This includes REALITY with XHTTP and encrypted VLESS over WebSocket with TLS. Results cover these specific parameters only. |
-| WireGuard | Final HTTPS and UDP round passed on both adapters | Both profiles had authenticated inbound traffic and established inner TCP connections on both interfaces in the repeat. A validated LAN alternative was required for one Wi-Fi path. No cross-adapter fallback. Earlier runs had incomplete responses. |
+| WireGuard | Partial | During a separate same-host comparison an earlier binary and this build each returned both HTTPS responses on Wi-Fi via the authenticated LAN peer. Neither received a WireGuard reply on Ethernet via the public endpoint. Affected profile only. The other profile had two successful HTTPS requests on each adapter. |
 | Split Apps, local | PASS | A real client made verified HTTPS requests with its explicit adapter opposite the server uplink. Both responses returned 200. Windows socket ownership and the local address matched each requested NIC. |
 | Split Apps, policy | PASS | Checked precedence for reject, missing owner, direct destination, explicit NIC, exclusion and the selected app. This includes the six cases in tests/paths.rs. |
 | Wintun | Three runs passed in an offline Windows Sandbox | Each run created a real Wintun adapter and two temporary IPv4 /1 routes. The Rust mixed relay connected to a local VLESS peer. Verified TCP and captured DNS, Windows UDP owner attribution, Split Apps include, four general UDP round trips of 19, 1200, 91 and 1370 bytes through one association and a separate blocked destination. No connection for the blocked address arrived at the peer during the observation window. Routes were restored on shutdown. This lab uses a normal local listener and does not exercise the desktop-only listener PID guard. |
-| Desktop | Native inspection | Verified the new UDP action on a selected VLESS profile using F4. The footer showed 3/3 replies and a mean of 594 ms. No active preview listener remained. Earlier inspection covered seven rows, globe, per-row metrics, app records, mode popup and settings. The OS disabled animation on this machine. Only the title bar appeared in the accessibility tree. |
+| Desktop | Native inspection | Independently observed Shadowsocks 2/3 and VLESS 3/3 after changing selection with F4 tests on the Windows default route. The correct result remained on each row. This is separate from tests explicitly pinned to a NIC. Only the title bar appeared in the accessibility tree. |
 
-## Carrier UDP checks on the host
+## Local UDP ASSOCIATE checks
+
+An encrypted loopback test checked three replies on one association, rejection of a packet from the wrong source and a fragmented request, and port release after closing TCP. Offline file import tests covered four Base64 encodings, line wrapping, malformed batches and a nested envelope.
+
+Each full external round used six queries per profile per adapter through a single SOCKS5 UDP association. Seven profiles, an IPv4 DNS target, a fresh query ID and a four-second deadline per sample. No retransmission. An unanswered association can account for six misses. These are counts of valid replies and are not estimates of general packet loss.
+
+| Round | Ethernet | Wi-Fi |
+| --- | --- | --- |
+| 1 | 34/42 | 35/42 |
+| 2 | 35/42 | 29/42 |
+
+One public WireGuard endpoint gave no Ethernet responses in either round. The corresponding LAN path returned 6/6 then 5/6 over Wi-Fi. A VMess Wi-Fi association gave 0/6 then 6/6. A Shadowsocks Wi-Fi association gave 6/6 then 0/6. Some requests ran alongside other network checks. The adapter counters showed no local discard or error increments. These observations do not isolate an upstream cause.
+
+## Final paired diagnostic
+
+The Rust CLI ran three queries per cell on each adapter. Session uses one local UDP ASSOCIATE control connection and the configured destination policy. Fresh uses a new carrier association per sample on the same listener. They are separate tests. They do not establish equivalent behavior for every policy.
+
+| Profile family | Wi-Fi session | Wi-Fi fresh | Ethernet session | Ethernet fresh |
+| --- | --- | --- | --- | --- |
+| WireGuard A | 2/3 | 3/3 | 0/3 | 0/3 |
+| Shadowsocks A | 0/3 | 0/3 | 3/3 | 3/3 |
+| Shadowsocks B | 0/3 | 0/3 | 3/3 | 3/3 |
+| VMess | 2/3 | 3/3 | 3/3 | 3/3 |
+| WireGuard B | 3/3 | 3/3 | 3/3 | 3/3 |
+| VLESS A | 3/3 | 3/3 | 3/3 | 3/3 |
+| VLESS B | 3/3 | 3/3 | 3/3 | 3/3 |
+| Total | 13/21 | 15/21 | 18/21 | 18/21 |
+
+A separate SOCKS test for Shadowsocks A then succeeded on both adapters with three valid replies each. Windows reported a UDP source on the requested adapter during each repeat. A separate Split Apps override sent verified HTTPS through the opposite NIC in both directions. Each gateway answered 5/5 ICMP requests and each physically bound HTTPS control returned 204 from gstatic and 200 from GitHub. Both Windows packet-error counters remained zero. No conclusion about a specific ISP, service or the root cause of intermittent UDP follows.
+
+The native dashboard was opened again from the packaged binary after localization changes. Refresh showed seven profiles. Settings listed 238 imported entries. The app list showed six inactive entries. No host proxy or TUN change was made. The guest Wintun tests used the same packet-processing code.
+
+## Earlier baseline on the previous build
 
 These are three sequential rounds of the three-sample profile diagnostic. Each round covered two WireGuard, two Shadowsocks, one VMess and two VLESS profiles on both adapters. The test sent an example.com A query to 1.1.1.1 port 53 through a fresh UDP association with a four-second deadline, checked the question and response header, and counted incomplete runs as failures. No user TUN or OS proxy was toggled. This path is separate from DNS-over-TCP in the TUN packet handler.
 
@@ -41,13 +73,13 @@ Dashboard probes use the original server address via Windows ICMP. One peer had 
 1. Run the locked formatting, Clippy and test commands in README.md. For a cross-build run the produced tests on Windows as well.
 2. On the source workstation run `audit --verify-migration`. Pass the reference data to `audit --check` through a private, in-memory pipe. Never save the input to a file or log.
 3. For each profile use `audit --local ID ALIAS` and keep stdin open. Use the printed loopback address for both HTTP CONNECT and SOCKS5h, verify TLS and the HTTP response, then close stdin. Confirm the listening socket is gone. Check WireGuard counters separately. To exercise a temporary app binding, append the client executable name and adapter alias. No test should modify system proxy or host routes.
-4. Run `audit --udp ID ALIAS` for each carrier and adapter. Record failures as well as successes. The CLI tests the carrier independently of destination rules. The desktop F4 action checks the destination rule first.
+4. Run `audit --udp-session ID ALIAS` for the SOCKS path. Run `audit --udp ID ALIAS` for each carrier and adapter. Record failures as well as successes. Only the fresh carrier probe operates independently of destination rules. The desktop F4 action checks the destination rule first.
 5. Only in a disposable, offline Windows Sandbox, put tunlab.exe and the verified Wintun DLL together. Run `tunlab.exe --sandbox-test` elevated. Inspect the printed PASS lines and the final IPv4 table. Never run this mode on the physical machine. The lab rejects an existing default IPv4 route or a Stable adapter.
 6. Check the installed controller, protected data checksum, system proxy and host tunnel before and after. Keep the two data directories separate.
 
 ## Remaining release blockers
 
-- The isolated adapter and real outside proxies were tested separately. The complete desktop TUN session with live providers, DNS policy, handover, sleep, interrupted shutdown and recovery remains unverified. SOCKS5 UDP ASSOCIATE, IP fragmentation and per-app DNS remain unsupported. Sustained UDP throughput, roaming and loss recovery on Wi-Fi remain unverified. IPv6 and more-specific Windows routes may bypass capture. Domain sniffing and all raw policy combinations are incomplete.
+- The isolated adapter and real outside proxies were tested separately. The complete desktop TUN session with live providers, DNS policy, handover, sleep, interrupted shutdown and recovery remains unverified. SOCKS5 UDP domain names, IP fragmentation and per-app DNS remain unsupported. Sustained UDP throughput, roaming and loss recovery on Wi-Fi remain unverified. IPv6 and more-specific Windows routes may bypass capture. Domain sniffing and all raw policy combinations are incomplete.
 - Two interfaces and different public IPv4 exits do not establish independent upstream providers or resilience to provider failure. No physical NIC was disconnected.
 - Multi-peer WireGuard, additional carrier combinations and full Stable provider coverage including managed VPN clients remain incomplete.
 - The Rust desktop still needs subscription refresh, full profile and settings editing, the rest of the secondary Pulse views, full localization, accessibility, physical multi-DPI and frame pacing checks. This was not a clean Windows 10/11 upgrade, rollback or MSVC release test.

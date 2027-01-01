@@ -114,7 +114,9 @@ struct App {
     offset: usize,
     scores: BTreeMap<i64, Result<Quality>>,
     rx: Option<Receiver<Sample>>,
-    udp: Option<Receiver<String>>,
+    udp: Option<Receiver<(String, Option<usize>)>>,
+    udp_row: Option<i64>,
+    udp_results: BTreeMap<i64, usize>,
     status: String,
 }
 impl App {
@@ -178,6 +180,8 @@ impl App {
             scores: BTreeMap::new(),
             rx: None,
             udp: None,
+            udp_row: None,
+            udp_results: BTreeMap::new(),
             status: "آمار کیفیت بر اساس ICMP مسیر ویندوز است".into(),
         };
         this.rebuild();
@@ -272,7 +276,7 @@ impl App {
     }
     fn system(&mut self) {
         if self.capture.is_some() {
-            self.status = "Stop TUN before changing system proxy".into();
+            self.status = "برای تغییر پروکسی سیستم ابتدا TUN را متوقف کنید".into();
             return;
         }
         use digithrone::proxy::Lease;
@@ -282,31 +286,35 @@ impl App {
                 return;
             }
             self.lease = None;
-            self.status = "System proxy released".into();
+            self.status = "پروکسی سیستم بازگردانده شد".into();
         } else if let Some((_, listener)) = &self.active {
             match Lease::enable(listener.address) {
                 Ok(l) => {
                     self.lease = Some(l);
-                    self.status = "Windows proxy active".into()
+                    self.status = "پروکسی ویندوز فعال است".into()
                 }
                 Err(e) => self.status = e.into(),
             }
         } else {
             self.status = match Lease::recover() {
-                Ok(true) => "Restored previous direct connection",
-                Ok(false) => "Start a local profile first",
+                Ok(true) => "اتصال مستقیم قبلی بازیابی شد",
+                Ok(false) => "ابتدا پروکسی محلی را اجرا کنید",
                 Err(e) => e,
             }
             .into()
         }
     }
     fn uplink(&mut self) {
+        if self.busy() {
+            self.status = "پس از پایان آزمون، مسیر را تغییر دهید".into();
+            return;
+        }
         if self.active.is_some() {
-            self.status = "Stop the listener before changing its interface".into();
+            self.status = "پیش از تغییر مسیر، اتصال فعلی را متوقف کنید".into();
             return;
         }
         if self.page != 0 {
-            self.status = "Select a profile first".into();
+            self.status = "ابتدا یک پروفایل انتخاب کنید".into();
             return;
         }
         let Some(p) = self
@@ -333,6 +341,7 @@ impl App {
         match digithrone::library::save_pin(p, next.map(String::as_str)) {
             Ok(pins) => {
                 self.pins = pins;
+                self.udp_results.remove(&p.id);
                 self.status = "کارت شبکهٔ اتصال به این سرور در نسخهٔ Rust ذخیره شد".into();
             }
             Err(e) => self.status = e.into(),
@@ -341,7 +350,7 @@ impl App {
     fn preference(&mut self, index: usize) {
         if index == 0 {
             if self.active.is_some() {
-                self.status = "Stop the listener before changing port".into()
+                self.status = "پیش از تغییر پورت، اتصال را متوقف کنید".into()
             } else {
                 self.buffer = Some(String::new())
             }
@@ -363,7 +372,7 @@ impl App {
             1 => p.light = !p.light,
             2 if self.system_motion => p.motion = !p.motion,
             2 => {
-                self.status = "Animations are disabled in Windows".into();
+                self.status = "انیمیشن در تنظیمات ویندوز خاموش است".into();
                 return;
             }
             3 => p.compact = !p.compact,
@@ -427,7 +436,7 @@ impl App {
                 let key = "current_route_id".to_string();
                 let previous = self.db.settings.insert(key.clone(), id.to_string());
                 match digithrone::windows::router(&self.db) {
-                    Ok(_) => self.status = "Route selected until refresh or exit".into(),
+                    Ok(_) => self.status = "این مسیر تا بازخوانی یا خروج فعال است".into(),
                     Err(e) => {
                         self.db.settings.remove(&key);
                         if let Some(old) = previous {
@@ -465,13 +474,13 @@ impl App {
         match self.prepared(p).and_then(|(c, router, link, apps)| {
             self.rt
                 .block_on(Listener::with_apps(c, Some(router), self.port, link, apps))
-                .map_err(|_| "Local TCP or WireGuard UDP port unavailable")
+                .map_err(|_| "پورت محلی TCP یا پورت UDP وایرگارد در دسترس نیست")
         }) {
             Err(e) => self.status = e.into(),
             Ok(s) => {
                 self.history = History::default();
                 self.active = Some((p.id, s));
-                self.status = "Local TCP listener ready".into();
+                self.status = "پروکسی محلی آماده است  ·  TCP + UDP".into();
                 if self.want_system {
                     self.system();
                     if self.lease.is_none() {
@@ -538,10 +547,12 @@ impl App {
         let name = p.name.chars().take(36).collect::<String>();
         let (tx, rx) = mpsc::channel();
         self.udp = Some(rx);
+        self.udp_row = Some(p.id);
+        self.udp_results.remove(&p.id);
         self.status = format!("آزمون UDP از مسیر پروفایل  ·  {name}");
         self.rt.spawn(async move {
             let Ok(listener) = Listener::on(cfg, None, 0, link).await else {
-                let _ = tx.send("راه‌اندازی پروفایل برای آزمون UDP ممکن نشد".into());
+                let _ = tx.send(("راه‌اندازی پروفایل برای آزمون UDP ممکن نشد".into(), None));
                 return;
             };
             let results = udp_probe::measure(&listener).await;
@@ -556,7 +567,7 @@ impl App {
                     udp_probe::COUNT
                 )
             };
-            let _ = tx.send(text);
+            let _ = tx.send((text, Some(count)));
         });
     }
     fn busy(&self) -> bool {
@@ -606,11 +617,17 @@ impl App {
     fn poll(&mut self) -> bool {
         if let Some(rx) = &self.udp {
             match rx.try_recv() {
-                Ok(msg) => self.status = msg,
+                Ok((msg, result)) => {
+                    self.status = msg;
+                    if let (Some(id), Some(n)) = (self.udp_row, result) {
+                        self.udp_results.insert(id, n);
+                    }
+                }
                 Err(mpsc::TryRecvError::Disconnected) => self.status = "آزمون UDP متوقف شد".into(),
                 Err(mpsc::TryRecvError::Empty) => return false,
             }
             self.udp = None;
+            self.udp_row = None;
             return true;
         }
         if let Some(rx) = self.rx.as_ref() {
@@ -634,30 +651,27 @@ impl App {
         }
         false
     }
-    fn refresh(&mut self) {
+    fn reload(&mut self) -> Result<()> {
         if self.active.is_some() || self.busy() {
-            self.status = "Stop the listener and finish testing before refresh".into();
-            return;
+            return Err("پیش از بازخوانی، اتصال و آزمون‌ها را متوقف کنید");
         }
-        let pins = match digithrone::library::pins() {
-            Ok(p) => p,
-            Err(e) => {
-                self.status = e.into();
-                return;
-            }
-        };
-        match installed() {
-            Ok(db) => {
-                self.pins = pins;
-                self.db = db;
-                self.profile_cursor = (0, 0);
-                self.rebuild();
-                self.scores.clear();
-                self.tab(0);
-                self.status = "Snapshot refreshed".into()
-            }
-            Err(e) => self.status = e.into(),
+        let pins = digithrone::library::pins()?;
+        let db = installed()?;
+        self.pins = pins;
+        self.db = db;
+        self.profile_cursor = (0, 0);
+        self.rebuild();
+        self.scores.clear();
+        self.udp_results.clear();
+        self.tab(0);
+        Ok(())
+    }
+    fn refresh(&mut self) {
+        self.status = match self.reload() {
+            Ok(()) => "پروفایل‌ها و تنظیمات بازخوانی شدند",
+            Err(e) => e,
         }
+        .into()
     }
 }
 struct Canvas {
@@ -692,7 +706,7 @@ fn choose(owner: HWND, executable: bool) -> Result<Option<std::path::PathBuf>> {
     let filters = if executable {
         wide("Applications\0*.exe\0")
     } else {
-        wide("WireGuard or proxy links\0*.conf;*.txt\0All files\0*.*\0")
+        wide("وایرگارد، لینک پروکسی یا اشتراک Base64\0*.conf;*.txt\0همهٔ فایل‌ها\0*.*\0")
     };
     let mut dlg = OPENFILENAMEW {
         lStructSize: size_of::<OPENFILENAMEW>() as u32,
@@ -711,12 +725,15 @@ fn choose(owner: HWND, executable: bool) -> Result<Option<std::path::PathBuf>> {
     unsafe {
         if GetOpenFileNameW(&mut dlg) == 0 {
             if CommDlgExtendedError() != 0 {
-                return Err("File dialog failed");
+                return Err("پنجرهٔ انتخاب فایل باز نشد");
             }
             return Ok(None);
         }
     }
-    let end = buffer.iter().position(|v| *v == 0).ok_or("Invalid path")?;
+    let end = buffer
+        .iter()
+        .position(|v| *v == 0)
+        .ok_or("مسیر معتبر نیست")?;
     Ok(Some(std::ffi::OsString::from_wide(&buffer[..end]).into()))
 }
 unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
@@ -856,13 +873,13 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
         }
         if msg == WM_LBUTTONUP && hit == Hit::Archive {
             if a.active.is_some() || a.busy() {
-                a.status = "Stop local tests before migrating".into();
+                a.status = "پیش از انتقال، آزمون‌ها و اتصال محلی را متوقف کنید".into();
             } else {
                 drop(a);
                 let yes = MessageBoxW(
                     hwnd,
                     w!(
-                        "Copy the encrypted Stable workspace into the independent Rust library? This replaces any previous snapshot. Local imports are kept. Stable will no longer sync on refresh."
+                        "داده‌های رمزگذاری‌شدهٔ Stable در کتابخانهٔ جداگانهٔ Rust کپی شود؟ نسخهٔ قبلی کتابخانه جایگزین می‌شود و پروفایل‌های محلی حفظ می‌شوند. پس از انتقال، بازخوانی فقط از کتابخانهٔ Rust انجام می‌شود."
                     ),
                     w!("DigiThrone"),
                     MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2,
@@ -890,14 +907,14 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
                         let input = a.buffer.take().unwrap();
                         match input
                             .parse::<u16>()
-                            .map_err(|_| "Invalid port")
+                            .map_err(|_| "پورت معتبر نیست")
                             .and_then(|v| {
                                 digithrone::library::set_port(v)?;
                                 Ok(v)
                             }) {
                             Ok(v) => {
                                 a.port = v;
-                                a.status = "Rust listener port saved".into()
+                                a.status = "پورت برای اتصال بعدی ذخیره شد".into()
                             }
                             Err(e) => a.status = e.into(),
                         }
@@ -923,7 +940,7 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
                 || (msg == WM_KEYDOWN && wp == 13 && lp & (1 << 30) == 0))
         {
             if a.busy() {
-                a.status = "Wait for probes to finish".into();
+                a.status = "منتظر پایان آزمون بمانید".into();
                 return 0;
             }
             if MessageBoxW(
@@ -968,11 +985,13 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
                 if let Ok(mut a) = (*ptr).try_borrow_mut() {
                     match result {
                         Ok(true) => {
-                            a.refresh();
+                            let result = a.reload();
                             a.tab(3);
-                            if a.status == "Snapshot refreshed" {
-                                a.status = "قوانین نسخهٔ Rust ذخیره شد".into()
+                            a.status = match result {
+                                Ok(()) => "قوانین برنامه‌ها ذخیره شدند",
+                                Err(e) => e,
                             }
+                            .into()
                         }
                         Ok(false) => (),
                         Err(e) => a.status = e.into(),
@@ -984,10 +1003,10 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
         }
         if msg == WM_KEYDOWN && wp == 46 && a.page == 0 && lp & (1 << 30) == 0 {
             if testing || a.active.is_some() {
-                a.status = "Stop the listener and tests before removal".into()
+                a.status = "پیش از حذف، اتصال و آزمون‌ها را متوقف کنید".into()
             } else if let Some(p) = a.rows.get(idx).and_then(|k| a.db.profiles.get(k)) {
                 if p.id >= 0 {
-                    a.status = "Stable profiles are read-only".into()
+                    a.status = "پروفایل‌های Stable فقط خواندنی هستند".into()
                 } else {
                     let id = p.id;
                     let description = wide(&format!("Remove {} from the Rust library?", p.name));
@@ -1017,7 +1036,7 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
                 || (msg == WM_LBUTTONUP && hit == Hit::Import))
         {
             if a.active.is_some() || testing {
-                a.status = "Stop the listener and finish testing before import".into()
+                a.status = "پیش از افزودن فایل، اتصال و آزمون‌ها را متوقف کنید".into()
             } else {
                 drop(a);
                 let file = choose(hwnd, false);
@@ -1030,10 +1049,11 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
                     Ok(Some(ref file)) => match digithrone::library::import_file(&app.db, file) {
                         Err(e) => app.status = e.into(),
                         Ok(n) => {
-                            app.refresh();
-                            if app.status == "Snapshot refreshed" {
-                                app.status =
-                                    format!("Imported {n} new profiles    /    Duplicates skipped")
+                            app.status = match app.reload() {
+                                Ok(()) => {
+                                    format!("{n} پروفایل تازه اضافه شد. موارد تکراری رد شدند")
+                                }
+                                Err(e) => e.into(),
                             }
                         }
                     },
@@ -1059,7 +1079,7 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
                     if let Some((_, s)) = a.active.take() {
                         a.rt.block_on(s.shutdown());
                     }
-                    a.status = "TUN worker stopped. Check server and uplink.".into();
+                    a.status = "تونل متوقف شد. سرور و کارت شبکه را بررسی کنید".into();
                     InvalidateRect(hwnd, null(), 0);
                 }
                 if IsIconic(hwnd) != 0 {
@@ -1158,7 +1178,7 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
                     if a.active.is_none() || a.lease.is_some() {
                         a.system()
                     } else {
-                        a.status = "No proxy to restore".into()
+                        a.status = "پروکسی برای بازیابی وجود ندارد".into()
                     }
                 }
                 Hit::Tun if a.active.is_none() => {
@@ -1167,7 +1187,7 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
                     a.status = "تونل آزمایشی IPv4 با TCP و UDP به دسترسی مدیر نیاز دارد".into();
                 }
                 Hit::Tun | Hit::Local | Hit::System if a.capture.is_some() || hit == Hit::Tun => {
-                    a.status = "Stop the current connection before switching TUN".into();
+                    a.status = "برای تغییر حالت تونل، ابتدا اتصال فعلی را متوقف کنید".into();
                 }
                 Hit::Local | Hit::System => {
                     a.want_tun = false;

@@ -36,12 +36,15 @@ impl Egress {
     pub(crate) fn index(&self) -> Option<u32> {
         self.binding.as_ref().map(|n| n.index())
     }
-    pub(crate) fn bind_udp(&self, _socket: &UdpSocket) -> io::Result<()> {
+    pub(crate) async fn udp(&self, port: u16) -> io::Result<UdpSocket> {
         #[cfg(windows)]
         if let Some(ref binding) = self.binding {
-            return binding.bind(_socket);
+            let socket =
+                UdpSocket::bind((crate::uplink::udp_source(binding.index())?, port)).await?;
+            binding.bind(&socket)?;
+            return Ok(socket);
         }
-        Ok(())
+        UdpSocket::bind((std::net::Ipv4Addr::UNSPECIFIED, port)).await
     }
     pub(crate) async fn tcp(&self, host: &str, port: u16) -> io::Result<TcpStream> {
         #[cfg(windows)]

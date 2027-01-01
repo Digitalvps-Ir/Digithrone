@@ -221,17 +221,28 @@ impl Canvas {
             self.text(w - 306, 14, 104, "Rust Preview", c.accent, 0);
         }
         if a.page == 0 {
+            let score = a.rows.get(a.index).and_then(|id| a.udp_results.get(id));
+            let available = !a.busy() && a.active.is_none() && !a.rows.is_empty();
+            let label = if a.udp.is_some() {
+                "آزمون UDP…".to_string()
+            } else if let Some(n) = score {
+                format!("UDP  {n}/{}  · F4", udp_probe::COUNT)
+            } else {
+                "تست UDP  F4".to_string()
+            };
             self.round(450, 12, 112, 32, 7, c.bg, c.line);
             self.text(
                 450,
                 14,
                 112,
-                if a.udp.is_some() {
-                    "آزمون UDP…"
+                &label,
+                if !available {
+                    c.muted
+                } else if score == Some(&udp_probe::COUNT) {
+                    c.ok
                 } else {
-                    "تست UDP  F4"
+                    c.accent
                 },
-                c.accent,
                 4,
             );
         }
@@ -533,8 +544,11 @@ impl Canvas {
             }
             self.text(w - 191, top + 51, 147, "نام", c.muted, 0);
             self.text(l.metric(0) + 28, top + 51, 112, "پروتکل", c.muted, 0);
-            if w >= 1050 {
-                self.text(l.metric(0) + 155, top + 51, 111, "گروه", c.muted, 0)
+            if w >= 936 {
+                self.text(l.metric(0) + 146, top + 51, 67, "UDP", c.muted, 4)
+            }
+            if w >= 1180 {
+                self.text(l.metric(0) + 221, top + 51, 111, "گروه", c.muted, 0)
             }
             for (i, t) in ["پینگ", "جیتر", "افت ICMP"].iter().enumerate() {
                 let title = if a.sort == Some(i) {
@@ -554,7 +568,7 @@ impl Canvas {
                 42,
                 top + 49,
                 w - 90,
-                "تونل TCP و UDP  ·  پروکسی محلی TCP  ·  مسدودسازی مقصد اولویت دارد",
+                "تونل و پروکسی محلی  ·  TCP + UDP  ·  مسدودسازی مقصد اولویت دارد",
                 c.muted,
                 0,
             );
@@ -589,7 +603,7 @@ impl Canvas {
                         .unwrap_or(0)
                 )
             } else if let Some(buf) = &a.buffer {
-                format!("Port   {buf}│       Enter = save      Esc = cancel")
+                format!("پورت   {buf}│       ذخیره Enter      لغو Esc")
             } else {
                 if a.advanced {
                     format!("{}  ·  فقط خواندنی", a.db.settings.len())
@@ -664,11 +678,34 @@ impl Canvas {
                 } else {
                     self.flag(code, w - 68, ty + 6, 21)
                 }
-                let start = if w >= 1050 {
-                    l.metric(0) + 280
-                } else {
-                    l.metric(0) + 151
-                };
+                let start = l.metric(0)
+                    + if w >= 1180 {
+                        343
+                    } else if w >= 936 {
+                        221
+                    } else {
+                        151
+                    };
+                if w >= 936 {
+                    let n = a.udp_results.get(&id);
+                    let label = if a.udp_row == Some(id) {
+                        "…".into()
+                    } else {
+                        n.map_or_else(|| "—".into(), |n| format!("{n}/{}", udp_probe::COUNT))
+                    };
+                    self.text(
+                        l.metric(0) + 146,
+                        ty,
+                        67,
+                        &label,
+                        match n {
+                            Some(v) if *v == udp_probe::COUNT => c.ok,
+                            Some(_) => c.accent,
+                            None => c.muted,
+                        },
+                        4,
+                    )
+                }
                 self.text(
                     start,
                     ty,
@@ -681,9 +718,9 @@ impl Canvas {
                     },
                     1,
                 );
-                if w >= 1050 {
+                if w >= 1180 {
                     self.text(
-                        l.metric(0) + 155,
+                        l.metric(0) + 221,
                         ty,
                         111,
                         a.db.groups.get(&p.group).map_or("Local", String::as_str),
