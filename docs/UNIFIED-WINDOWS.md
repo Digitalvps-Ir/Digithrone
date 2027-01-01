@@ -1,4 +1,4 @@
-# DigiThrone 3.0.3 on Windows
+# DigiThrone 3.0.4 on Windows
 
 The program, engine and routing rules belong to DigiThrone. Pulse is the visual theme. The setup and ZIP now use the DigiThrone name. The existing installation directory, executable, encrypted store and application ID remain compatible with earlier builds.
 
@@ -7,6 +7,18 @@ The program, engine and routing rules belong to DigiThrone. Pulse is the visual 
 1. Disconnect the old client and exit it. Keep its installer and the original user data. Keep personal backups off GitHub.
 2. Close the classic client before launching version 3. Check that the installer and ZIP belong to the same build as their [verified checksums](VERIFY.md).
 3. Install with the same Windows account. The setup retains the 2.x Pulse application ID to replace it in place. It removes the obsolete PulseCore executable. An independently installed classic copy has its own uninstaller. Do not use that uninstaller to migrate data.
+
+## 3.0.4 switching and motion checks
+
+To switch while connected, select a profile and confirm Change server. The quality numbers and map preview reflect the selection. The traffic label follows the live profile. The controller rejects a stale selection and checks the actual native profile ID, current mode and port before confirming success. For ordinary profiles it reuses the existing engine session. When protocol settings or app-path bindings need a separate engine session, it checks for a stopped process and available port before reopening. A different system VPN, a diagnostic proxy or an armed Kill Switch can prevent this transition. Recovery is best effort. If the previous endpoint or adapter also fails, the UI must not report a successful switch.
+
+The native switch smoke test starts two loopback SOCKS peers. Each responds with its own identifier to a request through DigiThrone's mixed listener. In Local, System Proxy and TUN, the test checks three switches and one deliberately closed target per mode. The former profile must pass a new traffic check on rollback. The process ID and listener must stay unchanged for these profiles. The test uses controlled HTTP 204 responses instead of a public HTTPS service. Separate Windows CI routing checks exercise OS-level interception and split routing. These tests do not establish uninterrupted external TCP sessions or live-provider coverage.
+
+In a Windows Chromium measurement using synthetic profiles, a 1366 × 768 viewport changed from 24.2 to 144.2 globe draws per second with about 144 animation callbacks per second. In a 384 × 691 viewport the result changed from 24.0 to 144.1. A draw is a canvas update, not a guarantee of hardware presentation. A synthetic scheduler also exercised 60, 90, 120 and 144 Hz. Scrolling, selection and test results were checked in a small viewport. Physical phone frame rates are unverified.
+
+## Upgrade verification for 3.0.4
+
+An offline Windows Sandbox upgraded the verified 3.0.3 installer to 3.0.4. It checked the new interface, app shortcut, engine, encrypted store, saved listener and timeout, address family after relaunch and uninstall with the private store retained.
 
 ## Upgrade verification for 3.0.3
 

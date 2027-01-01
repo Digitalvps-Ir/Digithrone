@@ -11,7 +11,7 @@
 [فارسی](docs/README.fa.md) · [Download](https://github.com/Digitalvps-Ir/Digithrone/releases/latest) · [Build guide](docs/BUILD.md) · [Windows validation](docs/WINDOWS-VALIDATION.md) · [Upstream and license](docs/UPSTREAM.md)
 
 
-## DigiThrone 3.0.3 for Windows x64
+## DigiThrone 3.0.4 for Windows x64
 
 [Download DigiThrone](https://github.com/Digitalvps-Ir/Digithrone/releases/latest) · [Setup and limitations](pulse/README.md) · [Verify the release](docs/VERIFY.md)
 
@@ -21,9 +21,11 @@ Use [per-app network paths](docs/DUAL_UPLINK.md). Open the cable icon, select ap
 
 Use the shield to manage Windows PPTP and L2TP/IPsec profiles (experimental). Select DNS per profile in Settings → WireGuard. Exit the classic client before using system proxy or TUN. A matching Windows WireGuard tunnel can supply a local proxy without starting a second peer.
 
-![DigiThrone desktop with synthetic profiles and traffic](docs/screenshots/DigiThrone-303.png)
+![DigiThrone desktop with synthetic profiles and traffic](docs/screenshots/DigiThrone-304.png)
 
-Drag the globe or use the arrow keys to rotate it. Home centers the selected profile. DigiThrone uses a recorded country first, then a country flag or a recognizable region label in the profile name. If none is available, the country remains unknown. The location is approximate and cannot verify the current exit IP. All 250 country and territory flags are bundled for offline use.
+Select a different profile and confirm **Change server**. The desktop checks the running profile, mode, listener and HTTPS traffic, then attempts to restore the old profile if the target fails. Switching can interrupt connections. A separate diagnostic proxy must be stopped before switching. A protected session refuses changes requiring a separate engine instance.
+
+Drag the globe or use the arrow keys to rotate it. Vertical swipes scroll the page. Motion follows the display refresh rate and pauses when covered. The smooth graph option animates measured samples. Both the animation preference and the system reduced-motion setting are respected. Home centers the selected profile. DigiThrone uses a recorded country first, then a country flag or a recognizable region label in the profile name. If none is available, the country remains unknown. The location is approximate and cannot verify the current exit IP. All 250 country and territory flags are bundled for offline use.
 
 Selecting another profile previews its location without changing the connection. Rates continue to describe the active connection. The globe hides the traffic lines during this preview so the selected location cannot be mistaken for the live traffic source. The map never sends addresses to a location lookup service.
 
