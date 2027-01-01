@@ -68,6 +68,7 @@ async fn mixed_proxy_runs_encrypted_and_shuts_down() {
         let mut held = TcpStream::connect(addr).await.unwrap();
         held.write_all(b"\x05\x01\x00").await.unwrap();
         assert_eq!(held.read_u16().await.unwrap(), 0x0500);
+        assert_eq!(listener.traffic.bytes(), [8, 8]);
         listener.shutdown().await;
         assert!(held.read_u8().await.is_err());
         assert!(TcpStream::connect(addr).await.is_err());

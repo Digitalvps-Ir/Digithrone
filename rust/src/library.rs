@@ -72,8 +72,75 @@ fn location() -> Result<PathBuf> {
 }
 fn connect(path: &Path) -> Result<Connection> {
     let conn = Connection::open(path).map_err(|_| DB)?;
-    conn.execute_batch("PRAGMA trusted_schema=OFF; PRAGMA synchronous=FULL; CREATE TABLE IF NOT EXISTS profiles(id INTEGER PRIMARY KEY AUTOINCREMENT, payload BLOB NOT NULL);").map_err(|_|DB)?;
+    conn.execute_batch("PRAGMA trusted_schema=OFF; PRAGMA synchronous=FULL; CREATE TABLE IF NOT EXISTS pins(profile INTEGER PRIMARY KEY, envelope BLOB NOT NULL); CREATE TABLE IF NOT EXISTS profiles(id INTEGER PRIMARY KEY AUTOINCREMENT, payload BLOB NOT NULL);").map_err(|_|DB)?;
     Ok(conn)
+}
+pub type Pins = BTreeMap<i64, (String, String, String)>;
+fn get_pins(db: &Connection) -> Result<Pins> {
+    let mut data = Pins::new();
+    let mut q = db
+        .prepare("SELECT profile,envelope FROM pins LIMIT 8193")
+        .map_err(|_| BAD)?;
+    let mut rows = q.query([]).map_err(|_| BAD)?;
+    while let Some(row) = rows.next().map_err(|_| BAD)? {
+        let id: i64 = row.get(0).map_err(|_| BAD)?;
+        let blob: Vec<u8> = row.get(1).map_err(|_| BAD)?;
+        let (hash, body) = blob.split_at_checked(32).ok_or(BAD)?;
+        if hash != &Sha256::digest(body)[..] || data.len() >= LIMIT {
+            return Err(BAD);
+        }
+        let raw = windows::unprotect(body.to_vec())?;
+        let (tag, key, fingerprint, guid, name): (String, i64, String, String, String) =
+            serde_json::from_slice(&raw).map_err(|_| BAD)?;
+        if key != id || tag != "DigiThronePin1" || guid.is_empty() || name.is_empty() {
+            return Err(BAD);
+        }
+        data.insert(id, (fingerprint, guid, name));
+    }
+    Ok(data)
+}
+pub fn pins() -> Result<Pins> {
+    let path = location()?;
+    if !path.try_exists().map_err(|_| DB)? {
+        return Ok(Pins::new());
+    }
+    get_pins(&connect(&path)?)
+}
+fn set_pin(db: &mut Connection, p: &Profile, binding: Option<(&str, &str)>) -> Result<Pins> {
+    let tx = db
+        .transaction_with_behavior(TransactionBehavior::Immediate)
+        .map_err(|_| DB)?;
+    match binding {
+        Some((guid, name)) => {
+            let mut raw = Zeroizing::new(
+                serde_json::to_vec(&("DigiThronePin1", p.id, p.fingerprint(), guid, name))
+                    .map_err(|_| DB)?,
+            );
+            let encrypted = seal(&mut raw)?;
+            tx.execute(
+                "INSERT OR REPLACE INTO pins(profile,envelope) VALUES(?,?)",
+                rusqlite::params![p.id, encrypted],
+            )
+            .map_err(|_| DB)?;
+        }
+        None => {
+            tx.execute("DELETE FROM pins WHERE profile=?", [p.id])
+                .map_err(|_| DB)?;
+        }
+    }
+    let saved = get_pins(&tx)?;
+    tx.commit().map_err(|_| DB)?;
+    Ok(saved)
+}
+pub fn save_pin(p: &Profile, alias: Option<&str>) -> Result<Pins> {
+    let dest = location()?;
+    std::fs::create_dir_all(dest.parent().ok_or(DB)?).map_err(|_| DB)?;
+    let pin = alias.map(crate::uplink::Binding::select).transpose()?;
+    set_pin(
+        &mut connect(&dest)?,
+        p,
+        pin.as_ref().map(|n| (n.id(), n.alias())),
+    )
 }
 fn add_local(s: &mut Snapshot, db: &Connection) -> Result<()> {
     let stats: (i64, i64) = db
@@ -119,18 +186,90 @@ fn add_local(s: &mut Snapshot, db: &Connection) -> Result<()> {
     }
     Ok(())
 }
-pub fn load() -> Result<Snapshot> {
-    let mut s = if windows::path()?
-        .try_exists()
-        .map_err(|_| "Cannot check v3 store")?
-    {
-        windows::installed()?
-    } else {
-        blank()
+fn frozen(db: &Connection) -> Result<Option<Snapshot>> {
+    use rusqlite::OptionalExtension;
+    let exists: bool = db
+        .query_row(
+            "SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE name='base_v3' AND type='table')",
+            [],
+            |r| r.get(0),
+        )
+        .map_err(|_| BAD)?;
+    if !exists {
+        return Ok(None);
+    }
+    let row: Option<(Vec<u8>, Vec<u8>)> = db
+        .query_row("SELECT checksum,payload FROM base_v3 WHERE id=1", [], |r| {
+            Ok((r.get(0)?, r.get(1)?))
+        })
+        .optional()
+        .map_err(|_| BAD)?;
+    let Some((hash, input)) = row else {
+        return Err(BAD);
     };
+    if hash != Sha256::digest(&input)[..] {
+        return Err(BAD);
+    }
+    crate::store::decode(windows::unprotect(input)?).map(Some)
+}
+fn migrate(db: &mut Connection, input: Vec<u8>) -> Result<()> {
+    let mut original = crate::store::decode(windows::unprotect(input.clone())?)?;
+    let tx = db
+        .transaction_with_behavior(TransactionBehavior::Immediate)
+        .map_err(|_| DB)?;
+    add_local(&mut original, &tx)?;
+    tx.execute_batch("CREATE TABLE IF NOT EXISTS base_v3(id INTEGER PRIMARY KEY CHECK(id=1),checksum BLOB NOT NULL,payload BLOB NOT NULL);").map_err(|_|DB)?;
+    tx.execute(
+        "INSERT OR REPLACE INTO base_v3 VALUES(1,?,?)",
+        rusqlite::params![&Sha256::digest(&input)[..], input],
+    )
+    .map_err(|_| DB)?;
+    let mut saved = frozen(&tx)?.ok_or(BAD)?;
+    add_local(&mut saved, &tx)?;
+    let rows = |s: &Snapshot| {
+        s.profiles
+            .iter()
+            .map(|(k, p)| (*k, p.fingerprint()))
+            .collect::<Vec<_>>()
+    };
+    if rows(&original) != rows(&saved)
+        || original.settings != saved.settings
+        || original.groups != saved.groups
+        || original.workspace != saved.workspace
+        || original.preferences != saved.preferences
+        || original.routes.len() != saved.routes.len()
+    {
+        return Err(BAD);
+    }
+    tx.commit().map_err(|_| DB)
+}
+pub fn verify_migration() -> Result<()> {
+    let mut db = connect(Path::new(":memory:"))?;
+    migrate(&mut db, windows::source()?)?;
+    if migrate(&mut db, vec![0; 20]).is_ok() || frozen(&db)?.is_none() {
+        return Err(BAD);
+    }
+    Ok(())
+}
+pub fn import_base() -> Result<()> {
+    let dest = location()?;
+    std::fs::create_dir_all(dest.parent().ok_or(DB)?).map_err(|_| DB)?;
+    migrate(&mut connect(&dest)?, windows::source()?)
+}
+pub fn load() -> Result<Snapshot> {
     let path = location()?;
-    if path.try_exists().map_err(|_| BAD)? {
-        add_local(&mut s, &connect(&path)?)?
+    let db = if path.try_exists().map_err(|_| BAD)? {
+        Some(connect(&path)?)
+    } else {
+        None
+    };
+    let mut s = match db.as_ref().map(frozen).transpose()?.flatten() {
+        Some(s) => s,
+        None if windows::path()?.try_exists().map_err(|_| BAD)? => windows::installed()?,
+        None => blank(),
+    };
+    if let Some(db) = db {
+        add_local(&mut s, &db)?
     }
     Ok(s)
 }
@@ -188,6 +327,8 @@ fn remove(db: &mut Connection, expected: &Profile) -> Result<()> {
     {
         return Err("The profile changed. Refresh first.");
     }
+    tx.execute("DELETE FROM pins WHERE profile=?", [expected.id])
+        .map_err(|_| DB)?;
     if tx
         .execute("DELETE FROM profiles WHERE id=?", [key])
         .map_err(|_| DB)?
@@ -199,6 +340,66 @@ fn remove(db: &mut Connection, expected: &Profile) -> Result<()> {
 }
 pub fn remove_import(expected: &Profile) -> Result<()> {
     remove(&mut connect(&location()?)?, expected)
+}
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+pub struct Appearance {
+    pub light: bool,
+    pub motion: bool,
+    pub compact: bool,
+    pub probes: u8,
+}
+fn read_ui(db: &Connection) -> Result<Option<Appearance>> {
+    use rusqlite::OptionalExtension;
+    let exists: bool = db
+        .query_row(
+            "SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE name='ui' AND type='table')",
+            [],
+            |r| r.get(0),
+        )
+        .map_err(|_| BAD)?;
+    if !exists {
+        return Ok(None);
+    }
+    let item = db
+        .query_row(
+            "SELECT light,motion,compact,probes FROM ui WHERE id=1",
+            [],
+            |r| {
+                Ok(Appearance {
+                    light: r.get(0)?,
+                    motion: r.get(1)?,
+                    compact: r.get(2)?,
+                    probes: r.get(3)?,
+                })
+            },
+        )
+        .optional()
+        .map_err(|_| BAD)?;
+    if item.is_some_and(|v| !matches!(v.probes, 5 | 10 | 20)) {
+        return Err(BAD);
+    }
+    Ok(item)
+}
+pub fn appearance() -> Result<Option<Appearance>> {
+    let p = location()?;
+    if !p.try_exists().map_err(|_| DB)? {
+        return Ok(None);
+    }
+    read_ui(&connect(&p)?)
+}
+fn write_ui(db: &Connection, p: Appearance) -> Result<()> {
+    db.execute_batch("CREATE TABLE IF NOT EXISTS ui(id INTEGER PRIMARY KEY CHECK(id=1),light INTEGER NOT NULL,motion INTEGER NOT NULL,compact INTEGER NOT NULL,probes INTEGER NOT NULL CHECK(probes IN (5,10,20)));").map_err(|_|DB)?;
+    db.execute(
+        "INSERT OR REPLACE INTO ui VALUES(1,?,?,?,?)",
+        rusqlite::params![p.light, p.motion, p.compact, p.probes],
+    )
+    .map_err(|_| DB)?;
+    Ok(())
+}
+pub fn save_ui(p: Appearance) -> Result<()> {
+    let dest = location()?;
+    std::fs::create_dir_all(dest.parent().ok_or(DB)?).map_err(|_| DB)?;
+    write_ui(&connect(&dest)?, p)
 }
 pub fn port() -> Result<u16> {
     let p = location()?;
@@ -262,6 +463,20 @@ pub fn import_file(s: &Snapshot, path: &Path) -> Result<usize> {
 mod tests {
     use super::*;
     #[test]
+    fn appearance_round_trip() {
+        let db = connect(Path::new(":memory:")).unwrap();
+        assert!(read_ui(&db).unwrap().is_none());
+        let p = Appearance {
+            light: true,
+            compact: true,
+            motion: false,
+            probes: 20,
+        };
+        write_ui(&db, p).unwrap();
+        assert!(write_ui(&db, Appearance { probes: 0, ..p }).is_err());
+        assert!(read_ui(&db).unwrap() == Some(p));
+    }
+    #[test]
     fn preferences_and_removal_are_isolated() {
         let mut db = connect(Path::new(":memory:")).unwrap();
         assert_eq!(read_port(&db).unwrap(), 0);
@@ -276,6 +491,10 @@ mod tests {
         assert_eq!(save(&mut db, &s, batch).unwrap(), 1);
         add_local(&mut s, &db).unwrap();
         let p = s.profiles.get_mut(&-1).unwrap();
+        set_pin(&mut db, p, Some(("device-id", "test nic"))).unwrap();
+        assert_eq!(get_pins(&db).unwrap()[&p.id].1, "device-id");
+        assert!(set_pin(&mut db, p, Some(("", "alias"))).is_err());
+        assert_eq!(get_pins(&db).unwrap()[&p.id].1, "device-id");
         p.id = 1;
         assert!(remove(&mut db, p).is_err());
         p.id = -1;
@@ -283,6 +502,7 @@ mod tests {
         assert!(remove(&mut db, p).is_err());
         p.name = "test".into();
         remove(&mut db, p).unwrap();
+        assert!(get_pins(&db).unwrap().is_empty());
         assert!(remove(&mut db, p).is_err());
         assert_eq!(read_port(&db).unwrap(), 10808);
         write_port(&db, 0).unwrap();

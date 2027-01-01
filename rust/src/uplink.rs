@@ -12,6 +12,7 @@ use tokio::net::{TcpSocket, TcpStream};
 use windows_sys::Win32::{
     Foundation::*, NetworkManagement::IpHelper::*, Networking::WinSock::*, System::Threading::*,
 };
+#[derive(Clone)]
 struct Nic {
     alias: String,
     id: String,
@@ -117,6 +118,70 @@ fn pid(local: SocketAddr, remote: SocketAddr) -> Option<u32> {
     }
     None
 }
+pub fn aliases() -> Result<Vec<String>> {
+    Ok(inventory()?.into_iter().map(|n| n.alias).collect())
+}
+#[derive(Clone)]
+pub(crate) struct Binding(Nic);
+impl Binding {
+    pub(crate) fn select(alias: &str) -> Result<Self> {
+        let mut items = inventory()?.into_iter().filter(|n| n.alias == alias);
+        let nic = items
+            .next()
+            .ok_or("Requested network interface unavailable")?;
+        if items.next().is_some() {
+            return Err("Ambiguous network interface");
+        }
+        Ok(Self(nic))
+    }
+    pub(crate) fn id(&self) -> &str {
+        &self.0.id
+    }
+    pub(crate) fn from_guid(guid: &str) -> Result<Self> {
+        let mut found = inventory()?
+            .into_iter()
+            .filter(|n| n.id.eq_ignore_ascii_case(guid));
+        let n = found.next().ok_or("Selected adapter is offline")?;
+        if found.next().is_some() {
+            return Err("Adapter identity is ambiguous");
+        }
+        Ok(Self(n))
+    }
+    pub(crate) fn alias(&self) -> &str {
+        &self.0.alias
+    }
+    pub(crate) fn index(&self) -> u32 {
+        self.0.index
+    }
+    pub(crate) fn bind(&self, socket: &impl AsRawSocket) -> io::Result<()> {
+        if !inventory()
+            .map_err(io::Error::other)?
+            .iter()
+            .any(|n| n.index == self.0.index && n.id == self.0.id)
+        {
+            return Err(io::ErrorKind::NetworkUnreachable.into());
+        }
+        bind_interface(socket, self.0.index)
+    }
+}
+fn bind_interface(socket: &impl AsRawSocket, index: u32) -> io::Result<()> {
+    let idx = index.to_be_bytes();
+    // Windows IP_UNICAST_IF takes an IPv4 interface index in network byte order.
+    // The socket and buffer are valid throughout this synchronous call.
+    if unsafe {
+        setsockopt(
+            socket.as_raw_socket() as usize,
+            IPPROTO_IP,
+            IP_UNICAST_IF,
+            idx.as_ptr(),
+            4,
+        )
+    } != 0
+    {
+        return Err(io::Error::from_raw_os_error(unsafe { WSAGetLastError() }));
+    }
+    Ok(())
+}
 pub struct WindowsUnderlay {
     nics: Vec<Nic>,
 }
@@ -181,20 +246,7 @@ impl Underlay for WindowsUnderlay {
                 return Err(io::ErrorKind::Unsupported.into());
             }
             let socket = TcpSocket::new_v4()?;
-            let idx = self.index(interface)?.to_be_bytes();
-            // IP_UNICAST_IF expects the IPv4 interface index in network byte order.
-            if unsafe {
-                setsockopt(
-                    socket.as_raw_socket() as usize,
-                    IPPROTO_IP,
-                    IP_UNICAST_IF,
-                    idx.as_ptr(),
-                    4,
-                )
-            } != 0
-            {
-                return Err(io::Error::from_raw_os_error(unsafe { WSAGetLastError() }));
-            }
+            bind_interface(&socket, self.index(interface)?)?;
             socket.connect(remote).await
         })
     }

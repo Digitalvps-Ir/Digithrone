@@ -136,7 +136,61 @@ async fn request(s: &mut TcpStream) -> io::Result<(Address, bool, Vec<u8>)> {
     }
     Ok((dest, first == 5, prefix))
 }
+use std::{
+    pin::Pin,
+    sync::atomic::{AtomicU64, Ordering::Relaxed},
+    task::{Context as TaskContext, Poll},
+};
+use tokio::io::{AsyncRead, AsyncWrite, ReadBuf};
+#[derive(Default)]
+pub struct Traffic {
+    down: AtomicU64,
+    up: AtomicU64,
+}
+impl Traffic {
+    pub fn bytes(&self) -> [u64; 2] {
+        [self.down.load(Relaxed), self.up.load(Relaxed)]
+    }
+}
+struct Meter<'a>(&'a mut TcpStream, &'a Traffic);
+impl AsyncRead for Meter<'_> {
+    fn poll_read(
+        mut self: Pin<&mut Self>,
+        cx: &mut TaskContext<'_>,
+        buf: &mut ReadBuf<'_>,
+    ) -> Poll<io::Result<()>> {
+        let old = buf.filled().len();
+        let r = Pin::new(&mut *self.0).poll_read(cx, buf);
+        if r.is_ready() {
+            self.1
+                .up
+                .fetch_add((buf.filled().len() - old) as u64, Relaxed);
+        }
+        r
+    }
+}
+impl AsyncWrite for Meter<'_> {
+    fn poll_write(
+        mut self: Pin<&mut Self>,
+        cx: &mut TaskContext<'_>,
+        v: &[u8],
+    ) -> Poll<io::Result<usize>> {
+        let r = Pin::new(&mut *self.0).poll_write(cx, v);
+        if let Poll::Ready(Ok(n)) = r {
+            self.1.down.fetch_add(n as u64, Relaxed);
+        }
+        r
+    }
+    fn poll_flush(mut self: Pin<&mut Self>, cx: &mut TaskContext<'_>) -> Poll<io::Result<()>> {
+        Pin::new(&mut *self.0).poll_flush(cx)
+    }
+    fn poll_shutdown(mut self: Pin<&mut Self>, cx: &mut TaskContext<'_>) -> Poll<io::Result<()>> {
+        Pin::new(&mut *self.0).poll_shutdown(cx)
+    }
+}
 async fn relay(
+    egress: crate::egress::Egress,
+    traffic: Arc<Traffic>,
     mut client: TcpStream,
     cfg: Arc<Backend>,
     ctx: Arc<Context>,
@@ -171,7 +225,7 @@ async fn relay(
             } else {
                 peer.write_all(&prefix).await?
             }
-            copy_bidirectional(&mut client, &mut peer).await?;
+            copy_bidirectional(&mut Meter(&mut client, &traffic), &mut peer).await?;
             return Ok(());
         }
         Proxy => (),
@@ -185,7 +239,7 @@ async fn relay(
                 } else {
                     pipe.write_all(&prefix).await?
                 }
-                copy_bidirectional(&mut client, &mut pipe).await?;
+                copy_bidirectional(&mut Meter(&mut client, &traffic), &mut pipe).await?;
                 return Ok(());
             }
             _ => {
@@ -194,7 +248,7 @@ async fn relay(
             }
         },
         Backend::Stream(s) => {
-            let result = timeout(Duration::from_secs(12), s.open(&dst)).await;
+            let result = timeout(Duration::from_secs(12), s.open(&dst, &egress)).await;
             let Ok(Ok(stream)) = result else {
                 reply(&mut client, socks, false).await?;
                 return Err(io::ErrorKind::ConnectionRefused.into());
@@ -202,14 +256,23 @@ async fn relay(
             if prefix.is_empty() {
                 reply(&mut client, socks, true).await?
             }
-            return stream.relay(&mut client, prefix).await;
+            return stream
+                .relay(&mut Meter(&mut client, &traffic), prefix)
+                .await;
         }
         Backend::Shadowsocks(s) => s,
     };
-    let mut remote = match timeout(
-        Duration::from_secs(10),
-        ProxyClientStream::connect(ctx, server.as_ref(), dst),
-    )
+    let mut remote = match timeout(Duration::from_secs(10), async {
+        let sock = egress
+            .tcp(&server.addr().host(), server.addr().port())
+            .await?;
+        Ok::<_, io::Error>(ProxyClientStream::from_stream(
+            ctx,
+            sock,
+            server.as_ref(),
+            dst,
+        ))
+    })
     .await
     {
         Ok(Ok(s)) => s,
@@ -223,10 +286,11 @@ async fn relay(
     } else {
         remote.write_all(&prefix).await?
     }
-    copy_bidirectional(&mut client, &mut remote).await?;
+    copy_bidirectional(&mut Meter(&mut client, &traffic), &mut remote).await?;
     Ok(())
 }
 pub struct Listener {
+    pub traffic: Arc<Traffic>,
     pub address: SocketAddr,
     pub wireguard: Option<Arc<crate::tunnel::Counters>>,
     stop: oneshot::Sender<()>,
@@ -241,13 +305,21 @@ impl Listener {
         router: Option<crate::routing::Router>,
         port: u16,
     ) -> io::Result<Self> {
+        Self::on(cfg, router, port, crate::egress::Egress::default()).await
+    }
+    pub async fn on(
+        cfg: Backend,
+        router: Option<crate::routing::Router>,
+        port: u16,
+        egress: crate::egress::Egress,
+    ) -> io::Result<Self> {
         let router = router.map(Arc::new);
         let socket = TcpListener::bind((Ipv4Addr::LOCALHOST, port)).await?;
         let address = socket.local_addr()?;
         let (stop, mut cancel) = oneshot::channel();
         let cfg = Arc::new(match cfg {
             Backend::WireGuard(opts) => {
-                Backend::Running(crate::tunnel::Tunnel::start(*opts).await?)
+                Backend::Running(crate::tunnel::Tunnel::start(*opts, &egress).await?)
             }
             other => other,
         });
@@ -257,6 +329,8 @@ impl Listener {
             None
         };
         let ctx = Context::new_shared(ServerType::Local);
+        let traffic = Arc::new(Traffic::default());
+        let counters = traffic.clone();
         let task = tokio::spawn(async move {
             let mut sessions = JoinSet::new();
             loop {
@@ -266,7 +340,7 @@ impl Listener {
                     Some(_)=sessions.join_next(),if !sessions.is_empty()=>{},
                     accepted=socket.accept(),if sessions.len()<64=>{
                         match accepted{
-                            Ok((s,addr)) if addr.ip().is_loopback()=>{sessions.spawn(relay(s,cfg.clone(),ctx.clone(),router.clone()));},
+                            Ok((s,addr)) if addr.ip().is_loopback()=>{sessions.spawn(relay(egress.clone(),counters.clone(),s,cfg.clone(),ctx.clone(),router.clone()));},
                             Ok(_)=>(),
                             Err(_)=>break,
                         }
@@ -279,6 +353,7 @@ impl Listener {
         Ok(Self {
             address,
             wireguard,
+            traffic,
             stop,
             task,
         })

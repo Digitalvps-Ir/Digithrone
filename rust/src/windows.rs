@@ -20,6 +20,9 @@ pub(crate) fn path() -> Result<PathBuf> {
     )
 }
 pub fn installed() -> Result<Snapshot> {
+    decode(unprotect(source()?)?)
+}
+pub(crate) fn source() -> Result<Vec<u8>> {
     let path = path()?;
     let mut input = Vec::new();
     std::fs::File::open(path)
@@ -30,7 +33,7 @@ pub fn installed() -> Result<Snapshot> {
     if input.is_empty() || input.len() > MAX_BYTES {
         return Err("Invalid v3 size");
     }
-    decode(unprotect(input)?)
+    Ok(input)
 }
 pub(crate) fn unprotect(mut input: Vec<u8>) -> Result<Zeroizing<Vec<u8>>> {
     if input.is_empty() || input.len() > MAX_BYTES {
@@ -66,7 +69,7 @@ pub(crate) fn unprotect(mut input: Vec<u8>) -> Result<Zeroizing<Vec<u8>>> {
     Ok(bytes)
 }
 
-pub fn measure(host: &str) -> Result<crate::policy::Quality> {
+pub fn measure(host: &str, probes: u8) -> Result<crate::policy::Quality> {
     let ip = (host, 0)
         .to_socket_addrs()
         .map_err(|_| "DNS")?
@@ -84,7 +87,7 @@ pub fn measure(host: &str) -> Result<crate::policy::Quality> {
         if h == INVALID_HANDLE_VALUE {
             return Err("ICMP unavailable");
         }
-        for _ in 0..10 {
+        for _ in 0..probes.clamp(5, 20) {
             let mut buf = [0u64; 64];
             let n = IcmpSendEcho(
                 h,
@@ -128,7 +131,11 @@ pub fn router(s: &Snapshot) -> Result<crate::routing::Router> {
 }
 // Only use the optional local endpoint when the pinned default gateway is present
 // on exactly one adapter and its MAC matches. A reused IPv4 address is insufficient.
-pub(crate) fn matches_gateway(ip: std::net::Ipv4Addr, expected: &str) -> bool {
+pub(crate) fn matches_gateway(
+    ip: std::net::Ipv4Addr,
+    expected: &str,
+    selected: Option<u32>,
+) -> bool {
     use sha2::{Digest, Sha256};
     if !ip.is_private() {
         return false;
@@ -156,7 +163,10 @@ pub(crate) fn matches_gateway(ip: std::net::Ipv4Addr, expected: &str) -> bool {
             std::slice::from_raw_parts(routes.as_ptr().add(1).cast::<MIB_IPFORWARDROW>(), n);
         let ips = std::slice::from_raw_parts(addrs.as_ptr().add(1).cast::<MIB_IPADDRROW_XP>(), m);
         let mut hits = rules.iter().filter(|r| {
-            r.dwForwardDest == 0 && r.dwForwardMask == 0 && r.dwForwardNextHop == gateway
+            r.dwForwardDest == 0
+                && r.dwForwardMask == 0
+                && r.dwForwardNextHop == gateway
+                && selected.is_none_or(|id| r.dwForwardIfIndex == id)
         });
         let Some(rule) = hits.next() else {
             return false;

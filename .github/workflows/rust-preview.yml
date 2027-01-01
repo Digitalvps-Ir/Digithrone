@@ -5,6 +5,8 @@ on:
   pull_request:
     paths:
       - 'rust/**'
+      - 'pulse/earth.json'
+      - 'res/branding/digithrone.ico'
       - '.github/workflows/rust-preview.yml'
 
 permissions:

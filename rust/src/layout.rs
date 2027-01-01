@@ -1,0 +1,159 @@
+//! Shared paint and hit-test geometry, in device-independent units.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Layout {
+    pub w: i32,
+    pub h: i32,
+    pub top: i32,
+    pub first: i32,
+    pub row: i32,
+    pub split: i32,
+    pub page: usize,
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Hit {
+    None,
+    Page(usize),
+    Theme,
+    Group,
+    Search,
+    Test,
+    Row(usize),
+    Probe(usize),
+    Primary,
+    Import,
+    Local,
+    System,
+    Refresh,
+    Restore,
+    Sort(usize),
+    Archive,
+    Uplink,
+}
+impl Layout {
+    pub fn new(w: i32, h: i32, page: usize) -> Self {
+        let top = if page != 0 {
+            66
+        } else if h >= 730 {
+            330
+        } else if h >= 585 {
+            270
+        } else {
+            222
+        };
+        Self {
+            w,
+            h,
+            page,
+            top,
+            first: top + 82,
+            row: if h < 730 { 34 } else { 40 },
+            split: w - (w * 37 / 100).clamp(312, 510),
+        }
+    }
+    pub fn search(self) -> (i32, i32) {
+        let width = (self.w - 566).clamp(156, 350);
+        (248 + (self.w - 558 - width) / 2, width)
+    }
+    pub fn visible(self) -> usize {
+        ((self.h - 44 - self.first) / self.row).max(1) as usize
+    }
+    pub fn metric(self, i: usize) -> i32 {
+        (self.w - 94) * [47, 30, 13][i] / 100 + 54
+    }
+    pub fn hit(self, x: i32, y: i32) -> Hit {
+        use Hit::*;
+        if (7..50).contains(&y) {
+            return match x {
+                16..=59 => Theme,
+                60..=103 => Page(2),
+                104..=147 => Page(1),
+                148..=191 => Page(0),
+                192..=235 => Refresh,
+                236..=279 => Archive,
+                280..=444 => Uplink,
+                _ => None,
+            };
+        }
+        if self.page == 0 && x >= self.split + 20 && x < self.w - 36 {
+            if (self.top - 62..self.top - 22).contains(&y) {
+                return Primary;
+            }
+            if (self.top - 102..self.top - 66).contains(&y) {
+                return match (x - self.split - 20) * 3 / (self.w - self.split - 56) {
+                    0 => None,
+                    1 => System,
+                    _ => Local,
+                };
+            }
+        }
+        if (self.top + 6..self.top + 47).contains(&y) {
+            if self.page != 0 {
+                return if (32..220).contains(&x) {
+                    Primary
+                } else {
+                    None
+                };
+            }
+            return match x {
+                32..=145 => Test,
+                146..=238 => Import,
+                _ if x > self.w - 303 && x < self.w - 140 => Group,
+                _ if {
+                    let (start, width) = self.search();
+                    (start..start + width).contains(&x)
+                } =>
+                {
+                    Search
+                }
+                _ => None,
+            };
+        }
+        if self.page == 0 && (self.top + 48..self.first).contains(&y) {
+            for i in 0..3 {
+                if (self.metric(i) - 78..self.metric(i) + 12).contains(&x) {
+                    return Sort(i);
+                }
+            }
+        }
+        if (self.first..self.first + self.visible() as i32 * self.row).contains(&y)
+            && (32..self.w - 32).contains(&x)
+        {
+            let n = ((y - self.first) / self.row) as usize;
+            return if x < 80 && self.page == 0 {
+                Probe(n)
+            } else {
+                Row(n)
+            };
+        }
+        if y >= self.h - 36 && x < 172 {
+            return Restore;
+        }
+        None
+    }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn no_collisions() {
+        for w in [760, 840, 1024, 1280, 1920] {
+            for h in [460, 520, 600, 720, 820, 1080] {
+                for page in 0..3 {
+                    let l = Layout::new(w, h, page);
+                    assert!(l.first + l.visible() as i32 * l.row <= h - 40);
+                    for i in 0..l.visible() {
+                        assert_eq!(l.hit(w - 64, l.first + (i as i32) * l.row + 7), Hit::Row(i))
+                    }
+                    if page == 0 {
+                        assert_eq!(l.hit(l.search().0 + 8, l.top + 18), Hit::Search);
+                        assert_eq!(l.hit(w - 105, l.top - 38), Hit::Primary);
+                        assert_eq!(l.hit(w - 105, l.top - 80), Hit::Local);
+                        for i in 0..3 {
+                            assert_eq!(l.hit(l.metric(i) - 5, l.top + 65), Hit::Sort(i))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

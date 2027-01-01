@@ -360,10 +360,40 @@ pub struct Counters {
     udp: AtomicU64,
     packets: AtomicU64,
     established: AtomicU64,
+    resets: AtomicU64,
+    terminal: std::sync::OnceLock<(io::ErrorKind, Option<i32>)>,
 }
 impl Counters {
+    pub fn failure(&self) -> Option<(io::ErrorKind, Option<i32>)> {
+        self.terminal.get().copied()
+    }
+    pub fn resets(&self) -> u64 {
+        self.resets.load(Ordering::Relaxed)
+    }
     pub fn read(&self) -> [u64; 4] {
         [&self.sent, &self.udp, &self.packets, &self.established].map(|v| v.load(Ordering::Relaxed))
+    }
+}
+// Connected UDP can report a delayed error for a previous datagram. Leave
+// retransmission to the WireGuard timer and keep the same pinned socket.
+fn retry_delay(kind: io::ErrorKind, attempts: u8) -> Option<Duration> {
+    match kind {
+        io::ErrorKind::ConnectionReset | io::ErrorKind::ConnectionRefused if attempts < 3 => {
+            Some(Duration::from_millis(125u64 << attempts))
+        }
+        _ => None,
+    }
+}
+#[test]
+fn udp_error_budget() {
+    use io::ErrorKind::*;
+    for kind in [ConnectionReset, ConnectionRefused] {
+        assert_eq!(retry_delay(kind, 0), Some(Duration::from_millis(125)));
+        assert_eq!(retry_delay(kind, 2), Some(Duration::from_millis(500)));
+        assert_eq!(retry_delay(kind, 3), None);
+    }
+    for kind in [PermissionDenied, NetworkUnreachable, AddrNotAvailable] {
+        assert_eq!(retry_delay(kind, 0), None);
     }
 }
 pub struct Tunnel {
@@ -377,20 +407,23 @@ impl Drop for Tunnel {
     }
 }
 impl Tunnel {
-    pub async fn start(o: Options) -> io::Result<Self> {
+    pub async fn start(o: Options, egress: &crate::egress::Egress) -> io::Result<Self> {
         let socket = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, o.local_port)).await?;
+        egress.bind_udp(&socket)?;
+        #[cfg(windows)]
+        let selected = egress.index();
         let mut stack = Stack::new(o.ip, o.peer.mtu(), &o.dns)?;
         let (tx, mut requests) = mpsc::channel(64);
         let counters = Arc::new(Counters::default());
         let counts = counters.clone();
-        let driver = tokio::spawn(async move {
+        let worker = async move {
             let (host, port) = match o.pin {
                 #[cfg(windows)]
                 Some((addr, id))
                     if tokio::task::spawn_blocking({
                         let pin = id.clone();
                         let ip = *addr.ip();
-                        move || crate::windows::matches_gateway(ip, &pin)
+                        move || crate::windows::matches_gateway(ip, &pin, selected)
                     })
                     .await
                     .unwrap_or(false) =>
@@ -408,6 +441,7 @@ impl Tunnel {
             let ready = Arc::new(Ready(Notify::new()));
             let waker = Waker::from(ready.clone());
             let mut buf = vec![0u8; 65536];
+            let mut consecutive = 0u8;
             let mut timer = tokio::time::interval(Duration::from_millis(250));
             timer.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
             loop {
@@ -431,14 +465,33 @@ impl Tunnel {
                     _=ready.0.notified()=>{},
                     _=tokio::time::sleep(Duration::from_millis(delay.max(1)))=>{},
                     n=socket.recv(&mut buf)=>{
-                        let n=n?;counts.udp.fetch_add(1,Ordering::Relaxed);
+                        let n=match n {
+                            Ok(n)=>n,
+                            Err(e)=>{
+                                let Some(delay)=retry_delay(e.kind(),consecutive) else {return Err(e)};
+                                consecutive+=1;
+                                counts.resets.fetch_add(1,Ordering::Relaxed);
+                                tokio::time::sleep(delay).await;
+                                continue;
+                            }
+                        };
+                        counts.udp.fetch_add(1,Ordering::Relaxed);
                         if let Ok(pkts)=peer.receive(addr.ip(),&buf[..n]){
+                            consecutive=0;
                             for b in pkts.udp{socket.send(&b).await?;counts.sent.fetch_add(1,Ordering::Relaxed);}
                             counts.packets.fetch_add(pkts.inbound.len() as u64,Ordering::Relaxed);stack.dev.rx.extend(pkts.inbound)
                         }
                     }
                 }
             }
+        };
+        let report = counters.clone();
+        let driver = tokio::spawn(async move {
+            let outcome = worker.await;
+            if let Err(e) = &outcome {
+                let _ = report.terminal.set((e.kind(), e.raw_os_error()));
+            }
+            outcome
         });
         Ok(Self {
             tx,

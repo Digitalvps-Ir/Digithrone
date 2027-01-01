@@ -1,0 +1,796 @@
+//! Native, RTL Pulse rendering. Coordinates are shared with layout hit testing.
+use super::*;
+use digithrone::pulse::{self, clean_name};
+fn rgb(v: u32) -> u32 {
+    v.swap_bytes() >> 8
+}
+struct Colors {
+    bg: u32,
+    panel: u32,
+    fg: u32,
+    muted: u32,
+    line: u32,
+    accent: u32,
+    blue: u32,
+    base: u32,
+    selected: u32,
+    ok: u32,
+}
+impl Colors {
+    fn new(light: bool) -> Self {
+        if light {
+            Self {
+                bg: 0xf4f6fa,
+                panel: 0xffffff,
+                fg: 0x172234,
+                muted: 0x53647a,
+                line: 0xd7dfe9,
+                accent: 0xcf1846,
+                blue: 0x5345cb,
+                base: 0xf1f4f8,
+                selected: 0xffedf2,
+                ok: 0x00785d,
+            }
+        } else {
+            Self {
+                bg: 0x090e14,
+                panel: 0x10171f,
+                fg: 0xf2f6fa,
+                muted: 0xa1b2c7,
+                line: 0x253343,
+                accent: 0xff5575,
+                blue: 0xa7adff,
+                base: 0x192431,
+                selected: 0x2b1e2a,
+                ok: 0x35e0b2,
+            }
+        }
+    }
+}
+fn protocol(p: &str) -> &str {
+    match p {
+        "wireguard" => "WireGuard",
+        "xrayvless" => "VLESS",
+        "vmess" => "VMess",
+        "shadowsocks" => "Shadowsocks",
+        x => x,
+    }
+}
+fn quality(score: Option<&Result<Quality>>, i: usize, pending: bool) -> String {
+    match score {
+        Some(Ok(q)) => match [q.ping, q.jitter, q.loss][i] {
+            Some(v) if i == 2 => format!("{v:.0}%"),
+            Some(v) => format!("{v:.1} ms"),
+            None => "—".into(),
+        },
+        Some(Err(_)) => "N/A".into(),
+        _ if pending => "…".into(),
+        _ => "—".into(),
+    }
+}
+impl Canvas {
+    #[allow(clippy::too_many_arguments)]
+    fn round(&self, x: i32, y: i32, w: i32, h: i32, r: i32, bg: u32, line: u32) {
+        unsafe {
+            let b = CreateSolidBrush(rgb(bg));
+            let p = CreatePen(PS_SOLID, 1, rgb(line));
+            let ob = SelectObject(self.dc, b);
+            let op = SelectObject(self.dc, p);
+            let t = self.rect(x, y, w, h);
+            RoundRect(
+                self.dc,
+                t.left,
+                t.top,
+                t.right,
+                t.bottom,
+                self.px(2 * r),
+                self.px(2 * r),
+            );
+            SelectObject(self.dc, op);
+            SelectObject(self.dc, ob);
+            DeleteObject(b);
+            DeleteObject(p);
+        }
+    }
+    fn text(&self, x: i32, y: i32, w: i32, txt: &str, ink: u32, style: usize) {
+        if w <= 0 {
+            return;
+        }
+        unsafe {
+            let mut bounds = self.rect(x, y, w, 28);
+            let old = SelectObject(self.dc, self.fonts[style % 3]);
+            SetTextColor(self.dc, rgb(ink));
+            let align = match style / 3 {
+                0 => DT_RIGHT,
+                1 => DT_CENTER,
+                _ => DT_LEFT,
+            };
+            let rtl = if txt.chars().next().is_some_and(|c| ('؀'..='ۿ').contains(&c)) {
+                DT_RTLREADING
+            } else {
+                0
+            };
+            DrawTextW(
+                self.dc,
+                wide(txt).as_ptr(),
+                -1,
+                &mut bounds,
+                align | DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS | DT_NOPREFIX | rtl,
+            );
+            SelectObject(self.dc, old);
+        }
+    }
+    fn bitmap(&self, rect: [i32; 4], wh: [i32; 2], pixels: *const std::ffi::c_void) {
+        let [x, y, w, h] = rect;
+        let [width, height] = wh;
+        let bi = BITMAPINFO {
+            bmiHeader: BITMAPINFOHEADER {
+                biSize: size_of::<BITMAPINFOHEADER>() as u32,
+                biWidth: width,
+                biHeight: -height,
+                biPlanes: 1,
+                biBitCount: 32,
+                biCompression: BI_RGB,
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        unsafe {
+            SetStretchBltMode(self.dc, HALFTONE);
+            SetBrushOrgEx(self.dc, 0, 0, null_mut());
+            StretchDIBits(
+                self.dc,
+                self.px(x),
+                self.px(y),
+                self.px(w),
+                self.px(h),
+                0,
+                0,
+                width,
+                height,
+                pixels,
+                &bi,
+                DIB_RGB_COLORS,
+                SRCCOPY,
+            );
+        }
+    }
+    fn icon(&self, i: usize, x: i32, y: i32, size: i32, bg: u32, ink: u32) {
+        let mut pic = [0u32; 2304];
+        for (v, b) in pic.iter_mut().zip(pulse::icon(i).as_chunks::<4>().0) {
+            let front = if i == 0 || i == 9 {
+                u32::from_le_bytes([b[0], b[1], b[2], 0])
+            } else {
+                ink
+            };
+            let alpha = b[3] as u32;
+            let chan = |s: u32| {
+                ((((front >> s) & 255) * alpha + ((bg >> s) & 255) * (255 - alpha)) / 255) << s
+            };
+            *v = chan(0) | chan(8) | chan(16);
+        }
+        self.bitmap([x, y, size, size], [48, 48], pic.as_ptr().cast())
+    }
+    fn flag(&self, code: &str, x: i32, y: i32, sz: i32) {
+        if let Some(b) = pulse::flag(code) {
+            self.bitmap([x, y, sz, sz * 3 / 4], [40, 30], b.as_ptr().cast())
+        }
+    }
+    fn graph(&self, a: &App, x: i32, y: i32, w: i32, h: i32, c: &Colors) {
+        let samples = &a.history.samples;
+        let peak = samples.iter().flatten().copied().fold(0.001f64, f64::max);
+        self.fill(x, y + h, w, 1, c.line);
+        if samples.len() < 2 {
+            return;
+        }
+        for k in 0..2 {
+            let points: Vec<POINT> = samples
+                .iter()
+                .enumerate()
+                .map(|(i, p)| POINT {
+                    x: self.px(x + w - (samples.len() - 1 - i) as i32 * w / 59),
+                    y: self.px(y + h - (h as f64 * p[k] / peak).round() as i32),
+                })
+                .collect();
+            unsafe {
+                let p = CreatePen(PS_SOLID, self.px(2), rgb([c.accent, c.blue][k]));
+                let old = SelectObject(self.dc, p);
+                Polyline(self.dc, points.as_ptr(), points.len() as i32);
+                SelectObject(self.dc, old);
+                DeleteObject(p);
+            }
+        }
+    }
+    pub(super) fn draw(&self, a: &mut App, l: Layout) {
+        let c = Colors::new(a.light);
+        let Layout {
+            w,
+            h,
+            top,
+            first,
+            row,
+            split,
+            ..
+        } = l;
+        self.fill(0, 0, w + 1, h + 1, c.bg);
+        self.fill(0, 0, w, 55, c.panel);
+        self.fill(0, 54, w, 1, c.line);
+        self.icon(0, w - 50, 11, 32, c.panel, c.fg);
+        self.text(w - 192, 13, 134, "DigiThrone", c.fg, 2);
+        self.text(w - 306, 14, 104, "Rust Preview", c.accent, 0);
+        for (i, icon) in [if a.light { 2 } else { 1 }, 3, 4, 5, 6, 10]
+            .into_iter()
+            .enumerate()
+        {
+            let x = 16 + i as i32 * 44;
+            let selected = i + a.page == 3;
+            let hover = a.hover == l.hit(x + 20, 26);
+            let bg = if selected || hover { c.base } else { c.panel };
+            if selected || hover {
+                self.round(x, 8, 40, 38, 8, bg, bg)
+            }
+            self.icon(
+                icon,
+                x + 10,
+                17,
+                20,
+                bg,
+                if selected || hover { c.accent } else { c.muted },
+            )
+        }
+        self.round(286, 12, 152, 32, 7, c.bg, c.line);
+        self.icon(13, 297, 19, 17, c.bg, c.muted);
+        self.text(
+            318,
+            14,
+            107,
+            a.active
+                .as_ref()
+                .map(|v| &v.0)
+                .or_else(|| a.rows.get(a.index))
+                .and_then(|id| a.pins.get(id))
+                .map(|v| v.2.as_str())
+                .unwrap_or("مسیر ویندوز"),
+            c.fg,
+            0,
+        );
+        if a.page == 0 {
+            let preview = a.rows.get(a.index).copied();
+            let id = a.active.as_ref().map(|p| p.0).or(preview);
+            let p = id.and_then(|k| a.db.profiles.get(&k));
+            let code = id.and_then(|k| a.codes.get(&k)).map_or("", String::as_str);
+            let name = p.map_or_else(|| "پروفایلی انتخاب نشده".into(), |p| clean_name(&p.name));
+            self.round(18, 68, split - 32, top - 78, 13, c.panel, c.line);
+            self.round(split, 68, w - split - 18, top - 78, 13, c.panel, c.line);
+            let small = top < 260;
+            let diameter = (top - 86).min((split - 40) * 52 / 100);
+            let width = (split - 38 - diameter).max(120);
+            let left = 22 + diameter;
+            let size = self.px(diameter).clamp(80, 490);
+            a.globe.focus(code, a.motion && a.system_motion);
+            let buf = a.globe.render(size as usize, a.light);
+            self.bitmap(
+                [22, 68 + (top - 78 - diameter) / 2, diameter, diameter],
+                [size, size],
+                buf.as_ptr().cast(),
+            );
+            self.text(
+                left,
+                76,
+                width - 21,
+                if a.active.is_some() {
+                    "کشور پروفایل فعال"
+                } else {
+                    "کشور پروفایل انتخابی"
+                },
+                c.muted,
+                0,
+            );
+            self.flag(code, left + width - 45, 108, 24);
+            self.text(left, 102, width - 54, pulse::label(code), c.fg, 2);
+            if top >= 300 {
+                self.text(left, 133, width - 22, &name, c.muted, 0)
+            }
+            let y = if top < 300 { 130 } else { top - 151 };
+            for (i, t) in ["دانلود", "آپلود"].iter().enumerate() {
+                let x = left + (1 - i as i32) * width / 2;
+                let value = a
+                    .history
+                    .samples
+                    .back()
+                    .map(|v| format!("{:.2} Mbps", v[i]))
+                    .unwrap_or_else(|| "—".into());
+                self.text(x, y, width / 2 - 18, t, [c.accent, c.blue][i], 0);
+                self.text(x, y + 22, width / 2 - 18, &value, c.fg, 1);
+            }
+            if !small {
+                self.graph(a, left + 3, top - 85, width - 25, 34, &c)
+            }
+            let addr = a
+                .active
+                .as_ref()
+                .map(|p| p.1.address.to_string())
+                .unwrap_or_else(|| {
+                    if a.port == 0 {
+                        "Port auto".into()
+                    } else {
+                        format!("Port {}", a.port)
+                    }
+                });
+            self.text(left, top - 44, width - 21, &addr, c.muted, 0);
+            let rx = split + 20;
+            let rw = w - split - 56;
+            let running = a.active.is_some();
+            let wg = a.active.as_ref().and_then(|(_, s)| s.wireguard.as_ref());
+            let failed = wg.is_some_and(|v| v.failure().is_some());
+            let waiting = wg.is_some_and(|v| v.read()[0] > 0 && v.read()[2] == 0);
+            let status = if failed {
+                "خطای وایرگارد"
+            } else if waiting {
+                "در انتظار پاسخ"
+            } else if a.lease.is_some() {
+                "پروکسی سیستم فعال"
+            } else if running {
+                "پروکسی محلی فعال"
+            } else {
+                "اتصال غیرفعال"
+            };
+            self.text(
+                rx + 76,
+                76,
+                rw - 76,
+                status,
+                if failed {
+                    c.accent
+                } else if waiting {
+                    c.muted
+                } else if running {
+                    c.ok
+                } else {
+                    c.fg
+                },
+                if small { 1 } else { 2 },
+            );
+            let n = if running {
+                a.history.start.elapsed().as_secs()
+            } else {
+                0
+            };
+            self.text(
+                rx,
+                76,
+                78,
+                &format!("{:02}:{:02}:{:02}", n / 3600, n / 60 % 60, n % 60),
+                c.muted,
+                7,
+            );
+            if !small {
+                self.flag(code, rx + rw - 22, 115, 20);
+                self.text(rx + 91, 107, rw - 121, &name, c.fg, 1);
+                self.text(
+                    rx,
+                    107,
+                    92,
+                    p.map_or("", |p| protocol(&p.protocol)),
+                    c.muted,
+                    6,
+                )
+            }
+            if top >= 300 {
+                for (i, title) in ["پینگ", "جیتر", "افت بسته"].iter().enumerate() {
+                    let x = rx + (2 - i as i32) * rw / 3;
+                    let score = id.and_then(|id| a.scores.get(&id));
+                    self.text(x, 148, rw / 3, title, c.muted, 3);
+                    self.text(
+                        x,
+                        170,
+                        rw / 3,
+                        &quality(score, i, id.is_some_and(|k| a.pending.contains(&k))),
+                        c.fg,
+                        4,
+                    );
+                }
+            }
+            self.round(rx, top - 101, rw, 34, 8, c.bg, c.line);
+            for (i, title) in ["TUN  —", "پروکسی سیستم", "محلی"].iter().enumerate()
+            {
+                let x = rx + i as i32 * rw / 3;
+                let chosen = if running {
+                    a.lease.is_some()
+                } else {
+                    a.want_system
+                };
+                let on = if chosen { i == 1 } else { i == 2 };
+                if on {
+                    self.round(x + 3, top - 98, rw / 3 - 6, 28, 6, c.base, c.base)
+                }
+                self.text(
+                    x,
+                    top - 98,
+                    rw / 3,
+                    title,
+                    if on { c.accent } else { c.muted },
+                    4,
+                )
+            }
+            let supported = id.is_some_and(|k| a.supported.contains(&k));
+            let enabled = running || supported;
+            let button = if running {
+                "توقف اتصال"
+            } else if p.is_none() {
+                "انتخاب پروفایل"
+            } else if !supported {
+                "جزئیات ناسازگاری"
+            } else if a.want_system {
+                "فعال‌سازی پروکسی سیستم"
+            } else {
+                "شروع پروکسی محلی"
+            };
+            let color = if enabled { c.accent } else { c.base };
+            self.round(rx, top - 61, rw, 38, 9, color, color);
+            self.text(
+                rx,
+                top - 56,
+                rw,
+                button,
+                if !enabled {
+                    c.muted
+                } else if a.light {
+                    0xffffff
+                } else {
+                    0x210710
+                },
+                4,
+            );
+        }
+        self.round(18, top, w - 36, h - top - 38, 12, c.panel, c.line);
+        self.text(
+            w - 168,
+            top + 11,
+            128,
+            ["پروفایل‌ها", "مسیریابی", "تنظیمات"][a.page],
+            c.fg,
+            2,
+        );
+        let button = |x: i32, width: i32, txt: &str| {
+            self.round(x, top + 10, width, 32, 7, c.bg, c.line);
+            self.text(x, top + 12, width, txt, c.fg, 4)
+        };
+        if a.page == 0 {
+            button(
+                34,
+                106,
+                if a.rx.is_some() {
+                    "در حال تست"
+                } else {
+                    "تست همه"
+                },
+            );
+            button(150, 86, "افزودن");
+            let group = a
+                .group
+                .and_then(|k| a.db.groups.get(&k).map(String::as_str))
+                .unwrap_or(if a.group.is_some() {
+                    "محلی"
+                } else {
+                    "همه گروه‌ها"
+                });
+            button(w - 300, 150, group);
+            let (x, width) = l.search();
+            self.round(
+                x,
+                top + 10,
+                width,
+                32,
+                7,
+                c.bg,
+                if a.searching { c.accent } else { c.line },
+            );
+            let text = if a.query.is_empty() && !a.searching {
+                "جستجوی پروفایل   F".into()
+            } else {
+                format!("{}{}", a.query, if a.searching { "  │" } else { "" })
+            };
+            if !a.searching {
+                self.text(x + 7, top + 12, width - 15, &text, c.muted, 0);
+            }
+            self.text(w - 191, top + 51, 147, "نام", c.muted, 0);
+            self.text(l.metric(0) + 28, top + 51, 112, "پروتکل", c.muted, 0);
+            if w >= 1050 {
+                self.text(l.metric(0) + 155, top + 51, 111, "گروه", c.muted, 0)
+            }
+            for (i, t) in ["پینگ", "جیتر", "افت بسته"].iter().enumerate() {
+                let title = if a.sort == Some(i) {
+                    format!("↑ {t}")
+                } else {
+                    t.to_string()
+                };
+                self.text(l.metric(i) - 83, top + 51, 83, &title, c.muted, 0);
+            }
+        } else {
+            button(
+                34,
+                182,
+                if a.page == 2 && a.advanced {
+                    "بازگشت به تنظیمات"
+                } else if a.page == 2 {
+                    "تغییر پورت محلی"
+                } else if a.active.is_some() {
+                    "توقف اتصال"
+                } else if a.page == 1 {
+                    "انتخاب مسیر"
+                } else {
+                    "تغییر پورت محلی"
+                },
+            );
+            let message = if a.page == 1 {
+                format!(
+                    "Split Apps  ·  {}     /     {} interface rules",
+                    a.db.settings
+                        .get("split_tunnel_mode")
+                        .map_or("off", String::as_str),
+                    paths(&a.db)
+                        .ok()
+                        .and_then(|p| p["rules"].as_array().map(Vec::len))
+                        .unwrap_or(0)
+                )
+            } else if let Some(buf) = &a.buffer {
+                format!("Port   {buf}│       Enter = save      Esc = cancel")
+            } else {
+                if a.advanced {
+                    format!("{}  ·  فقط خواندنی", a.db.settings.len())
+                } else {
+                    "تنظیمات مستقل نسخهٔ Rust".to_string()
+                }
+            };
+            self.text(238, top + 12, w - 444, &message, c.muted, 6);
+            self.text(
+                42,
+                top + 48,
+                w - 90,
+                if a.page == 1 {
+                    "مسیرهای ذخیره‌شده"
+                } else if a.advanced {
+                    "مقادیر حساس پنهان هستند"
+                } else {
+                    "برای تغییر هر گزینه، ردیف آن را انتخاب کنید"
+                },
+                c.muted,
+                0,
+            )
+        }
+        if a.count() == 0 {
+            self.text(
+                38,
+                first + 5,
+                w - 76,
+                if a.query.is_empty() {
+                    "برای شروع یک پروفایل وارد کنید"
+                } else {
+                    "پروفایلی پیدا نشد"
+                },
+                c.muted,
+                3,
+            )
+        }
+        for (j, i) in (a.offset..a.count()).take(l.visible()).enumerate() {
+            let y = first + j as i32 * row;
+            let bg = if i == a.index {
+                c.selected
+            } else if a.hover == Hit::Row(j) || a.hover == Hit::Probe(j) {
+                c.base
+            } else {
+                c.panel
+            };
+            if bg != c.panel {
+                self.round(31, y, w - 62, row - 2, 7, bg, bg)
+            } else {
+                self.fill(40, y + row - 1, w - 80, 1, c.line)
+            }
+            if i == a.index {
+                self.fill(w - 35, y + 3, 3, row - 8, c.accent)
+            }
+            let ty = y + (row - 28) / 2 - 1;
+            if a.page == 0 {
+                let id = a.rows[i];
+                let p = &a.db.profiles[&id];
+                let code = &a.codes[&id];
+                if code.is_empty() {
+                    self.icon(
+                        if p.protocol == "wireguard" { 9 } else { 5 },
+                        w - 67,
+                        ty + 4,
+                        19,
+                        bg,
+                        c.muted,
+                    )
+                } else {
+                    self.flag(code, w - 68, ty + 6, 21)
+                }
+                let start = if w >= 1050 {
+                    l.metric(0) + 280
+                } else {
+                    l.metric(0) + 151
+                };
+                self.text(
+                    start,
+                    ty,
+                    w - 78 - start,
+                    &clean_name(&p.name),
+                    if a.active.as_ref().is_some_and(|v| v.0 == id) {
+                        c.ok
+                    } else {
+                        c.fg
+                    },
+                    1,
+                );
+                if w >= 1050 {
+                    self.text(
+                        l.metric(0) + 155,
+                        ty,
+                        111,
+                        a.db.groups.get(&p.group).map_or("Local", String::as_str),
+                        c.muted,
+                        0,
+                    )
+                }
+                self.text(l.metric(0) + 28, ty, 112, protocol(&p.protocol), c.muted, 0);
+                for k in 0..3 {
+                    let label = quality(a.scores.get(&id), k, a.pending.contains(&id));
+                    self.text(
+                        l.metric(k) - 83,
+                        ty,
+                        83,
+                        &label,
+                        if k == 2
+                            && a.scores.get(&id).is_some_and(|q| {
+                                q.as_ref().is_ok_and(|q| q.loss.is_some_and(|v| v > 0.))
+                            })
+                        {
+                            c.accent
+                        } else {
+                            c.fg
+                        },
+                        1,
+                    )
+                }
+                self.icon(
+                    6,
+                    47,
+                    ty + 5,
+                    17,
+                    bg,
+                    if a.pending.contains(&id) {
+                        c.accent
+                    } else {
+                        c.muted
+                    },
+                )
+            } else if a.page == 1 {
+                if let Some((id, r)) = a.db.routes.iter().nth(i) {
+                    self.text(240, ty, w - 290, &r.name, c.fg, 1);
+                    self.text(
+                        46,
+                        ty,
+                        185,
+                        &format!(
+                            "{} rules  {}",
+                            r.rule_count,
+                            if a.db.settings.get("current_route_id") == Some(&id.to_string()) {
+                                " • Selected"
+                            } else {
+                                ""
+                            }
+                        ),
+                        c.ok,
+                        6,
+                    )
+                }
+            } else if !a.advanced {
+                let (icon, title, value) = match i {
+                    0 => (
+                        5,
+                        "پورت محلی HTTP و SOCKS5",
+                        if a.port == 0 {
+                            "خودکار".to_string()
+                        } else {
+                            a.port.to_string()
+                        },
+                    ),
+                    1 => (
+                        if a.light { 1 } else { 2 },
+                        "پوسته",
+                        if a.light { "روشن" } else { "تیره" }.into(),
+                    ),
+                    2 => (
+                        13,
+                        "حرکت کرهٔ زمین",
+                        if !a.system_motion {
+                            "غیرفعال در ویندوز"
+                        } else if a.motion {
+                            "روشن"
+                        } else {
+                            "خاموش"
+                        }
+                        .into(),
+                    ),
+                    3 => (
+                        3,
+                        "فاصلهٔ ردیف‌ها",
+                        if a.compact {
+                            "فشرده"
+                        } else {
+                            "معمولی"
+                        }
+                        .into(),
+                    ),
+                    4 => (
+                        7,
+                        "تعداد نمونه‌ها در هر آزمون پینگ",
+                        format!("{}  ICMP", a.probes),
+                    ),
+                    _ => (
+                        10,
+                        "نمایش تنظیمات واردشده",
+                        format!("{}  مورد", a.db.settings.len()),
+                    ),
+                };
+                self.icon(icon, w - 70, ty + 4, 20, bg, c.muted);
+                self.text(263, ty, w - 347, title, c.fg, 1);
+                self.text(48, ty, 198, &value, c.accent, 7);
+            } else if i == 0 {
+                self.text(48, ty, w - 96, "بازگشت به تنظیمات", c.accent, 1)
+            } else if let Some((k, v)) = a.db.settings.iter().nth(i - 1) {
+                let public = matches!(
+                    k.as_str(),
+                    "vpn_mtu"
+                        | "test_concurrent"
+                        | "inbound_socks_port"
+                        | "dns_cache_capacity"
+                        | "current_route_id"
+                        | "split_tunnel_mode"
+                        | "tun_engine"
+                        | "url_test_timeout_ms"
+                ) || matches!(v.as_str(), "true" | "false");
+                self.text(46, ty, w - 318, k, c.fg, 6);
+                self.text(w - 264, ty, 218, if public { v } else { "—" }, c.muted, 0)
+            }
+        }
+        let failure = a
+            .active
+            .as_ref()
+            .and_then(|(_, s)| s.wireguard.as_ref())
+            .and_then(|wg| wg.failure())
+            .map(|(kind, code)| {
+                format!(
+                    "WireGuard · {kind:?}  {}     اتصال را متوقف و مسیر سرور را بررسی کنید",
+                    code.map(|v| v.to_string()).unwrap_or_default()
+                )
+            });
+        let tooltip = match a.hover {
+            Hit::Theme => "تغییر پوسته",
+            Hit::Uplink => "انتخاب رابط خروجی سرور پیش از اتصال  ·  U",
+            Hit::Refresh => "بازخوانی",
+            Hit::Archive => "انتقال یک نسخه رمزگذاری‌شده از داده‌های فعلی به کتابخانه Rust",
+            Hit::Page(i) => ["پروفایل‌ها", "مسیریابی", "تنظیمات"][i],
+            Hit::Probe(_) => "تست پینگ، جیتر و افت بسته با ICMP",
+            Hit::Restore => "بازیابی پروکسی قبلی",
+            Hit::Group => "نمایش گروه بعدی",
+            Hit::Sort(_) => "مرتب‌سازی صعودی",
+            _ => failure.as_deref().unwrap_or(&a.status),
+        };
+        self.text(178, h - 34, w - 201, tooltip, c.muted, 0);
+        self.text(
+            20,
+            h - 34,
+            148,
+            if a.lease.is_some() {
+                "System proxy · On"
+            } else {
+                "بازیابی پروکسی"
+            },
+            c.muted,
+            6,
+        )
+    }
+}

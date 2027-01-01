@@ -4,12 +4,21 @@ fn run() -> digithrone::store::Result<()> {
     let snap = installed()?;
     let mut args = std::env::args().skip(1);
     match args.next().as_deref() {
+        Some("--verify-migration") => {
+            digithrone::library::verify_migration()?;
+            println!("In-memory migration and invalid replacement check PASS");
+        }
         Some("--local") => {
             let id = args
                 .next()
                 .and_then(|s| s.parse().ok())
                 .ok_or("Specify one profile id")?;
             let cfg = transport::for_snapshot(&snap, id)?;
+            let binding = args
+                .next()
+                .map(|n| digithrone::egress::Egress::select(&n))
+                .transpose()?
+                .unwrap_or_default();
             let router = digithrone::windows::router(&snap)?;
             let rt = tokio::runtime::Builder::new_multi_thread()
                 .worker_threads(2)
@@ -17,13 +26,18 @@ fn run() -> digithrone::store::Result<()> {
                 .build()
                 .map_err(|_| "Runtime failed")?;
             let session = rt
-                .block_on(transport::Listener::routed(cfg, Some(router), 0))
+                .block_on(transport::Listener::on(cfg, Some(router), 0, binding))
                 .map_err(|_| "Bind failed")?;
             println!("{}", session.address);
             let mut line = String::new();
             let _ = std::io::stdin().read_line(&mut line);
             if let Some(stats) = &session.wireguard {
-                println!("WG sent/received/inner/tcp {:?}", stats.read())
+                println!(
+                    "WG sent/received/inner/tcp {:?} retries={} failure={:?}",
+                    stats.read(),
+                    stats.resets(),
+                    stats.failure()
+                )
             }
             rt.block_on(session.shutdown());
         }

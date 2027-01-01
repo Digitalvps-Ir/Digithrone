@@ -10,10 +10,7 @@ use std::{
     sync::Arc,
     time::{SystemTime, UNIX_EPOCH},
 };
-use tokio::{
-    io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt},
-    net::TcpStream,
-};
+use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 use tokio_rustls::{
     TlsConnector,
     rustls::{ClientConfig, RootCertStore, pki_types::ServerName},
@@ -150,9 +147,13 @@ impl Server {
             websocket,
         })
     }
-    pub async fn open(&self, target: &Address) -> io::Result<Session> {
+    pub async fn open(
+        &self,
+        target: &Address,
+        egress: &crate::egress::Egress,
+    ) -> io::Result<Session> {
         let target: Endpoint = target.to_string().parse().map_err(|_| invalid())?;
-        let sock = TcpStream::connect((self.host.as_str(), self.port)).await?;
+        let sock = egress.tcp(&self.host, self.port).await?;
         sock.set_nodelay(true)?;
         let mut pipe: Pipe = if let Some(name) = &self.tls {
             let roots = RootCertStore::from_iter(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
@@ -237,8 +238,12 @@ enum Kind {
 }
 pub struct Session(Kind);
 impl Session {
-    pub async fn relay(self, client: &mut TcpStream, prefix: Vec<u8>) -> io::Result<()> {
-        let (cr, mut cw) = client.split();
+    pub async fn relay<T: AsyncRead + AsyncWrite + Unpin + Send>(
+        self,
+        client: &mut T,
+        prefix: Vec<u8>,
+    ) -> io::Result<()> {
+        let (cr, mut cw) = tokio::io::split(client);
         let mut cr = std::io::Cursor::new(prefix).chain(cr);
         match self.0 {
             Kind::Plain(pipe) => {
