@@ -1,7 +1,9 @@
 [Setup]
 AppId=DigitalVPS.DigiThrone.Pulse
-AppName=DigiThrone Pulse
-AppVersion=2.8.0
+AppName=DigiThrone
+AppVersion=3.0.0
+AppVerName=DigiThrone 3.0.0 · Pulse
+VersionInfoVersion=3.0.0.0
 AppPublisher=DigitalVPS
 DefaultDirName={localappdata}\Programs\DigiThrone-Pulse\Stable
 PrivilegesRequired=lowest
@@ -17,6 +19,8 @@ AppMutex=Local\DigiThronePulseDesktop261
 CloseApplications=no
 RestartApplications=no
 WizardStyle=modern
+[InstallDelete]
+Type: files; Name: "{app}\PulseCore.exe"
 [Files]
 Source: "out\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 [Icons]

@@ -118,7 +118,7 @@ function expertView(s){
   }
   html+='</details>'
  }
- panel('تنظیمات پیشرفته','<div id="edit" class="network"><p>تغییرات هسته در اتصال بعدی محلی کامل، پروکسی سیستم یا TUN اعمال می‌شوند.</p>'+html+B('saveexpert','ذخیرهٔ تغییرات','primary')+'</div>')
+ panel('تنظیمات پیشرفته','<div id="edit" class="network"><p>تغییرات هسته در اتصال بعدی محلی، پروکسی سیستم یا TUN اعمال می‌شوند.</p>'+html+B('saveexpert','ذخیرهٔ تغییرات','primary')+'</div>')
 }
 function networkAction(op){
  if(op==='viewSplit'&&active!=null&&livePaths.length){pathStatus();return true}

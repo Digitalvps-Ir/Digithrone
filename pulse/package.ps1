@@ -12,7 +12,8 @@ try{foreach($e in $z.Entries){
  $stream=$e.Open()
  try{if((Get-FileHash -InputStream $stream).Hash -ne (Get-FileHash (Join-Path out\engine $e.FullName)).Hash){throw 'Native runtime mismatch'}}finally{$stream.Dispose()}
 }}finally{$z.Dispose()}
-foreach($file in 'PulseCore.exe','PulseCtl.exe','PulseRas.dll'){ if(!(Test-Path "out\$file")){throw 'Run core.sh first'} }
+if(Test-Path -LiteralPath 'out\PulseCore.exe'){throw 'Stale independent engine in output directory'}
+foreach($file in 'PulseCtl.exe','PulseRas.dll'){ if(!(Test-Path "out\$file")){throw 'Run core.sh first'} }
 Copy-Item "$Sdk\lib\net462\Microsoft.Web.WebView2.Core.dll","$Sdk\lib\net462\Microsoft.Web.WebView2.WinForms.dll","$Sdk\runtimes\win-x64\native\WebView2Loader.dll",..\LICENSE,Notices.txt,README.md out
 Copy-Item "$Sdk\LICENSE.txt" out\WebView2-LICENSE.txt
 Copy-Item "$Sdk\NOTICE.txt" out\WebView2-NOTICE.txt

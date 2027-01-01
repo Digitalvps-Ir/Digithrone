@@ -22,9 +22,11 @@ def file():
     return ctl.root / 'workspace.dpapi'
 
 def read():
+    if ctl.store is not None:return ctl.store.data()["workspace"]
     return json.loads(protect(file().read_bytes(), True)) if file().exists() else {}
 
 def write(state):
+    if ctl.store is not None:return ctl.store.set_state(state)
     data = protect(json.dumps(state).encode())
     with tempfile.NamedTemporaryFile(dir=ctl.root,delete=False) as f:
         f.write(data)

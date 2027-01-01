@@ -56,8 +56,11 @@ with tempfile.TemporaryDirectory() as root:
         assert 'items' in send(op='vpnList')['vpn']
     finally:
         p.stdin.close();p.wait(timeout=10)
-    (Path(root)/'DigiThronePulseDesktop/profiles-v1.dpapi').rename(Path(root)/'backup.dpapi')
-    print('PASS: encrypted snapshot survives removal of original DB')
+    vault=Path(root)/'DigiThronePulseDesktop/digithrone-v3.dpapi'
+    assert vault.exists() and not vault.read_bytes().startswith(b'SQLite')
+    assert not (vault.parent/'workspace.dpapi').exists()
+    vault.rename(Path(root)/'backup.dpapi')
+    print('PASS: encrypted unified database survives removal of original DB')
 
     p=start()
     try:
@@ -84,6 +87,10 @@ with tempfile.TemporaryDirectory() as root:
         send(op='expert',values=dict(dns_query_timeout='4s'))
         assert send(op='viewExpert')['expertView']['values']['dns_query_timeout']=='4s'
         assert send(op='listener',port='0')['snapshot']['listener']==0
+        assert send(op='checkpoint')['snapshot']['hasRestore']
+        send(op='resetexpert')
+        assert send(op='restorePoint',confirmed=True)['snapshot']['hasRestore']
+        assert send(op='viewSplit')['splitView']['apps']=='app.exe'
         send(op='resetexpert')
         assert send(op='viewSplit')['splitView']['apps']==info['apps']
     finally:

@@ -24,7 +24,7 @@ try:
    res=call('start:%d:local'%i)
    print(n,'HTTPS',res.get('active')==i,'handshake',res.get('handshake','-'),flush=True)
    if 'active' in res:
-    assert 'totals' in call('stats')
+    assert 'rates' in call('stats')
     assert call('stop')['active'] is None
 finally:
  p.stdin.close()

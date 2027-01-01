@@ -44,4 +44,4 @@ jobs:
           done
           sha256sum --strict -c SHA256SUMS
           gh api "repos/$GH_REPO/contents/pulse/README.md?ref=$sha" --jq .content | base64 -d > notes.md
-          gh release create "pulse-$VERSION" "${files[@]}" --draft --target "$sha" --title "DigiThrone Pulse $VERSION · Stable Windows x64" --notes-file notes.md
+          gh release create "v$VERSION" "${files[@]}" --draft --target "$sha" --title "DigiThrone $VERSION · Pulse UI · Windows x64" --notes-file notes.md

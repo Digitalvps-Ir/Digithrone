@@ -43,6 +43,7 @@ jobs:
           python -m unittest discover
           .\package.ps1 -Sdk "$pwd\sdk"
           python integration.py
+          python native_smoke.py
           New-Item -Type Directory release
           [IO.Compression.ZipFile]::CreateFromDirectory("$pwd\out","$pwd\release\DigiThrone-Pulse-Windows-x64.zip")
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
