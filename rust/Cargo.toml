@@ -1,0 +1,30 @@
+[package]
+name = "digithrone"
+version = "0.1.0-dev"
+edition = "2024"
+publish = false
+default-run = "digithrone-rust"
+
+[[bin]]
+name = "digithrone-rust"
+path = "src/main.rs"
+
+[dependencies]
+rusqlite = { version = "0.37", features = ["bundled", "serialize"] }
+serde_json = "1"
+sha2 = "0.10"
+zeroize = "1"
+ipnet = "2"
+tokio = {version = "1", features = ["rt-multi-thread", "macros", "net", "io-util", "time", "sync"]}
+shadowsocks = {version = "=1.23.2", default-features = false, features=["aead-cipher"]}
+boringtun = "0.7.1"
+base64 = "0.22.1"
+getrandom = "0.3.4"
+[target.'cfg(windows)'.dependencies]
+windows-sys = {version = "0.61",features = ["Win32_Foundation","Win32_Security_Cryptography","Win32_UI_WindowsAndMessaging","Win32_UI_HiDpi","Win32_Graphics_Gdi","Win32_System_LibraryLoader","Win32_NetworkManagement_IpHelper","Win32_Networking_WinSock","Win32_UI_Controls"]}
+[profile.dev]
+debug = 0
+incremental = false
+[profile.release]
+strip = true
+opt-level = "s"
