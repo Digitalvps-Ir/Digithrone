@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"ThroneCore/gen"
+	"ThroneCore/internal/apppaths"
 	"ThroneCore/internal/boxmain"
 	"ThroneCore/internal/probe"
 	"ThroneCore/internal/process"
@@ -116,7 +117,12 @@ func (s *server) Start(ctx context.Context, in *gen.LoadConfigReq) (out *gen.Err
 
 	var routeRules []option.Rule
 	var probeRoutes probe.XrayProbeRoutes
-	box, cancel, err := boxmain.Create([]byte(*in.CoreConfig), stack.PublishBoxContext, func(options *option.Options) {
+	config, paths, err := apppaths.Load([]byte(*in.CoreConfig))
+	if err != nil {
+		stopSidecars()
+		return
+	}
+	box, cancel, err := boxmain.Create(config, stack.PublishBoxContext, func(options *option.Options) {
 		if options.Route != nil {
 			routeRules = options.Route.Rules
 		}
@@ -128,6 +134,13 @@ func (s *server) Start(ctx context.Context, in *gen.LoadConfigReq) (out *gen.Err
 	if err != nil {
 		stopSidecars()
 		return
+	}
+	if paths != nil {
+		go paths.Serve(box.Context(), func(tag string) apppaths.Selector {
+			outbound, _ := box.Outbound().Outbound(tag)
+			selector, _ := outbound.(apppaths.Selector)
+			return selector
+		})
 	}
 	probeRoutes.Register(box.Context())
 	setBoxInstance(box, cancel, routeRules)

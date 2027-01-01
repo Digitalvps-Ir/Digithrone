@@ -2,7 +2,7 @@ name: Pulse Windows x64
 on:
   push:
     branches: [feature/pulse-desktop-261, main]
-    paths: ['pulse/**', 'src/sys/windows/NativeVpn.cpp', 'include/sys/NativeVpn.hpp', 'core/cmd/pulse*/**', '.github/workflows/pulse-windows.yml']
+    paths: ['pulse/**', 'src/sys/windows/NativeVpn.cpp', 'include/sys/NativeVpn.hpp', 'core/**', '.github/workflows/pulse-windows.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -21,6 +21,55 @@ jobs:
         with:
           go-version: '1.27.5'
           cache-dependency-path: core/go.sum
+      - name: Install protoc
+        env:
+          PROTOC_VERSION: '36.2'
+        shell: pwsh
+        run: |
+          curl.exe --fail --location --retry 2 --silent --show-error --output "$env:RUNNER_TEMP\protoc.zip" "https://github.com/protocolbuffers/protobuf/releases/download/v$env:PROTOC_VERSION/protoc-$env:PROTOC_VERSION-win64.zip"
+          if ($LASTEXITCODE -ne 0) { throw 'protoc download failed' }
+          Expand-Archive -LiteralPath "$env:RUNNER_TEMP\protoc.zip" -DestinationPath "$env:RUNNER_TEMP\protoc" -Force
+          "$env:RUNNER_TEMP\protoc\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+      - name: Install protoc Go plugins
+        shell: pwsh
+        run: |
+          go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.12
+          if ($LASTEXITCODE -ne 0) { throw 'protoc-gen-go install failed' }
+          go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@v1.6.2
+          if ($LASTEXITCODE -ne 0) { throw 'protoc-gen-go-grpc install failed' }
+          "$(go env GOPATH)\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+      - name: Build the DigiThrone core
+        shell: pwsh
+        run: |
+          $dest = Join-Path $PWD 'core-artifact'
+          New-Item -ItemType Directory -Force -Path $dest | Out-Null
+          Push-Location core/gen
+          protoc -I . --go_out=. --go-grpc_out=. libcore.proto
+          if ($LASTEXITCODE -ne 0) { throw 'protoc failed' }
+          Pop-Location
+          Push-Location core
+          go test ./internal/apppaths ./internal/zeltun
+          if ($LASTEXITCODE -ne 0) { throw 'Core tests failed' }
+          $tags = 'with_clash_api,with_quic,with_wireguard,with_utls,with_dhcp,with_tailscale,with_openvpn,with_openconnect,with_ikev2,with_purego,with_naive_outbound,badlinkname,tfogo_checklinkname0'
+          $cronetLib = 'github.com/sagernet/cronet-go/lib/windows_amd64'
+          go mod download $cronetLib
+          if ($LASTEXITCODE -ne 0) { throw 'cronet module download failed' }
+          $cronetDir = (go list -m -f '{{.Dir}}' $cronetLib).Trim()
+          Copy-Item -LiteralPath (Join-Path $cronetDir 'libcronet.dll') -Destination (Join-Path $dest 'libcronet.dll') -Force
+          $singbox = (go list -m -f '{{.Version}}' github.com/sagernet/sing-box).Trim()
+          $ldflags = "-w -s -X github.com/sagernet/sing-box/constant.Version=$singbox -X internal/godebug.defaultGODEBUG=multipathtcp=0 -checklinkname=0"
+          go build -o $dest -trimpath -ldflags $ldflags -tags $tags .
+          if ($LASTEXITCODE -ne 0) { throw 'Go core build failed' }
+          Pop-Location
+          if (-not (Test-Path -LiteralPath (Join-Path $dest 'ThroneCore.exe'))) { throw 'Core executable was not produced' }
+
+      - name: Collect core for isolated desktop checks
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: Pulse-native
+          path: core-artifact/ThroneCore.exe
+          retention-days: 2
       - uses: actions/setup-python@v6
         with:
           python-version: '3.14'
