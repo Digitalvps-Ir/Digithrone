@@ -12,7 +12,7 @@ At first launch the bridge reads the existing Pulse snapshot or the classic data
 
 The new file is `%LOCALAPPDATA%\DigiThronePulseDesktop\digithrone-v3.dpapi`. It contains a serialized SQLite database and a UI metadata table with the overrides, local preferences and undo information. DPAPI protects this file for the current Windows user. The bridge validates each new store before replacing the previous one. Original inputs are not synchronized after migration.
 
-The bridge materializes a working database for the native engine. Local uses headless mode. System Proxy and TUN use the standard native controller. The process controller is bound to loopback. The per-session files are private and can contain credentials. On normal disconnect the session is closed and the working directory is removed. After a crash, keep recovery data private and make sure no process owns the session before cleaning it up. Native edits made directly in the disposable session do not update the durable store.
+The bridge materializes a working database for the native engine. Local uses headless mode. Every mode starts the installed engine at the same path. No engine executable is copied into a disposable session. WireGuard diagnostics skip remote adblock downloads and direct routing rules only for the explicit test session. System Proxy and TUN use the standard native controller. The process controller is bound to loopback. The per-session files are private and can contain credentials. On normal disconnect the session is closed and the working directory is removed. After a crash, keep recovery data private and make sure no process owns the session before cleaning it up. Native edits made directly in the disposable session do not update the durable store.
 
 ## Recovery
 
@@ -22,4 +22,4 @@ To roll back to 2.8.0, close version 3, preserve the v3 files separately and rei
 
 ## Verification limits
 
-The [Windows workflow](https://github.com/Digitalvps-Ir/Digithrone/actions/runs/53099918388) runs unit, packaged bridge and UI checks, a local HTTP forwarding test through the native backend, protocol fixtures and disposable Windows network tests. These do not establish live PPTP/L2TP provider support, physical sleep recovery, or failover between unrelated carriers. Local WireGuard diagnostics do not validate TUN capture or DNS leak protection. See the [network paths guide](DUAL_UPLINK.md).
+The [Windows workflow](https://github.com/Digitalvps-Ir/Digithrone/actions/runs/53100892859) runs unit, packaged bridge and UI checks, a local HTTP forwarding test through the native backend, protocol fixtures and disposable Windows network tests. These do not establish live PPTP/L2TP provider support, physical sleep recovery, or failover between unrelated carriers. Local WireGuard diagnostics do not validate TUN capture or DNS leak protection. See the [network paths guide](DUAL_UPLINK.md).
