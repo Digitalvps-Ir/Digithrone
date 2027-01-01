@@ -25,6 +25,14 @@ For [Pulse 2.7.0 recovery](../backups/windows/pulse-2.7.0), use its own three as
 
 [Windows test run for 3.0.0](https://github.com/Digitalvps-Ir/Digithrone/actions/runs/53100892859) covers local peers and Windows VPN profile management. Successful profile creation does not establish connectivity to a PPTP or L2TP/IPsec provider. Physical sleep and resume and independent ISP failover still require device testing.
 
+### When TUF is unreachable
+
+For 3.0.1 the setup SHA-256 is `16bd8db9e0d36fba39888f5ea7a2ba66411c224eb946ed56ff65464336624fcf`. Verify provenance independently of the download.
+
+If GitHub CLI cannot reach the Sigstore CDN, run `gh attestation trusted-root > trusted-root.jsonl` on a trusted connected machine. Transfer this file through a trusted channel. Add `--custom-trusted-root .\trusted-root.jsonl` to each verification command above. Do not take a trust file from an unknown download mirror. Refresh the file for future checks.
+
+Maintainers can also run [Export public verification roots](../.github/workflows/verification-roots.yml) on the reviewed main branch. Check the run's repository, workflow revision and successful outcome, then compare the SHA-256 of the extracted JSONL with its logged checksum. This option relies on trust in the repository and the GitHub-hosted runner. The export expires after three days. It contains public verification material only.
+
 ## Classic releases
 
 
