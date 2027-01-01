@@ -1,7 +1,7 @@
 [Setup]
 AppId=DigitalVPS.DigiThrone.Pulse
 AppName=DigiThrone Pulse
-AppVersion=2.7.0
+AppVersion=2.7.1
 AppPublisher=DigitalVPS
 DefaultDirName={localappdata}\Programs\DigiThrone-Pulse\Stable
 PrivilegesRequired=lowest
@@ -13,6 +13,7 @@ SetupIconFile=..\res\branding\digithrone.ico
 UninstallDisplayIcon={app}\DigiThrone-Pulse.exe
 Compression=lzma2/fast
 SolidCompression=yes
+AppMutex=Local\DigiThronePulseDesktop261
 CloseApplications=no
 RestartApplications=no
 WizardStyle=modern

@@ -2,7 +2,7 @@ name: Pulse Windows x64
 on:
   push:
     branches: [feature/pulse-desktop-261, main]
-    paths: ['pulse/**', 'core/cmd/pulse*/**', '.github/workflows/pulse-windows.yml']
+    paths: ['pulse/**', 'src/sys/windows/NativeVpn.cpp', 'include/sys/NativeVpn.hpp', 'core/cmd/pulse*/**', '.github/workflows/pulse-windows.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -50,6 +50,54 @@ jobs:
           & $iscc installer.iss
           Set-Location release
           Get-FileHash *.exe,*.zip | ForEach-Object { $_.Hash.ToLowerInvariant()+'  '+(Split-Path $_.Path -Leaf) } | Set-Content SHA256SUMS -Encoding ascii
+      - name: Validate session-safe Windows VPN creation and advanced imports
+        working-directory: pulse
+        run: python ci_native.py
+      - name: Check out the API test client
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: throneproj/Throne-api
+          ref: d5648da8cb03c01643825759561ec91a5fa2ef04
+          path: throne-api
+          persist-credentials: false
+      - name: Build the API test client
+        shell: pwsh
+        run: |
+          Push-Location throne-api
+          go build -trimpath -o "$env:RUNNER_TEMP\thronectl.exe" ./cmd/thronectl
+          if ($LASTEXITCODE -ne 0) { throw 'thronectl build failed' }
+          Pop-Location
+      - name: Test headless API listener and client discovery
+        shell: pwsh
+        run: |
+          ./script/ci/e2e/windows_api_fallback_smoke.ps1 -AppDir (Resolve-Path pulse/out/engine).Path -Thronectl "$env:RUNNER_TEMP\thronectl.exe"
+      - name: Build a disposable MASQUE IKEv2 OpenVPN protocol server
+        shell: pwsh
+        run: |
+          $fixtureModule = Join-Path $env:RUNNER_TEMP 'digithrone-protocol-module'
+          New-Item -ItemType Directory -Force -Path $fixtureModule | Out-Null
+          Copy-Item -LiteralPath core/go.mod,core/go.sum -Destination $fixtureModule
+          Push-Location $fixtureModule
+          try {
+            go build -mod=mod -trimpath -ldflags '-checklinkname=0' `
+              -tags 'with_quic,with_ikev2,with_openvpn,with_purego,badlinkname,tfogo_checklinkname0' `
+              -o "$env:RUNNER_TEMP\sing-box-protocol-fixture.exe" github.com/sagernet/sing-box/cmd/sing-box
+            if ($LASTEXITCODE -ne 0) { throw 'Disposable protocol server build failed' }
+          } finally {
+            Pop-Location
+          }
+      - name: Test MASQUE IKEv2 and OpenVPN through DigiThrone Core Only
+        shell: pwsh
+        timeout-minutes: 8
+        run: |
+          pwsh -NoProfile -File script/ci/e2e/windows_protocol_smoke.ps1 `
+            -AppDir (Resolve-Path pulse/out/engine).Path -Thronectl "$env:RUNNER_TEMP\thronectl.exe" `
+            -SingBox "$env:RUNNER_TEMP\sing-box-protocol-fixture.exe"
+      - name: Test connection modes and split routing on the disposable Windows runner
+        shell: pwsh
+        timeout-minutes: 9
+        run: |
+          pwsh -NoProfile -File script/ci/e2e/windows_tun_smoke.ps1 -AppDir (Resolve-Path pulse/out/engine).Path -Thronectl "$env:RUNNER_TEMP\thronectl.exe" -Fixtures (Resolve-Path script/ci/smoke_fixtures.py).Path
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: Pulse-Windows

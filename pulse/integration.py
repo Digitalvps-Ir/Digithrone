@@ -51,6 +51,16 @@ with tempfile.TemporaryDirectory() as root:
     file.unlink()
     p=start()
     try:
+        snap=read()['snapshot']
+        assert snap['routes']==1 and snap['count']==2
+        assert 'items' in send(op='vpnList')['vpn']
+    finally:
+        p.stdin.close();p.wait(timeout=10)
+    (Path(root)/'DigiThronePulseDesktop/profiles-v1.dpapi').rename(Path(root)/'backup.dpapi')
+    print('PASS: encrypted snapshot survives removal of original DB')
+
+    p=start()
+    try:
         # The isolated user now has no classic database. The saved workspace
         # must still open and the bundled schema must permit editing.
         clean=read()['snapshot']

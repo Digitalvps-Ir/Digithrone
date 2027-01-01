@@ -7,6 +7,7 @@ import controller as ctl
 import workspace as ws,base64
 import subscriptions as feeds,defaults,advanced
 import wireguard_runtime as wg
+import winvpn,vault,native_import,native
 original=Path(os.environ['LOCALAPPDATA'])/'Programs'/'DigiThrone'
 install=base/'engine' if (base/'engine/DigiThrone.exe').is_file() else original
 loop='127.0.0.1'
@@ -16,15 +17,10 @@ def emit(**event):
   print(json.dumps(event,ensure_ascii=True),flush=True)
 def load():
  global db,settings,rows,groups,routes,source,changes,skipped
- fresh=sqlite3.connect(':memory:')
- path=original/'config'/'throne.db'
- if path.is_file():
-  src=sqlite3.connect(path.as_uri()+'?mode=ro',uri=True)
-  try:
-   src.execute('pragma query_only=ON')
-   src.backup(fresh)
-  finally:src.close()
- else:defaults.create(fresh)
+ fresh=vault.snapshot(original/'config'/'throne.db',ctl.root/'profiles-v1.dpapi')
+ if fresh is None:
+  fresh=sqlite3.connect(':memory:')
+  defaults.create(fresh)
  fresh.row_factory=sqlite3.Row
  changes=ws.read()
  with fresh:
@@ -56,9 +52,6 @@ def summary():
  safe='current_route_id remember_id remember_enable inbound_socks_port core_dns_in_port tun_mode_enabled system_proxy_enabled vpn_mtu vpn_strict_route enable_tun_routing random_inbound_port enable_dns_routing dns_disable_cache test_concurrent url_test_timeout_ms xray_mux_default_on mux_default_on'.split()
  safe+=list(ctl.choices)+ctl.switches+list(ctl.limits)+[k for k in settings if k.startswith("wg_")]
  return dict(wgResolvers={str(i):wg.policy(settings,i) for i,r in rows.items() if r['type']=='wireguard'},listener=settings['pulse_port'],resolver=changes.get('resolver',{}),feeds=feeds.inventory(db,changes),customRules={k:v["items"] for k,v in changes.get("rules",{}).items()},choices=ctl.choices,skipped=skipped,modified=[k for k,v in changes.get('profiles',{}).items() if v['source'] is not None],groupNames=groups,routeInfo=[dict(id=i,name=r['name'],raw=bool(r['is_raw']),rules=rule_count(i,r)) for i,r in routes.items()],blocked=ctl.blocked(),limits=ctl.limits,switches=ctl.switches,keys=sorted(k for k in settings if not k.startswith("wg_")),profiles=[dict(id=i,name=r['name'] or 'Profile '+str(i),gid=r['gid'],group=groups.get(r['gid'],''),type=r['type'],country=r['test_country'] or '') for i,r in rows.items()],settings={k:settings[k] for k in safe if k in settings},count=db.execute("select count(*) from settings").fetchone()[0],groups=len(groups),routes=len(routes))
-def port():
- with socket.socket() as s:
-  s.bind((loop,0));return s.getsockname()[1]
 def route():
  r=routes[int(settings['current_route_id'])]
  if not r['is_raw']:
@@ -132,11 +125,13 @@ class Session:
    elif reuse:raise RuntimeError('adapter gone')
   r=rows[self.i];d=json.loads(r['outbound_json']);d['tag']='proxy'
   cfg={'log':{'disabled':True},'route':({'final':'proxy','rules':[]} if isolated else route()),'outbounds':[{'type':'direct','tag':'direct'}]}
+  self.port=advanced.port_check(settings.get('pulse_port',0)) or native.port(udp=True)
+  self.api=native.port((self.port,))
   if self.attached:
    d=dict(type='direct',tag='proxy',bind_interface=self.attached)
    cfg['route']=dict(final='proxy',rules=[])
   elif r['type']=='xrayvless':
-   x=port()
+   x=native.port((self.port,self.api),udp=True)
    self.child('xray',{'log':{'loglevel':'none'},'inbounds':[dict(listen=loop,port=x,protocol='socks',settings=dict(udp=True))],'outbounds':[d]})
    d=dict(type='socks',tag='proxy',server=loop,server_port=x,version='5')
   elif r['type']=='wireguard':
@@ -145,8 +140,6 @@ class Session:
    cfg['endpoints']=[d];d=None
   elif r['type'] not in ('vmess','shadowsocks'):raise ValueError()
   if d:cfg['outbounds'].insert(0,d)
-  self.port=advanced.port_check(settings.get('pulse_port',0)) or port();self.api=port()
-  while self.api==self.port:self.api=port()
   u=urllib.parse.urlsplit(settings['remote_dns'])
   if u.scheme!='https' or not u.hostname or settings['use_dns_object']=='true':raise ValueError()
   remote=dict(type='https',tag='remote',server=u.hostname,server_port=u.port or 443,path=u.path or '/dns-query',detour='proxy')
@@ -189,6 +182,8 @@ class Session:
    response.read(256)
    return response.status
   except ssl.SSLError:return 'TLS'
+  except ConnectionResetError:return 'Reset'
+  except ConnectionRefusedError:return 'Refused'
   except TimeoutError:return 'Timeout'
   except Exception:return 'Failed'
   finally:c.close()
@@ -205,7 +200,9 @@ class Session:
    p.stdout.close()
   self.children=[]
 def main():
- load();emit(snapshot=summary())
+ load()
+ vpn=winvpn.open_manager()
+ emit(snapshot=summary())
  current=None;pool=cf.ThreadPoolExecutor(max(1,min(16,int(settings['test_concurrent']))));pending=set()
  def test(i):
   try:emit(result=measure(i))
@@ -216,10 +213,27 @@ def main():
    a=line.strip().split(':');op=a[0]
    try:
     if op=='workspace':
-     if current or pending:emit(waitForIdle=True);continue
+     if current:emit(waitForIdle=True);continue
      if len(line)>131072:raise ValueError()
      q=json.loads(base64.b64decode(a[1],validate=True))
+     if q['op'].startswith('vpn'):
+      try:
+       reply=vpn.handle(q,ctl.blocked)
+       emit(vpn=dict(reply,tick=q['op']=='vpnStatus'))
+      except Exception:emit(fault='vpn')
+      finally:q.clear();line='';a=[]
+      continue
+     if pending:emit(waitForIdle=True);continue
+     if q['op']=='importNative':
+      try:
+       if vpn.reserved() or ctl.blocked():emit(conflict=True);continue
+       i=native_import.add(q,db,source,install)
+       load();emit(snapshot=summary(),changed=i,action='importNative')
+      except Exception:emit(fault='importNative')
+      finally:q.clear();line='';a=[]
+      continue
      if q['op']=='wgProbe':
+      if vpn.reserved():emit(conflict=True);continue
       i=int(q['id'])
       if rows[i]['type']!='wireguard':raise ValueError()
       active=wg.running()
@@ -268,8 +282,10 @@ def main():
       pool.shutdown(wait=False);pool=cf.ThreadPoolExecutor(int(v))
      emit(saved=k,value=v)
     elif op=='start':
+     if vpn.reserved():emit(conflict=True);continue
      i=int(a[1]);mode=a[2] if len(a)>2 else 'local'
      if i not in rows or mode not in ('local','native','system','tun','reuse'):raise ValueError()
+     if rows[i]['type'] not in ('wireguard','shadowsocks','vmess','xrayvless') and mode=='local':emit(nativeRequired=True);continue
      if mode=='reuse' and rows[i]['type']!='wireguard':raise ValueError()
      if rows[i]['type']=='wireguard' and mode!='reuse':
       active=wg.running()
@@ -284,8 +300,10 @@ def main():
      try:
       if mode=='reuse':candidate.start(reuse=True)
       else:candidate.start()
-      if not Session.verify(candidate) and not Session.verify(candidate,'connectivitycheck.gstatic.com'):
-       if rows[i]['type']!='wireguard' or Session.probe(candidate,'www.microsoft.com')!=200:raise RuntimeError('https')
+      if not Session.verify(candidate):
+       if rows[i]['type']=='wireguard':
+        if Session.probe(candidate,'www.microsoft.com')!=200 and not Session.verify(candidate,'connectivitycheck.gstatic.com'):raise RuntimeError('https')
+       elif not Session.verify(candidate,'connectivitycheck.gstatic.com'):raise RuntimeError('https')
      except Exception:
       candidate.close();emit(failure=i,dnsError=getattr(candidate,'dns_error',False),handshake=getattr(candidate,'handshake',False));continue
      if current:current.close()
@@ -302,6 +320,7 @@ def main():
    except Exception:emit(fault=op)
  finally:
   if current:current.close()
+  vpn.lib.vpn_shutdown()
   pool.shutdown(wait=False,cancel_futures=True)
 if __name__=='__main__':
  try:main()

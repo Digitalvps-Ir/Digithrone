@@ -4,7 +4,7 @@ function change(q){
  if(bytes.length>95000)return toast('حجم ورودی بیش از حد مجاز است')
  let data=''
  for(let b of bytes)data+=String.fromCharCode(b)
- send('workspace:'+btoa(data))
+ send('workspace:'+btoa(data));return true
 }
 function panel(title,html){
  $('#overlay').innerHTML='<div class="veil"><div class="dialog"><div class="title"><h2>'+esc(title)+'</h2><div class="grow"></div>'+ib('close','x','بستن')+'</div><div class="scroll">'+html+'</div></div></div>'
@@ -20,11 +20,12 @@ function editForm(data={}){
  field('name','نام',p?.name)+'<label>گروه<select name="group">'+options(model.groupNames,p?.gid)+'</select></label>'+
  (p?'':'<label>پروتکل<select id="kind" name="kind">'+options(kinds,'wireguard')+'</select></label>')+
  '<div id="endpoint">'+field('host','میزبان',data.host)+field('port','پورت',data.port,'number')+'</div>'+
- (p?'<p>کلیدها و سایر مشخصات پروفایل حفظ می‌شوند.</p>':'<div id="wg"><label>فایل تک‌همتای WireGuard<input type="file" id="conf" accept=".conf"></label><textarea name="config" maxlength="65536" dir="ltr" placeholder="[Interface] … [Peer]"></textarea><p>DNS از تنظیمات Pulse استفاده می‌کند. فایل اصلی تغییر نمی‌کند.</p></div><div id="auth">'+field('secret','رمز یا UUID','','password')+'<label id="method">رمزنگاری<select name="method"><option>aes-256-gcm</option><option>aes-128-gcm</option><option>chacha20-ietf-poly1305</option></select></label><div id="sni">'+field('sni','SNI (اختیاری)')+'</div></div>')+
+ (p?'<p>کلیدها و سایر مشخصات پروفایل حفظ می‌شوند.</p>':'<div id="wg"><label>فایل تک‌همتای WireGuard<input type="file" id="conf" accept=".conf"></label><textarea name="config" maxlength="65536" dir="ltr" placeholder="[Interface] … [Peer]"></textarea><p>اولین DNS معتبر IPv4 فایل از مسیر تونل استفاده می‌شود. فایل اصلی تغییر نمی‌کند.</p></div><div id="auth">'+field('secret','رمز یا UUID','','password')+'<label id="method">رمزنگاری<select name="method"><option>aes-256-gcm</option><option>aes-128-gcm</option><option>chacha20-ietf-poly1305</option></select></label><div id="sni">'+field('sni','SNI (اختیاری)')+'</div></div>')+
  '<div class="chips">'+B('commit',p?'ذخیره':'افزودن','primary')+(p?B('copy','ذخیرهٔ کپی')+B('remove','حذف از Pulse'):'')+'</div></form>')
  let f=$('#edit')
  f.onsubmit=e=>{e.preventDefault();f.querySelector('[data-a="commit"]').click()}
  if(!p){
+  f.insertAdjacentHTML('beforeend','<div class="chips">'+B('vpnList','PPTP / L2TP','soft')+B('importPage','OpenVPN / IKEv2 / MASQUE','soft')+'</div>')
   let update=()=>{let kind=$('#kind').value,wg=kind==='wireguard';$('#wg').hidden=!wg;$('#endpoint').hidden=$('#auth').hidden=wg;$('#method').hidden=kind!=='shadowsocks';$('#sni').hidden=kind!=='xrayvless'}
   $('#kind').onchange=update;update()
   $('#conf').onchange=async e=>{let file=e.target.files[0];if(!file)return;if(file.size>65536)return toast('فایل بزرگ است');f.elements.config.value=await file.text();if(!f.elements.name.value)f.elements.name.value=file.name.replace(/\.conf$/i,'')}
@@ -32,6 +33,23 @@ function editForm(data={}){
  f.elements.name.focus()
 }
 function editorAction(op,id){
+ if(op==='importPage'){
+  panel('ورود با هستهٔ داخلی','<div id="edit"><label>گروه<select id="impGroup">'+options(model.groupNames,1)+'</select></label><label>یک فایل مستقل .ovpn یا JSON سازگار با sing-box<input type="file" id="impFile" accept=".ovpn,.json,.txt"></label><textarea dir="ltr" placeholder="masque://…" id="impText" maxlength="65536"></textarea><p>یک پروفایل را از منبع مورد اعتماد انتخاب کنید. این پروفایل‌ها از حالت محلی کامل، پروکسی سیستم یا TUN استفاده می‌کنند.</p>'+B('importNative','بررسی و افزودن','primary')+'</div>')
+  $('#impFile').onchange=async e=>{const f=e.target.files[0],box=$('#impText');if(f&&f.size<=65536)box.value=await f.text();else {box.value='';toast('حداکثر اندازه ۶۴ کیلوبایت است')}}
+  return true
+ }
+ if(op==='importNative'){
+  const text=$('#impText').value.trim()
+  if(!text||busy||active!=null||pending.size||ras.phase){toast('محتوای فایل و وضعیت اتصال یا آزمون را بررسی کنید');return true}
+  if(new TextEncoder().encode(text).length>65536){toast('فایل بیش از حد بزرگ است');return true}
+  if(!change({op,group:Number($('#impGroup').value),text}))return true;busy=true;$('#overlay').innerHTML='';render()
+  return true
+ }
+ if(op==='inspect'&&['openvpn','ikev2','masque-client','masque'].includes(P()?.type)){
+  panel('مدیریت پروفایل واردشده','<p>برای تغییر مشخصات، فایل اصلاح‌شده را جداگانه وارد کنید.</p>'+B('importPage','ورود پروفایل','soft')+B('removeImported:'+id,'حذف از Pulse','soft'))
+  return true
+ }
+ if(op==='removeImported'){panel('حذف از Pulse',B('confirmRemove:'+id,'تأیید حذف','primary'));return true}
  if(op==='resolver'){
   panel('سرویس DNS در Pulse','<div id="edit"><label>DNS رمزگذاری‌شده<input id="remote" dir="ltr" autocomplete="off" maxlength="1024" placeholder="https://1.1.1.1/dns-query" value="'+esc(model.resolver?.remote_dns)+'"></label><label>DNS مستقیم<input id="direct" dir="ltr" placeholder="local" value="'+esc(model.resolver?.direct_dns)+'"></label><p>برای بازگشت به تنظیمات اولیه، هر دو کادر را خالی و ذخیره کنید. مقادیر جدید از اتصال بعدی استفاده می‌شوند.</p>'+B('saveresolver','ذخیره','primary')+'</div>')
   return true
