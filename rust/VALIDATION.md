@@ -2,9 +2,26 @@
 
 This is a local Windows x64 development build on the Rust feature branch. Stable is the read-only compatibility reference. Public release and automatic replacement are disabled.
 
-The final Windows GNU x64 binary is a development build. All 39 native Windows tests and all 34 Linux tests passed. These suites overlap. Formatting and strict all-target Clippy passed for both targets.
+The final Windows GNU x64 binary is a development build. All 45 native Windows tests (35 library, 8 compatibility, 1 paths, 1 relay) and all 36 Linux tests (26 library, 8 compatibility, 1 paths, 1 relay) passed. These suites overlap. Formatting and strict all-target Clippy passed for both targets.
 
-## What was exercised
+## Manual subscription preview
+
+- The Windows compatibility check read the current v3 snapshot and matched the reference reader. The in-memory migration and rejected replacement check passed.
+- A manual HTTPS read from one saved source validated two profiles in memory. This was a parsing check only. No provider tunnel or network handover was tested.
+- Native Windows tests use an in-memory SQLite database and user DPAPI. These cover duplicate rejection, retention of identical profiles, stale writes, invalid replacement, reset and scoping an overlay to its source. Import tests include single-peer WireGuard links.
+- The Windows desktop check opened Subscriptions with F6, used Insert to enter a synthetic HTTP URL, observed masking and rejection, and cancelled with Esc. No real URL was typed or recorded. This check is separate from testing the download and storage layers.
+- The archive contains the GNU x64 development executable, local rule sets, verified Wintun DLL, licenses and documentation. No user data or audit utilities are required in the archive.
+
+### Isolated desktop acceptance
+
+The final preview was started with the repository's Start-IsolatedPreview.ps1 helper and a fresh QA session. F6 and Insert opened the masked field. A synthetic localhost VLESS URI imported one profile while the app remained disconnected. Repeating the same import showed a duplicate warning. The disposable SQLite library had one local profile, no subscription records, and a successful integrity check. Neither the fixture name nor its host appeared in plaintext. Restarting with the same session restored that single profile. Four Tab presses from Profiles reached Subscriptions. The final build also rejected a plain HTTP URL.
+
+A separate Windows Security dialog for the Python launcher obscured part of the window and prevented mouse verification. No firewall permission was granted. Keyboard paths were exercised. An end-to-end live write and reset from the desktop and visual checks at different physical DPI settings are still outstanding.
+
+## Earlier network preview results
+
+The following observations belong to earlier builds. The subscription preview did not repeat the live adapter or provider matrix.
+
 
 | Path | Result | Scope |
 | --- | --- | --- |
@@ -82,5 +99,5 @@ Dashboard probes use the original server address via Windows ICMP. One peer had 
 - The isolated adapter and real outside proxies were tested separately. The complete desktop TUN session with live providers, DNS policy, handover, sleep, interrupted shutdown and recovery remains unverified. SOCKS5 UDP domain names, IP fragmentation and per-app DNS remain unsupported. Sustained UDP throughput, roaming and loss recovery on Wi-Fi remain unverified. IPv6 and more-specific Windows routes may bypass capture. Domain sniffing and all raw policy combinations are incomplete.
 - Two interfaces and different public IPv4 exits do not establish independent upstream providers or resilience to provider failure. No physical NIC was disconnected.
 - Multi-peer WireGuard, additional carrier combinations and full Stable provider coverage including managed VPN clients remain incomplete.
-- The Rust desktop still needs subscription refresh, full profile and settings editing, the rest of the secondary Pulse views, full localization, accessibility, physical multi-DPI and frame pacing checks. This was not a clean Windows 10/11 upgrade, rollback or MSVC release test.
+- The Rust desktop still needs scheduled subscription refresh, full profile and settings editing, the rest of the secondary Pulse views, full localization, accessibility, physical multi-DPI and frame pacing checks. This was not a clean Windows 10/11 upgrade, rollback or MSVC release test.
 - Do not replace Stable or publish this build. The Windows application itself is unsigned.

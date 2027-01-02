@@ -23,14 +23,23 @@ cargo build --locked --release --target x86_64-pc-windows-gnu
 
 Keep the executable named **digithrone-rust.exe**. Stable uses process names to identify its controller. If the selected route references local binary rule sets, put matching files in a directory named `rule-sets` next to the executable. If the directory is absent, the loader checks the existing per-user Stable rule directory. Missing or unsupported rule files prevent activation.
 
+For a clean profile library during desktop tests, use the repository helper from PowerShell in this directory.
+
+```powershell
+.\tools\Start-IsolatedPreview.ps1 -Executable .\target\release\digithrone-rust.exe -Session demo
+```
+
+This directs the child process to a disposable local data directory. Reuse the same session name to check persistence, or omit it for a new directory. No data is automatically deleted. This isolates only application storage. Use synthetic profiles and leave the system proxy and TUN off. Use a disposable VM for network integration.
+
 ## Using the preview
 
 | Control | Behavior |
 | --- | --- |
-| Profiles, Routing, Settings or Tab | Navigate with arrow keys, Home, End and Page Up/Down. |
+| Profiles, Routing, Settings, Split Apps, Subscriptions or Tab | Navigate with arrow keys, Home, End and Page Up/Down. |
 | Notification icon | Click to show the window. Right-click to open the menu for Settings (F2) or normal exit. Closing the window exits the preview. |
-| Import file or I | While idle, import a single-peer WireGuard .conf or a UTF-8 file of supported ss, vmess or vless links. A single Base64 envelope is accepted, including line wrapping, standard and URL-safe alphabets and optional padding. URLs are never fetched automatically. The limit is 1 MiB and 2048 entries per file. One invalid entry rejects the batch. No external commands run. |
-| Delete | Confirm removal of a locally imported profile. Stable entries cannot be removed here. |
+| Import file or I | While idle, import a single-peer WireGuard .conf or a UTF-8 file of supported ss, vmess, vless, wg or wireguard links. A single Base64 envelope is accepted, including line wrapping, standard and URL-safe alphabets and optional padding. URLs are never fetched automatically. The limit is 1 MiB and 2048 entries per file. One invalid entry rejects the batch. No external commands run. |
+| Subscriptions or F6 | While idle, press Insert to enter one masked profile URI or an HTTPS subscription. Enter imports the local profile without connecting or downloads the subscription. Esc cancels. In the list, press Enter to update the selected source. Delete asks for confirmation before removing a Rust-only group or restoring the original imported group. Esc returns to Profiles. |
+| Delete on Profiles | Confirm removal of a locally imported profile. Stable entries cannot be removed here. |
 | Folder icon | Copy the current protected v3 snapshot to the local library after confirmation. An invalid replacement rolls back. |
 | F or click the search box | Search profile names, country and protocol. Ctrl+A selects the search text. Escape clears the search. The group button cycles the available groups. Select a metric header to sort. |
 | Sun or moon, or L | Toggle the dark or light palette and save it in the local library. The local globe uses the profile country, flag or name. A pin is metadata, never proof of an exit address. |
@@ -50,11 +59,19 @@ Keep the executable named **digithrone-rust.exe**. Stable uses process names to 
 
 The program reads the current user's encrypted v3 snapshot in memory. New installations can start empty with a LAN-direct route. Explicit imports are protected individually with Windows DPAPI in `%LOCALAPPDATA%\DigiThroneRust\local-v1.sqlite`. A checksum catches accidental damage to the stored envelope. The preview never writes the original Stable database. Unless you select the folder action it displays the current v3 file in memory. The folder action imports an independent DPAPI-protected snapshot, validates it in a transaction and preserves local additions. After import, Refresh reads the local snapshot. Reimport explicitly to update the base. The copy is tied to the same Windows user. The Rust library also persists its own imported profiles, interface pins, UI settings and listener port. An unreadable database is an error.
 
+### Subscription updates
+
+Only an explicit request fetches a source. The desktop uses a worker with Windows Internet settings. Use a trusted HTTPS endpoint that returns HTTP 200 without redirects or interactive authentication. No URL credentials or fragments are accepted. The client requests no cookies or cache writes. The limit is 8192 UTF-8 bytes for the URL and 2 MiB for the response. A plaintext or single Base64 list must parse in full and contain 1 to 512 unique supported outbounds. There is no scheduled fetch on startup.
+
+A refresh writes only the Rust library. An account-protected record contains the URL, timestamp and profiles. The transaction rejects duplicate sources and stale writes. Unchanged Rust outbounds retain their profile IDs across refreshes. A changed outbound gets a new identity and needs a new adapter choice. Bindings on the original v3 profiles stay with those profiles. A v3 group containing a manual edit, deletion or move is protected from refresh. Invalid payloads do not replace the previous copy. If another preview edits the same library, use R to reload it. There are limits of 128 saved overrides and 32 MiB of protected feed data.
+
+Build the separate audit utility to run `audit --verify-feeds`. This contacts every saved v3 source using its stored URL and reports counts only. No local subscription refresh is committed. A parsed profile has not yet been tested for connectivity.
+
 ## Coverage and outstanding work
 
 | Area | Working path | Outstanding before Stable replacement |
 | --- | --- | --- |
-| Profiles | v3 group, profile, edit and preference overlay, transactional file imports and local deletion | Older stores, subscription refresh, full editing and recovery |
+| Profiles | v3 group, profile, edit and preference overlay, transactional imports, manual HTTPS refresh, reset and local deletion | Older stores, scheduled refresh, full editing and recovery |
 | Desktop | Pulse Win32 RTL layout, country globe, relay counters, per-profile UDP check, ICMP, search, filters, route selection and port input | Secondary Pulse screens, complete localization and UI Automation support, settings editors and diagnostics |
 | Proxy | Shadowsocks AEAD, VMess AEAD over TCP, VLESS TCP, WebSocket, TLS, supported encrypted VLESS and REALITY XHTTP via a pinned Rust library on Windows | Additional combinations of transport, flow and encryption, SOCKS5 domain-addressed UDP, fragmentation and remaining providers |
 | WireGuard | One peer with BoringTun and an isolated smoltcp IPv4 stack, in-tunnel DNS, TCP and UDP, permitted IP checks and pinned LAN gateway validation | Multiple peers, handover and IPv6 |

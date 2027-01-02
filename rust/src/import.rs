@@ -85,9 +85,85 @@ fn wg(body: &str) -> Result<Value> {
     }
     Ok(d)
 }
+fn unescape(raw: &str) -> Result<String> {
+    let mut buf = Vec::new();
+    let mut iter = raw.bytes();
+    while let Some(c) = iter.next() {
+        if c == b'%' {
+            let mut hex = || {
+                iter.next()
+                    .and_then(|b| (b as char).to_digit(16))
+                    .ok_or(BAD)
+            };
+            buf.push((hex()? * 16 + hex()?) as u8)
+        } else {
+            buf.push(c)
+        }
+    }
+    let text = String::from_utf8(buf).map_err(|_| BAD)?;
+    if text.chars().any(char::is_control) {
+        return Err(BAD);
+    }
+    Ok(text)
+}
+fn wireguard_link(input: &str, default: &str) -> Result<(String, String, Value)> {
+    let u = url::Url::parse(input).map_err(|_| BAD)?;
+    if u.password().is_some() || u.username().is_empty() || !matches!(u.path(), "" | "/") {
+        return Err(BAD);
+    }
+    let mut seen = std::collections::BTreeSet::new();
+    let mut body = Zeroizing::new(format!(
+        "[Interface]\nPrivateKey={}\n",
+        unescape(u.username())?
+    ));
+    let mut peer = Zeroizing::new(format!(
+        "[Peer]\nEndpoint={}:{}\n",
+        u.host_str().ok_or(BAD)?,
+        u.port().ok_or(BAD)?
+    ));
+    for field in u.query().ok_or(BAD)?.split('&') {
+        let (key, v) = field.split_once('=').ok_or(BAD)?;
+        let value = Zeroizing::new(unescape(v)?);
+        if value.contains(['#', ';']) {
+            return Err(BAD);
+        }
+        let (out, k) = match key.to_ascii_lowercase().replace('_', "").as_str() {
+            "address" => (&mut body, "Address"),
+            "dns" => (&mut body, "DNS"),
+            "mtu" => (&mut body, "MTU"),
+            "listenport" => (&mut body, "ListenPort"),
+            "publickey" => (&mut peer, "PublicKey"),
+            "allowedips" => (&mut peer, "AllowedIPs"),
+            "presharedkey" => (&mut peer, "PresharedKey"),
+            "persistentkeepalive" | "persistentkeepaliveinterval" => {
+                (&mut peer, "PersistentKeepalive")
+            }
+            _ => return Err(BAD),
+        };
+        if !seen.insert(k) {
+            return Err(BAD);
+        }
+        out.push_str(k);
+        out.push('=');
+        out.push_str(&value);
+        out.push('\n')
+    }
+    body.push_str(&peer);
+    Ok((
+        u.fragment()
+            .map(unescape)
+            .transpose()?
+            .unwrap_or_else(|| default.into()),
+        "wireguard".into(),
+        wg(&body)?,
+    ))
+}
 fn parse(input: &str, default: &str) -> Result<(String, String, Value)> {
     if input.contains("[Interface]") {
         return Ok((default.into(), "wireguard".into(), wg(input)?));
+    }
+    if input.starts_with("wg://") || input.starts_with("wireguard://") {
+        return wireguard_link(input, default);
     }
     if input.starts_with("ss://") {
         let cfg = ServerConfig::from_url(input).map_err(|_| BAD)?;
@@ -148,6 +224,8 @@ fn parse(input: &str, default: &str) -> Result<(String, String, Value)> {
                     | "sid"
                     | "spx"
                     | "mode"
+                    | "alpn"
+                    | "headerType"
             ) || fields
                 .insert(key.into_owned(), value.into_owned())
                 .is_some()
@@ -176,6 +254,11 @@ fn parse(input: &str, default: &str) -> Result<(String, String, Value)> {
         {
             return Err(BAD);
         }
+        if !matches!(val("headerType"), "" | "none")
+            || (!val("alpn").is_empty() && security != "tls")
+        {
+            return Err(BAD);
+        }
         if security == "reality" {
             if val("pbk").is_empty() || val("sni").is_empty() {
                 return Err(BAD);
@@ -185,7 +268,10 @@ fn parse(input: &str, default: &str) -> Result<(String, String, Value)> {
                 transport["realitySettings"]["spiderX"] = json!(val("spx"))
             }
         } else if security == "tls" {
-            transport["tlsSettings"] = json!({"serverName":if val("sni").is_empty(){host}else{val("sni")},"fingerprint":val("fp")})
+            transport["tlsSettings"] = json!({"serverName":if val("sni").is_empty(){host}else{val("sni")},"fingerprint":val("fp")});
+            if !val("alpn").is_empty() {
+                transport["tlsSettings"]["alpn"] = json!(val("alpn").split(',').collect::<Vec<_>>())
+            }
         } else if !val("sni").is_empty() || !val("fp").is_empty() {
             return Err(BAD);
         }
@@ -204,7 +290,10 @@ fn parse(input: &str, default: &str) -> Result<(String, String, Value)> {
             return Err(BAD);
         }
         return Ok((
-            url.fragment().unwrap_or(default).to_owned(),
+            url.fragment()
+                .map(unescape)
+                .transpose()?
+                .unwrap_or_else(|| default.to_owned()),
             "xrayvless".into(),
             json!({"protocol":"vless","settings":{"id":url.username(),"address":host,"port":url.port().ok_or(BAD)?,"encryption":val("encryption"),"flow":val("flow")},"streamSettings":transport}),
         ));
@@ -212,8 +301,14 @@ fn parse(input: &str, default: &str) -> Result<(String, String, Value)> {
     Err(BAD)
 }
 pub fn profiles(text: &str, name: &str) -> Result<Vec<Profile>> {
+    batch(text, name, 1024 * 1024)
+}
+pub fn subscription(text: &str) -> Result<Vec<Profile>> {
+    batch(text, "Subscription", 2 * 1024 * 1024)
+}
+fn batch(text: &str, name: &str, limit: usize) -> Result<Vec<Profile>> {
     let text = text.trim_start_matches('\u{feff}').trim();
-    if text.len() > 1024 * 1024 || text.is_empty() {
+    if text.len() > limit || text.is_empty() {
         return Err(BAD);
     }
     // A subscription export may be a line-wrapped base64 envelope.
@@ -294,6 +389,20 @@ mod tests {
             assert!(profiles(&engine.encode(&data), "file").is_err());
             assert!(profiles(&engine.encode(format!("{one}\ninvalid")), "file").is_err())
         }
+    }
+    #[test]
+    fn subscription_wireguard_link() {
+        let private = STANDARD.encode([1u8; 32]).replace('=', "%3D");
+        let public = STANDARD.encode([2u8; 32]);
+        let link = format!(
+            "wg://{private}@localhost:1234?address=10.2.0.4%2F32&public_key={public}&allowed_ips=0.0.0.0%2F0&dns=10.0.0.1#Work%20VPN"
+        );
+        let rows = subscription(&link).unwrap();
+        assert_eq!(rows[0].name, "Work VPN");
+        assert_eq!(rows[0].protocol, "wireguard");
+        assert!(subscription(&link.replace("&dns", "&mtu=1400%0APostUp=bad&dns")).is_err());
+        assert!(subscription(&link.replace("&dns", "&dns=a&dns")).is_err());
+        assert!(subscription(&link.replace("#Work", "#%0AWork")).is_err());
     }
     #[test]
     fn wireguard_single_peer() {

@@ -36,6 +36,18 @@ fn storage_and_edits() {
     assert!(transport::config(&snap.profiles[&6]).is_err());
 }
 #[test]
+fn deleted_profile_keeps_its_source_group_protected() {
+    let source = decode(fixture(json!({}))).unwrap();
+    assert!(source.edited_groups.is_empty());
+    let fp = source.profiles[&2].fingerprint();
+    let deleted = decode(fixture(json!({"profiles":{"2":{"source":fp,"row":null}}}))).unwrap();
+    assert!(deleted.profiles.is_empty());
+    assert_eq!(
+        deleted.edited_groups.into_iter().collect::<Vec<_>>(),
+        vec![1]
+    );
+}
+#[test]
 fn reject_corrupt_or_stale() {
     for w in [
         json!({"profiles":{"2":{"source":"wrong","row":null}}}),

@@ -26,6 +26,7 @@ use windows_sys::{
 };
 
 mod apps;
+mod feeds;
 mod tray;
 mod view;
 use windows_sys::Win32::UI::{
@@ -81,6 +82,8 @@ fn wide(s: &str) -> Vec<u16> {
 type Sample = (i64, Result<Quality>);
 struct App {
     db: Snapshot,
+    enter_link: bool,
+    feed_work: Option<Receiver<(i64, Result<usize>)>>,
     app_rules: Vec<(String, String)>,
     supported: BTreeSet<i64>,
     rows: Vec<i64>,
@@ -143,6 +146,8 @@ impl App {
         let saved = digithrone::library::appearance()?;
         let mut this = Self {
             app_rules: vec![],
+            enter_link: false,
+            feed_work: None,
             system_motion: enabled != 0,
             advanced: false,
             profile_cursor: (0, 0),
@@ -188,6 +193,11 @@ impl App {
         Ok(this)
     }
     fn rebuild(&mut self) {
+        self.query.clear();
+        self.group = None;
+        self.reindex()
+    }
+    fn reindex(&mut self) {
         self.app_rules = apps::items(&self.db);
         self.codes = self
             .db
@@ -202,8 +212,6 @@ impl App {
             .copied()
             .filter(|&id| transport::for_snapshot(&self.db, id).is_ok())
             .collect();
-        self.query.clear();
-        self.group = None;
         self.filter()
     }
     fn filter(&mut self) {
@@ -240,6 +248,7 @@ impl App {
             0 => self.rows.len(),
             1 => self.db.routes.len(),
             3 => self.app_rules.len(),
+            4 => self.db.feed_urls.len(),
             _ if self.advanced => self.db.settings.len() + 1,
             _ => 6,
         }
@@ -402,10 +411,10 @@ impl App {
         }
     }
     fn toggle(&mut self) {
-        if self.udp.is_some() {
+        if self.udp.is_some() || self.feed_work.is_some() {
             return;
         }
-        if self.page == 3 {
+        if self.page == 3 || self.page == 4 {
             return;
         }
         if self.page == 2 {
@@ -571,7 +580,7 @@ impl App {
         });
     }
     fn busy(&self) -> bool {
-        self.rx.is_some() || self.udp.is_some()
+        self.rx.is_some() || self.udp.is_some() || self.feed_work.is_some()
     }
     fn test(&mut self, one: Option<i64>) {
         if self.busy() {
@@ -614,7 +623,10 @@ impl App {
         }
         self.status = "آزمون ICMP آدرس اصلی سرورها از مسیر فعلی ویندوز".into();
     }
-    fn poll(&mut self) -> bool {
+    fn poll(&mut self, visible: usize) -> bool {
+        if self.feed_work.is_some() {
+            return self.poll_feed(visible);
+        }
         if let Some(rx) = &self.udp {
             match rx.try_recv() {
                 Ok((msg, result)) => {
@@ -827,6 +839,41 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
         }
         let visible = l.visible();
         let hit = l.hit(unit(lp as i16 as i32), unit((lp >> 16) as i16 as i32));
+        if a.enter_link {
+            if msg == WM_SIZE {
+                let px = |v: i32| (v as f32 * dpi).round() as i32;
+                MoveWindow(
+                    GetDlgItem(hwnd, feeds::LINK),
+                    px(36),
+                    px(l.top + 49),
+                    px(w - 72),
+                    px(26),
+                    1,
+                );
+            }
+            if matches!(msg, WM_KEYDOWN | WM_LBUTTONUP) {
+                let submit =
+                    msg == WM_KEYDOWN && wp == 13 || msg == WM_LBUTTONUP && hit == Hit::AddFeed;
+                let link = feeds::end(hwnd, submit);
+                a.enter_link = false;
+                if let Some(link) = link {
+                    a.submit_link(link);
+                    let mut page_layout = Layout::new(w, h, a.page);
+                    if a.compact {
+                        page_layout.row = 32;
+                    }
+                    let idx = a.index;
+                    a.select(idx, page_layout.visible());
+                    if a.busy() {
+                        SetTimer(hwnd, 1, 500, None);
+                    }
+                } else {
+                    a.status = "افزودن اشتراک لغو شد".into()
+                }
+                InvalidateRect(hwnd, null(), 0);
+                return 0;
+            }
+        }
         if msg == WM_MOUSEMOVE {
             if a.hover != hit {
                 a.hover = hit;
@@ -866,6 +913,30 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
                 if wp == 27 {
                     a.query.clear();
                     a.filter()
+                }
+                InvalidateRect(hwnd, null(), 0);
+                return 0;
+            }
+        }
+        if a.page == 4 && matches!(msg, WM_KEYDOWN | WM_LBUTTONUP) {
+            let command = if msg == WM_KEYDOWN {
+                if lp & (1 << 30) != 0 {
+                    Hit::None
+                } else {
+                    match wp {
+                        45 => Hit::AddFeed,
+                        13 => Hit::UpdateFeed,
+                        46 => Hit::ResetFeed,
+                        _ => Hit::None,
+                    }
+                }
+            } else {
+                hit
+            };
+            if matches!(command, Hit::AddFeed | Hit::UpdateFeed | Hit::ResetFeed) {
+                a.feed_event(hwnd, l, dpi, command);
+                if a.busy() {
+                    SetTimer(hwnd, 1, 500, None);
                 }
                 InvalidateRect(hwnd, null(), 0);
                 return 0;
@@ -1005,7 +1076,9 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
             if testing || a.active.is_some() {
                 a.status = "پیش از حذف، اتصال و آزمون‌ها را متوقف کنید".into()
             } else if let Some(p) = a.rows.get(idx).and_then(|k| a.db.profiles.get(k)) {
-                if p.id >= 0 {
+                if p.id <= -(1i64 << 48) {
+                    a.status = "این پروفایل متعلق به اشتراک است. بخش اشتراک‌ها را باز کنید".into()
+                } else if p.id >= 0 {
                     a.status = "پروفایل‌های Stable فقط خواندنی هستند".into()
                 } else {
                     let id = p.id;
@@ -1093,7 +1166,7 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
                     if let Some(bytes) = a.active.as_ref().map(|(_, s)| s.traffic.bytes()) {
                         a.history.tick(bytes)
                     }
-                    let changed = a.poll() || a.active.is_some();
+                    let changed = a.poll(visible) || a.active.is_some();
                     if !a.busy() && a.active.is_none() {
                         KillTimer(hwnd, 1);
                     }
@@ -1114,7 +1187,7 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
                 36 => a.select(0, visible),
                 35 => a.select(usize::MAX, visible),
                 9 => {
-                    let next = (a.page + 1) % 3;
+                    let next = (a.page + 1) % 5;
                     a.tab(next)
                 }
                 13 if lp & (1 << 30) == 0 => a.toggle(),
@@ -1123,6 +1196,8 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
                 76 => a.preference(1),
                 113 => a.tab(2),
                 114 => a.tab(3),
+                117 => a.tab(4),
+                27 if a.page == 4 => a.tab(0),
                 115 if lp & (1 << 30) == 0 => a.udp_test(),
                 27 if a.page == 3 => a.tab(1),
                 27 if a.page == 2 && a.advanced => a.preference(5),
@@ -1134,13 +1209,7 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
                 85 => a.uplink(),
                 _ => return 0,
             },
-            WM_LBUTTONUP
-                if a.page == 0
-                    && (450..562).contains(&unit(lp as i16 as i32))
-                    && (12..44).contains(&unit((lp >> 16) as i16 as i32)) =>
-            {
-                a.udp_test()
-            }
+            WM_LBUTTONUP if hit == Hit::CheckUdp => a.udp_test(),
             WM_LBUTTONUP => match hit {
                 Hit::Page(n) => a.tab(n),
                 Hit::Theme => a.preference(1),
@@ -1315,6 +1384,19 @@ pub fn run() {
         tray::notify(hwnd, true);
         let mut msg = MSG::default();
         while GetMessageW(&mut msg, null_mut(), 0, 0) > 0 {
+            if msg.message == WM_KEYDOWN
+                && msg.hwnd != hwnd
+                && msg.hwnd == GetDlgItem(hwnd, feeds::LINK)
+            {
+                if matches!(msg.wParam, 13 | 27 | 9) {
+                    SendMessageW(hwnd, WM_KEYDOWN, msg.wParam, msg.lParam);
+                    continue;
+                }
+                if msg.wParam == 65 && GetKeyState(VK_CONTROL as i32) < 0 {
+                    SendMessageW(msg.hwnd, EM_SETSEL, 0, -1);
+                    continue;
+                }
+            }
             if msg.message == WM_KEYDOWN
                 && msg.wParam == 65
                 && msg.hwnd != hwnd

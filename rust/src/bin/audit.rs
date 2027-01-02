@@ -7,6 +7,13 @@ fn run() -> digithrone::store::Result<()> {
     let mut snap = installed()?;
     let mut args = std::env::args().skip(1);
     match args.next().as_deref() {
+        Some("--verify-feeds") => {
+            println!("Sources {}", snap.feed_urls.len());
+            for id in snap.feed_urls.keys() {
+                let n = digithrone::library::feeds::verify(&snap, *id)?;
+                println!("Validated {} profiles in memory", n);
+            }
+        }
         Some("--verify-migration") => {
             digithrone::library::verify_migration()?;
             println!("In-memory migration and invalid replacement check PASS");

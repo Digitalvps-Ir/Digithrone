@@ -57,6 +57,10 @@ pub struct Route {
     pub rule_count: usize,
 }
 pub struct Snapshot {
+    /// Source and destination groups with manual edits, including tombstones.
+    pub edited_groups: std::collections::BTreeSet<i64>,
+    pub feed_urls: BTreeMap<i64, Zeroizing<String>>,
+    pub feed_revisions: BTreeMap<i64, ([u8; 32], u64)>,
     pub profiles: BTreeMap<i64, Profile>,
     pub groups: BTreeMap<i64, String>,
     pub routes: BTreeMap<i64, Route>,
@@ -134,6 +138,25 @@ pub fn decode(mut bytes: Zeroizing<Vec<u8>>) -> Result<Snapshot> {
     })?
     .into_iter()
     .collect();
+    let mut feed_urls: BTreeMap<i64, Zeroizing<String>> = if db
+        .query_row(
+            "SELECT count(*) FROM pragma_table_info('groups') WHERE name='url'",
+            [],
+            |r| r.get::<_, usize>(0),
+        )
+        .map_err(|_| BAD)?
+        != 0
+    {
+        query(
+            &db,
+            "SELECT id,url FROM groups WHERE url LIKE 'https://%' AND length(url)<=8192",
+            |r| Ok((r.get(0)?, Zeroizing::new(r.get(1)?))),
+        )?
+        .into_iter()
+        .collect()
+    } else {
+        BTreeMap::new()
+    };
     let mut profiles: BTreeMap<_, _> = query(
         &db,
         "select id,gid,name,type,coalesce(test_country,''),outbound_json from profiles",
@@ -157,6 +180,9 @@ pub fn decode(mut bytes: Zeroizing<Vec<u8>>) -> Result<Snapshot> {
     for (k, f) in entries(&w, "feeds")? {
         let gid = number(k)?;
         if f["new"].as_bool().ok_or(BAD)? {
+            if let Some(link) = f["url"].as_str() {
+                feed_urls.insert(gid, Zeroizing::new(link.to_owned()));
+            }
             if groups.insert(gid, string(&f["name"])?).is_some() {
                 return Err(STALE);
             }
@@ -181,9 +207,13 @@ pub fn decode(mut bytes: Zeroizing<Vec<u8>>) -> Result<Snapshot> {
             }
         }
     }
+    let mut edited_groups = std::collections::BTreeSet::new();
     for (k, edit) in entries(&w, "profiles")? {
         let id = number(k)?;
         let old = profiles.remove(&id);
+        if let Some(original) = &old {
+            edited_groups.insert(original.group);
+        }
         if edit.get("source") != Some(&json!(old.as_ref().map(Profile::fingerprint))) {
             return Err(STALE);
         }
@@ -195,6 +225,7 @@ pub fn decode(mut bytes: Zeroizing<Vec<u8>>) -> Result<Snapshot> {
         if old.is_some_and(|o| o.protocol != p.protocol) {
             return Err(STALE);
         }
+        edited_groups.insert(p.group);
         profiles.insert(id, p);
     }
     if profiles.values().any(|p| !groups.contains_key(&p.group)) {
@@ -283,6 +314,9 @@ pub fn decode(mut bytes: Zeroizing<Vec<u8>>) -> Result<Snapshot> {
         }
     }
     Ok(Snapshot {
+        edited_groups,
+        feed_urls,
+        feed_revisions: BTreeMap::new(),
         profiles,
         groups,
         routes,

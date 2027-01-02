@@ -217,9 +217,27 @@ impl Canvas {
         self.fill(0, 54, w, 1, c.line);
         self.icon(0, w - 50, 11, 32, c.panel, c.fg);
         self.text(w - 192, 13, 134, "DigiThrone", c.fg, 2);
-        if w >= 890 || a.page != 0 {
+        let (ux, uw, fx) = l.tool_x();
+        if w >= fx + 396 {
             self.text(w - 306, 14, 104, "Rust Preview", c.accent, 0);
         }
+        self.round(
+            fx,
+            12,
+            82,
+            32,
+            7,
+            if a.page == 4 { c.base } else { c.bg },
+            c.line,
+        );
+        self.text(
+            fx,
+            14,
+            82,
+            "اشتراک‌ها",
+            if a.page == 4 { c.accent } else { c.fg },
+            4,
+        );
         if a.page == 0 {
             let score = a.rows.get(a.index).and_then(|id| a.udp_results.get(id));
             let available = !a.busy() && a.active.is_none() && !a.rows.is_empty();
@@ -230,11 +248,22 @@ impl Canvas {
             } else {
                 "تست UDP  F4".to_string()
             };
-            self.round(450, 12, 112, 32, 7, c.bg, c.line);
+            let label = if uw < 100 {
+                if a.udp.is_some() {
+                    "… UDP".into()
+                } else if let Some(n) = score {
+                    format!("UDP {n}/{}", udp_probe::COUNT)
+                } else {
+                    "UDP  F4".into()
+                }
+            } else {
+                label
+            };
+            self.round(ux, 12, uw, 32, 7, c.bg, c.line);
             self.text(
-                450,
+                ux,
                 14,
-                112,
+                uw,
                 &label,
                 if !available {
                     c.muted
@@ -266,12 +295,12 @@ impl Canvas {
                 if selected || hover { c.accent } else { c.muted },
             )
         }
-        self.round(286, 12, 152, 32, 7, c.bg, c.line);
+        self.round(286, 12, ux - 294, 32, 7, c.bg, c.line);
         self.icon(13, 297, 19, 17, c.bg, c.muted);
         self.text(
             318,
             14,
-            107,
+            ux - 332,
             a.active
                 .as_ref()
                 .map(|v| &v.0)
@@ -496,7 +525,7 @@ impl Canvas {
             w - 168,
             top + 11,
             128,
-            ["پروفایل‌ها", "مسیریابی", "تنظیمات", "برنامه‌ها"][a.page],
+            ["پروفایل‌ها", "مسیریابی", "تنظیمات", "برنامه‌ها", "اشتراک‌ها"][a.page],
             c.fg,
             2,
         );
@@ -557,6 +586,48 @@ impl Canvas {
                     t.to_string()
                 };
                 self.text(l.metric(i) - 83, top + 51, 83, &title, c.muted, 0);
+            }
+        } else if a.page == 4 {
+            button(
+                34,
+                123,
+                if a.enter_link {
+                    "ثبت لینک"
+                } else {
+                    "افزودن لینک"
+                },
+            );
+            if a.enter_link {
+                button(166, 131, "لغو");
+            } else {
+                button(
+                    166,
+                    131,
+                    if a.feed_work.is_some() {
+                        "در حال دریافت…"
+                    } else {
+                        "به‌روزرسانی"
+                    },
+                );
+                let selected = a.db.feed_urls.keys().nth(a.index);
+                button(
+                    306,
+                    121,
+                    if selected.is_some_and(|id| *id < 0) {
+                        "حذف اشتراک"
+                    } else {
+                        "بازنشانی"
+                    },
+                );
+                button(436, 88, "بازگشت");
+                self.text(
+                    42,
+                    top + 49,
+                    w - 90,
+                    "به‌روزرسانی دستی است و فقط در نسخهٔ Rust ذخیره می‌شود",
+                    c.muted,
+                    0,
+                );
             }
         } else if a.page == 3 {
             button(34, 130, "افزودن برنامه");
@@ -633,7 +704,13 @@ impl Canvas {
                 38,
                 first + 5,
                 w - 76,
-                if a.page == 3 {
+                if a.page == 4 {
+                    if a.enter_link {
+                        "لینک مخفی است. برای دریافت Enter را بزنید"
+                    } else {
+                        "برای شروع، لینک کانفیگ یا اشتراک HTTPS را اضافه کنید"
+                    }
+                } else if a.page == 3 {
                     "برنامه‌ای انتخاب نشده است"
                 } else if a.query.is_empty() {
                     "برای شروع یک پروفایل وارد کنید"
@@ -780,6 +857,38 @@ impl Canvas {
                         6,
                     )
                 }
+            } else if a.page == 4 {
+                if let Some(&id) = a.db.feed_urls.keys().nth(i) {
+                    let count = a.db.profiles.values().filter(|p| p.group == id).count();
+                    let name =
+                        a.db.groups
+                            .get(&id)
+                            .map(String::as_str)
+                            .filter(|s| !s.contains("://") && !s.contains('?'))
+                            .unwrap_or("اشتراک");
+                    self.text(390, ty, w - 439, name, c.fg, 1);
+                    self.text(227, ty, 138, &format!("{count} پروفایل"), c.muted, 4);
+                    let age = a.db.feed_revisions.get(&id).map(|(_, stamp)| {
+                        let now = std::time::SystemTime::now()
+                            .duration_since(std::time::UNIX_EPOCH)
+                            .unwrap_or_default()
+                            .as_secs();
+                        match now.saturating_sub(*stamp) / 60 {
+                            0 => "همین حالا".to_string(),
+                            n @ 1..60 => format!("{n} دقیقه پیش"),
+                            n @ 60..1440 => format!("{} ساعت پیش", n / 60),
+                            n => format!("{} روز پیش", n / 1440),
+                        }
+                    });
+                    self.text(
+                        44,
+                        ty,
+                        166,
+                        age.as_deref().unwrap_or("نسخهٔ پایه"),
+                        if age.is_some() { c.ok } else { c.muted },
+                        6,
+                    );
+                }
             } else if a.page == 3 {
                 if let Some((exe, action)) = a.app_rules.get(i) {
                     self.text(46, ty, 204, action, c.accent, 7);
@@ -867,11 +976,18 @@ impl Canvas {
                 )
             });
         let tooltip = match a.hover {
+            Hit::CheckUdp => "آزمون UDP پروفایل انتخابی   F4",
             Hit::Theme => "تغییر پوسته",
             Hit::Uplink => "انتخاب رابط خروجی سرور پیش از اتصال  ·  U",
             Hit::Refresh => "بازخوانی",
             Hit::Archive => "انتقال یک نسخه رمزگذاری‌شده از داده‌های فعلی به کتابخانه Rust",
-            Hit::Page(i) => ["پروفایل‌ها", "مسیریابی", "تنظیمات", "برنامه‌ها"][i],
+            Hit::Page(i) => [
+                "پروفایل‌ها",
+                "مسیریابی",
+                "تنظیمات",
+                "برنامه‌ها",
+                "افزودن لینک و اشتراک‌ها   F6",
+            ][i],
             Hit::Probe(_) => "تست پینگ، جیتر و افت بسته با ICMP",
             Hit::ModeSplit => "تغییر حالت همهٔ برنامه‌های فهرست   M",
             Hit::Restore => "بازیابی پروکسی قبلی",

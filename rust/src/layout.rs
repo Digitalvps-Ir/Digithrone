@@ -29,6 +29,10 @@ pub enum Hit {
     Sort(usize),
     Archive,
     Uplink,
+    CheckUdp,
+    AddFeed,
+    UpdateFeed,
+    ResetFeed,
     RemoveSplit,
     RestoreSplit,
     ModeSplit,
@@ -64,9 +68,25 @@ impl Layout {
     pub fn metric(self, i: usize) -> i32 {
         (self.w - 94) * [47, 30, 13][i] / 100 + 54
     }
+    pub fn tool_x(self) -> (i32, i32, i32) {
+        if self.w >= 964 {
+            (450, 112, 572)
+        } else {
+            (397, 80, 484)
+        }
+    }
     pub fn hit(self, x: i32, y: i32) -> Hit {
         use Hit::*;
         if (7..50).contains(&y) {
+            let (udp, size, feeds) = self.tool_x();
+            if (12..44).contains(&y) {
+                if self.page == 0 && (udp..udp + size).contains(&x) {
+                    return CheckUdp;
+                }
+                if (feeds..feeds + 82).contains(&x) {
+                    return Page(4);
+                }
+            }
             return match x {
                 16..=59 => Theme,
                 60..=103 => Page(2),
@@ -74,7 +94,7 @@ impl Layout {
                 148..=191 => Page(0),
                 192..=235 => Refresh,
                 236..=279 => Archive,
-                280..=444 => Uplink,
+                280..=444 if x < udp - 3 => Uplink,
                 _ => None,
             };
         }
@@ -93,6 +113,15 @@ impl Layout {
         if (self.top + 6..self.top + 47).contains(&y) {
             if self.page == 1 && (228..390).contains(&x) {
                 return Page(3);
+            }
+            if self.page == 4 {
+                return match x {
+                    34..=157 => AddFeed,
+                    166..=297 => UpdateFeed,
+                    306..=427 => ResetFeed,
+                    436..=524 => Page(0),
+                    _ => None,
+                };
             }
             if self.page == 3 {
                 match x {
@@ -155,9 +184,25 @@ mod tests {
     fn no_collisions() {
         for w in [760, 840, 1024, 1280, 1920] {
             for h in [460, 520, 600, 720, 820, 1080] {
-                for page in 0..4 {
+                for page in 0..5 {
                     let l = Layout::new(w, h, page);
                     assert!(l.first + l.visible() as i32 * l.row <= h - 40);
+                    let (udp, size, feed) = l.tool_x();
+                    assert!(udp + size < feed && feed + 82 <= w - 192);
+                    assert_eq!(l.hit(feed + 3, 18), Hit::Page(4));
+                    if page == 0 {
+                        assert_eq!(l.hit(udp + 10, 25), Hit::CheckUdp)
+                    }
+                    if page == 4 {
+                        for (x, expected) in [
+                            (52, Hit::AddFeed),
+                            (213, Hit::UpdateFeed),
+                            (324, Hit::ResetFeed),
+                            (455, Hit::Page(0)),
+                        ] {
+                            assert_eq!(l.hit(x, l.top + 24), expected)
+                        }
+                    }
                     if page == 3 {
                         for (x, hit) in [
                             (56, Hit::Primary),

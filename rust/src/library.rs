@@ -1,4 +1,5 @@
 //! Only explicit file imports go into our own per-user store. Never update v3.
+pub mod feeds;
 use crate::{
     import,
     store::{Profile, Result, Route, Snapshot},
@@ -57,6 +58,9 @@ fn blank() -> Snapshot {
         rule_count: 1,
     };
     Snapshot {
+        edited_groups: Default::default(),
+        feed_urls: BTreeMap::new(),
+        feed_revisions: BTreeMap::new(),
         profiles: BTreeMap::new(),
         groups: BTreeMap::new(),
         routes: BTreeMap::from([(1, route)]),
@@ -72,7 +76,7 @@ fn location() -> Result<PathBuf> {
 }
 fn connect(path: &Path) -> Result<Connection> {
     let conn = Connection::open(path).map_err(|_| DB)?;
-    conn.execute_batch("PRAGMA trusted_schema=OFF; PRAGMA synchronous=FULL; CREATE TABLE IF NOT EXISTS local_peer(profile INTEGER NOT NULL,adapter TEXT NOT NULL,payload BLOB NOT NULL,PRIMARY KEY(profile,adapter)); CREATE TABLE IF NOT EXISTS split(id INTEGER PRIMARY KEY CHECK(id=1), protected BLOB NOT NULL); CREATE TABLE IF NOT EXISTS pins(profile INTEGER PRIMARY KEY, envelope BLOB NOT NULL); CREATE TABLE IF NOT EXISTS profiles(id INTEGER PRIMARY KEY AUTOINCREMENT, payload BLOB NOT NULL);").map_err(|_|DB)?;
+    conn.execute_batch("PRAGMA trusted_schema=OFF; PRAGMA synchronous=FULL; CREATE TABLE IF NOT EXISTS feeds(gid INTEGER PRIMARY KEY, payload BLOB NOT NULL); CREATE TABLE IF NOT EXISTS local_peer(profile INTEGER NOT NULL,adapter TEXT NOT NULL,payload BLOB NOT NULL,PRIMARY KEY(profile,adapter)); CREATE TABLE IF NOT EXISTS split(id INTEGER PRIMARY KEY CHECK(id=1), protected BLOB NOT NULL); CREATE TABLE IF NOT EXISTS pins(profile INTEGER PRIMARY KEY, envelope BLOB NOT NULL); CREATE TABLE IF NOT EXISTS profiles(id INTEGER PRIMARY KEY AUTOINCREMENT, payload BLOB NOT NULL);").map_err(|_|DB)?;
     Ok(conn)
 }
 pub type Pins = BTreeMap<i64, (String, String, String)>;
@@ -344,10 +348,11 @@ pub fn load() -> Result<Snapshot> {
     if let Some(db) = db {
         add_local(&mut s, &db)?;
         restore_split(&db, &mut s)?;
+        feeds::overlay(&db, &mut s)?;
     }
     Ok(s)
 }
-fn save(db: &mut Connection, source: &Snapshot, profiles: Vec<Profile>) -> Result<usize> {
+fn save(db: &mut Connection, source: &Snapshot, profiles: impl AsRef<[Profile]>) -> Result<usize> {
     let tx = db
         .transaction_with_behavior(TransactionBehavior::Immediate)
         .map_err(|_| DB)?;
@@ -356,12 +361,12 @@ fn save(db: &mut Connection, source: &Snapshot, profiles: Vec<Profile>) -> Resul
     let mut seen: std::collections::BTreeSet<_> = source
         .profiles
         .values()
-        .filter(|v| v.id >= 0)
+        .filter(|v| v.id >= 0 || v.id <= -(1i64 << 48))
         .chain(local.profiles.values())
         .map(|p| p.outbound.as_str())
         .collect();
     let mut count = 0;
-    for p in &profiles {
+    for p in profiles.as_ref() {
         if !seen.insert(p.outbound.as_str()) {
             continue;
         }
@@ -515,6 +520,31 @@ pub fn set_port(n: u16) -> Result<()> {
     std::fs::create_dir_all(dest.parent().ok_or(DB)?).map_err(|_| DB)?;
     write_port(&connect(&dest)?, n)
 }
+fn parse_link(link: &str) -> Result<Profile> {
+    if link.len() > 8192
+        || link.chars().any(char::is_control)
+        || !["ss://", "vmess://", "vless://", "wg://", "wireguard://"]
+            .iter()
+            .any(|prefix| link.starts_with(prefix))
+    {
+        return Err("لینک پروفایل معتبر نیست");
+    }
+    import::profiles(link, "Imported")?.pop().ok_or(BAD)
+}
+fn save_link(db: &mut Connection, s: &Snapshot, mut p: Profile) -> Result<Profile> {
+    if save(db, s, std::slice::from_ref(&p))? != 1 {
+        return Err("این پروفایل قبلاً اضافه شده است");
+    }
+    p.id = -db.last_insert_rowid();
+    Ok(p)
+}
+pub fn import_link(s: &Snapshot, link: &str) -> Result<Profile> {
+    let p = parse_link(link)?;
+    let dest = location()?;
+    std::fs::create_dir_all(dest.parent().ok_or(DB)?).map_err(|_| DB)?;
+    save_link(&mut connect(&dest)?, s, p)
+}
+
 pub fn import_file(s: &Snapshot, path: &Path) -> Result<usize> {
     let mut data = Zeroizing::new(String::new());
     std::fs::File::open(path)
@@ -647,6 +677,25 @@ impl LocalPeer {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn single_link_import_is_local_and_rejects_duplicates() {
+        let link = "vless://11111111-2222-4333-8444-555555555555@localhost:443?security=tls#demo";
+        let mut db = connect(Path::new(":memory:")).unwrap();
+        let mut s = blank();
+        assert!(parse_link("https://example.invalid").is_err());
+        assert!(parse_link(&format!("{link}\n{link}")).is_err());
+        let mut existing = parse_link(link).unwrap();
+        existing.id = -(1i64 << 49);
+        s.profiles.insert(existing.id, existing);
+        assert!(save_link(&mut db, &s, parse_link(link).unwrap()).is_err());
+        s.profiles.clear();
+        let added = save_link(&mut db, &s, parse_link(link).unwrap()).unwrap();
+        assert!(added.id < 0);
+        assert!(save_link(&mut db, &s, parse_link(link).unwrap()).is_err());
+        add_local(&mut s, &db).unwrap();
+        assert_eq!(s.profiles.len(), 1);
+        assert_eq!(s.profiles[&added.id].fingerprint(), added.fingerprint());
+    }
     #[test]
     fn appearance_round_trip() {
         let db = connect(Path::new(":memory:")).unwrap();
