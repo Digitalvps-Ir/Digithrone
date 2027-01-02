@@ -387,6 +387,12 @@ async fn forward(
     let mut next = 0u64;
     let mut reap = tokio::time::interval(Duration::from_secs(5));
     let max = usize::from(mtu) - 28;
+    #[cfg(windows)]
+    let max = if fixed.is_none() {
+        max.max(crate::fragments::PAYLOAD)
+    } else {
+        max
+    };
     loop {
         tokio::select! {
             _=reap.tick()=>flows.retain(|_,f|!f.task.is_finished()&&f.last.elapsed()<IDLE),

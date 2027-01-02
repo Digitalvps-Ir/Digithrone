@@ -6,6 +6,8 @@ mod datagram;
 #[cfg(windows)]
 pub mod device;
 pub mod egress;
+#[cfg(any(test, windows))]
+mod fragments;
 pub mod import;
 pub mod layout;
 #[cfg(windows)]

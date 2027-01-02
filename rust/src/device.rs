@@ -130,13 +130,15 @@ impl Device {
         let (send, mut incoming) = mpsc::channel(128);
         let source = session.clone();
         let reader = tokio::task::spawn_blocking(move || {
+            let mut pieces = crate::fragments::Cache::default();
             while let Ok(packet) = source.receive_blocking() {
                 let bytes = packet.bytes();
                 if bytes.len() >= 20
                     && bytes[0] >> 4 == 4
                     && bytes[12..16] == [192, 0, 2, 1]
                     && (capture || bytes[16..20] == [192, 0, 2, 2])
-                    && send.blocking_send(bytes.to_vec()).is_err()
+                    && let Some(data) = pieces.accept(bytes, std::time::Instant::now())
+                    && send.blocking_send(data).is_err()
                 {
                     break;
                 }
@@ -145,6 +147,7 @@ impl Device {
         let (stop, mut end) = oneshot::channel();
         let output = session.clone();
         let pump = tokio::spawn(async move {
+            let mut packet_id = 0u16;
             let result=async{
                 loop{
                     tokio::select!{
@@ -152,6 +155,15 @@ impl Device {
                         _=&mut end=>return Ok(()),
                         data=ingress.packets.next()=>{
                             let data=data.ok_or(io::ErrorKind::BrokenPipe)??;
+                            if data.len()>usize::from(ingress.mtu) && data.get(9)==Some(&17){
+                                packet_id=packet_id.wrapping_add(1);
+                                for piece in crate::fragments::replies(&data,ingress.mtu,packet_id){
+                                    let mut packet=output.allocate_send_packet(piece.len() as u16).map_err(failure)?;
+                                    packet.bytes_mut().copy_from_slice(&piece);
+                                    output.send_packet(packet);
+                                }
+                                continue
+                            }
                             let len=u16::try_from(data.len()).map_err(failure)?;
                             let mut packet=output.allocate_send_packet(len).map_err(failure)?;
                             packet.bytes_mut().copy_from_slice(&data);

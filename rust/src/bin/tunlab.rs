@@ -84,7 +84,7 @@ mod lab {
         socket.connect("198.51.100.8:443").await?;
         let responder = async {
             let mut s = accept(proxy, 443).await?;
-            for n in [19usize, 1200, 91, 1370] {
+            for n in [19usize, 1200, 91, 1370, 4096] {
                 if s.read_u16().await? as usize != n {
                     return Err(io::Error::other("Lost datagram boundary"));
                 }
@@ -100,11 +100,11 @@ mod lab {
             Ok::<(), io::Error>(())
         };
         let request = async {
-            for n in [19usize, 1200, 91, 1370] {
+            for n in [19usize, 1200, 91, 1370, 4096] {
                 socket.send(&vec![n as u8; n]).await?;
             }
-            let mut buf = [0; 1600];
-            for n in [19usize, 1200, 91, 1370] {
+            let mut buf = [0; 4300];
+            for n in [19usize, 1200, 91, 1370, 4096] {
                 if socket.recv(&mut buf).await? != n
                     || buf[0] != !(n as u8)
                     || buf[1..n].iter().any(|b| *b != n as u8)
@@ -115,7 +115,7 @@ mod lab {
             Ok::<(), io::Error>(())
         };
         tokio::try_join!(responder, request)?;
-        println!("UDP + owner + Split include + VLESS x4 PASS");
+        println!("UDP + owner + Split include + VLESS x5 including 4096-byte UDP PASS");
         let denied = UdpSocket::bind("192.0.2.1:0").await?;
         denied.send_to(b"blocked", "198.51.100.9:443").await?;
         if tokio::time::timeout(Duration::from_millis(450), proxy.accept())

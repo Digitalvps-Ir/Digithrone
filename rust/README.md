@@ -103,7 +103,7 @@ Build the separate audit utility to run `audit --verify-feeds`. This contacts ev
 | Proxy | Shadowsocks AEAD, VMess AEAD over TCP, WebSocket and certificate-verified TLS, VLESS TCP, WebSocket, TLS, supported encrypted VLESS and REALITY XHTTP via a pinned Rust library on Windows | Additional combinations of transport, flow and encryption, fragmentation and remaining providers |
 | WireGuard | One peer with BoringTun and an isolated smoltcp IPv4 stack, in-tunnel DNS, TCP and UDP, SOCKS5 hostname datagrams over peer DNS, permitted IP checks and pinned LAN gateway validation | Multiple peers, handover and IPv6 |
 | Destination policy | Ordered raw and structured destination rules, TCP/UDP filters, IP version, ports and ranges, inversion, keyword matching, local binary domain and IP sets, reject, direct and proxy | Full rule grammar, DNS interception and sniffing. Direct uses the current OS route, which may include another VPN. |
-| Windows networking | WinINet ownership and recovery, adapter inventory, socket owner lookup, interface binding, Split Apps editor, Wintun capture with two owned IPv4 /1 routes, TCP, UDP and captured DNS | Fragmentation, IPv6, DNS policy, full VPN and dual ISP validation, recovery after sleep and network changes |
+| Windows networking | WinINet ownership and recovery, adapter inventory, socket owner lookup, interface binding, Split Apps editor, Wintun capture with two owned IPv4 /1 routes, TCP, UDP, bounded IPv4 UDP reassembly and captured DNS | Other fragmentation, IPv6, DNS policy, full VPN and dual ISP validation, recovery after sleep and network changes |
 | Distribution | Windows MSVC and Linux CI, preview installer, ZIP and SHA-256 manifest | Signed release pipeline decisions, upgrade and rollback, clean-machine coverage and full regression testing |
 
 The `audit` binary reads the Stable snapshot. Its default report excludes profile names, endpoints and secrets. `--local ID` starts a loopback listener for a supported Stable profile until standard input closes. Do not pipe private configuration into logs or commit user data. Offline integration tests include synthetic encrypted WireGuard packets, a TCP exchange through the packet ingress, a fragmented WebSocket response and proxy ownership conflicts.
@@ -117,6 +117,10 @@ Explicit physical uplinks use [DnsQueryEx](https://learn.microsoft.com/windows/w
 ## Route compatibility
 
 The first matching rule wins. Within a rule, alternative literal destinations are ORed, ports and ranges form another OR group, and other constraints must all match before inversion. A standalone sniff directive does not enable domain extraction. Domain matching requires an explicit name. Structured profiles with custom DNS, endpoints, unsupported active predicates or unknown outbounds cannot be selected. Split Apps is a separate editor. Native UDP addresses remain IPv4 only.
+
+## IPv4 UDP fragments
+
+On the owned Wintun interface the adapter reassembles IPv4 UDP packets before process identification and routing. A reply larger than the interface MTU can be split back into IPv4 fragments. The per-interface cache accepts up to 64 sets, 32 pieces per datagram and 8192 payload bytes, with an eight-second deadline. Incomplete, overlapping and malformed fragments are discarded. IP options and fragmented TCP are unsupported. Carrier limits still apply, in particular the WireGuard peer MTU. The SOCKS5 FRAG field remains unsupported.
 
 ## Local UDP and verification
 
