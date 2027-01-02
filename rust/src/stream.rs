@@ -1,4 +1,7 @@
 //! VMess AEAD and standard VLESS stream transports. Unsupported features are errors.
+#[cfg(test)]
+mod transport_tests;
+mod websocket;
 use crate::store::{Profile, Result};
 use futures_util::{SinkExt, StreamExt};
 use marmo_net::Endpoint;
@@ -71,6 +74,8 @@ impl Server {
                     "packet_encoding",
                     "security",
                     "alter_id",
+                    "tls",
+                    "transport",
                     "tag",
                 ],
             )?;
@@ -79,13 +84,66 @@ impl Server {
             {
                 return Err(BAD);
             }
+            let host = text(&d["server"])?;
+            let tls = if let Some(opts) = d.get("tls") {
+                keys(opts, &["enabled", "server_name", "insecure"])?;
+                if opts.get("insecure").is_some_and(|v| v != false) {
+                    return Err(BAD);
+                }
+                match opts["enabled"].as_bool() {
+                    Some(true) => {
+                        let name = opts
+                            .get("server_name")
+                            .map(text)
+                            .transpose()?
+                            .unwrap_or(host);
+                        ServerName::try_from(name).map_err(|_| BAD)?;
+                        Some(name.to_string())
+                    }
+                    Some(false) if opts.get("server_name").is_none() => None,
+                    _ => return Err(BAD),
+                }
+            } else {
+                None
+            };
+            let websocket = if let Some(t) = d.get("transport") {
+                keys(t, &["type", "path", "headers"])?;
+                if t["type"] != "ws" {
+                    return Err(BAD);
+                }
+                if let Some(headers) = t.get("headers") {
+                    keys(headers, &["Host"])?;
+                }
+                let name = t["headers"]
+                    .get("Host")
+                    .map(text)
+                    .transpose()?
+                    .or(tls.as_deref())
+                    .unwrap_or(host);
+                let path = t.get("path").map(text).transpose()?.unwrap_or("/");
+                if name.contains(['/', '@', '#', '?'])
+                    || name.chars().any(char::is_whitespace)
+                    || !path.starts_with('/')
+                    || path.contains('#')
+                    || path.chars().any(char::is_whitespace)
+                    || path.split(['?', '&']).skip(1).any(|s| s.starts_with("ed="))
+                {
+                    return Err(BAD);
+                }
+                format!("ws://{name}{path}")
+                    .into_client_request()
+                    .map_err(|_| BAD)?;
+                Some((name.into(), path.into()))
+            } else {
+                None
+            };
             return Ok(Self {
-                host: text(&d["server"])?.into(),
+                host: host.into(),
                 port: port(&d["server_port"])?,
                 uuid: vl::Uuid::parse(text(&d["uuid"])?).map_err(|_| BAD)?,
                 vmess: true,
-                tls: None,
-                websocket: None,
+                tls,
+                websocket,
             });
         }
         if p.protocol != "xrayvless" || d["protocol"] != "vless" {
@@ -178,11 +236,14 @@ impl Server {
             // Only ring is enabled. No alternate provider is linked.
             #[allow(deprecated)]
             let provider = Arc::new(tokio_rustls::rustls::crypto::ring::default_provider());
-            let tls = ClientConfig::builder_with_provider(provider)
+            let mut tls = ClientConfig::builder_with_provider(provider)
                 .with_safe_default_protocol_versions()
                 .map_err(|_| invalid())?
                 .with_root_certificates(roots)
                 .with_no_client_auth();
+            if self.websocket.is_some() {
+                tls.alpn_protocols = vec![b"http/1.1".to_vec()];
+            }
             Box::new(
                 TlsConnector::from(Arc::new(tls))
                     .connect(
@@ -195,6 +256,14 @@ impl Server {
             Box::new(sock)
         };
         if self.vmess {
+            if let Some((host, path)) = &self.websocket {
+                let scheme = if self.tls.is_some() { "wss" } else { "ws" };
+                let request = format!("{scheme}://{host}{path}")
+                    .into_client_request()
+                    .map_err(|_| invalid())?;
+                let (ws, _) = client_async(request, pipe).await.map_err(|_| invalid())?;
+                pipe = Box::new(websocket::Binary::new(ws));
+            }
             let key = vm::CmdKey::derive(&self.uuid);
             let now = SystemTime::now()
                 .duration_since(UNIX_EPOCH)
@@ -227,6 +296,7 @@ impl Server {
                 return Err(invalid());
             };
             pipe.write_all(&header[..n]).await?;
+            pipe.flush().await?;
             return Ok(Session(Kind::Vm(pipe, Box::new(req))));
         }
         let mut header = Zeroizing::new([0; vl::REQUEST_HEADER_MAX]);
@@ -359,6 +429,7 @@ impl Session {
                         wire.clear();
                         enc.encode(&bytes[..n], &mut wire).map_err(|_| invalid())?;
                         tx.write_all(&wire).await?;
+                        tx.flush().await?;
                         if n == 0 {
                             return tx.shutdown().await;
                         }

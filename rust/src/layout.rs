@@ -21,6 +21,8 @@ pub enum Hit {
     Probe(usize),
     Primary,
     Import,
+    Edit,
+    Section(usize),
     Tun,
     Local,
     System,
@@ -60,8 +62,15 @@ impl Layout {
         }
     }
     pub fn search(self) -> (i32, i32) {
-        let width = (self.w - 566).clamp(156, 350);
-        (248 + (self.w - 558 - width) / 2, width)
+        let space = self.w - 642;
+        let width = space.min(350);
+        (332 + (space - width) / 2, width)
+    }
+    pub fn schedule_width(self) -> i32 {
+        (self.w - 706).clamp(54, 175)
+    }
+    pub fn route_locked(page: usize, in_use: bool) -> bool {
+        page == 1 && in_use
     }
     pub fn visible(self) -> usize {
         ((self.h - 44 - self.first) / self.row).max(1) as usize
@@ -121,7 +130,13 @@ impl Layout {
                     166..=297 => UpdateFeed,
                     306..=427 => ResetFeed,
                     436..=524 => Page(0),
-                    533..=708 => ScheduleFeed,
+                    533..=708 if x < 533 + self.schedule_width() => ScheduleFeed,
+                    _ => None,
+                };
+            }
+            if self.page == 2 {
+                return match x {
+                    34..=451 if (x - 34) % 106 < 100 => Section(3 - ((x - 34) / 106) as usize),
                     _ => None,
                 };
             }
@@ -145,6 +160,7 @@ impl Layout {
             return match x {
                 32..=145 => Test,
                 146..=238 => Import,
+                246..=321 => Edit,
                 _ if x > self.w - 303 && x < self.w - 140 => Group,
                 _ if {
                     let (start, width) = self.search();
@@ -195,13 +211,29 @@ mod tests {
                     if page == 0 {
                         assert_eq!(l.hit(udp + 10, 25), Hit::CheckUdp)
                     }
+                    assert_eq!(Layout::route_locked(page, true), page == 1);
+                    assert!(!Layout::route_locked(page, false));
+                    if page == 2 {
+                        for i in 0..4 {
+                            assert_eq!(
+                                l.hit(84 + 106 * i, l.top + 26),
+                                Hit::Section(3 - i as usize)
+                            );
+                        }
+                    }
+                    if page == 0 {
+                        assert_eq!(l.hit(284, l.top + 26), Hit::Edit);
+                        assert!(l.search().0 >= 332 && l.search().0 + l.search().1 <= w - 310);
+                    }
                     if page == 4 {
+                        assert!(533 + l.schedule_width() <= w - 170);
+                        assert_eq!(l.hit(w - 136, l.top + 26), Hit::None);
                         for (x, expected) in [
                             (52, Hit::AddFeed),
                             (213, Hit::UpdateFeed),
                             (324, Hit::ResetFeed),
                             (455, Hit::Page(0)),
-                            (640, Hit::ScheduleFeed),
+                            (545, Hit::ScheduleFeed),
                         ] {
                             assert_eq!(l.hit(x, l.top + 24), expected)
                         }

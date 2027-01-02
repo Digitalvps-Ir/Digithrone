@@ -160,7 +160,19 @@ impl Wake for Ready {
 }
 struct Request {
     address: Address,
-    ready: oneshot::Sender<DuplexStream>,
+    ready: Completion,
+}
+enum Completion {
+    Tcp(oneshot::Sender<DuplexStream>),
+    Resolve(oneshot::Sender<Ipv4Addr>),
+}
+impl Completion {
+    fn is_closed(&self) -> bool {
+        match self {
+            Self::Tcp(tx) => tx.is_closed(),
+            Self::Resolve(tx) => tx.is_closed(),
+        }
+    }
 }
 struct Flow {
     handle: SocketHandle,
@@ -285,6 +297,13 @@ impl Stack {
         if !peer.covers(ip) || self.flows.len() >= 64 || req.ready.is_closed() {
             return;
         }
+        let ready = match req.ready {
+            Completion::Resolve(tx) => {
+                let _ = tx.send(ip);
+                return;
+            }
+            Completion::Tcp(tx) => tx,
+        };
         let mut tcp = tcp_socket();
         self.port = self.port.checked_add(1).unwrap_or(49152);
         if tcp
@@ -297,7 +316,7 @@ impl Stack {
         self.flows.push(Flow {
             handle: self.sockets.add(tcp),
             io,
-            waiting: Some((req.ready, client)),
+            waiting: Some((ready, client)),
             closed: false,
         })
     }
@@ -594,9 +613,30 @@ impl Tunnel {
     }
     pub(crate) async fn datagrams(
         &self,
-        remote: std::net::SocketAddr,
+        destination: Address,
         mut channel: crate::datagram::Channel,
     ) -> io::Result<()> {
+        let remote = match destination {
+            Address::SocketAddress(a) => a,
+            address @ Address::DomainNameAddress(_, port) => {
+                // Reuse the peer's own DNS and AllowedIPs checks. No system lookup.
+                let (ready, rx) = oneshot::channel();
+                self.tx
+                    .send(Request {
+                        address,
+                        ready: Completion::Resolve(ready),
+                    })
+                    .await
+                    .map_err(|_| io::ErrorKind::NotConnected)?;
+                let ip = tokio::time::timeout(std::time::Duration::from_secs(8), rx)
+                    .await?
+                    .map_err(|_| io::ErrorKind::AddrNotAvailable)?;
+                (ip, port).into()
+            }
+        };
+        if !crate::datagram::allowed(remote) {
+            return Err(io::ErrorKind::PermissionDenied.into());
+        }
         let std::net::SocketAddr::V4(remote) = remote else {
             return Err(io::ErrorKind::Unsupported.into());
         };
@@ -614,7 +654,10 @@ impl Tunnel {
     pub async fn connect(&self, address: Address) -> io::Result<DuplexStream> {
         let (ready, rx) = oneshot::channel();
         self.tx
-            .send(Request { address, ready })
+            .send(Request {
+                address,
+                ready: Completion::Tcp(ready),
+            })
             .await
             .map_err(|_| io::ErrorKind::NotConnected)?;
         let pipe = rx.await.map_err(|_| io::ErrorKind::ConnectionRefused)?;

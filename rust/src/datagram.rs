@@ -30,7 +30,7 @@ use tokio::{
     task::{AbortHandle, JoinSet},
     time::{Instant, timeout},
 };
-type Pair = (SocketAddr, SocketAddr);
+type Pair = (SocketAddr, Address);
 type Reply = (Pair, u64, Vec<u8>);
 const LIMIT: usize = 128;
 const IDLE: Duration = Duration::from_secs(60);
@@ -48,7 +48,7 @@ pub(crate) struct Output {
 impl Output {
     pub async fn send(&self, data: Vec<u8>) -> io::Result<()> {
         self.replies
-            .send((self.pair, self.id, data))
+            .send((self.pair.clone(), self.id, data))
             .await
             .map_err(|_| io::ErrorKind::BrokenPipe.into())
     }
@@ -91,8 +91,11 @@ impl Channel {
     }
 }
 impl Relay {
-    pub(crate) async fn serve(&self, remote: SocketAddr, mut channel: Channel) -> io::Result<()> {
-        let dest = Address::SocketAddress(remote);
+    pub(crate) async fn serve(&self, remote: SocketAddr, channel: Channel) -> io::Result<()> {
+        self.serve_address(Address::SocketAddress(remote), channel)
+            .await
+    }
+    async fn serve_address(&self, dest: Address, mut channel: Channel) -> io::Result<()> {
         match &*self.cfg {
             Backend::Shadowsocks(server) => {
                 let socket = self.egress.udp(0).await?;
@@ -125,8 +128,8 @@ impl Relay {
                 tokio::select! {r=channel.framed(client)=>r,r=session.packets(&mut pipe)=>r}
             }
             #[cfg(windows)]
-            Backend::Advanced(s) => s.packets(remote, &self.egress, channel).await,
-            Backend::Running(wg) => wg.datagrams(remote, channel).await,
+            Backend::Advanced(s) => s.packets(&dest, &self.egress, channel).await,
+            Backend::Running(wg) => wg.datagrams(dest, channel).await,
             Backend::WireGuard(_) => Err(io::ErrorKind::NotConnected.into()),
         }
     }
@@ -143,7 +146,7 @@ impl Drop for Flow {
         self.task.abort()
     }
 }
-fn allowed(remote: SocketAddr) -> bool {
+pub(crate) fn allowed(remote: SocketAddr) -> bool {
     matches!(remote,std::net::SocketAddr::V4(v) if v.port()!=0 && !v.ip().is_loopback() && !v.ip().is_unspecified() && !v.ip().is_broadcast() && !v.ip().is_multicast() && !v.ip().is_link_local())
 }
 pub(crate) async fn run(
@@ -156,8 +159,13 @@ pub(crate) async fn run(
 ) -> io::Result<()> {
     let (reader, writer) = socket.split();
     forward(
-        reader,
-        writer,
+        reader.map(|(data, local, remote)| (data, local, Address::SocketAddress(remote))),
+        Box::pin(writer.with(|(data, from, to): Packet| async move {
+            let Address::SocketAddress(ip) = from else {
+                return Err(io::Error::from(io::ErrorKind::InvalidInput));
+            };
+            Ok((data, ip, to))
+        })),
         Path {
             dns_proxy: Some(proxy),
             apps: Some(apps),
@@ -169,7 +177,7 @@ pub(crate) async fn run(
     )
     .await
 }
-type Packet = (Vec<u8>, SocketAddr, SocketAddr);
+type Packet = (Vec<u8>, Address, SocketAddr);
 struct Path {
     dns_proxy: Option<SocketAddr>,
     apps: Option<Arc<Apps>>,
@@ -179,16 +187,52 @@ struct Path {
     mtu: u16,
 }
 
-fn decode(frame: &[u8]) -> Option<(SocketAddr, Vec<u8>)> {
-    if frame.len() < 10 || frame[..4] != [0, 0, 0, 1] {
+fn decode(frame: &[u8]) -> Option<(Address, Vec<u8>)> {
+    if frame.get(..3)? != [0, 0, 0] {
         return None;
     }
-    let ip = Ipv4Addr::new(frame[4], frame[5], frame[6], frame[7]);
-    let remote = SocketAddr::from((ip, u16::from_be_bytes([frame[8], frame[9]])));
-    allowed(remote).then(|| (remote, frame[10..].to_vec()))
+    let (remote, start) = match frame.get(3)? {
+        1 => {
+            let ip = Ipv4Addr::from(<[u8; 4]>::try_from(frame.get(4..8)?).ok()?);
+            (
+                Address::SocketAddress(
+                    (ip, u16::from_be_bytes(frame.get(8..10)?.try_into().ok()?)).into(),
+                ),
+                10,
+            )
+        }
+        3 => {
+            let end = 5 + usize::from(*frame.get(4)?);
+            let host = std::str::from_utf8(frame.get(5..end)?).ok()?;
+            if !host.is_ascii() || host.trim() != host {
+                return None;
+            }
+            let port = u16::from_be_bytes(frame.get(end..end + 2)?.try_into().ok()?);
+            if port == 0 {
+                return None;
+            }
+            let name = crate::profile_edit::valid_host(host).ok()?;
+            let dest = if let Ok(ip) = name.parse::<std::net::IpAddr>() {
+                Address::SocketAddress((ip, port).into())
+            } else {
+                if name == "localhost" || name.ends_with(".localhost") {
+                    return None;
+                }
+                Address::DomainNameAddress(name, port)
+            };
+            (dest, end + 2)
+        }
+        _ => return None,
+    };
+    if let Address::SocketAddress(ip) = &remote
+        && !allowed(*ip)
+    {
+        return None;
+    }
+    Some((remote, frame[start..].to_vec()))
 }
 
-/// RFC 1928 UDP for numeric IPv4 destinations. Control lifetime, source endpoint
+/// RFC 1928 UDP for IPv4 and hostnames. Control lifetime, source endpoint
 /// and Windows owner are pinned. A SOCKS request never invokes the TUN DNS shim.
 pub(crate) async fn associate(
     mut control: tokio::net::TcpStream,
@@ -240,13 +284,20 @@ pub(crate) async fn associate(
     );
     let writer =
         futures_util::sink::unfold(socket, |s, (data, from, _client): Packet| async move {
-            let SocketAddr::V4(a) = from else {
-                return Err(io::ErrorKind::Unsupported.into());
-            };
-            let mut frame = Vec::with_capacity(data.len() + 10);
-            frame.extend_from_slice(&[0, 0, 0, 1]);
-            frame.extend_from_slice(&a.ip().octets());
-            frame.extend_from_slice(&a.port().to_be_bytes());
+            let mut frame = vec![0, 0, 0];
+            match from {
+                Address::SocketAddress(SocketAddr::V4(a)) => {
+                    frame.push(1);
+                    frame.extend_from_slice(&a.ip().octets());
+                    frame.extend_from_slice(&a.port().to_be_bytes());
+                }
+                Address::DomainNameAddress(name, port) => {
+                    frame.extend_from_slice(&[3, name.len() as u8]);
+                    frame.extend_from_slice(name.as_bytes());
+                    frame.extend_from_slice(&port.to_be_bytes());
+                }
+                _ => return Err(io::ErrorKind::Unsupported.into()),
+            }
             frame.extend_from_slice(&data);
             s.send(&frame).await?;
             Ok::<_, io::Error>(s)
@@ -266,26 +317,21 @@ pub(crate) async fn associate(
 }
 // Only translate DNS to TCP if it would keep exactly the same proxy route.
 // Windows may own DNS on behalf of an application. Never guess a missing owner.
-fn destination(
-    remote: SocketAddr,
-    router: Option<&Router>,
-    owner: AppDecision,
-) -> (AppDecision, bool) {
-    let dst = Address::SocketAddress(remote);
-    let path = router.map_or(PathChoice::Proxy, |r| r.decide_udp(&dst));
+fn destination(dst: &Address, router: Option<&Router>, owner: AppDecision) -> (AppDecision, bool) {
+    let path = router.map_or(PathChoice::Proxy, |r| r.decide_udp(dst));
     let action = match (path, owner) {
         (PathChoice::Block, _) | (_, AppDecision::Block) => AppDecision::Block,
         (_, d @ AppDecision::Direct(_)) => d,
         (PathChoice::Direct, AppDecision::Routed) => AppDecision::Direct(None),
         (PathChoice::Proxy, AppDecision::Routed) => AppDecision::Routed,
     };
-    let translate = remote.port() == 53
+    let translate = dst.port() == 53
         && action == AppDecision::Routed
-        && router.is_none_or(|r| r.decide(&dst) == PathChoice::Proxy);
+        && router.is_none_or(|r| r.decide(dst) == PathChoice::Proxy);
     (action, translate)
 }
 async fn forward(
-    mut reader: impl futures_util::Stream<Item = Packet> + Unpin,
+    mut reader: impl futures_util::Stream<Item = (Vec<u8>, SocketAddr, Address)> + Unpin,
     mut writer: impl futures_util::Sink<Packet, Error = io::Error> + Unpin,
     path: Path,
 ) -> io::Result<()> {
@@ -322,15 +368,15 @@ async fn forward(
             }
             message=reader.next()=>{
                 let Some((data,local,remote))=message else{break};
-                if !allowed(remote)||data.len()>max{continue}
-                let pair=(local,remote);
+                if matches!(&remote,Address::SocketAddress(a) if !allowed(*a))||data.len()>max{continue}
+                let pair=(local,remote.clone());
                 let owner=fixed.clone().unwrap_or_else(||apps.as_ref().map_or(AppDecision::Block,|a|a.classify_udp(local)));
-                let (action,translate)=destination(remote,router.as_deref(),owner);
+                let (action,translate)=destination(&remote,router.as_deref(),owner);
                 if action==AppDecision::Block {flows.remove(&pair);continue}
                 if flows.get(&pair).is_some_and(|f| f.input.is_closed() || f.action!=action || f.last.elapsed()>=IDLE){flows.remove(&pair);}
-                if translate && let Some(proxy)=dns_proxy {
+                if translate && let Some(proxy)=dns_proxy && let Address::SocketAddress(ip)=remote {
                     if queries.len()<64{queries.spawn(async move{
-                        let answer=timeout(Duration::from_secs(5),dns(proxy,remote,&data)).await.ok()?.ok()?;
+                        let answer=timeout(Duration::from_secs(5),dns(proxy,ip,&data)).await.ok()?.ok()?;
                         Some((answer,remote,local))
                     });}
                     continue
@@ -339,14 +385,17 @@ async fn forward(
                     if flows.len()>=limit||sessions.len()>=limit{continue}
                     let (input,rx)=mpsc::channel(24);
                     next=next.wrapping_add(1);
-                    let channel=Channel{input:rx,output:Output{pair,id:next,replies:replies.clone()}};
+                    let channel=Channel{input:rx,output:Output{pair:pair.clone(),id:next,replies:replies.clone()}};
                     let route=action.clone();
                     let driver=apps.as_ref().map(|a|a.driver.clone());
                     let via=relay.clone();
                     let task=sessions.spawn(async move{
                         match route{
-                            AppDecision::Routed=>via.ok_or(io::ErrorKind::Unsupported)?.serve(remote,channel).await,
+                            AppDecision::Routed=>via.ok_or(io::ErrorKind::Unsupported)?.serve_address(remote,channel).await,
                             AppDecision::Direct(alias)=>{
+                                // A domain-only datagram has no adapter-specific resolver.
+                                // Do not leak it through the system resolver or another route.
+                                let Address::SocketAddress(remote)=remote else{return Err(io::ErrorKind::Unsupported.into())};
                                 let s=if let Some(driver)=driver{driver.direct_udp(remote,alias.as_deref()).await?}
                                 else if alias.is_none(){
                                     let s=UdpSocket::bind((Ipv4Addr::UNSPECIFIED,0)).await?;
@@ -357,7 +406,7 @@ async fn forward(
                             AppDecision::Block=>Err(io::ErrorKind::PermissionDenied.into())
                         }
                     });
-                    flows.insert(pair,Flow{id:next,action,input,task,last:Instant::now()});
+                    flows.insert(pair.clone(),Flow{id:next,action,input,task,last:Instant::now()});
                 }
                 if let Some(flow)=flows.get_mut(&pair){
                     let len=data.len();
@@ -384,7 +433,7 @@ impl crate::transport::Listener {
         let channel = Channel {
             input: rx,
             output: Output {
-                pair: (self.address, remote),
+                pair: (self.address, Address::SocketAddress(remote)),
                 id: 0,
                 replies,
             },
@@ -410,7 +459,7 @@ mod tests {
     #[test]
     fn dns_honors_blocks_pins_and_network_specific_routes() {
         use AppDecision::{Block, Direct, Routed};
-        let remote = "192.0.2.2:53".parse().unwrap();
+        let remote = &Address::SocketAddress("192.0.2.2:53".parse().unwrap());
         let pinned = Direct(Some("ethernet".into()));
         let r = |network: &str, action: &str| {
             let mut rule = serde_json::json!({"action":action,"network":network,"port":53});
@@ -537,6 +586,17 @@ mod tests {
                 pkt[10] += 1;
                 assert_eq!(&buf[..n], &pkt);
             }
+            let mut domain = vec![0, 0, 0, 3, 12];
+            domain.extend_from_slice(b"test.invalid");
+            domain.extend_from_slice(&[1, 187, 42]);
+            udp.send_to(&domain, dest).await.unwrap();
+            let (n, from, to, _) = peer.recv_from(&mut buf).await.unwrap();
+            assert_eq!(to, Address::DomainNameAddress("test.invalid".into(), 443));
+            assert_eq!(&buf[..n], &[42]);
+            peer.send_to(from, &to, &[43]).await.unwrap();
+            let (n, _) = udp.recv_from(&mut buf).await.unwrap();
+            *domain.last_mut().unwrap() = 43;
+            assert_eq!(&buf[..n], domain.as_slice());
             drop(ctl);
             for _ in 0..50 {
                 if UdpSocket::bind(dest).await.is_ok() {
@@ -552,6 +612,29 @@ mod tests {
     }
     #[test]
     fn refuse_unsafe_destinations() {
+        for name in [
+            "localhost",
+            "bad.localhost",
+            "127.0.0.1",
+            "127.1",
+            "0",
+            "0x7f000001",
+            "x/y",
+            "",
+            "a..b",
+            "::1",
+            "name@host",
+        ] {
+            let mut bytes = vec![0, 0, 0, 3, name.len() as u8];
+            bytes.extend_from_slice(name.as_bytes());
+            bytes.extend_from_slice(&[0, 53, 1]);
+            assert!(decode(&bytes).is_none());
+        }
+        let d = b"\0\0\0\x03\x0ctest.invalid\x01\xbb";
+        for n in 0..d.len() {
+            assert!(decode(&d[..n]).is_none())
+        }
+        assert!(decode(d).is_some());
         for value in [
             "127.0.0.1:80",
             "224.0.0.1:5353",

@@ -148,7 +148,7 @@ impl Advanced {
     }
     pub(crate) async fn packets(
         &self,
-        remote: std::net::SocketAddr,
+        remote: &Address,
         egress: &Egress,
         mut channel: crate::datagram::Channel,
     ) -> io::Result<()> {
@@ -157,7 +157,11 @@ impl Advanced {
         use xray_proxy::vless::{
             encode_xudp_keep_packet, encode_xudp_new_packet, read_xudp_packet,
         };
-        let target = Target::new(TargetAddr::Ip(remote.ip()), remote.port(), Network::Udp);
+        let addr = match remote {
+            Address::SocketAddress(a) => TargetAddr::Ip(a.ip()),
+            Address::DomainNameAddress(name, _) => TargetAddr::Domain(name.clone()),
+        };
+        let target = Target::new(addr, remote.port(), Network::Udp);
         let protect = egress
             .binding
             .clone()

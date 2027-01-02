@@ -1,5 +1,8 @@
 //! Only explicit file imports go into our own per-user store. Never update v3.
+pub mod checkpoint;
+pub mod edit;
 pub mod feeds;
+pub mod route;
 use crate::{
     import,
     store::{Profile, Result, Route, Snapshot},
@@ -350,6 +353,7 @@ pub fn load() -> Result<Snapshot> {
     if let Some(db) = db {
         add_local(&mut s, &db)?;
         restore_split(&db, &mut s)?;
+        route::restore(&db, &mut s)?;
         feeds::overlay(&db, &mut s)?;
     }
     Ok(s)

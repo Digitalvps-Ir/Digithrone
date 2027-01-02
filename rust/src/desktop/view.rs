@@ -544,6 +544,7 @@ impl Canvas {
                 },
             );
             button(150, 86, "افزودن");
+            button(246, 76, "ویرایش");
             let group = a
                 .group
                 .and_then(|k| a.db.groups.get(&k).map(String::as_str))
@@ -622,8 +623,14 @@ impl Canvas {
                 button(436, 88, "بازگشت");
                 button(
                     533,
-                    175,
-                    if selected.is_some_and(|id| a.db.hourly.contains(id)) {
+                    l.schedule_width(),
+                    if l.schedule_width() < 138 {
+                        if selected.is_some_and(|id| a.db.hourly.contains(id)) {
+                            "ساعتی ✓"
+                        } else {
+                            "ساعتی"
+                        }
+                    } else if selected.is_some_and(|id| a.db.hourly.contains(id)) {
                         "هر ساعت  ·  روشن"
                     } else {
                         "هر ساعت  ·  خاموش"
@@ -652,68 +659,58 @@ impl Canvas {
                 c.muted,
                 0,
             );
-        } else {
-            if a.page == 1 {
-                button(228, 162, "تفکیک برنامه‌ها   F3");
+        } else if a.page == 2 {
+            for (i, title) in ["ظاهر", "اتصال", "پشتیبان", "جزئیات"].iter().enumerate()
+            {
+                let x = 34 + (3 - i as i32) * 106;
+                if i == a.section {
+                    self.round(x, top + 10, 100, 32, 7, c.bg, c.accent);
+                    self.text(x, top + 12, 100, title, c.accent, 4);
+                } else {
+                    button(x, 100, title);
+                }
             }
+            let hint = if let Some(buf) = &a.buffer {
+                format!("پورت  {buf}│     ذخیره با Enter     لغو با Esc")
+            } else {
+                match a.section {
+                    0 => "نمای برنامه و حرکت کرهٔ زمین".into(),
+                    1 => "تنظیمات اتصال و تفکیک ترافیک برنامه‌ها".into(),
+                    2 => "فقط داده‌های محلی Rust در همین حساب ویندوز ذخیره می‌شوند".into(),
+                    _ => format!(
+                        "{} تنظیم واردشده   ·   فقط خواندنی   ·   مقادیر حساس پنهان هستند",
+                        typography::count(a.db.settings.len())
+                    ),
+                }
+            };
+            self.text(42, top + 48, w - 90, &hint, c.muted, 0);
+        } else {
+            button(228, 162, "تفکیک برنامه‌ها   F3");
             button(
                 34,
                 182,
-                if a.page == 2 && a.advanced {
-                    "بازگشت به تنظیمات"
-                } else if a.page == 2 {
-                    "تغییر پورت محلی"
-                } else if a.active.is_some() {
-                    "توقف اتصال"
-                } else if a.page == 1 {
-                    "انتخاب مسیر"
+                if a.in_use() {
+                    "مسیر قفل است"
                 } else {
-                    "تغییر پورت محلی"
+                    "انتخاب مسیر"
                 },
             );
-            let message = if a.page == 1 {
-                format!(
-                    "تفکیک  ·  {}  ·  {} قانون",
-                    match a.db.settings.get("split_tunnel_mode").map(String::as_str) {
-                        Some("include") => "فقط فهرست",
-                        Some("exclude") => "به‌جز فهرست",
-                        _ => "خاموش",
-                    },
-                    typography::count(
-                        paths(&a.db)
-                            .ok()
-                            .and_then(|p| p["rules"].as_array().map(Vec::len))
-                            .unwrap_or(0)
-                    )
-                )
-            } else if let Some(buf) = &a.buffer {
-                format!("پورت  {buf}│    ذخیره با Enter  ·  لغو با Esc")
-            } else {
-                if a.advanced {
-                    format!(
-                        "{} تنظیم  ·  فقط خواندنی",
-                        typography::count(a.db.settings.len())
-                    )
-                } else {
-                    "تنظیمات نسخهٔ Rust".to_string()
-                }
-            };
-            let x = if a.page == 1 { 400 } else { 238 };
-            self.text(x, top + 12, w - x - 192, &message, c.muted, 0);
-            self.text(
-                42,
-                top + 48,
-                w - 90,
-                if a.page == 1 {
-                    "مسیرهای ذخیره‌شده"
-                } else if a.advanced {
-                    "مقادیر حساس پنهان هستند"
-                } else {
-                    "برای تغییر هر گزینه، ردیف آن را انتخاب کنید"
+            let message = format!(
+                "تفکیک  ·  {}  ·  {} قانون",
+                match a.db.settings.get("split_tunnel_mode").map(String::as_str) {
+                    Some("include") => "فقط فهرست",
+                    Some("exclude") => "به‌جز فهرست",
+                    _ => "خاموش",
                 },
-                c.muted,
-                0,
-            )
+                typography::count(
+                    paths(&a.db)
+                        .ok()
+                        .and_then(|p| p["rules"].as_array().map(Vec::len))
+                        .unwrap_or(0)
+                )
+            );
+            self.text(400, top + 12, w - 592, &message, c.muted, 0);
+            self.text(42, top + 48, w - 90, "مسیرهای ذخیره‌شده", c.muted, 0)
         }
         if a.count() == 0 {
             self.text(
@@ -924,8 +921,17 @@ impl Canvas {
                     self.text(46, ty, 204, action, c.accent, 7);
                     self.text(270, ty, w - 318, exe, c.fg, 0);
                 }
-            } else if !a.advanced {
-                let (icon, title, value) = match i {
+            } else if a.section == 2 {
+                let (title, action) = match i {
+                    0 => ("ایجاد پشتیبان رمزگذاری‌شده", "ذخیره"),
+                    1 => ("بازیابی آخرین پشتیبان", "بازیابی"),
+                    _ => ("بازگشت به وضعیت پیش از بازیابی", "بازگردانی"),
+                };
+                self.text(218, ty, w - 278, title, c.fg, 1);
+                self.text(48, ty, 142, action, c.accent, 7);
+            } else if a.section < 2 {
+                let key = if a.section == 0 { i + 1 } else { [0, 4, 5][i] };
+                let (icon, title, value) = match key {
                     0 => (
                         5,
                         "پورت محلی HTTP و SOCKS5",
@@ -969,16 +975,14 @@ impl Canvas {
                     ),
                     _ => (
                         10,
-                        "مشاهدهٔ تنظیمات واردشده",
-                        format!("{} مورد", typography::count(a.db.settings.len())),
+                        "تفکیک برنامه‌ها",
+                        format!("{} قانون", typography::count(a.app_rules.len())),
                     ),
                 };
                 self.icon(icon, w - 70, ty + 4, 20, bg, c.muted);
                 self.text(263, ty, w - 347, title, c.fg, 1);
                 self.text(48, ty, 198, &value, c.accent, 7);
-            } else if i == 0 {
-                self.text(48, ty, w - 96, "بازگشت به تنظیمات", c.accent, 1)
-            } else if let Some((k, v)) = a.db.settings.iter().nth(i - 1) {
+            } else if let Some((k, v)) = a.db.settings.iter().nth(i) {
                 let public = matches!(
                     k.as_str(),
                     "vpn_mtu"
@@ -1024,6 +1028,7 @@ impl Canvas {
             Hit::CheckUdp => "آزمون UDP پروفایل انتخابی   F4",
             Hit::Theme => "تغییر پوسته",
             Hit::Uplink => "انتخاب رابط خروجی سرور پیش از اتصال  ·  U",
+            Hit::Edit => "ویرایش پروفایل انتخاب‌شده   F7",
             Hit::Refresh => "بازخوانی",
             Hit::Archive => "انتقال نسخهٔ رمزگذاری‌شدهٔ داده‌های فعلی به کتابخانهٔ Rust",
             Hit::Page(i) => [

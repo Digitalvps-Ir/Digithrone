@@ -253,6 +253,13 @@ async fn tun_tcp_packet_roundtrip() {
 }
 #[tokio::test]
 async fn wireguard_datagram_inside_udp() {
+    wireguard_udp_case(false).await
+}
+#[tokio::test]
+async fn wireguard_socks_domain_resolves_inside_tunnel() {
+    wireguard_udp_case(true).await
+}
+async fn wireguard_udp_case(domain: bool) {
     use crate::{
         transport::Backend,
         tunnel::{Options, Stack, udp_socket},
@@ -268,13 +275,17 @@ async fn wireguard_datagram_inside_udp() {
             port: socket.local_addr().unwrap().port(),
             local_port: 0,
             peer: a,
-            dns: vec![],
+            dns: vec!["10.2.0.2".parse().unwrap()],
         };
         let server = tokio::spawn(async move {
             let mut stack = Stack::new("10.2.0.2".parse().unwrap(), 1420, &[]).unwrap();
             let mut udp = udp_socket();
             udp.bind(8080).unwrap();
             let handle = stack.sockets.add(udp);
+            let mut resolver = udp_socket();
+            resolver.bind(53).unwrap();
+            let resolver = stack.sockets.add(resolver);
+            let mut queried = false;
             let mut buf = vec![0u8; 2048];
             loop {
                 let (n, from) = socket.recv_from(&mut buf).await.unwrap();
@@ -284,12 +295,28 @@ async fn wireguard_datagram_inside_udp() {
                 }
                 stack.dev.rx.extend(packets.inbound);
                 stack.poll();
+                let dns = stack
+                    .sockets
+                    .get_mut::<smoltcp::socket::udp::Socket>(resolver);
+                if dns.can_recv() {
+                    let (data, from) = dns.recv().unwrap();
+                    assert!(domain);
+                    assert!(data.ends_with(b"\x04test\x07invalid\0\0\x01\0\x01"));
+                    let mut answer = data.to_vec();
+                    answer[2..4].copy_from_slice(&[0x81, 0x80]);
+                    answer[6..8].copy_from_slice(&[0, 1]);
+                    answer
+                        .extend_from_slice(&[0xc0, 12, 0, 1, 0, 1, 0, 0, 0, 60, 0, 4, 10, 2, 0, 2]);
+                    dns.send_slice(&answer, from.endpoint).unwrap();
+                    queried = true;
+                }
                 let udp = stack
                     .sockets
                     .get_mut::<smoltcp::socket::udp::Socket>(handle);
                 let done = udp.can_recv();
                 if done {
                     let (data, from) = udp.recv().unwrap();
+                    assert_eq!(queried, domain);
                     assert_eq!(data, b"ping");
                     udp.send_slice(b"pong", from.endpoint).unwrap();
                 }
@@ -307,11 +334,32 @@ async fn wireguard_datagram_inside_udp() {
         let proxy = Listener::bind(Backend::WireGuard(Box::new(opts)))
             .await
             .unwrap();
-        let data = proxy
-            .check_udp("10.2.0.2:8080".parse().unwrap(), b"ping".to_vec())
+        if domain {
+            let mut ctl = TcpStream::connect(proxy.address).await.unwrap();
+            let udp = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+            let [a, b] = udp.local_addr().unwrap().port().to_be_bytes();
+            ctl.write_all(&[5, 1, 0, 5, 3, 0, 1, 0, 0, 0, 0, a, b])
+                .await
+                .unwrap();
+            let mut reply = [0; 12];
+            ctl.read_exact(&mut reply).await.unwrap();
+            let port = u16::from_be_bytes([reply[10], reply[11]]);
+            udp.send_to(
+                b"\0\0\0\x03\x0ctest.invalid\x1f\x90ping",
+                ("127.0.0.1", port),
+            )
             .await
             .unwrap();
-        assert_eq!(&data, b"pong");
+            let mut bytes = [0; 64];
+            let n = udp.recv(&mut bytes).await.unwrap();
+            assert_eq!(&bytes[..n], b"\0\0\0\x03\x0ctest.invalid\x1f\x90pong");
+        } else {
+            let data = proxy
+                .check_udp("10.2.0.2:8080".parse().unwrap(), b"ping".to_vec())
+                .await
+                .unwrap();
+            assert_eq!(&data, b"pong");
+        }
         server.await.unwrap();
         proxy.shutdown().await
     })

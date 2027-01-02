@@ -11,6 +11,7 @@ pub mod layout;
 #[cfg(windows)]
 pub mod library;
 pub mod policy;
+pub mod profile_edit;
 #[cfg(any(test, windows))]
 pub mod proxy;
 pub mod pulse;

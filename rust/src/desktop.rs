@@ -26,6 +26,7 @@ use windows_sys::{
 };
 
 mod apps;
+mod editor;
 mod feeds;
 mod instance;
 mod tray;
@@ -96,7 +97,8 @@ struct App {
     compact: bool,
     probes: u8,
     system_motion: bool,
-    advanced: bool,
+    section: usize,
+    modal: bool,
     profile_cursor: (usize, usize),
     motion: bool,
     globe: Globe,
@@ -150,7 +152,8 @@ impl App {
             enter_link: false,
             feed_work: None,
             system_motion: enabled != 0,
-            advanced: false,
+            section: 0,
+            modal: false,
             profile_cursor: (0, 0),
             compact: saved.is_some_and(|x| x.compact),
             probes: saved.map_or(10, |x| x.probes),
@@ -191,6 +194,9 @@ impl App {
             status: "آمار کیفیت بر اساس ICMP مسیر ویندوز است".into(),
         };
         this.rebuild();
+        if this.db.settings.contains_key("rust_route_review") {
+            this.status = "مسیر ذخیره‌شده تغییر کرده است. یک مسیر را دوباره انتخاب کنید".into();
+        }
         Ok(this)
     }
     fn rebuild(&mut self) {
@@ -216,6 +222,12 @@ impl App {
         self.filter()
     }
     fn filter(&mut self) {
+        let old_index = if self.page == 0 {
+            self.index
+        } else {
+            self.profile_cursor.0
+        };
+        let selected = self.rows.get(old_index).copied();
         let q = typography::search_key(&self.query);
         self.rows = self
             .db
@@ -241,8 +253,11 @@ impl App {
             };
             self.rows.sort_by(|a, b| metric(a).total_cmp(&metric(b)))
         }
-        self.index = 0;
-        self.offset = 0;
+        self.index = selected
+            .and_then(|id| self.rows.iter().position(|&n| n == id))
+            .unwrap_or(0);
+        self.offset = self.index.saturating_sub(2);
+        self.profile_cursor = (self.index, self.offset);
     }
     fn count(&self) -> usize {
         match self.page {
@@ -250,8 +265,10 @@ impl App {
             1 => self.db.routes.len(),
             3 => self.app_rules.len(),
             4 => self.db.feed_urls.len(),
-            _ if self.advanced => self.db.settings.len() + 1,
-            _ => 6,
+            _ => match self.section {
+                0..=2 => 3,
+                _ => self.db.settings.len(),
+            },
         }
     }
     fn select(&mut self, index: usize, visible: usize) {
@@ -267,7 +284,8 @@ impl App {
             self.profile_cursor = (self.index, self.offset)
         }
         self.searching = false;
-        self.advanced = false;
+        self.section = 0;
+        self.buffer = None;
         self.page = i;
         (self.index, self.offset) = match i {
             0 => self.profile_cursor,
@@ -366,12 +384,6 @@ impl App {
             }
             return;
         }
-        if index == 5 {
-            self.advanced = !self.advanced;
-            self.index = 0;
-            self.offset = 0;
-            return;
-        }
         let mut p = digithrone::library::Appearance {
             light: self.light,
             motion: self.motion,
@@ -412,18 +424,20 @@ impl App {
         }
     }
     fn toggle(&mut self) {
-        if self.udp.is_some() || self.feed_work.is_some() {
+        if self.udp.is_some() || self.feed_work.is_some() || (self.page == 1 && self.busy()) {
             return;
         }
         if self.page == 3 || self.page == 4 {
             return;
         }
         if self.page == 2 {
-            if self.advanced {
-                self.preference(5)
-            } else {
-                self.preference(self.index)
-            }
+            return;
+        }
+        if Layout::route_locked(
+            self.page,
+            self.active.is_some() || self.lease.is_some() || self.capture.is_some(),
+        ) {
+            self.status = "برای تغییر مسیر ابتدا اتصال را از صفحهٔ پروفایل‌ها متوقف کنید".into();
             return;
         }
         if self.lease.is_some() {
@@ -445,8 +459,11 @@ impl App {
             if let Some((&id, _)) = self.db.routes.iter().nth(self.index) {
                 let key = "current_route_id".to_string();
                 let previous = self.db.settings.insert(key.clone(), id.to_string());
-                match digithrone::windows::router(&self.db) {
-                    Ok(_) => self.status = "این مسیر تا بازخوانی یا خروج فعال است".into(),
+                match digithrone::library::route::save(&self.db, id) {
+                    Ok(()) => {
+                        self.db.settings.remove("rust_route_review");
+                        self.status = "مسیر انتخاب‌شده در کتابخانهٔ محلی ذخیره شد".into()
+                    }
                     Err(e) => {
                         self.db.settings.remove(&key);
                         if let Some(old) = previous {
@@ -481,6 +498,10 @@ impl App {
         else {
             return;
         };
+        if self.db.settings.contains_key("rust_route_review") {
+            self.status = "مسیر ذخیره‌شده تغییر کرده است. یک مسیر را دوباره انتخاب کنید".into();
+            return;
+        }
         if self.want_tun {
             match self
                 .rt
@@ -525,6 +546,9 @@ impl App {
         Option<digithrone::tun::Apps>,
     )> {
         let mut c = transport::for_snapshot(&self.db, p.id)?;
+        if self.db.settings.contains_key("rust_route_review") {
+            return Err("مسیر ذخیره‌شده تغییر کرده است. یک مسیر را دوباره انتخاب کنید");
+        }
         let router = digithrone::windows::router(&self.db)?;
         let (mut link, apps) = digithrone::uplink::WindowsUnderlay::prepare(
             &self.db,
@@ -594,6 +618,76 @@ impl App {
             };
             let _ = tx.send((text, Some(count)));
         });
+    }
+    fn in_use(&self) -> bool {
+        self.active.is_some() || self.lease.is_some() || self.capture.is_some() || self.busy()
+    }
+    fn section(&mut self, n: usize) {
+        self.section = n.min(3);
+        self.index = 0;
+        self.offset = 0;
+        self.buffer = None;
+    }
+    fn setting(&mut self, hwnd: HWND) {
+        use digithrone::library::checkpoint::{self, Action};
+        match self.section {
+            0 => self.preference(self.index + 1),
+            1 => match self.index {
+                0 => self.preference(0),
+                1 => self.preference(4),
+                _ => self.tab(3),
+            },
+            2 => {
+                if self.in_use() {
+                    self.status = "ابتدا اتصال و آزمون‌ها را متوقف کنید".into();
+                    return;
+                }
+                let (action, prompt, ok) = match self.index {
+                    0 => (
+                        Action::Create,
+                        "پشتیبان قبلی با داده‌های فعلی کتابخانهٔ Rust جایگزین شود؟ این نسخه فقط با همین حساب ویندوز قابل بازیابی است",
+                        "پشتیبان رمزگذاری و صحت آن بررسی شد",
+                    ),
+                    1 => (
+                        Action::Restore,
+                        "کتابخانهٔ محلی بازیابی شود؟ وضعیت فعلی پیش از جایگزینی ذخیره و به‌روزرسانی خودکار اشتراک‌ها خاموش می‌شود",
+                        "بازیابی انجام شد. به‌روزرسانی ساعتی اشتراک‌ها خاموش است",
+                    ),
+                    _ => (
+                        Action::Undo,
+                        "تغییرات پس از بازیابی کنار گذاشته شود؟ به‌روزرسانی خودکار اشتراک‌ها خاموش می‌ماند",
+                        "کتابخانه به وضعیت پیش از بازیابی برگشت",
+                    ),
+                };
+                if unsafe {
+                    MessageBoxW(
+                        hwnd,
+                        wide(prompt).as_ptr(),
+                        w!("DigiThrone"),
+                        MB_RTLREADING | MB_RIGHT | MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2,
+                    )
+                } != IDYES
+                {
+                    return;
+                }
+                self.status = match checkpoint::run(action) {
+                    Err(e) => e,
+                    Ok(()) if matches!(action, Action::Create) => ok,
+                    Ok(()) => match self.reload() {
+                        Ok(()) => {
+                            self.tab(2);
+                            self.section(2);
+                            ok
+                        }
+                        Err(_) => {
+                            "داده‌ها ذخیره شدند اما بازخوانی ممکن نشد. برنامه را دوباره باز کنید"
+                        }
+                    },
+                }
+                .into()
+            }
+            _ => self.status = "این بخش فقط برای مشاهدهٔ تنظیمات واردشده است".into(),
+        }
     }
     fn busy(&self) -> bool {
         self.rx.is_some() || self.udp.is_some() || self.feed_work.is_some()
@@ -685,11 +779,27 @@ impl App {
         }
         let pins = digithrone::library::pins()?;
         let db = installed()?;
+        let saved = digithrone::library::appearance()?;
+        self.port = digithrone::library::port()?;
+        self.light = saved.map_or_else(
+            || db.settings.get("ui_theme").is_some_and(|v| v == "light"),
+            |x| x.light,
+        );
+        self.motion = self.system_motion
+            && saved.map_or_else(
+                || {
+                    db.settings
+                        .get("ui_animations")
+                        .is_none_or(|v| v != "false")
+                },
+                |x| x.motion,
+            );
+        self.compact = saved.is_some_and(|x| x.compact);
+        self.probes = saved.map_or(10, |x| x.probes);
         self.pins = pins;
         self.db = db;
-        self.profile_cursor = (0, 0);
-        self.rebuild();
         self.scores.clear();
+        self.rebuild();
         self.udp_results.clear();
         self.tab(0);
         Ok(())
@@ -1028,6 +1138,19 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
             return 0;
         }
         if a.page == 0
+            && ((msg == WM_LBUTTONUP && hit == Hit::Edit)
+                || (msg == WM_KEYDOWN && wp == 118 && lp & (1 << 30) == 0))
+        {
+            drop(a);
+            if let Err(e) = editor::show(hwnd, ptr, visible)
+                && let Ok(mut a) = (*ptr).try_borrow_mut()
+            {
+                a.status = e.into();
+            }
+            InvalidateRect(hwnd, null(), 0);
+            return 0;
+        }
+        if a.page == 0
             && a.want_tun
             && a.active.is_none()
             && ((msg == WM_LBUTTONUP && hit == Hit::Primary)
@@ -1227,6 +1350,11 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
                     let next = (a.page + 1) % 5;
                     a.tab(next)
                 }
+                37 | 39 if a.page == 2 => {
+                    let section = (a.section + if wp == 37 { 1 } else { 3 }) % 4;
+                    a.section(section)
+                }
+                13 if a.page == 2 && lp & (1 << 30) == 0 => a.setting(hwnd),
                 13 if lp & (1 << 30) == 0 => a.toggle(),
                 84 => a.test(None),
 
@@ -1237,7 +1365,8 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
                 27 if a.page == 4 => a.tab(0),
                 115 if lp & (1 << 30) == 0 => a.udp_test(),
                 27 if a.page == 3 => a.tab(1),
-                27 if a.page == 2 && a.advanced => a.preference(5),
+                27 if a.page == 2 && a.section != 0 => a.section(0),
+                27 if a.page != 0 => a.tab(0),
                 27 => {
                     a.query.clear();
                     a.filter()
@@ -1252,25 +1381,13 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
                 Hit::Theme => a.preference(1),
                 Hit::Refresh => a.refresh(),
                 Hit::Uplink => a.uplink(),
-                Hit::Primary if a.page == 2 => {
-                    if a.advanced {
-                        a.preference(5)
-                    } else {
-                        a.preference(0)
-                    }
-                }
+                Hit::Section(n) => a.section(n),
                 Hit::Primary => a.toggle(),
                 Hit::Row(i) if a.offset + i < a.count() => {
                     let k = a.offset + i;
                     a.select(k, visible);
                     if a.page == 2 {
-                        if a.advanced {
-                            if k == 0 {
-                                a.preference(5)
-                            }
-                        } else {
-                            a.preference(k)
-                        }
+                        a.setting(hwnd)
                     }
                 }
                 Hit::Probe(i) => {

@@ -2,6 +2,12 @@
 
 This is the separate Rust preview channel. Stable remains the read-only reference. It is not replaced automatically.
 
+## Preview 2 checks
+
+Run the locked test suite on Windows and Linux. The new fixtures cover fragmented VMess WebSocket replies and control frames, strict TLS option parsing, SOCKS5 UDP domain framing over Shadowsocks and DNS inside an isolated WireGuard pair. Windows tests cover account-protected checkpoint validation and undo, stale edit detection, adapter pin retention and changed route identities. The layout matrix checks hit targets across desktop sizes. The source branch workflow packages the x64 preview separately from Stable.
+
+Manual checks should use a disposable library. Verify F7, F2, keyboard navigation, recovery confirmation, a second launch and cleanup. Live routes, network handover, hardware sleep, independent provider endpoints and accessibility tools require separate testing.
+
 ## Preview 1 verification
 
 Use the GitHub Actions run at the release commit for the exact Linux and Windows MSVC results. The pipeline checks formatting, strict Clippy and locked tests. Its Windows job builds the release executable and stages the verified rules and Wintun binaries. An ephemeral runner tests per-user setup, launch, ordinary close, a second install, relaunch and uninstall. A second install exercises a same-version reinstall. It does not demonstrate an upgrade from Stable or an operating system rollback.

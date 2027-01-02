@@ -184,11 +184,26 @@ fn parse(input: &str, default: &str) -> Result<(String, String, Value)> {
                 .ok_or(BAD)?,
         );
         let v: Value = serde_json::from_slice(&bytes).map_err(|_| BAD)?;
-        if !matches!(v["net"].as_str(), Some("tcp") | None)
-            || !matches!(v["tls"].as_str(), None | Some("" | "none"))
-            || !matches!(v["type"].as_str(), None | Some("" | "none"))
+        let option = |key: &str| {
+            v.get(key)
+                .map(|value| value.as_str().ok_or(BAD))
+                .unwrap_or(Ok(""))
+        };
+        let network = option("net")?;
+        let security = option("tls")?;
+        if !matches!(network, "" | "tcp" | "ws")
+            || !matches!(security, "" | "none" | "tls")
+            || !matches!(option("type")?, "" | "none")
             || v.get("aid").is_some_and(|x| x != 0 && x != "0")
-            || !matches!(v["scy"].as_str(), None | Some("" | "auto" | "aes-128-gcm"))
+            || !matches!(option("scy")?, "" | "auto" | "aes-128-gcm")
+            || !(option("alpn")?.is_empty() || (network == "ws" && option("alpn")? == "http/1.1"))
+            || !option("fp")?.is_empty()
+            || ["allowInsecure", "insecure", "skip-cert-verify"]
+                .iter()
+                .any(|k| {
+                    v.get(*k)
+                        .is_some_and(|x| x != false && x != "false" && x != "0" && x != 0)
+                })
         {
             return Err(BAD);
         }
@@ -197,10 +212,34 @@ fn parse(input: &str, default: &str) -> Result<(String, String, Value)> {
         } else {
             number(&v["port"].to_string())?
         };
+        let mut doc = json!({"type":"vmess","server":v["add"],"server_port":port,"uuid":v["id"]});
+        let host = option("host")?;
+        let sni = option("sni")?;
+        if security == "tls" {
+            let name = if !sni.is_empty() {
+                sni
+            } else if !host.is_empty() {
+                host
+            } else {
+                v["add"].as_str().ok_or(BAD)?
+            };
+            doc["tls"] = json!({"enabled":true,"server_name":name});
+        } else if !sni.is_empty() || !option("alpn")?.is_empty() {
+            return Err(BAD);
+        }
+        if network == "ws" {
+            let path = option("path")?;
+            doc["transport"] = json!({"type":"ws","path":if path.is_empty(){"/"}else{path}});
+            if !host.is_empty() {
+                doc["transport"]["headers"] = json!({"Host":host});
+            }
+        } else if !host.is_empty() || !option("path")?.is_empty() {
+            return Err(BAD);
+        }
         return Ok((
             v["ps"].as_str().unwrap_or(default).into(),
             "vmess".into(),
-            json!({"type":"vmess","server":v["add"],"server_port":port,"uuid":v["id"]}),
+            doc,
         ));
     }
     if input.starts_with("vless://") {

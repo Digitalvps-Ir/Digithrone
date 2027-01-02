@@ -75,6 +75,7 @@ impl App {
     }
     pub(super) fn schedule_feed(&mut self) -> bool {
         if self.busy()
+            || self.modal
             || self.active.is_some()
             || self.capture.is_some()
             || self.lease.is_some()
