@@ -32,6 +32,7 @@ pub enum Hit {
     CheckUdp,
     AddFeed,
     UpdateFeed,
+    ScheduleFeed,
     ResetFeed,
     RemoveSplit,
     RestoreSplit,
@@ -120,6 +121,7 @@ impl Layout {
                     166..=297 => UpdateFeed,
                     306..=427 => ResetFeed,
                     436..=524 => Page(0),
+                    533..=708 => ScheduleFeed,
                     _ => None,
                 };
             }
@@ -199,6 +201,7 @@ mod tests {
                             (213, Hit::UpdateFeed),
                             (324, Hit::ResetFeed),
                             (455, Hit::Page(0)),
+                            (640, Hit::ScheduleFeed),
                         ] {
                             assert_eq!(l.hit(x, l.top + 24), expected)
                         }

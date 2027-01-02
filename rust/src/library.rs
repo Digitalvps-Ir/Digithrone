@@ -61,6 +61,7 @@ fn blank() -> Snapshot {
     Snapshot {
         edited_groups: Default::default(),
         feed_urls: BTreeMap::new(),
+        hourly: Default::default(),
         feed_revisions: BTreeMap::new(),
         profiles: BTreeMap::new(),
         groups: BTreeMap::new(),
@@ -77,7 +78,7 @@ fn location() -> Result<PathBuf> {
 }
 fn connect(path: &Path) -> Result<Connection> {
     let conn = Connection::open(path).map_err(|_| DB)?;
-    conn.execute_batch("PRAGMA trusted_schema=OFF; PRAGMA synchronous=FULL; CREATE TABLE IF NOT EXISTS feeds(gid INTEGER PRIMARY KEY, payload BLOB NOT NULL); CREATE TABLE IF NOT EXISTS local_peer(profile INTEGER NOT NULL,adapter TEXT NOT NULL,payload BLOB NOT NULL,PRIMARY KEY(profile,adapter)); CREATE TABLE IF NOT EXISTS split(id INTEGER PRIMARY KEY CHECK(id=1), protected BLOB NOT NULL); CREATE TABLE IF NOT EXISTS pins(profile INTEGER PRIMARY KEY, envelope BLOB NOT NULL); CREATE TABLE IF NOT EXISTS profiles(id INTEGER PRIMARY KEY AUTOINCREMENT, payload BLOB NOT NULL);").map_err(|_|DB)?;
+    conn.execute_batch("PRAGMA trusted_schema=OFF; PRAGMA synchronous=FULL; CREATE TABLE IF NOT EXISTS hourly(gid INTEGER PRIMARY KEY,revision BLOB NOT NULL); CREATE TABLE IF NOT EXISTS feeds(gid INTEGER PRIMARY KEY, payload BLOB NOT NULL); CREATE TABLE IF NOT EXISTS local_peer(profile INTEGER NOT NULL,adapter TEXT NOT NULL,payload BLOB NOT NULL,PRIMARY KEY(profile,adapter)); CREATE TABLE IF NOT EXISTS split(id INTEGER PRIMARY KEY CHECK(id=1), protected BLOB NOT NULL); CREATE TABLE IF NOT EXISTS pins(profile INTEGER PRIMARY KEY, envelope BLOB NOT NULL); CREATE TABLE IF NOT EXISTS profiles(id INTEGER PRIMARY KEY AUTOINCREMENT, payload BLOB NOT NULL);").map_err(|_|DB)?;
     Ok(conn)
 }
 pub type Pins = BTreeMap<i64, (String, String, String)>;

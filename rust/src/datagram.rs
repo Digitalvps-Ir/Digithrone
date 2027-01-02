@@ -264,6 +264,26 @@ pub(crate) async fn associate(
         result=forward(Box::pin(reader),Box::pin(writer),path)=>result
     }
 }
+// Only translate DNS to TCP if it would keep exactly the same proxy route.
+// Windows may own DNS on behalf of an application. Never guess a missing owner.
+fn destination(
+    remote: SocketAddr,
+    router: Option<&Router>,
+    owner: AppDecision,
+) -> (AppDecision, bool) {
+    let dst = Address::SocketAddress(remote);
+    let path = router.map_or(PathChoice::Proxy, |r| r.decide_udp(&dst));
+    let action = match (path, owner) {
+        (PathChoice::Block, _) | (_, AppDecision::Block) => AppDecision::Block,
+        (_, d @ AppDecision::Direct(_)) => d,
+        (PathChoice::Direct, AppDecision::Routed) => AppDecision::Direct(None),
+        (PathChoice::Proxy, AppDecision::Routed) => AppDecision::Routed,
+    };
+    let translate = remote.port() == 53
+        && action == AppDecision::Routed
+        && router.is_none_or(|r| r.decide(&dst) == PathChoice::Proxy);
+    (action, translate)
+}
 async fn forward(
     mut reader: impl futures_util::Stream<Item = Packet> + Unpin,
     mut writer: impl futures_util::Sink<Packet, Error = io::Error> + Unpin,
@@ -303,22 +323,18 @@ async fn forward(
             message=reader.next()=>{
                 let Some((data,local,remote))=message else{break};
                 if !allowed(remote)||data.len()>max{continue}
-                let path=router.as_ref().map(|r|r.decide_udp(&Address::SocketAddress(remote))).unwrap_or(PathChoice::Proxy);
-                if path==PathChoice::Block{continue}
-                if remote.port()==53 && let Some(proxy)=dns_proxy {
+                let pair=(local,remote);
+                let owner=fixed.clone().unwrap_or_else(||apps.as_ref().map_or(AppDecision::Block,|a|a.classify_udp(local)));
+                let (action,translate)=destination(remote,router.as_deref(),owner);
+                if action==AppDecision::Block {flows.remove(&pair);continue}
+                if flows.get(&pair).is_some_and(|f| f.input.is_closed() || f.action!=action || f.last.elapsed()>=IDLE){flows.remove(&pair);}
+                if translate && let Some(proxy)=dns_proxy {
                     if queries.len()<64{queries.spawn(async move{
                         let answer=timeout(Duration::from_secs(5),dns(proxy,remote,&data)).await.ok()?.ok()?;
                         Some((answer,remote,local))
                     });}
                     continue
                 }
-                let pair=(local,remote);
-                let action=match fixed.clone().unwrap_or_else(||apps.as_ref().map_or(AppDecision::Block,|a|a.classify_udp(local))) {
-                    AppDecision::Block=>{flows.remove(&pair);continue}
-                    AppDecision::Routed if path==PathChoice::Direct=>AppDecision::Direct(None),
-                    a=>a
-                };
-                if flows.get(&pair).is_some_and(|f| f.input.is_closed() || f.action!=action || f.last.elapsed()>=IDLE){flows.remove(&pair);}
                 if !flows.contains_key(&pair){
                     if flows.len()>=limit||sessions.len()>=limit{continue}
                     let (input,rx)=mpsc::channel(24);
@@ -391,6 +407,45 @@ mod tests {
     use super::*;
     use crate::transport::Listener;
     use shadowsocks::{config::ServerConfig, crypto::CipherKind};
+    #[test]
+    fn dns_honors_blocks_pins_and_network_specific_routes() {
+        use AppDecision::{Block, Direct, Routed};
+        let remote = "192.0.2.2:53".parse().unwrap();
+        let pinned = Direct(Some("ethernet".into()));
+        let r = |network: &str, action: &str| {
+            let mut rule = serde_json::json!({"action":action,"network":network,"port":53});
+            if action == "route" {
+                rule["outbound"] = serde_json::json!(-2);
+            }
+            Router::load(
+                &serde_json::json!({"final":-1,"rules":[rule]}),
+                std::path::Path::new("."),
+            )
+            .unwrap()
+        };
+        assert_eq!(destination(remote, None, Block), (Block, false));
+        assert_eq!(destination(remote, None, Routed), (Routed, true));
+        assert_eq!(
+            destination(remote, None, pinned.clone()),
+            (pinned.clone(), false)
+        );
+        assert_eq!(
+            destination(remote, Some(&r("udp", "reject")), pinned),
+            (Block, false)
+        );
+        assert_eq!(
+            destination(remote, Some(&r("udp", "route")), Routed),
+            (Direct(None), false)
+        );
+        assert_eq!(
+            destination(remote, Some(&r("tcp", "route")), Routed),
+            (Routed, false)
+        );
+        assert_eq!(
+            destination(remote, Some(&r("tcp", "reject")), Routed),
+            (Routed, false)
+        );
+    }
     #[tokio::test]
     async fn encrypted_udp_round_trip() {
         let socket = UdpSocket::bind("127.0.0.1:0").await.unwrap();

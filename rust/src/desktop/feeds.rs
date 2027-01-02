@@ -55,7 +55,7 @@ pub(super) fn end(hwnd: HWND, submit: bool) -> Option<Zeroizing<String>> {
 impl App {
     pub(super) fn submit_link(&mut self, link: Zeroizing<String>) {
         if link.starts_with("https://") || link.starts_with("http://") {
-            self.run_feed(Job::new(&self.db, link));
+            self.run_feed(Job::new(&self.db, link), false);
             return;
         }
         let profile = match digithrone::library::import_link(&self.db, &link) {
@@ -73,7 +73,29 @@ impl App {
         self.offset = self.index;
         self.status = "پروفایل محلی اضافه شد".into();
     }
-    fn run_feed(&mut self, job: Result<Job>) {
+    pub(super) fn schedule_feed(&mut self) -> bool {
+        if self.busy()
+            || self.active.is_some()
+            || self.capture.is_some()
+            || self.lease.is_some()
+            || self.enter_link
+            || self.buffer.is_some()
+            || self.searching
+        {
+            return false;
+        }
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_secs();
+        let Some(id) = digithrone::library::feeds::due(&self.db, &self.feed_attempts, now) else {
+            return false;
+        };
+        self.feed_attempts.insert(id, now);
+        self.run_feed(Job::existing(&self.db, id), true);
+        true
+    }
+    fn run_feed(&mut self, job: Result<Job>, scheduled: bool) {
         let job = match job {
             Ok(job) => job,
             Err(e) => {
@@ -85,7 +107,13 @@ impl App {
         self.feed_work = Some(rx);
         self.status = "در حال دریافت و اعتبارسنجی اشتراک…".into();
         thread::spawn(move || {
-            let _ = tx.send((job.group(), job.update()));
+            let id = job.group();
+            let check = if scheduled {
+                job.check_schedule()
+            } else {
+                Ok(job)
+            };
+            let _ = tx.send((id, check.and_then(Job::update)));
         });
     }
     pub(super) fn feed_event(&mut self, hwnd: HWND, l: Layout, dpi: f32, hit: Hit) {
@@ -109,7 +137,26 @@ impl App {
         };
         let job = Job::existing(&self.db, id);
         if hit == Hit::UpdateFeed {
-            self.run_feed(job);
+            self.run_feed(job, false);
+            return;
+        }
+        if hit == Hit::ScheduleFeed {
+            if !self.db.feed_revisions.contains_key(&id) {
+                self.status = "ابتدا اشتراک انتخاب‌شده را یک‌بار به‌روزرسانی کنید".into();
+                return;
+            }
+            let on = !self.db.hourly.contains(&id);
+            self.status = match digithrone::library::feeds::schedule(&self.db, id, on) {
+                Ok(()) if on => {
+                    self.db.hourly.insert(id);
+                    "دریافت ساعتی برای این اشتراک فعال شد".into()
+                }
+                Ok(()) => {
+                    self.db.hourly.remove(&id);
+                    "دریافت خودکار این اشتراک متوقف شد".into()
+                }
+                Err(e) => e.into(),
+            };
             return;
         }
         if !self.db.feed_revisions.contains_key(&id) {
@@ -188,6 +235,12 @@ impl App {
             .extend(next.profiles.into_iter().filter(|(_, p)| p.group == id));
         self.db.feed_urls.remove(&id);
         self.db.feed_revisions.remove(&id);
+        self.feed_attempts.remove(&id);
+        if next.hourly.contains(&id) {
+            self.db.hourly.insert(id);
+        } else {
+            self.db.hourly.remove(&id);
+        }
         self.db.groups.remove(&id);
         if let Some(url) = next.feed_urls.remove(&id) {
             self.db.feed_urls.insert(id, url);

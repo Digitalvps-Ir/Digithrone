@@ -84,6 +84,9 @@ pub(super) fn overlay(db: &Connection, s: &mut Snapshot) -> Result<()> {
         s.feed_urls.insert(id, Zeroizing::new(link));
         s.feed_revisions
             .insert(id, (Sha256::digest(&payload).into(), time));
+        if enabled(db, id, Some(s.feed_revisions[&id].0))? {
+            s.hourly.insert(id);
+        }
         s.groups.insert(id, name);
         s.profiles.retain(|_, p| p.group != id);
         for (key, name, protocol, body) in entries {
@@ -105,6 +108,67 @@ pub(super) fn overlay(db: &Connection, s: &mut Snapshot) -> Result<()> {
     Ok(())
 }
 
+// Consent is attached to one exact encrypted revision. Never schedule a base URL
+// merely because it was in the imported v3 store or reused a group number.
+fn enabled(db: &Connection, gid: i64, previous: Option<[u8; 32]>) -> Result<bool> {
+    let Some(rev) = previous else {
+        return Ok(false);
+    };
+    db.query_row(
+        "SELECT EXISTS(SELECT 1 FROM hourly WHERE gid=? AND revision=?)",
+        rusqlite::params![gid, &rev[..]],
+        |r| r.get(0),
+    )
+    .map_err(|_| DB)
+}
+fn set_hourly(db: &mut Connection, job: &Job, on: bool) -> Result<()> {
+    let revision = job.previous.ok_or(CHANGED)?;
+    let tx = db
+        .transaction_with_behavior(TransactionBehavior::Immediate)
+        .map_err(|_| DB)?;
+    let bytes: Vec<u8> = tx
+        .query_row("SELECT payload FROM feeds WHERE gid=?", [job.gid], |r| {
+            r.get(0)
+        })
+        .map_err(|_| CHANGED)?;
+    if Sha256::digest(&bytes)[..] != revision[..] || open(&bytes, job.gid)?.2 != *job.url {
+        return Err(CHANGED);
+    }
+    if on {
+        tx.execute(
+            "INSERT OR REPLACE INTO hourly(gid,revision) VALUES(?,?)",
+            rusqlite::params![job.gid, &revision[..]],
+        )
+        .map_err(|_| DB)?;
+    } else {
+        tx.execute("DELETE FROM hourly WHERE gid=?", [job.gid])
+            .map_err(|_| DB)?;
+    }
+    tx.commit().map_err(|_| DB)
+}
+pub fn schedule(s: &Snapshot, id: i64, on: bool) -> Result<()> {
+    let job = Job::existing(s, id)?;
+    set_hourly(&mut connect(&location()?)?, &job, on)
+}
+pub fn due(s: &Snapshot, attempts: &BTreeMap<i64, u64>, now: u64) -> Option<i64> {
+    s.hourly
+        .iter()
+        .copied()
+        .filter_map(|id| {
+            let stamp = s.feed_revisions.get(&id)?.1;
+            if !safe_group(s, id)
+                || now.saturating_sub(stamp) < 3600
+                || attempts
+                    .get(&id)
+                    .is_some_and(|t| now.saturating_sub(*t) < 900)
+            {
+                return None;
+            }
+            Some((stamp, id))
+        })
+        .min()
+        .map(|(_, id)| id)
+}
 pub struct Job {
     gid: i64,
     name: String,
@@ -151,6 +215,13 @@ impl Job {
         self.write(&mut connect(&location()?)?, None)?;
         Ok(())
     }
+    pub fn check_schedule(self) -> Result<Self> {
+        if enabled(&connect(&location()?)?, self.gid, self.previous)? {
+            Ok(self)
+        } else {
+            Err(CHANGED)
+        }
+    }
     pub fn update(self) -> Result<usize> {
         let body = fetch(&self.url)?;
         let profiles = parse(&body)?;
@@ -181,6 +252,9 @@ impl Job {
                 keys.insert(Sha256::digest(body).to_vec(), key);
             }
         }
+        let keep_hourly = enabled(&tx, self.gid, self.previous)?;
+        tx.execute("DELETE FROM hourly WHERE gid=?", [self.gid])
+            .map_err(|_| DB)?;
         let mut count = 0;
         if let Some(profiles) = profiles {
             let url = validate(&self.url)?;
@@ -220,6 +294,13 @@ impl Job {
             );
             let payload = seal(&mut plain)?;
             open(&payload, self.gid)?;
+            if keep_hourly {
+                tx.execute(
+                    "INSERT INTO hourly(gid,revision) VALUES(?,?)",
+                    rusqlite::params![self.gid, &Sha256::digest(&payload)[..]],
+                )
+                .map_err(|_| DB)?;
+            }
             tx.execute(
                 "INSERT OR REPLACE INTO feeds(gid,payload) VALUES(?,?)",
                 rusqlite::params![self.gid, payload],
@@ -374,6 +455,48 @@ mod tests {
         let long = format!("{URI}{}", "a".repeat(8192 - URI.len()));
         assert!(validate(&long).is_ok());
         assert!(validate(&(long + "a")).is_err());
+    }
+    #[test]
+    fn hourly_requires_consent_and_respects_backoff_and_revocation() {
+        let mut db = connect(Path::new(":memory:")).unwrap();
+        let mut s = blank();
+        let job = Job::new(&s, Zeroizing::new(URI.into())).unwrap();
+        assert!(set_hourly(&mut db, &job, true).is_err());
+        let id = job.gid;
+        job.write(&mut db, Some(parse(ONE.as_bytes()).unwrap()))
+            .unwrap();
+        overlay(&db, &mut s).unwrap();
+        let job = Job::existing(&s, id).unwrap();
+        let stamp = s.feed_revisions[&id].1;
+        let mut attempts = BTreeMap::new();
+        assert_eq!(due(&s, &attempts, stamp + 3600), None);
+        set_hourly(&mut db, &job, true).unwrap();
+        let mut fresh = blank();
+        overlay(&db, &mut fresh).unwrap();
+        assert_eq!(due(&fresh, &attempts, stamp + 3599), None);
+        assert_eq!(due(&fresh, &attempts, stamp + 3600), Some(id));
+        attempts.insert(id, stamp + 3600);
+        assert_eq!(due(&fresh, &attempts, stamp + 4499), None);
+        assert_eq!(due(&fresh, &attempts, stamp + 4500), Some(id));
+        Job::existing(&s, id)
+            .unwrap()
+            .write(&mut db, Some(parse(ONE.as_bytes()).unwrap()))
+            .unwrap();
+        assert!(set_hourly(&mut db, &job, true).is_err());
+        let mut next = blank();
+        overlay(&db, &mut next).unwrap();
+        assert!(next.hourly.contains(&id));
+        let current = Job::existing(&next, id).unwrap();
+        set_hourly(&mut db, &current, false).unwrap();
+        assert!(!enabled(&db, id, current.previous).unwrap());
+        set_hourly(&mut db, &current, true).unwrap();
+        current.write(&mut db, None).unwrap();
+        assert_eq!(
+            db.query_row("SELECT COUNT(*) FROM hourly", [], |row| row
+                .get::<_, usize>(0))
+                .unwrap(),
+            0
+        );
     }
     #[test]
     fn transaction_and_reset() {

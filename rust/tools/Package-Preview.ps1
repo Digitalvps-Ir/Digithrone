@@ -18,6 +18,9 @@ foreach ($file in @('..\res\zeltun\wintun.dll','assets\Wintun-LICENSE.txt','asse
     Copy-Item -LiteralPath $file -Destination $stage
 }
 Copy-Item -LiteralPath '..\res\icon\lucide\LICENSE' -Destination "$stage\Lucide-LICENSE.txt"
+python ./tools/collect-notices.py
+if ($LASTEXITCODE) {throw 'Failed to collect package notices'}
+Copy-Item -LiteralPath 'Cargo.lock' -Destination $stage
 # Only take the two published binary data files. Never package workstation state.
 $source=Join-Path $PWD 'target\public-rules-source.zip'
 Invoke-WebRequest -Uri 'https://github.com/Digitalvps-Ir/Digithrone/releases/download/v3.0.6/DigiThrone-Windows-x64.zip' -OutFile $source -MaximumRetryCount 3

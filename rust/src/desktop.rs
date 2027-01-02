@@ -27,6 +27,7 @@ use windows_sys::{
 
 mod apps;
 mod feeds;
+mod instance;
 mod tray;
 mod typography;
 mod view;
@@ -81,6 +82,7 @@ struct App {
     db: Snapshot,
     enter_link: bool,
     feed_work: Option<Receiver<(i64, Result<usize>)>>,
+    feed_attempts: BTreeMap<i64, u64>,
     app_rules: Vec<(String, String)>,
     supported: BTreeSet<i64>,
     rows: Vec<i64>,
@@ -144,6 +146,7 @@ impl App {
         let mut this = Self {
             fonts: typography::Fonts::new(unsafe { GetDpiForSystem() }.max(96)),
             app_rules: vec![],
+            feed_attempts: BTreeMap::new(),
             enter_link: false,
             feed_work: None,
             system_motion: enabled != 0,
@@ -449,7 +452,22 @@ impl App {
                         if let Some(old) = previous {
                             self.db.settings.insert(key, old);
                         }
-                        self.status = e.into()
+                        self.status = match e {
+                            "Unsupported structured routing policy" => {
+                                "این مسیر ساختاریافته شرط ناسازگار دارد. مسیر قبلی حفظ شد"
+                            }
+                            "Unsupported or malformed rule set" => {
+                                "قانون نامعتبر یا ناسازگار است. مسیر قبلی حفظ شد"
+                            }
+                            "Local rule set missing" => {
+                                "فایل قوانین محلی پیدا نشد. مسیر قبلی حفظ شد"
+                            }
+                            "Unknown outbound" => {
+                                "خروجی این قانون پشتیبانی نمی‌شود. مسیر قبلی حفظ شد"
+                            }
+                            _ => e,
+                        }
+                        .into()
                     }
                 }
             }
@@ -926,6 +944,7 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
                 } else {
                     match wp {
                         45 => Hit::AddFeed,
+                        65 => Hit::ScheduleFeed,
                         13 => Hit::UpdateFeed,
                         46 => Hit::ResetFeed,
                         _ => Hit::None,
@@ -934,7 +953,10 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
             } else {
                 hit
             };
-            if matches!(command, Hit::AddFeed | Hit::UpdateFeed | Hit::ResetFeed) {
+            if matches!(
+                command,
+                Hit::AddFeed | Hit::UpdateFeed | Hit::ResetFeed | Hit::ScheduleFeed
+            ) {
                 a.feed_event(hwnd, l, dpi, command);
                 if a.busy() {
                     SetTimer(hwnd, 1, 500, None);
@@ -1160,7 +1182,17 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
                     a.status = "تونل متوقف شد. سرور و کارت شبکه را بررسی کنید".into();
                     InvalidateRect(hwnd, null(), 0);
                 }
-                if IsIconic(hwnd) != 0 {
+                if wp == 3 {
+                    if a.schedule_feed() {
+                        SetTimer(hwnd, 1, 500, None);
+                        InvalidateRect(hwnd, null(), 0);
+                    }
+                    return 0;
+                }
+                if IsIconic(hwnd) != 0 && (wp == 2 || (!a.busy() && a.active.is_none())) {
+                    if wp == 1 || wp == 2 {
+                        KillTimer(hwnd, wp);
+                    }
                     return 0;
                 }
                 if wp == 2 {
@@ -1322,6 +1354,19 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
 pub fn run() {
     unsafe {
         SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+        let (_guard, class_name) = match instance::acquire() {
+            Ok(Some(owner)) => owner,
+            Ok(None) => return,
+            Err(_) => {
+                MessageBoxW(
+                    null_mut(),
+                    wide("دسترسی به پوشهٔ پروفایل‌ها ممکن نیست. مجوز پوشه را بررسی کنید").as_ptr(),
+                    w!("DigiThrone Rust"),
+                    MB_ICONERROR | MB_RTLREADING | MB_RIGHT,
+                );
+                return;
+            }
+        };
         let app = match App::new() {
             Ok(a) => std::cell::RefCell::new(a),
             Err(e) => {
@@ -1334,7 +1379,7 @@ pub fn run() {
                 return;
             }
         };
-        let name = w!("DigiThrone.Rust.Desktop");
+        let name = class_name.as_ptr();
         let instance = GetModuleHandleW(null());
         let class = WNDCLASSW {
             hInstance: instance,
@@ -1367,6 +1412,7 @@ pub fn run() {
             return;
         }
         tray::notify(hwnd, true);
+        SetTimer(hwnd, 3, 60000, None);
         let mut msg = MSG::default();
         while GetMessageW(&mut msg, null_mut(), 0, 0) > 0 {
             if msg.message == WM_KEYDOWN

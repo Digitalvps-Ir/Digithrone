@@ -1,6 +1,16 @@
 # DigiThrone Rust preview verification
 
-This is a local Windows x64 development build on the Rust feature branch. Stable is the read-only compatibility reference. Public release and automatic replacement are disabled.
+This is the separate Rust preview channel. Stable remains the read-only reference. It is not replaced automatically.
+
+## Preview 1 verification
+
+Use the GitHub Actions run at the release commit for the exact Linux and Windows MSVC results. The pipeline checks formatting, strict Clippy and locked tests. Its Windows job builds the release executable and stages the verified rules and Wintun binaries. An ephemeral runner tests per-user setup, launch, ordinary close, a second install, relaunch and uninstall. A second install exercises a same-version reinstall. It does not demonstrate an upgrade from Stable or an operating system rollback.
+
+Additional tests cover opt-in subscription consent, retry timing and reset, exclusive library access, route translation, protocol-specific decisions, and DNS path selection. Scheduled download tests use synthetic data. They do not prove an unattended live provider refresh. A valid package digest is not a publisher signature.
+
+## Historical development runs
+
+The results below are earlier measurements, not live provider acceptance for Preview 1.
 
 The final Windows GNU x64 binary is a development build. All 45 native Windows tests (35 library, 8 compatibility, 1 paths, 1 relay) and all 36 Linux tests (26 library, 8 compatibility, 1 paths, 1 relay) passed. These suites overlap. Formatting and strict all-target Clippy passed for both targets.
 
@@ -102,10 +112,10 @@ Dashboard probes use the original server address via Windows ICMP. One peer had 
 5. Only in a disposable, offline Windows Sandbox, put tunlab.exe and the verified Wintun DLL together. Run `tunlab.exe --sandbox-test` elevated. Inspect the printed PASS lines and the final IPv4 table. Never run this mode on the physical machine. The lab rejects an existing default IPv4 route or a Stable adapter.
 6. Check the installed controller, protected data checksum, system proxy and host tunnel before and after. Keep the two data directories separate.
 
-## Remaining release blockers
+## Remaining Stable blockers
 
-- The isolated adapter and real outside proxies were tested separately. The complete desktop TUN session with live providers, DNS policy, handover, sleep, interrupted shutdown and recovery remains unverified. SOCKS5 UDP domain names, IP fragmentation and per-app DNS remain unsupported. Sustained UDP throughput, roaming and loss recovery on Wi-Fi remain unverified. IPv6 and more-specific Windows routes may bypass capture. Domain sniffing and all raw policy combinations are incomplete.
+- The isolated adapter and real outside proxies were tested separately. The complete desktop TUN session with live providers, DNS policy, handover, sleep, interrupted shutdown and recovery remains unverified. SOCKS5 UDP domain names, IP fragmentation and attribution behind the shared Windows DNS service remain unsupported. Sustained UDP throughput, roaming and loss recovery on Wi-Fi remain unverified. IPv6 and more-specific Windows routes may bypass capture. Domain sniffing and all raw policy combinations are incomplete.
 - Two interfaces and different public IPv4 exits do not establish independent upstream providers or resilience to provider failure. No physical NIC was disconnected.
 - Multi-peer WireGuard, additional carrier combinations and full Stable provider coverage including managed VPN clients remain incomplete.
-- The Rust desktop still needs scheduled subscription refresh, full profile and settings editing, the rest of the secondary Pulse views, full localization, accessibility, physical multi-DPI and frame pacing checks. This was not a clean Windows 10/11 upgrade, rollback or MSVC release test.
-- Do not replace Stable or publish this build. The Windows application itself is unsigned.
+- The Rust desktop still needs live unattended subscription validation, full profile and settings editing, the rest of the secondary Pulse views, full localization, accessibility, physical multi-DPI and frame pacing checks. This was not a clean Windows 10/11 upgrade, rollback or MSVC release test.
+- Do not promote this preview to Stable. The Windows application itself is unsigned.

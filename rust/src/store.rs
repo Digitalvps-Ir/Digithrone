@@ -62,6 +62,7 @@ pub struct Snapshot {
     /// Source and destination groups with manual edits, including tombstones.
     pub edited_groups: std::collections::BTreeSet<i64>,
     pub feed_urls: BTreeMap<i64, Zeroizing<String>>,
+    pub hourly: std::collections::BTreeSet<i64>,
     pub feed_revisions: BTreeMap<i64, ([u8; 32], u64)>,
     pub profiles: BTreeMap<i64, Profile>,
     pub groups: BTreeMap<i64, String>,
@@ -320,6 +321,7 @@ pub fn decode(mut bytes: Zeroizing<Vec<u8>>) -> Result<Snapshot> {
     Ok(Snapshot {
         edited_groups,
         feed_urls,
+        hourly: Default::default(),
         feed_revisions: BTreeMap::new(),
         profiles,
         groups,

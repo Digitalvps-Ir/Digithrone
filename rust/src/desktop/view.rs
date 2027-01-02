@@ -620,11 +620,20 @@ impl Canvas {
                     },
                 );
                 button(436, 88, "بازگشت");
+                button(
+                    533,
+                    175,
+                    if selected.is_some_and(|id| a.db.hourly.contains(id)) {
+                        "هر ساعت  ·  روشن"
+                    } else {
+                        "هر ساعت  ·  خاموش"
+                    },
+                );
                 self.text(
                     42,
                     top + 49,
                     w - 90,
-                    "به‌روزرسانی دستی است و فقط در نسخهٔ Rust ذخیره می‌شود",
+                    "ابتدا یک‌بار به‌روزرسانی کنید. دریافت ساعتی فقط در حالت قطع انجام می‌شود",
                     c.muted,
                     0,
                 );
@@ -854,13 +863,20 @@ impl Canvas {
                         &format!(
                             "{} قانون{}",
                             typography::count(r.rule_count),
-                            if a.db.settings.get("current_route_id") == Some(&id.to_string()) {
+                            if r.raw.is_none() && r.structured.is_none() {
+                                "  ·  ناسازگار"
+                            } else if a.db.settings.get("current_route_id") == Some(&id.to_string())
+                            {
                                 "  ·  انتخاب‌شده"
                             } else {
                                 ""
                             }
                         ),
-                        c.ok,
+                        if r.raw.is_none() && r.structured.is_none() {
+                            c.muted
+                        } else {
+                            c.ok
+                        },
                         6,
                     )
                 }
