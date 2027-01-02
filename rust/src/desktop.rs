@@ -535,7 +535,12 @@ impl App {
                     self.history = History::default();
                     self.capture = Some(dev);
                     self.active = Some((p.id, s));
-                    self.status = "TUN IPv4 · TCP + UDP".into()
+                    self.status = if p.tcp_only() {
+                        "TUN IPv4 · TCP"
+                    } else {
+                        "TUN IPv4 · TCP + UDP"
+                    }
+                    .into()
                 }
                 Err(e) => self.status = e.into(),
             }
@@ -550,7 +555,12 @@ impl App {
             Ok(s) => {
                 self.history = History::default();
                 self.active = Some((p.id, s));
-                self.status = "پروکسی محلی آماده است  ·  TCP + UDP".into();
+                self.status = if p.tcp_only() {
+                    "پروکسی محلی آماده است  ·  فقط TCP"
+                } else {
+                    "پروکسی محلی آماده است  ·  TCP + UDP"
+                }
+                .into();
                 if self.want_system {
                     self.system();
                     if self.lease.is_none() {
@@ -604,7 +614,7 @@ impl App {
         else {
             return;
         };
-        if matches!(p.protocol.as_str(), "http" | "https") {
+        if p.tcp_only() {
             self.status = "پروکسی HTTP فقط TCP را منتقل می‌کند و آزمون UDP ندارد".into();
             return;
         }

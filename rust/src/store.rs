@@ -18,6 +18,9 @@ pub struct Profile {
     pub(crate) outbound: Zeroizing<String>,
 }
 impl Profile {
+    pub fn tcp_only(&self) -> bool {
+        matches!(self.protocol.as_str(), "http" | "https")
+    }
     pub fn endpoint(&self) -> Result<String> {
         let d: V = serde_json::from_str(&self.outbound).map_err(|_| BAD)?;
         let s = match self.protocol.as_str() {

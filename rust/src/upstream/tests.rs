@@ -48,6 +48,10 @@ fn imports_are_atomic_preserve_sni_and_reject_downgrades() {
     ));
     assert!(http_proxy_link("https://a:b@proxy.invalid:443"));
     assert!(http_proxy_link("httpsproxy://proxy.invalid:443"));
+    assert!(profile("httpsproxy://proxy.invalid:443").tcp_only());
+    assert!(profile("httpproxy://proxy.invalid:8080").tcp_only());
+    assert!(!profile("socks5://proxy.invalid:1080").tcp_only());
+    assert!(!p.tcp_only());
     for s in [
         "https://example.org",
         "https://example.org:443/path",

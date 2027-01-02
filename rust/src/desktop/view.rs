@@ -245,7 +245,7 @@ impl Canvas {
                 .rows
                 .get(a.index)
                 .and_then(|id| a.db.profiles.get(id))
-                .is_some_and(|p| matches!(p.protocol.as_str(), "http" | "https"));
+                .is_some_and(|p| p.tcp_only());
             let available = !tcp_only && !a.busy() && a.active.is_none() && !a.rows.is_empty();
             let label = if a.udp.is_some() {
                 "آزمون UDP…".to_string()
@@ -407,7 +407,7 @@ impl Canvas {
                 if a.active
                     .as_ref()
                     .and_then(|(id, _)| a.db.profiles.get(id))
-                    .is_some_and(|p| matches!(p.protocol.as_str(), "http" | "https"))
+                    .is_some_and(|p| p.tcp_only())
                 {
                     "TUN · HTTP · TCP"
                 } else {
@@ -671,7 +671,7 @@ impl Canvas {
                 42,
                 top + 49,
                 w - 90,
-                "تونل و پروکسی محلی  ·  TCP + UDP  ·  مسدودسازی مقصد اولویت دارد",
+                "تونل و پروکسی محلی  ·  مسدودسازی مقصد اولویت دارد",
                 c.muted,
                 0,
             );
@@ -1014,7 +1014,9 @@ impl Canvas {
                     "سرور آزمون UDP  ·  F4",
                 ][i];
                 let v = a.dns.value(i);
-                let display = if v.is_empty() {
+                let display = if i == 6 && v == "Off" {
+                    "خاموش"
+                } else if v.is_empty() {
                     if i == 7 {
                         "1.1.1.1:53"
                     } else if i == 3 {
