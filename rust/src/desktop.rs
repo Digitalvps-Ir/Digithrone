@@ -30,6 +30,7 @@ mod diagnostics;
 mod editor;
 mod feeds;
 mod instance;
+mod resolvers;
 mod tray;
 mod typography;
 mod view;
@@ -290,7 +291,7 @@ impl App {
                 0 | 2 => 3,
                 1 => 6,
                 3 => diagnostics::COUNT,
-                5 => 8,
+                5 => 9,
                 _ => self.setting_keys.len(),
             },
         }
@@ -1140,6 +1141,45 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
                     let next = a.dns.query_filter.advance();
                     a.save_dns(6, next.label())
                 } else {
+                    if (1..=3).contains(&idx) {
+                        let current = a.dns.value(idx);
+                        let anchor = POINT {
+                            x: ((w - 70) as f32 * dpi).round() as i32,
+                            y: ((l.first + (idx.saturating_sub(a.offset) as i32 + 1) * l.row)
+                                as f32
+                                * dpi)
+                                .round() as i32,
+                        };
+                        drop(a);
+                        let choice = resolvers::choose_dns(hwnd, idx, &current, anchor);
+                        if GetWindowLongPtrW(hwnd, GWLP_USERDATA) != ptr as isize {
+                            return 0;
+                        }
+                        let Ok(app) = (*ptr).try_borrow_mut() else {
+                            return 0;
+                        };
+                        a = app;
+                        if a.page != 2
+                            || a.section != 5
+                            || a.index != idx
+                            || a.in_use()
+                            || a.dns.value(idx) != current
+                        {
+                            return 0;
+                        }
+                        match choice {
+                            resolvers::Choice::Cancel => {
+                                InvalidateRect(hwnd, null(), 0);
+                                return 0;
+                            }
+                            resolvers::Choice::Select(s) => {
+                                a.save_dns(idx, s);
+                                InvalidateRect(hwnd, null(), 0);
+                                return 0;
+                            }
+                            resolvers::Choice::Custom => {}
+                        }
+                    }
                     let query = a.dns.value(idx);
                     let font = a.fonts.faces[0];
                     drop(a);
@@ -1152,6 +1192,8 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
                             "app.example=192.0.2.1,other.example=192.0.2.2"
                         } else if idx == 5 {
                             "۲۰۰ تا ۵۰۰۰ میلی‌ثانیه"
+                        } else if idx == 8 {
+                            "تعداد نام‌ها از ۱ تا ۱۰۲۴، صفر برای خاموش کردن کش"
                         } else if idx == 7 {
                             "نشانی سرور DNS برای آزمون UDP، مانند 1.1.1.1:53"
                         } else if idx == 3 {

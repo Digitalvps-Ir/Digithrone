@@ -335,6 +335,7 @@ impl MatchRule {
 }
 pub struct Router {
     pub dns: crate::dns::Settings,
+    direct_cache: crate::dns::Cache,
     rules: Vec<(MatchRule, PathChoice)>,
     sets: HashMap<String, Set>,
     fallback: PathChoice,
@@ -422,6 +423,7 @@ impl Router {
             sets,
             fallback: choice(&doc["final"])?,
             dns: Default::default(),
+            direct_cache: Default::default(),
         })
     }
     pub fn decide(&self, addr: &Address) -> PathChoice {
@@ -502,7 +504,8 @@ impl Router {
         }
         tokio::time::timeout(
             self.dns.limit(),
-            crate::dns::direct(self.dns.direct.as_ref(), host, port, driver, alias),
+            self.direct_cache
+                .resolve(&self.dns, host, port, driver, alias),
         )
         .await?
     }

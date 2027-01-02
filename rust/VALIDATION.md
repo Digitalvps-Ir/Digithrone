@@ -2,6 +2,10 @@
 
 This is the separate Rust preview channel. Stable remains the read-only reference. It is not replaced automatically.
 
+## Preview 6 checks
+
+Run the resolver tests for independent preset selection, settings upgrade and corruption, rejection of out-of-range values, positive cache lifetime, eviction, isolation and actual loopback request counts. The cache defaults to zero. Test the F9 menu with the pointer and keyboard in an isolated library. Confirm cancelling preserves the current setting, defaults can be restored independently, and cache capacity survives restart. Use a disposable guest for install and Wintun tests.
+
 ## Preview 5 checks
 
 Run the locked test suite on Linux with OpenSSL available on PATH. The test process creates a short-lived certificate in memory. Its test-only trust anchor is scoped to one asynchronous task and is never installed. Fixtures cover HTTP CONNECT, SOCKS5 authentication, relay selection, rejection of fragmented and mismatched UDP, and TLS failure without plaintext fallback. The Linux tests additionally exercise authenticated HTTPS, Trojan TCP and UDP, a mismatched certificate name and encrypted DNS over a loopback proxy. Run Windows CI for native storage, input and packaging regressions.

@@ -11,7 +11,24 @@ use tokio::{
     time::timeout,
 };
 use tokio_rustls::rustls::pki_types::ServerName;
+mod cache;
 mod doh;
+pub(crate) use cache::Cache;
+
+pub const PRESETS: [(&str, &str); 6] = [
+    (
+        "Cloudflare    ·    DoH",
+        "https://cloudflare-dns.com@1.1.1.1/dns-query",
+    ),
+    ("Google    ·    DoH", "https://dns.google@8.8.8.8/dns-query"),
+    (
+        "Quad9    ·    DoH",
+        "https://dns.quad9.net@9.9.9.9/dns-query",
+    ),
+    ("Cloudflare    ·    DoT", "tls://one.one.one.one@1.1.1.1"),
+    ("Google    ·    DoT", "tls://dns.google@8.8.8.8"),
+    ("Quad9    ·    DoT", "tls://dns.quad9.net@9.9.9.9"),
+];
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Strategy {
     #[default]
@@ -89,6 +106,7 @@ pub struct Settings {
     pub remote: Option<Server>,
     hosts: std::collections::BTreeMap<String, Ipv4Addr>,
     deadline: Option<u16>,
+    cache_limit: u16,
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Server {
@@ -187,6 +205,7 @@ impl Settings {
     pub fn value(&self, row: usize) -> String {
         match row {
             0 => self.strategy.label().into(),
+            8 if self.cache_limit > 0 => self.cache_limit.to_string(),
             6 => self.query_filter.label().into(),
             7 => self.udp_probe.map(|a| a.to_string()).unwrap_or_default(),
             1 => self
@@ -235,6 +254,16 @@ impl Settings {
                 }
             }
             1 => self.direct = Server::parse(s)?,
+            8 => {
+                self.cache_limit = if s.is_empty() {
+                    0
+                } else {
+                    s.parse::<u16>()
+                        .ok()
+                        .filter(|n| *n <= 1024)
+                        .ok_or("ظرفیت کش باید بین صفر و ۱۰۲۴ باشد")?
+                }
+            }
             6 => {
                 self.query_filter = [
                     QueryFilter::Off,
@@ -330,7 +359,7 @@ fn request(host: &str, id: u16) -> io::Result<Vec<u8>> {
         .push(Question::new(name, TYPE::A.into(), CLASS::IN.into(), false));
     q.build_bytes_vec().map_err(|_| bad())
 }
-fn answers(msg: &[u8], host: &str, port: u16, id: u16) -> io::Result<Vec<SocketAddr>> {
+fn answers(msg: &[u8], host: &str, port: u16, id: u16) -> io::Result<(Vec<SocketAddr>, Duration)> {
     let p = Packet::parse(msg).map_err(|_| bad())?;
     let [q] = p.questions.as_slice() else {
         return Err(bad());
@@ -348,6 +377,8 @@ fn answers(msg: &[u8], host: &str, port: u16, id: u16) -> io::Result<Vec<SocketA
         return Err(bad());
     }
     let mut name = &q.qname;
+    // The full validated alias chain bounds the lifetime of the answer.
+    let mut ttl = 300;
     for _ in 0..=8 {
         let mut out = vec![];
         let mut alias = None;
@@ -356,6 +387,9 @@ fn answers(msg: &[u8], host: &str, port: u16, id: u16) -> io::Result<Vec<SocketA
             .iter()
             .filter(|r| r.class == CLASS::IN && r.name == *name)
         {
+            if matches!(rr.rdata, RData::A(_) | RData::CNAME(_)) {
+                ttl = ttl.min(if rr.ttl > i32::MAX as u32 { 0 } else { rr.ttl });
+            }
             match &rr.rdata {
                 RData::A(a) if out.len() < 32 => {
                     out.push(SocketAddr::new(Ipv4Addr::from(a.address).into(), port))
@@ -373,7 +407,7 @@ fn answers(msg: &[u8], host: &str, port: u16, id: u16) -> io::Result<Vec<SocketA
         } else if out.is_empty() {
             return Err(io::ErrorKind::AddrNotAvailable.into());
         } else {
-            return Ok(out);
+            return Ok((out, Duration::from_secs(ttl.into())));
         }
     }
     Err(bad())
@@ -426,12 +460,24 @@ impl Server {
         driver: Option<&dyn Underlay>,
         alias: Option<&str>,
     ) -> io::Result<Vec<SocketAddr>> {
+        self.lookup_timed(host, port, link, driver, alias)
+            .await
+            .map(|(addrs, _)| addrs)
+    }
+    async fn lookup_timed(
+        &self,
+        host: &str,
+        port: u16,
+        link: &Egress,
+        driver: Option<&dyn Underlay>,
+        alias: Option<&str>,
+    ) -> io::Result<(Vec<SocketAddr>, Duration)> {
         if alias.is_some() && driver.is_none() {
             return Err(io::ErrorKind::NetworkUnreachable.into());
         }
         let host = host.strip_suffix('.').unwrap_or(host);
         if let Ok(ip) = host.parse::<Ipv4Addr>() {
-            return Ok(vec![SocketAddr::new(ip.into(), port)]);
+            return Ok((vec![SocketAddr::new(ip.into(), port)], Duration::ZERO));
         }
         let id = id()?;
         let q = request(host, id)?;
@@ -580,7 +626,7 @@ mod tests {
         let q = request("a.invalid", 42).unwrap();
         let reply = response(&q);
         assert_eq!(
-            answers(&reply, "a.invalid", 80, 42).unwrap()[0],
+            answers(&reply, "a.invalid", 80, 42).unwrap().0[0],
             "192.0.2.60:80".parse().unwrap()
         );
         for m in 0..reply.len() {
@@ -613,6 +659,116 @@ mod tests {
         assert!(s.edit(5, "1").is_err());
         assert_eq!(s.limit().as_millis(), 1750)
     }
+    #[test]
+    fn encrypted_choices_are_independent_and_invalid_cache_sizes_are_atomic() {
+        let mut settings = Settings::default();
+        for row in 1..=3 {
+            for (_, address) in PRESETS {
+                settings.edit(row, address).unwrap();
+                let mut restored = Settings::default();
+                restored.edit(row, &settings.value(row)).unwrap();
+                assert_eq!(settings, restored);
+            }
+            settings.edit(row, "").unwrap();
+            assert_eq!(Settings::default(), settings);
+        }
+        settings.edit(8, "1024").unwrap();
+        for invalid in ["1025", "-1", "bad", "1.5"] {
+            assert!(settings.edit(8, invalid).is_err());
+            assert_eq!(settings.value(8), "1024");
+        }
+        settings.edit(8, "0").unwrap();
+        assert_eq!(Settings::default(), settings);
+    }
+
+    #[test]
+    fn ttl_is_bounded_by_every_alias_and_rejects_reserved_high_bit() {
+        let mut q = request("a.invalid", 42).unwrap();
+        q[2] = 0x81;
+        q[3] = 0x80;
+        q[7] = 2;
+        q.extend_from_slice(&[192, 12, 0, 5, 0, 1, 0, 0, 0, 3, 0, 4, 1, b'b', 192, 14]);
+        q.extend_from_slice(&[
+            1, b'b', 192, 14, 0, 1, 0, 1, 0, 0, 0, 30, 0, 4, 192, 0, 2, 60,
+        ]);
+        assert_eq!(
+            answers(&q, "a.invalid", 80, 42).unwrap().1,
+            Duration::from_secs(3)
+        );
+        let mut msg = response(&request("a.invalid", 42).unwrap());
+        let index = msg.len() - 10;
+        for (ttl, expected) in [(0_u32, 0), (50, 50), (3600, 300), (u32::MAX, 0)] {
+            msg[index..index + 4].copy_from_slice(&ttl.to_be_bytes());
+            assert_eq!(
+                answers(&msg, "a.invalid", 80, 42).unwrap().1,
+                Duration::from_secs(expected)
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn cache_reuses_valid_a_records_only_within_one_resolver_and_session() {
+        let udp = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+        let other = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+        let mut settings = Settings::default();
+        settings
+            .edit(1, &udp.local_addr().unwrap().to_string())
+            .unwrap();
+        let other_addr = other.local_addr().unwrap().to_string();
+        let count = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        use std::sync::atomic::Ordering::SeqCst;
+        for s in [udp, other] {
+            let count = count.clone();
+            tokio::spawn(async move {
+                let mut b = [0; 512];
+                while let Ok((n, peer)) = s.recv_from(&mut b).await {
+                    let mut msg = response(&b[..n]);
+                    let seq = count.fetch_add(1, SeqCst);
+                    *msg.last_mut().unwrap() = (seq + 1) as u8;
+                    if seq == 6 {
+                        let end = msg.len() - 6;
+                        msg[end - 4..end].fill(0);
+                    }
+                    s.send_to(&msg, peer).await.unwrap();
+                }
+            });
+        }
+        let cache = Cache::default();
+        async fn run(cache: &Cache, settings: &Settings, name: &str, port: u16) -> SocketAddr {
+            cache
+                .resolve(settings, name, port, None, None)
+                .await
+                .unwrap()[0]
+        }
+        run(&cache, &settings, "a.invalid", 53).await;
+        run(&cache, &settings, "a.invalid", 53).await;
+        assert_eq!(cache.len_for_test(), 0);
+        settings.edit(8, "1").unwrap();
+        let x = run(&cache, &settings, "a.invalid", 443).await;
+        let y = run(&cache, &settings, "A.INVALID.", 80).await;
+        assert_eq!(x.ip(), y.ip());
+        assert_eq!(y.port(), 80);
+        assert!(
+            cache
+                .resolve(&settings, "a.invalid", 80, None, Some("absent"))
+                .await
+                .is_err()
+        );
+        assert_eq!(count.load(SeqCst), 3);
+        run(&cache, &settings, "b.invalid", 80).await;
+        assert_eq!(cache.len_for_test(), 1);
+        assert_ne!(x, run(&cache, &settings, "a.invalid", 443).await);
+        settings.edit(1, &other_addr).unwrap();
+        run(&cache, &settings, "a.invalid", 443).await;
+        assert_eq!(count.load(SeqCst), 6);
+        let fresh = Cache::default();
+        run(&fresh, &settings, "a.invalid", 443).await;
+        assert_eq!(fresh.len_for_test(), 0);
+        run(&fresh, &settings, "a.invalid", 443).await;
+        assert_eq!(fresh.len_for_test(), 1);
+        assert_eq!(count.load(SeqCst), 8);
+    }
+
     #[test]
     fn strict_format_and_reset() {
         let mut p = Settings::default();

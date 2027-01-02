@@ -1,7 +1,7 @@
 101 ICON "../res/branding/digithrone.ico"
 1 VERSIONINFO
-FILEVERSION 0,1,0,5
-PRODUCTVERSION 0,1,0,5
+FILEVERSION 0,1,0,6
+PRODUCTVERSION 0,1,0,6
 FILEFLAGSMASK 0x3fL
 FILEFLAGS 0x2L
 FILEOS 0x40004L
@@ -13,10 +13,10 @@ BEGIN
         BEGIN
             VALUE "CompanyName", "DigitalVPS"
             VALUE "FileDescription", "DigiThrone Rust Preview"
-            VALUE "FileVersion", "0.1.0.5"
+            VALUE "FileVersion", "0.1.0.6"
             VALUE "OriginalFilename", "DigiThrone-Rust.exe"
             VALUE "ProductName", "DigiThrone"
-            VALUE "ProductVersion", "0.1.0-preview.5"
+            VALUE "ProductVersion", "0.1.0-preview.6"
         END
     END
     BLOCK "VarFileInfo"
