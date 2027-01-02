@@ -192,7 +192,7 @@ mod lab {
             return Err(io::ErrorKind::InvalidInput.into());
         }
         let tcp = TcpListener::bind("127.0.0.1:0").await?;
-        let udp = UdpSocket::bind("127.0.0.1:0").await?;
+        let udp = UdpSocket::bind("198.51.100.40:0").await?;
         for valid in [false, true] {
             let fingerprint = if valid { pin.clone() } else { "0".repeat(64) };
             let link = Zeroizing::new(format!(
@@ -244,8 +244,7 @@ mod lab {
                 udp.send_to(b"REPLY", sender).await?;
                 Ok::<_, io::Error>(())
             };
-            let mut remote = udp.local_addr()?;
-            remote.set_ip(std::net::Ipv4Addr::new(198, 51, 100, 40).into());
+            let remote = udp.local_addr()?;
             let (_, reply) = tokio::try_join!(respond, l.check_udp(remote, b"PROBE".to_vec()))?;
             if reply != b"REPLY" {
                 return Err(io::ErrorKind::InvalidData.into());
