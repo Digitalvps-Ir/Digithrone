@@ -3,6 +3,7 @@ pub mod checkpoint;
 pub mod edit;
 pub mod feeds;
 pub mod route;
+pub mod tuning;
 use crate::{
     import,
     store::{Profile, Result, Route, Snapshot},

@@ -13,7 +13,18 @@ use tokio::{
     time::timeout,
 };
 
+pub type Resolution<'a> = Pin<Box<dyn Future<Output = io::Result<Vec<SocketAddr>>> + Send + 'a>>;
 pub trait Underlay: Send + Sync + 'static {
+    /// Resolve on exactly the path that will open the socket. Unsupported
+    /// drivers must reject this request instead of using a global resolver.
+    fn resolve<'a>(
+        &'a self,
+        _host: &'a str,
+        _port: u16,
+        _interface: Option<&'a str>,
+    ) -> Resolution<'a> {
+        Box::pin(async { Err(io::ErrorKind::Unsupported.into()) })
+    }
     fn owner(&self, local: SocketAddr, remote: SocketAddr) -> Option<String>;
     fn udp_owner(&self, _local: SocketAddr) -> Option<String> {
         None
@@ -74,6 +85,8 @@ impl Apps {
     }
 }
 pub struct Ingress {
+    #[cfg(windows)]
+    pub(crate) mtu: u16,
     pub packets: Stack,
     workers: JoinSet<io::Result<()>>,
 }
@@ -230,7 +243,12 @@ impl Ingress {
             jobs.shutdown().await;
             Ok(())
         });
-        Ok(Self { packets, workers })
+        Ok(Self {
+            packets,
+            workers,
+            #[cfg(windows)]
+            mtu,
+        })
     }
     pub async fn shutdown(mut self) {
         self.workers.shutdown().await;

@@ -39,16 +39,14 @@ pub async fn start(db: &Snapshot, id: i64, pins: &library::Pins) -> Result<(List
     let mut cfg = transport::for_snapshot(db, id)?;
     if !transport::local_peer(&mut cfg, profile, &link, None)? {
         let host = profile.endpoint()?;
-        let ip = timeout(
-            Duration::from_secs(5),
-            tokio::net::lookup_host((host.as_str(), 0)),
-        )
-        .await
-        .map_err(|_| "Server lookup timeout")?
-        .map_err(|_| "Server lookup failed")?
-        .find(|a| a.is_ipv4() && !a.ip().is_loopback() && !a.ip().is_unspecified())
-        .ok_or("IPv4 server address required")?
-        .ip();
+        let ip = timeout(Duration::from_secs(5), link.resolve(&host, 0))
+            .await
+            .map_err(|_| "Server lookup timeout")?
+            .map_err(|_| "Server lookup failed")?
+            .into_iter()
+            .find(|a| a.is_ipv4() && !a.ip().is_loopback() && !a.ip().is_unspecified())
+            .ok_or("IPv4 server address required")?
+            .ip();
         match &mut cfg {
             Backend::Shadowsocks(server) => {
                 server.set_addr(std::net::SocketAddr::new(ip, server.addr().port()))
@@ -59,13 +57,14 @@ pub async fn start(db: &Snapshot, id: i64, pins: &library::Pins) -> Result<(List
             Backend::Running(_) => return Err("Unexpected WireGuard state"),
         }
     }
+    let mtu = library::tuning::Tuning::load()?.mtu;
     let router = crate::windows::router(db)?;
     // The local proxy for this adapter never makes an unbound direct dial.
     // The original process, not this listener, determines the Split decision.
     let listener = Listener::internal(cfg, link)
         .await
         .map_err(|_| "Unable to start TUN listener")?;
-    let ingress = Ingress::connected(&listener, plan, Arc::new(driver), 1500, Some(router))
+    let ingress = Ingress::connected(&listener, plan, Arc::new(driver), mtu, Some(router))
         .map_err(|_| "Cannot start IPv4 packet processing")?;
     match Device::capture(ingress) {
         Ok(device) => Ok((listener, device)),

@@ -53,7 +53,7 @@ jobs:
       - if: matrix.task == 'test'
         run: cargo +stable test --locked
       - if: matrix.task == 'package'
-        run: cargo +stable build --locked --release --bin digithrone-rust
+        run: cargo +stable build --locked --release --bin digithrone-rust --bin tunlab
       - if: matrix.task == 'package'
         name: Package the isolated Windows preview
         env:
@@ -72,3 +72,12 @@ jobs:
           path: rust/target/preview-dist/*
           if-no-files-found: error
           retention-days: 14
+
+      - if: matrix.task == 'package'
+        name: Keep the offline TUN harness separate from the desktop package
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: DigiThrone-Offline-TunLab-x64
+          path: rust/target/x86_64-pc-windows-msvc/release/tunlab.exe
+          if-no-files-found: error
+          retention-days: 7

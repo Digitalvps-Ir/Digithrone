@@ -46,14 +46,26 @@ impl Egress {
         }
         UdpSocket::bind((std::net::Ipv4Addr::UNSPECIFIED, port)).await
     }
+    pub(crate) async fn resolve(
+        &self,
+        host: &str,
+        port: u16,
+    ) -> io::Result<Vec<std::net::SocketAddr>> {
+        #[cfg(windows)]
+        if let Some(ref binding) = self.binding {
+            return binding.lookup(host, port).await;
+        }
+        Ok(tokio::net::lookup_host((host, port))
+            .await?
+            .filter(std::net::SocketAddr::is_ipv4)
+            .take(32)
+            .collect())
+    }
     pub(crate) async fn tcp(&self, host: &str, port: u16) -> io::Result<TcpStream> {
         #[cfg(windows)]
         if let Some(ref binding) = self.binding {
             let mut last = io::ErrorKind::AddrNotAvailable.into();
-            for addr in tokio::net::lookup_host((host, port))
-                .await?
-                .filter(|a| a.is_ipv4())
-            {
+            for addr in self.resolve(host, port).await? {
                 let socket = tokio::net::TcpSocket::new_v4()?;
                 binding.bind(&socket)?;
                 match socket.connect(addr).await {

@@ -2,6 +2,12 @@
 
 This is the separate Rust preview channel. Stable remains the read-only reference. It is not replaced automatically.
 
+## Preview 4 checks
+
+Check that setting keys and their translated labels are searchable independently of profile search. F8 must be passive. Exercise both themes, the smallest desktop window, navigation and recovery. Confirm network preference boundaries, restart persistence and restoration of older libraries. Verify that changing a physical interface does not silently select a different adapter for a pinned lookup.
+
+The separate CI artifact contains the same revision of the offline Wintun harness. Use it with wintun.dll from the verified desktop package inside a disposable Windows guest with networking disabled. The harness must read back 1380 bytes on its temporary adapter before installing the pair of IPv4 routes. Test packets, cleanup and reconnect. Do not start it on a live workstation.
+
 ## Preview 2 checks
 
 Run the locked test suite on Windows and Linux. The new fixtures cover fragmented VMess WebSocket replies and control frames, strict TLS option parsing, SOCKS5 UDP domain framing over Shadowsocks and DNS inside an isolated WireGuard pair. Windows tests cover account-protected checkpoint validation and undo, stale edit detection, adapter pin retention and changed route identities. The layout matrix checks hit targets across desktop sizes. The source branch workflow packages the x64 preview separately from Stable.

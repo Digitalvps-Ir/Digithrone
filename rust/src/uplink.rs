@@ -1,4 +1,5 @@
 //! Windows interface identity and TCP ownership for Split Apps.
+mod resolver;
 use crate::{
     policy::{self, Adapter, Plan},
     store::{Result, Snapshot},
@@ -198,7 +199,13 @@ impl Binding {
     pub(crate) fn index(&self) -> u32 {
         self.0.index
     }
-    pub(crate) fn bind(&self, socket: &impl AsRawSocket) -> io::Result<()> {
+    pub(crate) async fn lookup(&self, host: &str, port: u16) -> io::Result<Vec<SocketAddr>> {
+        self.validate()?;
+        let results = resolver::lookup(host, port, self.index()).await?;
+        self.validate()?;
+        Ok(results)
+    }
+    fn validate(&self) -> io::Result<()> {
         if !inventory()
             .map_err(io::Error::other)?
             .iter()
@@ -206,6 +213,10 @@ impl Binding {
         {
             return Err(io::ErrorKind::NetworkUnreachable.into());
         }
+        Ok(())
+    }
+    pub(crate) fn bind(&self, socket: &impl AsRawSocket) -> io::Result<()> {
+        self.validate()?;
         bind_interface(socket, self.0.index)
     }
 }
@@ -336,6 +347,21 @@ fn image_name(process: u32, check: impl FnOnce() -> Option<u32>) -> Option<Strin
     String::from_utf16(&path[..len as usize]).ok()
 }
 impl Underlay for WindowsUnderlay {
+    fn resolve<'a>(
+        &'a self,
+        host: &'a str,
+        port: u16,
+        interface: Option<&'a str>,
+    ) -> crate::tun::Resolution<'a> {
+        Box::pin(async move {
+            let idx = self.index(interface)?;
+            let answers = resolver::lookup(host, port, idx).await?;
+            if self.index(interface)? != idx {
+                return Err(io::ErrorKind::NetworkUnreachable.into());
+            }
+            Ok(answers)
+        })
+    }
     fn owner(&self, local: SocketAddr, remote: SocketAddr) -> Option<String> {
         let process = pid(local, remote)?;
         image_name(process, || pid(local, remote))

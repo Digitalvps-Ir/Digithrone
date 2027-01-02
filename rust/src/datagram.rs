@@ -99,11 +99,13 @@ impl Relay {
         match &*self.cfg {
             Backend::Shadowsocks(server) => {
                 let socket = self.egress.udp(0).await?;
-                let peer =
-                    tokio::net::lookup_host((server.addr().host().as_str(), server.addr().port()))
-                        .await?
-                        .find(SocketAddr::is_ipv4)
-                        .ok_or(io::ErrorKind::AddrNotAvailable)?;
+                let peer = self
+                    .egress
+                    .resolve(&server.addr().host(), server.addr().port())
+                    .await?
+                    .into_iter()
+                    .find(SocketAddr::is_ipv4)
+                    .ok_or(io::ErrorKind::AddrNotAvailable)?;
                 socket.connect(peer).await?;
                 let socket = ProxySocket::from_socket(
                     UdpSocketType::Client,
@@ -330,6 +332,39 @@ fn destination(dst: &Address, router: Option<&Router>, owner: AppDecision) -> (A
         && router.is_none_or(|r| r.decide(dst) == PathChoice::Proxy);
     (action, translate)
 }
+// Only reached after a Direct decision. A domain decision must not turn
+// into an IP block bypass or a lookup on another adapter.
+async fn direct_address(
+    dst: &Address,
+    driver: Option<&dyn crate::tun::Underlay>,
+    alias: Option<&str>,
+    router: Option<&Router>,
+) -> io::Result<SocketAddr> {
+    let candidates = match dst {
+        Address::SocketAddress(a) => vec![*a],
+        Address::DomainNameAddress(name, port) => {
+            let lookup = async {
+                if let Some(d) = driver {
+                    d.resolve(name, *port, alias).await
+                } else if alias.is_none() {
+                    Egress::default().resolve(name, *port).await
+                } else {
+                    Err(io::ErrorKind::NetworkUnreachable.into())
+                }
+            };
+            timeout(Duration::from_secs(5), lookup).await??
+        }
+    };
+    candidates
+        .into_iter()
+        .find(|a| {
+            a.port() == dst.port()
+                && allowed(*a)
+                && router
+                    .is_none_or(|r| r.decide_udp(&Address::SocketAddress(*a)) != PathChoice::Block)
+        })
+        .ok_or(io::ErrorKind::PermissionDenied.into())
+}
 async fn forward(
     mut reader: impl futures_util::Stream<Item = (Vec<u8>, SocketAddr, Address)> + Unpin,
     mut writer: impl futures_util::Sink<Packet, Error = io::Error> + Unpin,
@@ -389,13 +424,12 @@ async fn forward(
                     let route=action.clone();
                     let driver=apps.as_ref().map(|a|a.driver.clone());
                     let via=relay.clone();
+                    let rules=router.clone();
                     let task=sessions.spawn(async move{
                         match route{
                             AppDecision::Routed=>via.ok_or(io::ErrorKind::Unsupported)?.serve_address(remote,channel).await,
                             AppDecision::Direct(alias)=>{
-                                // A domain-only datagram has no adapter-specific resolver.
-                                // Do not leak it through the system resolver or another route.
-                                let Address::SocketAddress(remote)=remote else{return Err(io::ErrorKind::Unsupported.into())};
+                                let remote=direct_address(&remote, driver.as_deref(),alias.as_deref(),rules.as_deref()).await?;
                                 let s=if let Some(driver)=driver{driver.direct_udp(remote,alias.as_deref()).await?}
                                 else if alias.is_none(){
                                     let s=UdpSocket::bind((Ipv4Addr::UNSPECIFIED,0)).await?;
@@ -456,6 +490,84 @@ mod tests {
     use super::*;
     use crate::transport::Listener;
     use shadowsocks::{config::ServerConfig, crypto::CipherKind};
+    #[test]
+    fn rejects_bad_domain_frames() {
+        for name in [
+            "localhost",
+            "x.localhost",
+            "127.0.0.1",
+            "127.1",
+            "255.255.255.255",
+            "not a name",
+            "a.b#c",
+            "::1",
+            "224.0.0.9",
+            "169.254.1.1",
+        ] {
+            let mut data = vec![0, 0, 0, 3, name.len() as u8];
+            data.extend_from_slice(name.as_bytes());
+            data.extend_from_slice(&53u16.to_be_bytes());
+            assert!(decode(&data).is_none(), "{name}");
+        }
+    }
+    #[tokio::test]
+    async fn direct_dns_propagates_the_binding_and_checks_numeric_denies() {
+        struct Driver;
+        impl crate::tun::Underlay for Driver {
+            fn owner(&self, _: SocketAddr, _: SocketAddr) -> Option<String> {
+                None
+            }
+            fn resolve<'a>(
+                &'a self,
+                host: &'a str,
+                port: u16,
+                alias: Option<&'a str>,
+            ) -> crate::tun::Resolution<'a> {
+                Box::pin(async move {
+                    assert_eq!((host, port), ("demo.invalid", 443));
+                    if alias != Some("test-wifi") {
+                        return Err(io::ErrorKind::NetworkUnreachable.into());
+                    }
+                    Ok([
+                        "127.0.0.1:443",
+                        "198.51.100.1:2443",
+                        "192.0.2.7:443",
+                        "198.51.100.2:443",
+                    ]
+                    .map(|s| s.parse().unwrap())
+                    .into())
+                })
+            }
+            fn direct<'a>(
+                &'a self,
+                _: SocketAddr,
+                _: Option<&'a str>,
+            ) -> std::pin::Pin<
+                Box<
+                    dyn std::future::Future<Output = io::Result<tokio::net::TcpStream>> + Send + 'a,
+                >,
+            > {
+                unreachable!()
+            }
+        }
+        let d = Address::DomainNameAddress("demo.invalid".into(), 443);
+        let r=Router::load(&serde_json::json!({"final":-2,"rules":[{"action":"reject","network":"udp","ip_cidr":["192.0.2.0/24"]}]}),std::path::Path::new(".")).unwrap();
+        assert_eq!(
+            direct_address(&d, Some(&Driver), Some("test-wifi"), Some(&r))
+                .await
+                .unwrap(),
+            "198.51.100.2:443".parse().unwrap()
+        );
+        for driver in [None, Some(&Driver as &dyn crate::tun::Underlay)] {
+            assert_eq!(
+                direct_address(&d, driver, Some("gone"), None)
+                    .await
+                    .unwrap_err()
+                    .kind(),
+                io::ErrorKind::NetworkUnreachable
+            );
+        }
+    }
     #[test]
     fn dns_honors_blocks_pins_and_network_specific_routes() {
         use AppDecision::{Block, Direct, Routed};

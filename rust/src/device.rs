@@ -99,6 +99,29 @@ impl Device {
         if !ready {
             return Err(io::Error::other("Wintun address did not become ready"));
         }
+        // Only the just-created Wintun adapter, before adding any routes.
+        // SetIpInterfaceEntry requires SitePrefixLength=0 for IPv4.
+        let mut iface = MIB_IPINTERFACE_ROW::default();
+        unsafe { InitializeIpInterfaceEntry(&mut iface) };
+        iface.Family = AF_INET;
+        iface.InterfaceIndex = index;
+        let err = unsafe { GetIpInterfaceEntry(&mut iface) };
+        if err != 0 {
+            return Err(io::Error::from_raw_os_error(err as i32));
+        }
+        if iface.NlMtu != u32::from(ingress.mtu) {
+            iface.NlMtu = u32::from(ingress.mtu);
+            iface.SitePrefixLength = 0;
+            let err = unsafe { SetIpInterfaceEntry(&mut iface) };
+            if err != 0 {
+                return Err(io::Error::from_raw_os_error(err as i32));
+            }
+            if unsafe { GetIpInterfaceEntry(&mut iface) } != 0
+                || iface.NlMtu != u32::from(ingress.mtu)
+            {
+                return Err(io::Error::other("Windows did not apply TUN MTU"));
+            }
+        }
         let routes = if capture {
             Some(crate::routes::Owned::capture(index)?)
         } else {

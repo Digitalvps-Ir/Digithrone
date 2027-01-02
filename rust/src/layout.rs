@@ -61,7 +61,13 @@ impl Layout {
             split: w - (w * 37 / 100).clamp(312, 510),
         }
     }
+    pub fn search_y(self) -> i32 {
+        self.top + if self.page == 2 { 48 } else { 13 }
+    }
     pub fn search(self) -> (i32, i32) {
+        if self.page == 2 {
+            return (34, (self.w - 430).clamp(196, 360));
+        }
         let space = self.w - 642;
         let width = space.min(350);
         (332 + (space - width) / 2, width)
@@ -136,7 +142,7 @@ impl Layout {
             }
             if self.page == 2 {
                 return match x {
-                    34..=451 if (x - 34) % 106 < 100 => Section(3 - ((x - 34) / 106) as usize),
+                    34..=557 if (x - 34) % 106 < 100 => Section(4 - ((x - 34) / 106) as usize),
                     _ => None,
                 };
             }
@@ -214,10 +220,10 @@ mod tests {
                     assert_eq!(Layout::route_locked(page, true), page == 1);
                     assert!(!Layout::route_locked(page, false));
                     if page == 2 {
-                        for i in 0..4 {
+                        for i in 0..5 {
                             assert_eq!(
                                 l.hit(84 + 106 * i, l.top + 26),
-                                Hit::Section(3 - i as usize)
+                                Hit::Section(4 - i as usize)
                             );
                         }
                     }

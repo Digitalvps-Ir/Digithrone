@@ -1,6 +1,6 @@
 [package]
 name = "digithrone"
-version = "0.1.0-preview.3"
+version = "0.1.0-preview.4"
 edition = "2024"
 publish = false
 default-run = "digithrone-rust"
@@ -31,6 +31,7 @@ getrandom = "0.3.4"
 flate2 = "1"
 netstack-smoltcp = "0.2.5"
 [target.'cfg(windows)'.dependencies]
+async-trait = "0.1"
 xray-core-rs = { git = "https://github.com/aimalygin/xray-rust.git", rev = "e5a24f82946cf8d33c10cdaa34a7e2195b0125fa" }
 xray-routing = { git = "https://github.com/aimalygin/xray-rust.git", rev = "e5a24f82946cf8d33c10cdaa34a7e2195b0125fa" }
 xray-proxy = { git = "https://github.com/aimalygin/xray-rust.git", rev = "e5a24f82946cf8d33c10cdaa34a7e2195b0125fa" }
@@ -38,7 +39,7 @@ xray-transport = { git = "https://github.com/aimalygin/xray-rust.git", rev = "e5
 xray-config = { git = "https://github.com/aimalygin/xray-rust.git", rev = "e5a24f82946cf8d33c10cdaa34a7e2195b0125fa" }
 xray-gotatun = { git = "https://github.com/aimalygin/xray-rust.git", rev = "e5a24f82946cf8d33c10cdaa34a7e2195b0125fa", default-features = false, features = ["tun"] }
 wintun = "=0.5.1"
-windows-sys = {version = "0.61",features = ["Win32_Foundation","Win32_Security_Cryptography","Win32_UI_WindowsAndMessaging","Win32_UI_HiDpi","Win32_UI_Shell","Win32_UI_Input_KeyboardAndMouse","Win32_Graphics_Gdi","Win32_System_LibraryLoader","Win32_NetworkManagement_IpHelper","Win32_NetworkManagement_Ndis","Win32_Networking_WinSock","Win32_UI_Controls","Win32_UI_Controls_Dialogs","Win32_Networking_WinInet","Win32_System_Threading","Win32_System_Memory","Win32_Storage_FileSystem"]}
+windows-sys = {version = "0.61",features = ["Win32_Foundation","Win32_Security_Cryptography","Win32_UI_WindowsAndMessaging","Win32_UI_HiDpi","Win32_UI_Shell","Win32_UI_Input_KeyboardAndMouse","Win32_Graphics_Gdi","Win32_System_LibraryLoader","Win32_NetworkManagement_Dns","Win32_NetworkManagement_IpHelper","Win32_NetworkManagement_Ndis","Win32_Networking_WinSock","Win32_UI_Controls","Win32_UI_Controls_Dialogs","Win32_Networking_WinInet","Win32_System_Threading","Win32_System_Memory","Win32_Storage_FileSystem"]}
 [profile.dev]
 debug = 0
 incremental = false

@@ -16,6 +16,30 @@ use xray_transport::{
     BoxedTransportStream, SocketHandle, SocketProtector, SystemDnsResolver, TransportDialer,
 };
 use zeroize::Zeroizing;
+struct CarrierDns(Egress);
+#[async_trait::async_trait]
+impl xray_transport::DnsResolver for CarrierDns {
+    async fn resolve(
+        &self,
+        domain: &str,
+        port: u16,
+    ) -> std::result::Result<std::net::SocketAddr, xray_transport::TransportError> {
+        if self.0.binding.is_none() {
+            return SystemDnsResolver.resolve(domain, port).await;
+        }
+        self.0
+            .resolve(domain, port)
+            .await
+            .map_err(|source| xray_transport::TransportError::Dns {
+                domain: domain.into(),
+                port,
+                source,
+            })?
+            .into_iter()
+            .next()
+            .ok_or_else(|| xray_transport::TransportError::NoResolvedAddress(domain.into(), port))
+    }
+}
 const BAD: &str = "Unsupported VLESS settings. No downgrade.";
 fn allowed(doc: &Value, names: &[&str]) -> Result<()> {
     if doc
@@ -171,7 +195,7 @@ impl Advanced {
         let (stream, framing) = open_vless_udp_stream_with_resolver_and_dialer(
             &self.0,
             &target,
-            &SystemDnsResolver,
+            &CarrierDns(egress.clone()),
             &dial,
         )
         .await
@@ -224,9 +248,14 @@ impl Advanced {
             .map(|b| Arc::new(b) as Arc<dyn SocketProtector>);
         let dial = TransportDialer::system_with_socket_protector(protect)
             .map_err(|_| io::ErrorKind::Unsupported)?;
-        open_vless_tcp_stream_with_resolver_and_dialer(&self.0, &target, &SystemDnsResolver, &dial)
-            .await
-            .map_err(|_| io::ErrorKind::ConnectionRefused.into())
+        open_vless_tcp_stream_with_resolver_and_dialer(
+            &self.0,
+            &target,
+            &CarrierDns(egress.clone()),
+            &dial,
+        )
+        .await
+        .map_err(|_| io::ErrorKind::ConnectionRefused.into())
     }
 }
 impl SocketProtector for crate::uplink::Binding {

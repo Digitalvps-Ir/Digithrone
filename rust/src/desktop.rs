@@ -26,6 +26,7 @@ use windows_sys::{
 };
 
 mod apps;
+mod diagnostics;
 mod editor;
 mod feeds;
 mod instance;
@@ -50,7 +51,7 @@ unsafe fn open_search(hwnd: HWND, l: Layout, dpi: f32, query: &str, font: HFONT)
             wide(query).as_ptr(),
             WS_CHILD | WS_VISIBLE | WS_TABSTOP | ES_AUTOHSCROLL as u32 | ES_RIGHT as u32,
             px(x + 8),
-            px(l.top + 13),
+            px(l.search_y()),
             px(width - 16),
             px(26),
             hwnd,
@@ -96,6 +97,9 @@ struct App {
     light: bool,
     compact: bool,
     probes: u8,
+    tuning: digithrone::library::tuning::Tuning,
+    setting_query: String,
+    setting_keys: Vec<String>,
     system_motion: bool,
     section: usize,
     modal: bool,
@@ -157,6 +161,9 @@ impl App {
             profile_cursor: (0, 0),
             compact: saved.is_some_and(|x| x.compact),
             probes: saved.map_or(10, |x| x.probes),
+            tuning: digithrone::library::tuning::Tuning::load()?,
+            setting_query: String::new(),
+            setting_keys: Vec::new(),
             rows: vec![],
             supported: BTreeSet::new(),
             codes: BTreeMap::new(),
@@ -266,8 +273,10 @@ impl App {
             3 => self.app_rules.len(),
             4 => self.db.feed_urls.len(),
             _ => match self.section {
-                0..=2 => 3,
-                _ => self.db.settings.len(),
+                0 | 2 => 3,
+                1 => 6,
+                3 => diagnostics::COUNT,
+                _ => self.setting_keys.len(),
             },
         }
     }
@@ -623,7 +632,10 @@ impl App {
         self.active.is_some() || self.lease.is_some() || self.capture.is_some() || self.busy()
     }
     fn section(&mut self, n: usize) {
-        self.section = n.min(3);
+        self.section = n.min(4);
+        if self.section == 4 {
+            self.filter_settings(String::new());
+        }
         self.index = 0;
         self.offset = 0;
         self.buffer = None;
@@ -635,7 +647,9 @@ impl App {
             1 => match self.index {
                 0 => self.preference(0),
                 1 => self.preference(4),
-                _ => self.tab(3),
+                2 => self.tab(3),
+                _ if self.in_use() => self.status = "ابتدا اتصال و آزمون‌ها را متوقف کنید".into(),
+                _ => self.buffer = Some(String::new()),
             },
             2 => {
                 if self.in_use() {
@@ -686,7 +700,12 @@ impl App {
                 }
                 .into()
             }
-            _ => self.status = "این بخش فقط برای مشاهدهٔ تنظیمات واردشده است".into(),
+            3 => {
+                self.status =
+                    "وضعیت فعلی برنامه نمایش داده می‌شود. از صفحهٔ پروفایل‌ها آزمون را اجرا کنید"
+                        .into()
+            }
+            _ => self.status = "تنظیمات واردشده فقط خواندنی‌اند. برای جست‌وجو F را بزنید".into(),
         }
     }
     fn busy(&self) -> bool {
@@ -712,7 +731,8 @@ impl App {
             .map(|p| (p.id, p.endpoint()))
             .collect();
         let probes = self.probes;
-        let workers = hosts.len().clamp(1, 4);
+        let timeout_ms = self.tuning.timeout_ms;
+        let workers = hosts.len().clamp(1, self.tuning.workers as usize);
         let iter = std::sync::Arc::new(std::sync::Mutex::new(hosts.into_iter()));
         for _ in 0..workers {
             let queue = iter.clone();
@@ -724,7 +744,7 @@ impl App {
                     let Some((id, host)) = next else {
                         break;
                     };
-                    let result = host.and_then(|s| measure(&s, probes));
+                    let result = host.and_then(|s| measure(&s, probes, timeout_ms));
                     if sender.send((id, result)).is_err() {
                         break;
                     }
@@ -780,7 +800,9 @@ impl App {
         let pins = digithrone::library::pins()?;
         let db = installed()?;
         let saved = digithrone::library::appearance()?;
+        let next_tuning = digithrone::library::tuning::Tuning::load()?;
         self.port = digithrone::library::port()?;
+        self.tuning = next_tuning;
         self.light = saved.map_or_else(
             || db.settings.get("ui_theme").is_some_and(|v| v == "light"),
             |x| x.light,
@@ -932,8 +954,13 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
             if let Ok(mut app) = (*ptr).try_borrow_mut() {
                 let mut buf = [0u16; 145];
                 let n = GetWindowTextW(lp as HWND, buf.as_mut_ptr(), 145);
-                app.query = String::from_utf16_lossy(&buf[..n.max(0) as usize]);
-                app.filter();
+                let query = String::from_utf16_lossy(&buf[..n.max(0) as usize]);
+                if app.page == 2 {
+                    app.filter_settings(query)
+                } else {
+                    app.query = query;
+                    app.filter();
+                }
                 InvalidateRect(hwnd, null(), 0);
             }
             return 0;
@@ -1015,16 +1042,26 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
             MoveWindow(
                 GetDlgItem(hwnd, SEARCH_ID),
                 px(x + 8),
-                px(l.top + 13),
+                px(l.search_y()),
                 px(width - 16),
                 px(26),
                 1,
             );
         }
-        let search = (msg == WM_LBUTTONUP && hit == Hit::Search)
-            || (msg == WM_KEYDOWN && matches!(wp, 70 | 191) && a.page == 0);
+        let settings_search = a.page == 2 && a.section == 4;
+        let (sx, sw) = l.search();
+        let search = (msg == WM_LBUTTONUP
+            && settings_search
+            && (sx..sx + sw).contains(&unit(lp as i16 as i32))
+            && (l.search_y()..l.search_y() + 28).contains(&unit((lp >> 16) as i16 as i32)))
+            || (msg == WM_LBUTTONUP && hit == Hit::Search)
+            || (msg == WM_KEYDOWN && matches!(wp, 70 | 191) && (a.page == 0 || settings_search));
         if search {
-            let query = a.query.clone();
+            let query = if settings_search {
+                a.setting_query.clone()
+            } else {
+                a.query.clone()
+            };
             let font = a.fonts.faces[3];
             drop(a);
             let ok = open_search(hwnd, l, dpi, &query, font);
@@ -1040,8 +1077,12 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
             DestroyWindow(GetDlgItem(hwnd, SEARCH_ID));
             if msg == WM_KEYDOWN && matches!(wp, 13 | 27 | 9) {
                 if wp == 27 {
-                    a.query.clear();
-                    a.filter()
+                    if settings_search {
+                        a.filter_settings(String::new())
+                    } else {
+                        a.query.clear();
+                        a.filter()
+                    }
                 }
                 InvalidateRect(hwnd, null(), 0);
                 return 0;
@@ -1109,18 +1150,15 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
                     }
                     13 => {
                         let input = a.buffer.take().unwrap();
-                        match input
-                            .parse::<u16>()
-                            .map_err(|_| "پورت معتبر نیست")
-                            .and_then(|v| {
-                                digithrone::library::set_port(v)?;
-                                Ok(v)
-                            }) {
-                            Ok(v) => {
-                                a.port = v;
-                                a.status = "پورت برای اتصال بعدی ذخیره شد".into()
+                        match a.save_numeric(&input) {
+                            Ok(()) => {
+                                a.status =
+                                    "تنظیم ذخیره شد و از اجرای بعدی این عملیات اعمال می‌شود".into()
                             }
-                            Err(e) => a.status = e.into(),
+                            Err(e) => {
+                                a.buffer = Some(String::new());
+                                a.status = e.into()
+                            }
                         }
                     }
                     48..=57 | 96..=105 => {
@@ -1377,7 +1415,7 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
                     a.tab(next)
                 }
                 37 | 39 if a.page == 2 => {
-                    let section = (a.section + if wp == 37 { 1 } else { 3 }) % 4;
+                    let section = (a.section + if wp == 37 { 1 } else { 4 }) % 5;
                     a.section(section)
                 }
                 13 if a.page == 2 && lp & (1 << 30) == 0 => a.setting(hwnd),
@@ -1386,6 +1424,13 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
 
                 76 => a.preference(1),
                 113 => a.tab(2),
+                119 => {
+                    a.tab(2);
+                    a.section(3)
+                }
+                27 if settings_search && !a.setting_query.is_empty() => {
+                    a.filter_settings(String::new())
+                }
                 114 => a.tab(3),
                 117 => a.tab(4),
                 27 if a.page == 4 => a.tab(0),
@@ -1394,8 +1439,12 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
                 27 if a.page == 2 && a.section != 0 => a.section(0),
                 27 if a.page != 0 => a.tab(0),
                 27 => {
-                    a.query.clear();
-                    a.filter()
+                    if settings_search {
+                        a.filter_settings(String::new())
+                    } else {
+                        a.query.clear();
+                        a.filter()
+                    }
                 }
                 82 => a.refresh(),
                 85 => a.uplink(),

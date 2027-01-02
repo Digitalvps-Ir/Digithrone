@@ -73,6 +73,7 @@ fn decode(blob: &[u8]) -> Result<Connection> {
     get_pins(&db)?;
     read_ui(&db)?;
     read_port(&db)?;
+    tuning::read(&db)?;
     Ok(db)
 }
 fn store(db: &Connection, vault: &Connection, slot: i64) -> Result<()> {

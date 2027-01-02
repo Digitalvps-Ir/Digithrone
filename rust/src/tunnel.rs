@@ -525,6 +525,7 @@ impl Tunnel {
         let mut udp_flows = vec![];
         let counters = Arc::new(Counters::default());
         let counts = counters.clone();
+        let link = egress.clone();
         let worker = async move {
             let (host, port) = match o.pin {
                 #[cfg(windows)]
@@ -541,8 +542,10 @@ impl Tunnel {
                 }
                 _ => (o.host, o.port),
             };
-            let addr = tokio::net::lookup_host((host.as_str(), port))
+            let addr = link
+                .resolve(&host, port)
                 .await?
+                .into_iter()
                 .find(|a| a.is_ipv4())
                 .ok_or(io::ErrorKind::AddrNotAvailable)?;
             socket.connect(addr).await?;

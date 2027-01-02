@@ -170,11 +170,11 @@ mod lab {
             &listener,
             plan,
             Arc::new(WindowsUnderlay::inspect_only()),
-            1500,
+            1380,
             Some(router),
         )?;
         let device = Device::capture(ingress)?;
-        println!("Wintun opened index {}", device.index);
+        println!("Wintun opened index {} MTU 1380", device.index);
         assert!(digithrone::routes::check_conflict().is_err());
         tokio::time::sleep(Duration::from_secs(2)).await;
         let result = tokio::time::timeout(Duration::from_secs(12), test(&proxy)).await;

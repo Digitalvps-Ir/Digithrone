@@ -69,7 +69,7 @@ pub(crate) fn unprotect(mut input: Vec<u8>) -> Result<Zeroizing<Vec<u8>>> {
     Ok(bytes)
 }
 
-pub fn measure(host: &str, probes: u8) -> Result<crate::policy::Quality> {
+pub fn measure(host: &str, probes: u8, timeout_ms: u16) -> Result<crate::policy::Quality> {
     let ip = (host, 0)
         .to_socket_addrs()
         .map_err(|_| "DNS")?
@@ -97,7 +97,7 @@ pub fn measure(host: &str, probes: u8) -> Result<crate::policy::Quality> {
                 null(),
                 buf.as_mut_ptr().cast(),
                 512,
-                1100,
+                u32::from(timeout_ms.clamp(200, 5000)),
             );
             let status = if n == 0 {
                 GetLastError()

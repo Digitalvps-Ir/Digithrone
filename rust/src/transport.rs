@@ -209,18 +209,20 @@ async fn app_direct(
     driver: &dyn crate::tun::Underlay,
     dst: &Address,
     alias: Option<&str>,
+    router: Option<&crate::routing::Router>,
 ) -> io::Result<TcpStream> {
     let addrs = match dst {
         Address::SocketAddress(a) => vec![*a],
-        Address::DomainNameAddress(name, port) => tokio::net::lookup_host((name.as_str(), *port))
-            .await?
-            .collect(),
+        Address::DomainNameAddress(name, port) => driver.resolve(name, *port, alias).await?,
     };
     let mut last = io::ErrorKind::NetworkUnreachable.into();
-    for a in addrs
-        .into_iter()
-        .filter(|a| a.is_ipv4() && !a.ip().is_loopback() && !a.ip().is_unspecified())
-    {
+    for a in addrs.into_iter().filter(|a| {
+        a.port() == dst.port()
+            && crate::datagram::allowed(*a)
+            && router.is_none_or(|r| {
+                r.decide(&Address::SocketAddress(*a)) != crate::routing::PathChoice::Block
+            })
+    }) {
         match driver.direct(a, alias).await {
             Ok(stream) => return Ok(stream),
             Err(e) => last = e,
@@ -275,7 +277,13 @@ async fn relay(
         Direct => {
             let connect = async {
                 if let (Some(plan), AppDecision::Direct(interface)) = (&apps, &app) {
-                    return app_direct(plan.driver.as_ref(), &dst, interface.as_deref()).await;
+                    return app_direct(
+                        plan.driver.as_ref(),
+                        &dst,
+                        interface.as_deref(),
+                        router.as_deref(),
+                    )
+                    .await;
                 }
                 match &dst {
                     Address::SocketAddress(a) => TcpStream::connect(*a).await,

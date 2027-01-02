@@ -298,11 +298,8 @@ impl Canvas {
             318,
             14,
             ux - 332,
-            a.active
-                .as_ref()
-                .map(|v| &v.0)
-                .or_else(|| a.rows.get(a.index))
-                .and_then(|id| a.pins.get(id))
+            a.profile_id()
+                .and_then(|id| a.pins.get(&id))
                 .map(|v| v.2.as_str())
                 .unwrap_or("مسیر ویندوز"),
             c.fg,
@@ -660,9 +657,11 @@ impl Canvas {
                 0,
             );
         } else if a.page == 2 {
-            for (i, title) in ["ظاهر", "اتصال", "پشتیبان", "جزئیات"].iter().enumerate()
+            for (i, title) in ["ظاهر", "اتصال", "پشتیبان", "وضعیت", "جزئیات"]
+                .iter()
+                .enumerate()
             {
-                let x = 34 + (3 - i as i32) * 106;
+                let x = 34 + (4 - i as i32) * 106;
                 if i == a.section {
                     self.round(x, top + 10, 100, 32, 7, c.bg, c.accent);
                     self.text(x, top + 12, 100, title, c.accent, 4);
@@ -671,19 +670,54 @@ impl Canvas {
                 }
             }
             let hint = if let Some(buf) = &a.buffer {
-                format!("پورت  {buf}│     ذخیره با Enter     لغو با Esc")
+                format!(
+                    "{}      {buf}│     ثبت با Enter    لغو با Esc",
+                    diagnostics::numeric_label(a.index)
+                )
             } else {
                 match a.section {
                     0 => "نمای برنامه و حرکت کرهٔ زمین".into(),
                     1 => "تنظیمات اتصال و تفکیک ترافیک برنامه‌ها".into(),
                     2 => "فقط داده‌های محلی Rust در همین حساب ویندوز ذخیره می‌شوند".into(),
+                    3 => "نمای زندهٔ وضعیت  ·  F8     خط تیره یعنی هنوز داده‌ای ثبت نشده است".into(),
                     _ => format!(
-                        "{} تنظیم واردشده   ·   فقط خواندنی   ·   مقادیر حساس پنهان هستند",
+                        "{} از {} تنظیم  ·  فقط خواندنی",
+                        typography::count(a.setting_keys.len()),
                         typography::count(a.db.settings.len())
                     ),
                 }
             };
-            self.text(42, top + 48, w - 90, &hint, c.muted, 0);
+            if a.section == 4 {
+                let (x, width) = l.search();
+                let y = l.search_y();
+                self.round(
+                    x,
+                    y - 2,
+                    width,
+                    31,
+                    7,
+                    c.bg,
+                    if a.searching { c.accent } else { c.line },
+                );
+                if !a.searching {
+                    let text = if a.setting_query.is_empty() {
+                        "جست‌وجوی تنظیمات     F"
+                    } else {
+                        &a.setting_query
+                    };
+                    self.text(x + 10, y, width - 20, text, c.muted, 0);
+                }
+                self.text(
+                    x + width + 12,
+                    top + 48,
+                    w - x - width - 56,
+                    &hint,
+                    c.muted,
+                    0,
+                );
+            } else {
+                self.text(42, top + 48, w - 90, &hint, c.muted, 0);
+            }
         } else {
             button(228, 162, "تفکیک برنامه‌ها   F3");
             button(
@@ -725,6 +759,12 @@ impl Canvas {
                     }
                 } else if a.page == 3 {
                     "برنامه‌ای انتخاب نشده است"
+                } else if a.page == 2 {
+                    if a.setting_query.is_empty() {
+                        "تنظیمی از نسخهٔ قبلی وارد نشده است"
+                    } else {
+                        "تنظیمی با این نام پیدا نشد"
+                    }
                 } else if a.query.is_empty() {
                     "برای شروع یک پروفایل وارد کنید"
                 } else {
@@ -921,6 +961,22 @@ impl Canvas {
                     self.text(46, ty, 204, action, c.accent, 7);
                     self.text(270, ty, w - 318, exe, c.fg, 0);
                 }
+            } else if a.section == 3 {
+                let (title, value) = a.diagnostic(i);
+                let col = w * 48 / 100;
+                self.text(col + 22, ty, w - col - 76, title, c.fg, 1);
+                self.text(
+                    48,
+                    ty,
+                    col - 44,
+                    &value,
+                    if i == 1 && a.active.is_some() {
+                        c.ok
+                    } else {
+                        c.fg
+                    },
+                    7,
+                );
             } else if a.section == 2 {
                 let (title, action) = match i {
                     0 => ("ایجاد پشتیبان رمزگذاری‌شده", "ذخیره"),
@@ -930,7 +986,11 @@ impl Canvas {
                 self.text(218, ty, w - 278, title, c.fg, 1);
                 self.text(48, ty, 142, action, c.accent, 7);
             } else if a.section < 2 {
-                let key = if a.section == 0 { i + 1 } else { [0, 4, 5][i] };
+                let key = if a.section == 0 {
+                    i + 1
+                } else {
+                    [0, 4, 5, 6, 7, 8][i]
+                };
                 let (icon, title, value) = match key {
                     0 => (
                         5,
@@ -973,6 +1033,13 @@ impl Canvas {
                         "تعداد نمونه‌ها در آزمون پینگ (ICMP)",
                         format!("{} نمونه", typography::count(a.probes)),
                     ),
+                    6 => (13, "اندازهٔ بستهٔ تونل (MTU)", format!("{} B", a.tuning.mtu)),
+                    7 => (
+                        7,
+                        "آزمون‌های پینگ هم‌زمان",
+                        typography::count(a.tuning.workers),
+                    ),
+                    8 => (7, "مهلت هر پینگ", format!("{} ms", a.tuning.timeout_ms)),
                     _ => (
                         10,
                         "تفکیک برنامه‌ها",
@@ -982,7 +1049,11 @@ impl Canvas {
                 self.icon(icon, w - 70, ty + 4, 20, bg, c.muted);
                 self.text(263, ty, w - 347, title, c.fg, 1);
                 self.text(48, ty, 198, &value, c.accent, 7);
-            } else if let Some((k, v)) = a.db.settings.iter().nth(i) {
+            } else if let Some((k, v)) = a
+                .setting_keys
+                .get(i)
+                .and_then(|key| a.db.settings.get_key_value(key))
+            {
                 let public = matches!(
                     k.as_str(),
                     "vpn_mtu"
@@ -994,7 +1065,13 @@ impl Canvas {
                         | "tun_engine"
                         | "url_test_timeout_ms"
                 ) || matches!(v.as_str(), "true" | "false");
-                self.text(264, ty, w - 312, k, c.fg, 0);
+                let label = diagnostics::setting_label(k);
+                if label == k {
+                    self.text(264, ty, w - 312, k, c.fg, 0);
+                } else {
+                    self.text(w - 292, ty, 240, label, c.fg, 1);
+                    self.text(244, ty, w - 554, k, c.muted, 6);
+                }
                 self.text(
                     48,
                     ty,
