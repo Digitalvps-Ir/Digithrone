@@ -1,23 +1,23 @@
 //! Native, RTL Pulse rendering. Coordinates are shared with layout hit testing.
 use super::*;
 use digithrone::pulse::{self, clean_name};
-fn rgb(v: u32) -> u32 {
+pub(super) fn rgb(v: u32) -> u32 {
     v.swap_bytes() >> 8
 }
-struct Colors {
-    bg: u32,
-    panel: u32,
-    fg: u32,
-    muted: u32,
-    line: u32,
-    accent: u32,
-    blue: u32,
-    base: u32,
-    selected: u32,
-    ok: u32,
+pub(super) struct Colors {
+    pub(super) bg: u32,
+    pub(super) panel: u32,
+    pub(super) fg: u32,
+    pub(super) muted: u32,
+    pub(super) line: u32,
+    pub(super) accent: u32,
+    pub(super) blue: u32,
+    pub(super) base: u32,
+    pub(super) selected: u32,
+    pub(super) ok: u32,
 }
 impl Colors {
-    fn new(light: bool) -> Self {
+    pub(super) fn new(light: bool) -> Self {
         if light {
             Self {
                 bg: 0xf4f6fa,

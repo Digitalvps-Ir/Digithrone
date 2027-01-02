@@ -75,6 +75,21 @@ pub fn country(saved: &str, name: &str) -> String {
     if let Some(k) = known(n) {
         return k;
     }
+    // Accept an explicit uppercase ISO code at a boundary, without treating
+    // ordinary words such as "No" or "in" as country tags.
+    let mut tokens = n
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|s| !s.is_empty());
+    let first = tokens.next().unwrap_or("");
+    let last = tokens.next_back().unwrap_or("");
+    for code in [first, last] {
+        if code.len() == 2
+            && code.bytes().all(|b| b.is_ascii_uppercase())
+            && let Some(k) = known(code)
+        {
+            return k;
+        }
+    }
     let first = n.split(|c: char| !c.is_alphabetic()).next().unwrap_or("");
     if first.chars().count() > 2
         && let Some(k) = known(first)
@@ -313,6 +328,10 @@ mod tests {
     fn metadata() {
         assert_eq!(country("DE", "[IR] x"), "DE");
         assert_eq!(country("", "Germany 1"), "DE");
+        assert_eq!(country("", "Berlin DE"), "DE");
+        assert_eq!(country("", "DE-03"), "DE");
+        assert_eq!(country("", "UK | London"), "GB");
+        assert_eq!(country("", "test in"), "");
         assert_eq!(country("", "[NL] node"), "NL");
         assert_eq!(country("", "No specified country"), "");
         assert_eq!(country("", "\u{1f1fa}\u{1f1f8}"), "US");
