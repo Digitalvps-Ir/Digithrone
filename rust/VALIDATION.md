@@ -4,6 +4,8 @@ This is the separate Rust preview channel. Stable remains the read-only referenc
 
 ## Preview 4 checks
 
+Exercise F9 in the guest with synthetic DNS addresses. Verify changed and cleared values, rejection of malformed input, restart persistence and editing while the listener is busy. The offline Wintun fixture sends a UDP query to one destination, expects the configured TCP DNS target at a different IP and port on the synthetic VLESS peer, and checks delivery to the original socket. The portable DNS tests cover framing, truncation, invalid replies, name matching, blocked targets and ordered IP rules. Public DoT and physical uplink handoff require separate acceptance.
+
 Check that setting keys and their translated labels are searchable independently of profile search. F8 must be passive. Exercise both themes, the smallest desktop window, navigation and recovery. Confirm network preference boundaries, restart persistence and restoration of older libraries. Verify that changing a physical interface does not silently select a different adapter for a pinned lookup.
 
 The separate CI artifact contains the same revision of the offline Wintun harness. Use it with wintun.dll from the verified desktop package inside a disposable Windows guest with networking disabled. The harness must read back 1380 bytes on its temporary adapter before installing the pair of IPv4 routes. Test packets, cleanup and reconnect. Do not start it on a live workstation.

@@ -5,6 +5,7 @@ pub mod capture;
 mod datagram;
 #[cfg(windows)]
 pub mod device;
+pub mod dns;
 pub mod egress;
 #[cfg(any(test, windows))]
 mod fragments;

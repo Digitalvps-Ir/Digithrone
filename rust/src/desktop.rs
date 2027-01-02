@@ -38,7 +38,14 @@ use windows_sys::Win32::UI::{
     Input::KeyboardAndMouse::{GetKeyState, SetFocus, VK_CONTROL},
 };
 const SEARCH_ID: i32 = 103;
-unsafe fn open_search(hwnd: HWND, l: Layout, dpi: f32, query: &str, font: HFONT) -> bool {
+unsafe fn open_search(
+    hwnd: HWND,
+    l: Layout,
+    dpi: f32,
+    query: &str,
+    font: HFONT,
+    dns: bool,
+) -> bool {
     unsafe {
         if !GetDlgItem(hwnd, SEARCH_ID).is_null() {
             return true;
@@ -46,10 +53,14 @@ unsafe fn open_search(hwnd: HWND, l: Layout, dpi: f32, query: &str, font: HFONT)
         let (x, width) = l.search();
         let px = |x: i32| (x as f32 * dpi).round() as i32;
         let edit = CreateWindowExW(
-            WS_EX_RTLREADING,
+            if dns { 0 } else { WS_EX_RTLREADING },
             w!("EDIT"),
             wide(query).as_ptr(),
-            WS_CHILD | WS_VISIBLE | WS_TABSTOP | ES_AUTOHSCROLL as u32 | ES_RIGHT as u32,
+            WS_CHILD
+                | WS_VISIBLE
+                | WS_TABSTOP
+                | ES_AUTOHSCROLL as u32
+                | if dns { 0 } else { ES_RIGHT as u32 },
             px(x + 8),
             px(l.search_y()),
             px(width - 16),
@@ -97,6 +108,7 @@ struct App {
     light: bool,
     compact: bool,
     probes: u8,
+    dns: digithrone::dns::Settings,
     tuning: digithrone::library::tuning::Tuning,
     setting_query: String,
     setting_keys: Vec<String>,
@@ -161,6 +173,7 @@ impl App {
             profile_cursor: (0, 0),
             compact: saved.is_some_and(|x| x.compact),
             probes: saved.map_or(10, |x| x.probes),
+            dns: digithrone::library::names::load()?,
             tuning: digithrone::library::tuning::Tuning::load()?,
             setting_query: String::new(),
             setting_keys: Vec::new(),
@@ -276,6 +289,7 @@ impl App {
                 0 | 2 => 3,
                 1 => 6,
                 3 => diagnostics::COUNT,
+                5 => 6,
                 _ => self.setting_keys.len(),
             },
         }
@@ -574,6 +588,7 @@ impl App {
         } else {
             transport::local_peer(&mut c, p, &link, None)?;
         }
+        link.bootstrap_dns(router.dns.bootstrap.clone());
         Ok((c, router, link, apps))
     }
     fn udp_test(&mut self) {
@@ -631,8 +646,25 @@ impl App {
     fn in_use(&self) -> bool {
         self.active.is_some() || self.lease.is_some() || self.capture.is_some() || self.busy()
     }
+    fn save_dns(&mut self, row: usize, input: &str) {
+        if self.in_use() {
+            self.status = "برای تغییر DNS ابتدا اتصال و آزمون را متوقف کنید".into();
+            return;
+        }
+        let mut next = self.dns.clone();
+        match next
+            .edit(row, input)
+            .and_then(|_| digithrone::library::names::save(&next))
+        {
+            Ok(()) => {
+                self.dns = next;
+                self.status = "تنظیم DNS ذخیره شد و در اتصال بعدی به کار می‌رود".into()
+            }
+            Err(e) => self.status = e.into(),
+        }
+    }
     fn section(&mut self, n: usize) {
-        self.section = n.min(4);
+        self.section = n.min(5);
         if self.section == 4 {
             self.filter_settings(String::new());
         }
@@ -801,7 +833,9 @@ impl App {
         let db = installed()?;
         let saved = digithrone::library::appearance()?;
         let next_tuning = digithrone::library::tuning::Tuning::load()?;
+        let dns = digithrone::library::names::load()?;
         self.port = digithrone::library::port()?;
+        self.dns = dns;
         self.tuning = next_tuning;
         self.light = saved.map_or_else(
             || db.settings.get("ui_theme").is_some_and(|v| v == "light"),
@@ -955,6 +989,9 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
                 let mut buf = [0u16; 145];
                 let n = GetWindowTextW(lp as HWND, buf.as_mut_ptr(), 145);
                 let query = String::from_utf16_lossy(&buf[..n.max(0) as usize]);
+                if app.page == 2 && app.section == 5 {
+                    return 0;
+                }
                 if app.page == 2 {
                     app.filter_settings(query)
                 } else {
@@ -1048,6 +1085,64 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
                 1,
             );
         }
+        if a.page == 2 && a.section == 5 {
+            if a.searching && msg == WM_MOUSEWHEEL {
+                return 0;
+            }
+            if a.searching && matches!(msg, WM_KEYDOWN | WM_LBUTTONUP) {
+                let edit = GetDlgItem(hwnd, SEARCH_ID);
+                if msg == WM_KEYDOWN && wp == 13 {
+                    let mut buf = [0u16; 145];
+                    let n = GetWindowTextW(edit, buf.as_mut_ptr(), 145);
+                    let val = String::from_utf16_lossy(&buf[..n.max(0) as usize]);
+                    let idx = a.index;
+                    a.save_dns(idx, &val);
+                } else {
+                    a.status = "ویرایش DNS لغو شد".into()
+                }
+                a.searching = false;
+                SetFocus(hwnd);
+                DestroyWindow(edit);
+                InvalidateRect(hwnd, null(), 0);
+                return 0;
+            }
+            let target = match (msg, hit) {
+                (WM_LBUTTONUP, Hit::Row(i)) if a.offset + i < a.count() => Some(a.offset + i),
+                (WM_KEYDOWN, _) if wp == 13 && lp & (1 << 30) == 0 => Some(a.index),
+                _ => None,
+            };
+            if let Some(idx) = target {
+                a.select(idx, visible);
+                if a.in_use() {
+                    a.status = "پیش از تغییر DNS اتصال و آزمون‌ها را متوقف کنید".into()
+                } else if idx == 0 {
+                    let next = a.dns.strategy.advance();
+                    a.save_dns(0, next.label())
+                } else {
+                    let query = a.dns.value(idx);
+                    let font = a.fonts.faces[0];
+                    drop(a);
+                    let ok = open_search(hwnd, l, dpi, &query, font, true);
+                    if let Ok(mut app) = (*ptr).try_borrow_mut() {
+                        app.searching = ok;
+                        app.status = if !ok {
+                            "ویرایشگر در دسترس نیست"
+                        } else if idx == 4 {
+                            "app.example=192.0.2.1,other.example=192.0.2.2"
+                        } else if idx == 5 {
+                            "۲۰۰ تا ۵۰۰۰ میلی‌ثانیه"
+                        } else if idx == 3 {
+                            "نشانی IPv4 و پورت TCP، مانند 1.1.1.1:53"
+                        } else {
+                            "1.1.1.1    tcp://1.1.1.1:53    tls://one.one.one.one@1.1.1.1"
+                        }
+                        .into()
+                    }
+                }
+                InvalidateRect(hwnd, null(), 0);
+                return 0;
+            }
+        }
         let settings_search = a.page == 2 && a.section == 4;
         let (sx, sw) = l.search();
         let search = (msg == WM_LBUTTONUP
@@ -1064,7 +1159,7 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
             };
             let font = a.fonts.faces[3];
             drop(a);
-            let ok = open_search(hwnd, l, dpi, &query, font);
+            let ok = open_search(hwnd, l, dpi, &query, font, false);
             if let Ok(mut app) = (*ptr).try_borrow_mut() {
                 app.searching = ok;
             }
@@ -1415,7 +1510,7 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
                     a.tab(next)
                 }
                 37 | 39 if a.page == 2 => {
-                    let section = (a.section + if wp == 37 { 1 } else { 4 }) % 5;
+                    let section = (a.section + if wp == 37 { 1 } else { 5 }) % 6;
                     a.section(section)
                 }
                 13 if a.page == 2 && lp & (1 << 30) == 0 => a.setting(hwnd),
@@ -1424,6 +1519,10 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
 
                 76 => a.preference(1),
                 113 => a.tab(2),
+                120 => {
+                    a.tab(2);
+                    a.section(5)
+                }
                 119 => {
                     a.tab(2);
                     a.section(3)

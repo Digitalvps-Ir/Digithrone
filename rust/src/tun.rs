@@ -79,7 +79,16 @@ impl Apps {
                 self.driver.direct(remote, None).await
             }
             AppDecision::Block => Err(io::ErrorKind::PermissionDenied.into()),
-            AppDecision::Routed => outbound(proxy, remote).await,
+            AppDecision::Routed => {
+                outbound(
+                    proxy,
+                    match router {
+                        Some(r) => r.remote_dns(remote)?,
+                        None => remote,
+                    },
+                )
+                .await
+            }
             AppDecision::Direct(name) => self.driver.direct(remote, name.as_deref()).await,
         }
     }
@@ -120,7 +129,7 @@ pub(crate) async fn dns(
     remote: SocketAddr,
     query: &[u8],
 ) -> io::Result<Vec<u8>> {
-    if remote.port() != 53
+    if remote.port() == 0
         || !(12..=4096).contains(&query.len())
         || query[2] & 0x80 != 0
         || query[4..6] != [0, 1]

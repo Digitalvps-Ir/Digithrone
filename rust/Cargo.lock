@@ -831,6 +831,7 @@ dependencies = [
  "serde_json",
  "sha2 0.10.9",
  "shadowsocks",
+ "simple-dns",
  "smoltcp",
  "tokio",
  "tokio-rustls",
@@ -2635,6 +2636,15 @@ checksum = "fe0bb60b4d32f2b470fe03345e9595395ea33f6ae1e41d2b2d83a8d7efe03fab"
 dependencies = [
  "adler32furious",
  "crc32fast",
+]
+
+[[package]]
+name = "simple-dns"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f30d76138b3705a799cdba3c859b3a8a8cfc861c6a391d807df0389df5c37730"
+dependencies = [
+ "bitflags 2.13.4",
 ]
 
 [[package]]

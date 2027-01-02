@@ -53,7 +53,7 @@ mod lab {
         tokio::try_join!(responder, request)?;
         println!("TCP + Split include + VLESS PASS");
         let responder = async {
-            let mut peer = accept(proxy, 53).await?;
+            let mut peer = accept(proxy, 5353).await?;
             if peer.read_u16().await? as usize != QUERY.len() {
                 return Err(io::ErrorKind::InvalidData.into());
             }
@@ -69,7 +69,7 @@ mod lab {
         };
         let request = async {
             let socket = UdpSocket::bind("192.0.2.1:0").await?;
-            socket.connect("198.51.100.8:53").await?;
+            socket.connect("198.51.100.7:53").await?;
             socket.send(QUERY).await?;
             let mut bytes = [0; 512];
             let n = socket.recv(&mut bytes).await?;
@@ -79,7 +79,7 @@ mod lab {
             Ok(())
         };
         tokio::try_join!(responder, request)?;
-        println!("UDP DNS via VLESS PASS");
+        println!("UDP DNS to custom TCP resolver via VLESS PASS");
         let socket = UdpSocket::bind("192.0.2.1:0").await?;
         socket.connect("198.51.100.8:443").await?;
         let responder = async {
@@ -164,7 +164,12 @@ mod lab {
             bindings: vec![],
         };
         let rules = serde_json::json!({"rules":[{"action":"reject","ip_cidr":["198.51.100.9/32"]}],"final":-1});
-        let router = digithrone::routing::Router::load(&rules, std::path::Path::new("."))
+        let mut router = digithrone::routing::Router::load(&rules, std::path::Path::new("."))
+            .map_err(io::Error::other)?;
+        // A different original IP and port must be preserved on the client-facing reply.
+        router
+            .dns
+            .edit(3, "198.51.100.8:5353")
             .map_err(io::Error::other)?;
         let ingress = Ingress::connected(
             &listener,

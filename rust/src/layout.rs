@@ -142,7 +142,7 @@ impl Layout {
             }
             if self.page == 2 {
                 return match x {
-                    34..=557 if (x - 34) % 106 < 100 => Section(4 - ((x - 34) / 106) as usize),
+                    34..=555 if (x - 34) % 88 < 82 => Section(5 - ((x - 34) / 88) as usize),
                     _ => None,
                 };
             }
@@ -220,10 +220,10 @@ mod tests {
                     assert_eq!(Layout::route_locked(page, true), page == 1);
                     assert!(!Layout::route_locked(page, false));
                     if page == 2 {
-                        for i in 0..5 {
+                        for i in 0..6 {
                             assert_eq!(
-                                l.hit(84 + 106 * i, l.top + 26),
-                                Hit::Section(4 - i as usize)
+                                l.hit(75 + 88 * i, l.top + 26),
+                                Hit::Section(5 - i as usize)
                             );
                         }
                     }

@@ -657,16 +657,16 @@ impl Canvas {
                 0,
             );
         } else if a.page == 2 {
-            for (i, title) in ["ظاهر", "اتصال", "پشتیبان", "وضعیت", "جزئیات"]
+            for (i, title) in ["ظاهر", "اتصال", "پشتیبان", "وضعیت", "جزئیات", "DNS"]
                 .iter()
                 .enumerate()
             {
-                let x = 34 + (4 - i as i32) * 106;
+                let x = 34 + (5 - i as i32) * 88;
                 if i == a.section {
-                    self.round(x, top + 10, 100, 32, 7, c.bg, c.accent);
-                    self.text(x, top + 12, 100, title, c.accent, 4);
+                    self.round(x, top + 10, 82, 32, 7, c.bg, c.accent);
+                    self.text(x, top + 12, 82, title, c.accent, 4);
                 } else {
-                    button(x, 100, title);
+                    button(x, 82, title);
                 }
             }
             let hint = if let Some(buf) = &a.buffer {
@@ -678,6 +678,26 @@ impl Canvas {
                 match a.section {
                     0 => "نمای برنامه و حرکت کرهٔ زمین".into(),
                     1 => "تنظیمات اتصال و تفکیک ترافیک برنامه‌ها".into(),
+                    5 if a.searching => "ثبت با Enter    لغو با Esc    خالی برای پیش‌فرض".into(),
+                    5 => match a.index {
+                        0 => match a.dns.strategy {
+                            digithrone::dns::Strategy::AsIs => {
+                                "مسیریابی بر پایهٔ نام دامنه، بدون جست‌وجوی IP"
+                            }
+                            digithrone::dns::Strategy::IPIfNonMatch => {
+                                "فقط در صورت نبود قانون منطبق، IP از DNS مستقیم پرسیده می‌شود"
+                            }
+                            digithrone::dns::Strategy::IPOnDemand => {
+                                "هنگام رسیدن به قانون IP، نام دامنه به DNS مستقیم فرستاده می‌شود"
+                            }
+                        },
+                        1 => "برای مقصدهای مستقیم و بررسی قوانین IP  ·  UDP، TCP یا TLS",
+                        2 => "برای پیدا کردن IP سرور اتصال، پیش از برقراری تونل",
+                        4 => "نام و IP ثابت برای مسیر مستقیم  ·  چند نشانی را با ویرگول انگلیسی جدا کنید",
+                        5 => "مهلت پاسخ برای مسیر مستقیم و بررسی قوانین IP به میلی‌ثانیه",
+                        _ => "فقط برای درخواست‌های پورت ۵۳ که طبق قوانین از پروکسی عبور می‌کنند",
+                    }
+                    .into(),
                     2 => "فقط داده‌های محلی Rust در همین حساب ویندوز ذخیره می‌شوند".into(),
                     3 => "نمای زندهٔ وضعیت  ·  F8     خط تیره یعنی هنوز داده‌ای ثبت نشده است".into(),
                     _ => format!(
@@ -687,7 +707,7 @@ impl Canvas {
                     ),
                 }
             };
-            if a.section == 4 {
+            if a.section == 4 || (a.section == 5 && a.searching) {
                 let (x, width) = l.search();
                 let y = l.search_y();
                 self.round(
@@ -961,6 +981,39 @@ impl Canvas {
                     self.text(46, ty, 204, action, c.accent, 7);
                     self.text(270, ty, w - 318, exe, c.fg, 0);
                 }
+            } else if a.section == 5 {
+                let title = [
+                    "راهبرد دامنه  ·  Domain Strategy",
+                    "DNS مستقیم",
+                    "DNS سرور اتصال  ·  Bootstrap",
+                    "DNS داخل تونل  ·  TCP",
+                    "نام‌های ثابت  ·  Hosts",
+                    "مهلت DNS مستقیم  ·  ms",
+                ][i];
+                let v = a.dns.value(i);
+                let display = if v.is_empty() {
+                    if i == 3 {
+                        "مقصد اصلی"
+                    } else if i == 4 {
+                        "بدون ورودی"
+                    } else if i == 5 {
+                        "5000"
+                    } else {
+                        "ویندوز"
+                    }
+                } else {
+                    v.as_str()
+                };
+                self.icon(if i == 0 { 13 } else { 6 }, w - 70, ty + 4, 20, bg, c.muted);
+                self.text(w - 388, ty, 304, title, c.fg, 1);
+                self.text(
+                    48,
+                    ty,
+                    w - 460,
+                    display,
+                    if v.is_empty() { c.muted } else { c.accent },
+                    7,
+                );
             } else if a.section == 3 {
                 let (title, value) = a.diagnostic(i);
                 let col = w * 48 / 100;

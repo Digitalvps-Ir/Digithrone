@@ -24,7 +24,7 @@ impl xray_transport::DnsResolver for CarrierDns {
         domain: &str,
         port: u16,
     ) -> std::result::Result<std::net::SocketAddr, xray_transport::TransportError> {
-        if self.0.binding.is_none() {
+        if self.0.binding.is_none() && self.0.bootstrap.is_none() {
             return SystemDnsResolver.resolve(domain, port).await;
         }
         self.0

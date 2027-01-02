@@ -3,13 +3,28 @@ use std::io;
 use tokio::net::{TcpStream, UdpSocket};
 #[derive(Default, Clone)]
 pub struct Egress {
+    pub(crate) bootstrap: Option<crate::dns::Server>,
     #[cfg(windows)]
     pub(crate) binding: Option<crate::uplink::Binding>,
 }
 impl Egress {
+    pub fn bootstrap_dns(&mut self, value: Option<crate::dns::Server>) {
+        self.bootstrap = value;
+    }
+    pub(crate) async fn dial(&self, addr: std::net::SocketAddr) -> io::Result<TcpStream> {
+        #[cfg(windows)]
+        if let Some(ref binding) = self.binding {
+            let socket = tokio::net::TcpSocket::new_v4()?;
+            binding.bind(&socket)?;
+            return socket.connect(addr).await;
+        }
+        TcpStream::connect(addr).await
+    }
+
     #[cfg(windows)]
     pub fn select(alias: &str) -> crate::store::Result<Self> {
         Ok(Self {
+            bootstrap: None,
             binding: Some(crate::uplink::Binding::select(alias)?),
         })
     }
@@ -25,6 +40,7 @@ impl Egress {
             return Err("Profile changed. Reselect its interface before connecting");
         }
         Ok(Self {
+            bootstrap: None,
             binding: Some(crate::uplink::Binding::from_guid(guid)?),
         })
     }
@@ -51,6 +67,9 @@ impl Egress {
         host: &str,
         port: u16,
     ) -> io::Result<Vec<std::net::SocketAddr>> {
+        if let Some(ref dns) = self.bootstrap {
+            return dns.lookup(host, port, self, None, None).await;
+        }
         #[cfg(windows)]
         if let Some(ref binding) = self.binding {
             return binding.lookup(host, port).await;
@@ -63,13 +82,14 @@ impl Egress {
     }
     pub(crate) async fn tcp(&self, host: &str, port: u16) -> io::Result<TcpStream> {
         #[cfg(windows)]
-        if let Some(ref binding) = self.binding {
+        let bound = self.binding.is_some();
+        #[cfg(not(windows))]
+        let bound = false;
+        if bound || self.bootstrap.is_some() {
             let mut last = io::ErrorKind::AddrNotAvailable.into();
-            for addr in self.resolve(host, port).await? {
-                let socket = tokio::net::TcpSocket::new_v4()?;
-                binding.bind(&socket)?;
-                match socket.connect(addr).await {
-                    Ok(s) => return Ok(s),
+            for dest in self.resolve(host, port).await? {
+                match self.dial(dest).await {
+                    Ok(stream) => return Ok(stream),
                     Err(e) => last = e,
                 }
             }

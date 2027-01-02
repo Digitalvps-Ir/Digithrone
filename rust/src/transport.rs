@@ -213,7 +213,13 @@ async fn app_direct(
 ) -> io::Result<TcpStream> {
     let addrs = match dst {
         Address::SocketAddress(a) => vec![*a],
-        Address::DomainNameAddress(name, port) => driver.resolve(name, *port, alias).await?,
+        Address::DomainNameAddress(name, port) => {
+            if let Some(r) = router {
+                r.resolve_direct(name, *port, Some(driver), alias).await?
+            } else {
+                driver.resolve(name, *port, alias).await?
+            }
+        }
     };
     let mut last = io::ErrorKind::NetworkUnreachable.into();
     for a in addrs.into_iter().filter(|a| {
@@ -261,10 +267,21 @@ async fn relay(
         )
         .await;
     }
-    let choice = match (
-        router.as_ref().map(|r| r.decide(&dst)).unwrap_or(Proxy),
-        &app,
-    ) {
+    let (path, resolved) = match (&app, router.as_deref()) {
+        (AppDecision::Block, _) => (Block, None),
+        (_, None) => (Proxy, None),
+        (_, Some(r)) => {
+            let (driver, alias) = match (&apps, &app) {
+                (Some(a), AppDecision::Direct(name)) => (Some(a.driver.as_ref()), name.as_deref()),
+                _ => (None, None),
+            };
+            match r.select(&dst, 1, driver, alias).await {
+                Ok(v) => v,
+                Err(_) => (Block, None),
+            }
+        }
+    };
+    let choice = match (path, &app) {
         (Block, _) | (_, AppDecision::Block) => Block,
         (_, AppDecision::Direct(_)) => Direct,
         (path, _) => path,
@@ -275,6 +292,14 @@ async fn relay(
             return Ok(());
         }
         Direct => {
+            let dst = resolved.map(Address::SocketAddress).unwrap_or(dst);
+            if let Some(a) = resolved
+                && (!crate::datagram::allowed(a)
+                    || router.as_ref().is_some_and(|r| r.decide(&dst) == Block))
+            {
+                reply(&mut client, socks, false).await?;
+                return Ok(());
+            }
             let connect = async {
                 if let (Some(plan), AppDecision::Direct(interface)) = (&apps, &app) {
                     return app_direct(
@@ -288,7 +313,20 @@ async fn relay(
                 match &dst {
                     Address::SocketAddress(a) => TcpStream::connect(*a).await,
                     Address::DomainNameAddress(name, port) => {
-                        TcpStream::connect((name.as_str(), *port)).await
+                        if let Some(r) = router.as_deref() {
+                            let addresses = r.resolve_direct(name, *port, None, None).await?;
+                            let safe: Vec<_> = addresses
+                                .into_iter()
+                                .filter(|a| {
+                                    crate::datagram::allowed(*a)
+                                        && a.port() == *port
+                                        && r.decide(&Address::SocketAddress(*a)) != Block
+                                })
+                                .collect();
+                            TcpStream::connect(&safe[..]).await
+                        } else {
+                            TcpStream::connect((name.as_str(), *port)).await
+                        }
                     }
                 }
             };

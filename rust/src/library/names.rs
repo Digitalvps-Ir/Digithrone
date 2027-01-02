@@ -1,0 +1,104 @@
+//! Resolver preferences live in the Rust user's library only.
+use super::{BAD, Connection, DB, Result, connect, location};
+use crate::dns::Settings;
+use rusqlite::OptionalExtension;
+pub fn load() -> Result<Settings> {
+    let path = location()?;
+    if !path.try_exists().map_err(|_| DB)? {
+        return Ok(Settings::default());
+    }
+    read(&connect(&path)?)
+}
+pub(super) fn read(db: &Connection) -> Result<Settings> {
+    let mut v = Settings::default();
+    let has: bool = db
+        .query_row(
+            "SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE name='dns_v1' AND type='table')",
+            [],
+            |row| row.get(0),
+        )
+        .map_err(|_| BAD)?;
+    if !has {
+        return Ok(v);
+    }
+    let values: Option<[String; 6]> = db
+        .query_row(
+            "SELECT strategy,direct,bootstrap,remote,hosts,deadline FROM dns_v1 WHERE id=1",
+            [],
+            |row| {
+                Ok([
+                    row.get(0)?,
+                    row.get(1)?,
+                    row.get(2)?,
+                    row.get(3)?,
+                    row.get(4)?,
+                    row.get(5)?,
+                ])
+            },
+        )
+        .optional()
+        .map_err(|_| BAD)?;
+    if let Some(fields) = values {
+        for (i, field) in fields.iter().enumerate() {
+            v.edit(i, field)?
+        }
+    }
+    Ok(v)
+}
+pub fn save(v: &Settings) -> Result<()> {
+    let path = location()?;
+    std::fs::create_dir_all(path.parent().ok_or(DB)?).map_err(|_| DB)?;
+    write(&connect(&path)?, v)
+}
+fn write(db: &Connection, v: &Settings) -> Result<()> {
+    let values = [
+        v.value(0),
+        v.value(1),
+        v.value(2),
+        v.value(3),
+        v.value(4),
+        v.value(5),
+    ];
+    let mut checked = Settings::default();
+    for (i, s) in values.iter().enumerate() {
+        checked.edit(i, s)?
+    }
+    if &checked != v {
+        return Err(BAD);
+    }
+    db.execute_batch("CREATE TABLE IF NOT EXISTS dns_v1(id INTEGER PRIMARY KEY CHECK(id=1),strategy TEXT NOT NULL,direct TEXT NOT NULL,bootstrap TEXT NOT NULL,remote TEXT NOT NULL,hosts TEXT NOT NULL,deadline TEXT NOT NULL);").map_err(|_|DB)?;
+    db.execute(
+        "INSERT OR REPLACE INTO dns_v1(id,strategy,direct,bootstrap,remote,hosts,deadline) VALUES(1,?,?,?,?,?,?)",
+        values,
+    )
+    .map_err(|_| DB)?;
+    Ok(())
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn restart_and_corruption() {
+        let db = Connection::open_in_memory().unwrap();
+        let mut v = read(&db).unwrap();
+        assert_eq!(v, Settings::default());
+        for (i, s) in [
+            "IPIfNonMatch",
+            "tls://dns.example@192.0.2.1",
+            "tcp://192.0.2.2:53",
+            "192.0.2.3",
+        ]
+        .iter()
+        .enumerate()
+        {
+            v.edit(i, s).unwrap()
+        }
+        write(&db, &v).unwrap();
+        assert_eq!(v, read(&db).unwrap());
+        db.execute_batch("UPDATE dns_v1 SET direct='broken'")
+            .unwrap();
+        assert!(read(&db).is_err());
+        write(&db, &Settings::default()).unwrap();
+        assert_eq!(Settings::default(), read(&db).unwrap())
+    }
+}

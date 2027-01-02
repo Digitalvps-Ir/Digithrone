@@ -36,6 +36,8 @@ pub async fn start(db: &Snapshot, id: i64, pins: &library::Pins) -> Result<(List
         return Err("VPN uplink changed");
     }
     plan.vpn = None;
+    let router = crate::windows::router(db)?;
+    link.bootstrap_dns(router.dns.bootstrap.clone());
     let mut cfg = transport::for_snapshot(db, id)?;
     if !transport::local_peer(&mut cfg, profile, &link, None)? {
         let host = profile.endpoint()?;
@@ -58,7 +60,6 @@ pub async fn start(db: &Snapshot, id: i64, pins: &library::Pins) -> Result<(List
         }
     }
     let mtu = library::tuning::Tuning::load()?.mtu;
-    let router = crate::windows::router(db)?;
     // The local proxy for this adapter never makes an unbound direct dial.
     // The original process, not this listener, determines the Split decision.
     let listener = Listener::internal(cfg, link)

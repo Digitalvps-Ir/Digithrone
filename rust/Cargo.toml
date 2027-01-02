@@ -30,6 +30,7 @@ base64 = "0.22.1"
 getrandom = "0.3.4"
 flate2 = "1"
 netstack-smoltcp = "0.2.5"
+simple-dns = "=1.0.0"
 [target.'cfg(windows)'.dependencies]
 async-trait = "0.1"
 xray-core-rs = { git = "https://github.com/aimalygin/xray-rust.git", rev = "e5a24f82946cf8d33c10cdaa34a7e2195b0125fa" }

@@ -127,7 +127,9 @@ pub fn router(s: &Snapshot) -> Result<crate::routing::Router> {
         dir = PathBuf::from(std::env::var_os("LOCALAPPDATA").ok_or("No LocalAppData")?)
             .join(r"Programs\DigiThrone-Pulse\Stable\engine\rule-sets")
     }
-    crate::routing::Router::from_snapshot(s, &dir)
+    let mut r = crate::routing::Router::from_snapshot(s, &dir)?;
+    r.dns = crate::library::names::load()?;
+    Ok(r)
 }
 // Only use the optional local endpoint when the pinned default gateway is present
 // on exactly one adapter and its MAC matches. A reused IPv4 address is insufficient.

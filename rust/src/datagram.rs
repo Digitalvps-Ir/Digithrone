@@ -344,7 +344,9 @@ async fn direct_address(
         Address::SocketAddress(a) => vec![*a],
         Address::DomainNameAddress(name, port) => {
             let lookup = async {
-                if let Some(d) = driver {
+                if let Some(r) = router {
+                    r.resolve_direct(name, *port, driver, alias).await
+                } else if let Some(d) = driver {
                     d.resolve(name, *port, alias).await
                 } else if alias.is_none() {
                     Egress::default().resolve(name, *port).await
@@ -412,10 +414,11 @@ async fn forward(
                 if matches!(&remote,Address::SocketAddress(a) if !allowed(*a))||data.len()>max{continue}
                 let pair=(local,remote.clone());
                 let owner=fixed.clone().unwrap_or_else(||apps.as_ref().map_or(AppDecision::Block,|a|a.classify_udp(local)));
-                let (action,translate)=destination(&remote,router.as_deref(),owner);
+                let (action,translate)=if matches!(remote,Address::DomainNameAddress(..)) && router.is_some(){(owner,false)}else{destination(&remote,router.as_deref(),owner)};
                 if action==AppDecision::Block {flows.remove(&pair);continue}
                 if flows.get(&pair).is_some_and(|f| f.input.is_closed() || f.action!=action || f.last.elapsed()>=IDLE){flows.remove(&pair);}
                 if translate && let Some(proxy)=dns_proxy && let Address::SocketAddress(ip)=remote {
+                    let Ok(ip)=router.as_deref().map_or(Ok(ip),|r|r.remote_dns(ip)) else {continue};
                     if queries.len()<64{queries.spawn(async move{
                         let answer=timeout(Duration::from_secs(5),dns(proxy,ip,&data)).await.ok()?.ok()?;
                         Some((answer,remote,local))
@@ -432,9 +435,22 @@ async fn forward(
                     let via=relay.clone();
                     let rules=router.clone();
                     let task=sessions.spawn(async move{
+                        // One DNS decision per UDP association, never stall the shared ingress loop.
+                        let (route,target)=if let Some(r)=rules.as_deref() && matches!(remote,Address::DomainNameAddress(..)){
+                            let alias=match &route{AppDecision::Direct(name)=>name.as_deref(),_=>None};
+                            let via_driver=if matches!(route,AppDecision::Direct(_)){driver.as_deref()}else{None};let (choice,addr)=r.select(&remote,2,via_driver,alias).await?;
+                            let effective=match (choice,route){
+                                (PathChoice::Block,_)=>AppDecision::Block,
+                                (_,d @ AppDecision::Direct(_))=>d,
+                                (PathChoice::Direct,_)=>AppDecision::Direct(None),
+                                _=>AppDecision::Routed
+                            };
+                            (effective,addr)
+                        }else{(route,None)};
                         match route{
                             AppDecision::Routed=>via.ok_or(io::ErrorKind::Unsupported)?.serve_address(remote,channel).await,
                             AppDecision::Direct(alias)=>{
+                                let remote=target.map(Address::SocketAddress).unwrap_or(remote);
                                 let remote=direct_address(&remote, driver.as_deref(),alias.as_deref(),rules.as_deref()).await?;
                                 let s=if let Some(driver)=driver{driver.direct_udp(remote,alias.as_deref()).await?}
                                 else if alias.is_none(){

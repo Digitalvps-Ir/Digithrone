@@ -334,6 +334,7 @@ impl MatchRule {
     }
 }
 pub struct Router {
+    pub dns: crate::dns::Settings,
     rules: Vec<(MatchRule, PathChoice)>,
     sets: HashMap<String, Set>,
     fallback: PathChoice,
@@ -420,6 +421,7 @@ impl Router {
             rules,
             sets,
             fallback: choice(&doc["final"])?,
+            dns: Default::default(),
         })
     }
     pub fn decide(&self, addr: &Address) -> PathChoice {
@@ -429,7 +431,104 @@ impl Router {
         self.evaluate(addr, 2)
     }
     fn evaluate(&self, addr: &Address, network: u8) -> PathChoice {
-        let (host, ip) = match addr {
+        self.first(addr, network, None)
+            .map_or(self.fallback, |(_, path)| path)
+    }
+    // IP rules become eligible in their original positions. Matching a hostname
+    // must not lose a higher-priority explicit domain rule or turn a deny into a dial.
+    pub(crate) async fn select(
+        &self,
+        addr: &Address,
+        network: u8,
+        driver: Option<&dyn crate::tun::Underlay>,
+        alias: Option<&str>,
+    ) -> std::io::Result<(PathChoice, Option<std::net::SocketAddr>)> {
+        use crate::dns::Strategy::*;
+        let hit = self.first(addr, network, None);
+        let base = hit.map_or(self.fallback, |(_, path)| path);
+        let Address::DomainNameAddress(host, port) = addr else {
+            return Ok((base, None));
+        };
+        if self.dns.strategy == AsIs
+            || host.parse::<IpAddr>().is_ok()
+            || (base == Block && hit.is_some())
+            || (self.dns.strategy == IPIfNonMatch && hit.is_some())
+        {
+            return Ok((base, None));
+        }
+        let until = hit.map_or(self.rules.len(), |(n, _)| n + 1);
+        if !self.rules[..until].iter().any(|(rule, _)| {
+            (rule.network == 0 || rule.network & network != 0)
+                && (rule.ports.is_empty() || rule.ports.iter().any(|r| r.contains(port)))
+                && (rule.version.is_some()
+                    || rule.destination.iter().any(|item| match item {
+                        Condition::Private | Condition::Nets(_) => true,
+                        Condition::Sets(tags) => {
+                            tags.iter().any(|k| matches!(self.sets[k], Set::Ranges(_)))
+                        }
+                        _ => false,
+                    }))
+        }) {
+            return Ok((base, None));
+        }
+        let ips = self.resolve_direct(host, *port, driver, alias).await?;
+        let mut best = None;
+        for a in ips.into_iter().filter(|a| a.is_ipv4() && a.port() == *port) {
+            let (rank, path) = self
+                .first(addr, network, Some(a.ip()))
+                .unwrap_or((usize::MAX, self.fallback));
+            if best.is_none_or(|(n, _, _)| rank < n) {
+                best = Some((rank, path, a))
+            }
+        }
+        let (_, path, a) = best.ok_or(std::io::ErrorKind::AddrNotAvailable)?;
+        Ok((path, Some(a)))
+    }
+    pub(crate) async fn resolve_direct(
+        &self,
+        host: &str,
+        port: u16,
+        driver: Option<&dyn crate::tun::Underlay>,
+        alias: Option<&str>,
+    ) -> std::io::Result<Vec<std::net::SocketAddr>> {
+        if let Some(ip) = self.dns.host(host) {
+            return Ok(vec![(ip, port).into()]);
+        }
+        if let Some(server) = &self.dns.direct {
+            let ip = Address::SocketAddress(server.address());
+            if self.decide(&ip) == Block || (server.udp() && self.decide_udp(&ip) == Block) {
+                return Err(std::io::ErrorKind::PermissionDenied.into());
+            }
+        }
+        tokio::time::timeout(
+            self.dns.limit(),
+            crate::dns::direct(self.dns.direct.as_ref(), host, port, driver, alias),
+        )
+        .await?
+    }
+    pub(crate) fn remote_dns(
+        &self,
+        original: std::net::SocketAddr,
+    ) -> std::io::Result<std::net::SocketAddr> {
+        if original.port() != 53 {
+            return Ok(original);
+        }
+        if let Some(target) = self.dns.remote {
+            let dst = Address::SocketAddress(target);
+            if self.decide(&dst) != Proxy || self.decide_udp(&dst) == Block {
+                return Err(std::io::ErrorKind::PermissionDenied.into());
+            }
+            return Ok(target);
+        }
+        Ok(original)
+    }
+    fn first(
+        &self,
+        addr: &Address,
+        network: u8,
+        resolved: Option<IpAddr>,
+    ) -> Option<(usize, PathChoice)> {
+        let (host, literal) = match addr {
             Address::SocketAddress(a) => (String::new(), Some(a.ip().to_canonical())),
             Address::DomainNameAddress(name, _) => {
                 let s = name.trim_end_matches('.').to_ascii_lowercase();
@@ -437,7 +536,8 @@ impl Router {
                 (s, ip)
             }
         };
-        for (rule, path) in &self.rules {
+        let ip = literal.or(resolved);
+        for (rank, (rule, path)) in self.rules.iter().enumerate() {
             let hit = (rule.network == 0 || rule.network & network != 0)
                 && rule
                     .version
@@ -446,11 +546,11 @@ impl Router {
                 && (rule.destination.is_empty()
                     || rule.destination.iter().any(|condition| match condition {
                         Condition::Keyword(words) => {
-                            ip.is_none() && words.iter().any(|w| host.contains(w))
+                            literal.is_none() && words.iter().any(|w| host.contains(w))
                         }
                         Condition::Private => ip.is_some_and(private),
                         Condition::Names(names, suffix) => {
-                            ip.is_none()
+                            literal.is_none()
                                 && names.iter().any(|v| {
                                     host == *v
                                         || *suffix
@@ -459,18 +559,19 @@ impl Router {
                                             })
                                 })
                         }
-                        Condition::Sets(tags) => {
-                            tags.iter().any(|k| self.sets[k].matches(&host, ip))
-                        }
+                        Condition::Sets(tags) => tags.iter().any(|k| {
+                            self.sets[k].matches(&host, ip)
+                                || (resolved.is_some() && self.sets[k].matches(&host, None))
+                        }),
                         Condition::Nets(nets) => {
                             ip.is_some_and(|ip| nets.iter().any(|n| n.contains(&ip)))
                         }
                     }));
             if hit != rule.invert {
-                return *path;
+                return Some((rank, *path));
             }
         }
-        self.fallback
+        None
     }
 }
 #[cfg(test)]
