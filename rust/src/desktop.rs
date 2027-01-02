@@ -545,7 +545,7 @@ impl App {
             }
         };
         let target = udp_probe::TARGET;
-        if router.decide(&shadowsocks::relay::socks5::Address::SocketAddress(target))
+        if router.decide_udp(&shadowsocks::relay::socks5::Address::SocketAddress(target))
             != digithrone::routing::PathChoice::Proxy
         {
             self.status = "مقصد آزمون طبق قانون فعلی از پروکسی عبور نمی‌کند".into();

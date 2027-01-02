@@ -12,7 +12,11 @@ pub struct Quality {
 pub fn quality(samples: &[Option<u32>]) -> Quality {
     fn mean(xs: impl Iterator<Item = u32>) -> Option<f64> {
         let (n, sum) = xs.fold((0u64, 0u64), |(n, s), x| (n + 1, s + x as u64));
-        (n > 0).then(|| sum as f64 / n as f64)
+        if n == 0 {
+            None
+        } else {
+            Some(sum as f64 / n as f64)
+        }
     }
     Quality {
         ping: mean(samples.iter().flatten().copied()),

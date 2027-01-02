@@ -51,7 +51,9 @@ impl Profile {
         digest(&out)
     }
 }
+mod structured;
 pub struct Route {
+    pub structured: Option<V>,
     pub name: String,
     pub raw: Option<V>,
     pub rule_count: usize,
@@ -253,6 +255,7 @@ pub fn decode(mut bytes: Zeroizing<Vec<u8>>) -> Result<Snapshot> {
         let mut route = Route {
             name,
             raw: None,
+            structured: None,
             rule_count: 0,
         };
         if raw {
@@ -277,6 +280,7 @@ pub fn decode(mut bytes: Zeroizing<Vec<u8>>) -> Result<Snapshot> {
             route.rule_count = rules.len();
             route.raw = Some(data);
         } else {
+            route.structured = structured::translate(&db, id);
             route.rule_count = db
                 .query_row(
                     "select count(*) from route_rules where route_profile_id=?",

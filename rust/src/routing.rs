@@ -198,18 +198,148 @@ fn choice(v: &Value) -> Result<PathChoice> {
 enum Condition {
     Private,
     Names(Vec<String>, bool),
+    Keyword(Vec<String>),
     Sets(Vec<String>),
     Nets(Vec<ipnet::IpNet>),
 }
+#[derive(Default)]
+struct MatchRule {
+    destination: Vec<Condition>,
+    ports: Vec<std::ops::RangeInclusive<u16>>,
+    network: u8,
+    version: Option<u64>,
+    invert: bool,
+}
+fn list(v: &Value) -> Result<&[Value]> {
+    match v {
+        Value::Array(a) if !a.is_empty() => Ok(a),
+        Value::Number(_) | Value::String(_) => Ok(std::slice::from_ref(v)),
+        _ => Err(BAD),
+    }
+}
+fn number(s: &str) -> Result<u16> {
+    if !s.bytes().all(|c| c.is_ascii_digit()) {
+        return Err(BAD);
+    }
+    s.parse().ok().filter(|n| *n > 0).ok_or(BAD)
+}
+impl MatchRule {
+    fn parse(v: &Value, sets: &HashMap<String, Set>) -> Result<Self> {
+        let mut rule = Self::default();
+        for (key, value) in v.as_object().ok_or(BAD)? {
+            match key.as_str() {
+                "outbound" | "action" => (),
+                "invert" => rule.invert = value.as_bool().ok_or(BAD)?,
+                "ip_version" => {
+                    rule.version = Some(value.as_u64().filter(|n| matches!(n, 4 | 6)).ok_or(BAD)?)
+                }
+                "network" => {
+                    for item in strings(value)? {
+                        rule.network |= match item.as_str() {
+                            "tcp" => 1,
+                            "udp" => 2,
+                            _ => return Err(BAD),
+                        };
+                    }
+                }
+                "port" => {
+                    for p in list(value)? {
+                        let n = if let Some(s) = p.as_str() {
+                            number(s)?
+                        } else {
+                            p.as_u64()
+                                .and_then(|i| u16::try_from(i).ok())
+                                .filter(|n| *n > 0)
+                                .ok_or(BAD)?
+                        };
+                        rule.ports.push(n..=n)
+                    }
+                }
+                "port_range" => {
+                    for p in strings(value)? {
+                        let (lo, hi) = p.split_once(':').ok_or(BAD)?;
+                        if lo.is_empty() && hi.is_empty() {
+                            return Err(BAD);
+                        }
+                        let a = if lo.is_empty() { 1 } else { number(lo)? };
+                        let b = if hi.is_empty() { 65535 } else { number(hi)? };
+                        if b < a {
+                            return Err(BAD);
+                        }
+                        rule.ports.push(a..=b)
+                    }
+                }
+                "ip_is_private" if value == true => rule.destination.push(Condition::Private),
+                "domain" | "domain_suffix" | "domain_keyword" => {
+                    let names = strings(value)?
+                        .into_iter()
+                        .map(|name| {
+                            if name.trim() != name || name.contains(char::is_whitespace) {
+                                return Err(BAD);
+                            }
+                            let n = if key == "domain_keyword" {
+                                name.as_str()
+                            } else {
+                                name.trim_end_matches('.')
+                            };
+                            if n.is_empty() {
+                                return Err(BAD);
+                            }
+                            Ok(n.to_ascii_lowercase())
+                        })
+                        .collect::<Result<Vec<_>>>()?;
+                    rule.destination.push(if key == "domain_keyword" {
+                        Condition::Keyword(names)
+                    } else {
+                        Condition::Names(names, key == "domain_suffix")
+                    });
+                }
+                "ip_cidr" => rule.destination.push(Condition::Nets(
+                    strings(value)?
+                        .into_iter()
+                        .map(|s| {
+                            s.parse()
+                                .or_else(|_| s.parse::<IpAddr>().map(ipnet::IpNet::from))
+                                .map_err(|_| BAD)
+                        })
+                        .collect::<Result<_>>()?,
+                )),
+                "rule_set" => {
+                    let tags = strings(value)?;
+                    if tags.iter().any(|k| !sets.contains_key(k)) {
+                        return Err(BAD);
+                    }
+                    rule.destination.push(Condition::Sets(tags))
+                }
+                _ => return Err(BAD),
+            }
+        }
+        if rule.destination.is_empty()
+            && rule.ports.is_empty()
+            && rule.network == 0
+            && rule.version.is_none()
+        {
+            return Err(BAD);
+        }
+        // A binary rule set can carry additional semantics. Never merge its scope with a literal filter.
+        if rule.destination.len() > 1
+            && rule
+                .destination
+                .iter()
+                .any(|c| matches!(c, Condition::Sets(_)))
+        {
+            return Err(BAD);
+        }
+        Ok(rule)
+    }
+}
 pub struct Router {
-    rules: Vec<(Condition, PathChoice)>,
+    rules: Vec<(MatchRule, PathChoice)>,
     sets: HashMap<String, Set>,
     fallback: PathChoice,
 }
 fn strings(v: &Value) -> Result<Vec<String>> {
-    v.as_array()
-        .filter(|x| !x.is_empty())
-        .ok_or(BAD)?
+    list(v)?
         .iter()
         .map(|x| {
             x.as_str()
@@ -234,7 +364,11 @@ impl Router {
             .ok_or("Missing route id")?;
         let route = s.routes.get(&id).ok_or("Missing route")?;
         Self::load(
-            route.raw.as_ref().ok_or("Structured routing unavailable")?,
+            route
+                .raw
+                .as_ref()
+                .or(route.structured.as_ref())
+                .ok_or("Unsupported structured routing policy")?,
             dir,
         )
     }
@@ -280,40 +414,7 @@ impl Router {
                 Some("reject") if v.get("outbound").is_none() => Block,
                 _ => return Err(BAD),
             };
-            let mut keys = v
-                .as_object()
-                .ok_or(BAD)?
-                .keys()
-                .filter(|k| k.as_str() != "action" && k.as_str() != "outbound");
-            let key = keys.next().ok_or(BAD)?;
-            if keys.next().is_some() {
-                return Err(BAD);
-            }
-            let condition = match key.as_str() {
-                "ip_is_private" if v[key] == true => Condition::Private,
-                "domain" | "domain_suffix" => Condition::Names(
-                    strings(&v[key])?
-                        .iter()
-                        .map(|x| x.to_ascii_lowercase())
-                        .collect(),
-                    key == "domain_suffix",
-                ),
-                "ip_cidr" => Condition::Nets(
-                    strings(&v[key])?
-                        .into_iter()
-                        .map(|s| s.parse().map_err(|_| BAD))
-                        .collect::<Result<_>>()?,
-                ),
-                "rule_set" => {
-                    let tags = strings(&v[key])?;
-                    if tags.iter().any(|k| !sets.contains_key(k)) {
-                        return Err(BAD);
-                    }
-                    Condition::Sets(tags)
-                }
-                _ => return Err(BAD),
-            };
-            rules.push((condition, path));
+            rules.push((MatchRule::parse(v, &sets)?, path));
         }
         Ok(Self {
             rules,
@@ -322,6 +423,12 @@ impl Router {
         })
     }
     pub fn decide(&self, addr: &Address) -> PathChoice {
+        self.evaluate(addr, 1)
+    }
+    pub fn decide_udp(&self, addr: &Address) -> PathChoice {
+        self.evaluate(addr, 2)
+    }
+    fn evaluate(&self, addr: &Address, network: u8) -> PathChoice {
         let (host, ip) = match addr {
             Address::SocketAddress(a) => (String::new(), Some(a.ip().to_canonical())),
             Address::DomainNameAddress(name, _) => {
@@ -330,23 +437,36 @@ impl Router {
                 (s, ip)
             }
         };
-        for (condition, path) in &self.rules {
-            let hit = match condition {
-                Condition::Private => ip.is_some_and(private),
-                Condition::Names(names, suffix) => {
-                    ip.is_none()
-                        && names.iter().any(|v| {
-                            host == *v
-                                || *suffix
-                                    && host.strip_suffix(v).is_some_and(|left| {
-                                        v.starts_with('.') || left.ends_with('.')
-                                    })
-                        })
-                }
-                Condition::Sets(tags) => tags.iter().any(|k| self.sets[k].matches(&host, ip)),
-                Condition::Nets(nets) => ip.is_some_and(|ip| nets.iter().any(|n| n.contains(&ip))),
-            };
-            if hit {
+        for (rule, path) in &self.rules {
+            let hit = (rule.network == 0 || rule.network & network != 0)
+                && rule
+                    .version
+                    .is_none_or(|v| ip.is_some_and(|i| i.is_ipv4() == (v == 4)))
+                && (rule.ports.is_empty() || rule.ports.iter().any(|r| r.contains(&addr.port())))
+                && (rule.destination.is_empty()
+                    || rule.destination.iter().any(|condition| match condition {
+                        Condition::Keyword(words) => {
+                            ip.is_none() && words.iter().any(|w| host.contains(w))
+                        }
+                        Condition::Private => ip.is_some_and(private),
+                        Condition::Names(names, suffix) => {
+                            ip.is_none()
+                                && names.iter().any(|v| {
+                                    host == *v
+                                        || *suffix
+                                            && host.strip_suffix(v).is_some_and(|left| {
+                                                v.starts_with('.') || left.ends_with('.')
+                                            })
+                                })
+                        }
+                        Condition::Sets(tags) => {
+                            tags.iter().any(|k| self.sets[k].matches(&host, ip))
+                        }
+                        Condition::Nets(nets) => {
+                            ip.is_some_and(|ip| nets.iter().any(|n| n.contains(&ip)))
+                        }
+                    }));
+            if hit != rule.invert {
                 return *path;
             }
         }
@@ -357,6 +477,48 @@ impl Router {
 mod tests {
     use super::*;
     use serde_json::json;
+    #[test]
+    fn udp_and_tcp_do_not_share_port_policy() {
+        let r=Router::load(&json!({"final":-1,"rules":[
+            {"action":"reject","network":"udp","port":[53,"443"],"ip_version":4},
+            {"action":"route","outbound":-2,"network":["tcp"],"port_range":["80:82","8443:"],"port":443,"domain_suffix":"example.org","domain_keyword":"localhost"},
+            {"action":"route","outbound":-2,"ip_cidr":"192.168.1.1","port_range":":53"}
+        ]}),Path::new(".")).unwrap();
+        let addr = |s: &str, p| Address::from((s.to_string(), p));
+        assert_eq!(r.decide_udp(&addr("192.168.1.1", 53)), Block);
+        assert_eq!(r.decide(&addr("192.168.1.1", 53)), Direct);
+        assert_eq!(r.decide_udp(&addr("192.168.1.1", 54)), Proxy);
+        assert_eq!(r.decide_udp(&addr("::ffff:192.168.1.1", 443)), Block);
+        assert_eq!(r.decide_udp(&addr("::1", 443)), Proxy);
+        for p in [80, 81, 82, 443, 8443, 65535] {
+            assert_eq!(r.decide(&addr("A.EXAMPLE.ORG.", p)), Direct);
+            assert_eq!(r.decide(&addr("my-localhost", p)), Direct);
+            assert_eq!(r.decide(&addr("notexample.org", p)), Proxy);
+            assert_eq!(r.decide_udp(&addr("a.example.org", p)), Proxy);
+        }
+        assert_eq!(r.decide(&addr("example.org", 83)), Proxy);
+    }
+    #[test]
+    fn invert_whole_policy_and_reject_invalid_filters() {
+        let r=Router::load(&json!({"final":-1,"rules":[{"action":"reject","network":"tcp","port":443,"invert":true}]}),Path::new(".")).unwrap();
+        let a = Address::from(("test".to_owned(), 443));
+        assert_eq!(r.decide(&a), Proxy);
+        assert_eq!(r.decide_udp(&a), Block);
+        for item in [
+            json!({"port":0}),
+            json!({"port":[80,65536]}),
+            json!({"port_range":"100:99"}),
+            json!({"port_range":":"}),
+            json!({"network":["tcp","bad"]}),
+            json!({"invert":true}),
+            json!({"ip_version":5}),
+            json!({"domain_suffix":"."}),
+        ] {
+            let mut item = item;
+            item["action"] = json!("reject");
+            assert!(Router::load(&json!({"final":-1,"rules":[item]}), Path::new(".")).is_err());
+        }
+    }
     #[test]
     fn ordered_boundary_and_ipv4() {
         let doc = json!({"final":-1,"rules":[{"action":"reject","domain":["x.ir"]},{"action":"route","ip_is_private":true,"outbound":-2},{"action":"route","domain_suffix":["ir"],"outbound":-2}]});

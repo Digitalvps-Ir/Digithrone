@@ -51,6 +51,7 @@ fn seal(data: &mut [u8]) -> Result<Vec<u8>> {
 }
 fn blank() -> Snapshot {
     let route = Route {
+        structured: None,
         name: "LAN direct".into(),
         raw: Some(
             json!({"final":-1,"rules":[{"action":"route","ip_is_private":true,"outbound":-2}]}),

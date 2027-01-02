@@ -303,7 +303,7 @@ async fn forward(
             message=reader.next()=>{
                 let Some((data,local,remote))=message else{break};
                 if !allowed(remote)||data.len()>max{continue}
-                let path=router.as_ref().map(|r|r.decide(&Address::SocketAddress(remote))).unwrap_or(PathChoice::Proxy);
+                let path=router.as_ref().map(|r|r.decide_udp(&Address::SocketAddress(remote))).unwrap_or(PathChoice::Proxy);
                 if path==PathChoice::Block{continue}
                 if remote.port()==53 && let Some(proxy)=dns_proxy {
                     if queries.len()<64{queries.spawn(async move{
