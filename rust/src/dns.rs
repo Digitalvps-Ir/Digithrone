@@ -403,17 +403,17 @@ impl Server {
     ) -> io::Result<Vec<u8>> {
         match &self.mode {
             Mode::Tls(name) => {
-                framed(crate::upstream::tls_stream(stream, name, false).await?, q).await
+                framed(crate::upstream::tls_stream(stream, name, &[]).await?, q).await
             }
             Mode::Https(name, path) => {
-                doh::post(
-                    crate::upstream::tls_stream(stream, name, true).await?,
-                    name,
-                    self.addr.port(),
-                    path,
-                    q,
-                )
-                .await
+                let tls = crate::upstream::tls_stream(stream, name, &[b"h2", b"http/1.1"]).await?;
+                match tls.get_ref().1.alpn_protocol() {
+                    Some(b"h2") => doh::post_h2(tls, name, self.addr.port(), path, q).await,
+                    None | Some(b"http/1.1") => {
+                        doh::post(tls, name, self.addr.port(), path, q).await
+                    }
+                    _ => Err(bad()),
+                }
             }
             _ => framed(stream, q).await,
         }

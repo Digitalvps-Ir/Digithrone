@@ -56,7 +56,7 @@ fn check_target(a: &Address) -> io::Result<()> {
 pub(crate) async fn tls_stream(
     sock: TcpStream,
     name: &str,
-    http: bool,
+    alpn: &[&[u8]],
 ) -> io::Result<tokio_rustls::client::TlsStream<TcpStream>> {
     let roots = RootCertStore::from_iter(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
     #[cfg(all(test, target_os = "linux"))]
@@ -68,9 +68,7 @@ pub(crate) async fn tls_stream(
         .map_err(|_| bad())?
         .with_root_certificates(roots)
         .with_no_client_auth();
-    if http {
-        tls.alpn_protocols = vec![b"http/1.1".to_vec()];
-    }
+    tls.alpn_protocols = alpn.iter().map(|p| p.to_vec()).collect();
     TlsConnector::from(Arc::new(tls))
         .connect(
             ServerName::try_from(name.to_owned()).map_err(|_| bad())?,
@@ -224,7 +222,18 @@ impl Gateway {
         }
         let sock = self.socket(link).await?;
         let mut stream: Pipe = if let Some(name) = &self.tls {
-            Box::new(tls_stream(sock, name, matches!(self.kind, Kind::Http)).await?)
+            Box::new(
+                tls_stream(
+                    sock,
+                    name,
+                    if matches!(self.kind, Kind::Http) {
+                        &[b"http/1.1"]
+                    } else {
+                        &[]
+                    },
+                )
+                .await?,
+            )
         } else {
             Box::new(sock)
         };

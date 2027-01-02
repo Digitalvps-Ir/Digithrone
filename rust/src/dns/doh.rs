@@ -1,4 +1,4 @@
-//! RFC 8484 POST over authenticated HTTP/1.1. No redirects, ambient
+//! RFC 8484 POST over authenticated HTTP/2 or HTTP/1.1. No redirects, ambient
 //! proxy, cookies, compression, external resolver or plaintext retries.
 use super::{
     AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt, Mode, Result, SocketAddr, addr, bad, io,
@@ -66,6 +66,83 @@ async fn chunks<R: AsyncRead + Unpin>(s: &mut R) -> io::Result<Vec<u8>> {
     }
     Err(bad())
 }
+pub(super) async fn post_h2<S: AsyncRead + AsyncWrite + Unpin>(
+    s: S,
+    host: &str,
+    port: u16,
+    path: &str,
+    q: &[u8],
+) -> io::Result<Vec<u8>> {
+    use http::header::{ACCEPT, CONTENT_ENCODING, CONTENT_LENGTH, CONTENT_TYPE};
+    let authority = if port == 443 {
+        host.to_owned()
+    } else {
+        format!("{host}:{port}")
+    };
+    let request = http::Request::post(format!("https://{authority}{path}"))
+        .version(http::Version::HTTP_2)
+        .header(ACCEPT, "application/dns-message")
+        .header(CONTENT_TYPE, "application/dns-message")
+        .header(CONTENT_LENGTH, q.len())
+        .body(())
+        .map_err(|_| bad())?;
+    let (client, connection) = h2::client::Builder::new()
+        .enable_push(false)
+        .max_header_list_size(8192)
+        .max_concurrent_streams(1)
+        .max_send_buffer_size(65536)
+        .handshake::<_, bytes::Bytes>(s)
+        .await
+        .map_err(|_| bad())?;
+    let exchange = async {
+        let mut client = client.ready().await.map_err(|_| bad())?;
+        let (response, mut sender) = client.send_request(request, false).map_err(|_| bad())?;
+        sender
+            .send_data(bytes::Bytes::copy_from_slice(q), true)
+            .map_err(|_| bad())?;
+        let response = response.await.map_err(|_| bad())?;
+        let headers = response.headers();
+        if response.status() != http::StatusCode::OK
+            || headers.contains_key(CONTENT_ENCODING)
+            || headers.get_all(CONTENT_TYPE).iter().count() != 1
+            || !headers[CONTENT_TYPE]
+                .as_bytes()
+                .eq_ignore_ascii_case(b"application/dns-message")
+            || headers.get_all(CONTENT_LENGTH).iter().count() > 1
+        {
+            return Err(bad());
+        }
+        let length = headers
+            .get(CONTENT_LENGTH)
+            .map(|v| {
+                v.to_str()
+                    .map_err(|_| bad())?
+                    .parse::<u16>()
+                    .map_err(|_| bad())
+            })
+            .transpose()?;
+        let mut body = response.into_body();
+        let mut msg = vec![];
+        while let Some(data) = body.data().await {
+            let part = data.map_err(|_| bad())?;
+            if part.len() > 65535 - msg.len() {
+                return Err(bad());
+            }
+            msg.extend_from_slice(&part);
+            body.flow_control()
+                .release_capacity(part.len())
+                .map_err(|_| bad())?;
+        }
+        if msg.len() < 12 || length.is_some_and(|n| n as usize != msg.len()) {
+            return Err(bad());
+        }
+        Ok(msg)
+    };
+    // Drive the session only until this lookup finishes. Cancellation drops
+    // both futures and cannot leave a detached connection on an old uplink.
+    tokio::pin!(exchange);
+    tokio::select! { result=&mut exchange=>result, done=connection=>{done.map_err(|_|bad())?;exchange.await} }
+}
 pub(super) async fn post<S: AsyncRead + AsyncWrite + Unpin>(
     mut s: S,
     host: &str,
@@ -128,6 +205,58 @@ pub(super) async fn post<S: AsyncRead + AsyncWrite + Unpin>(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[tokio::test]
+    async fn h2_framing_multi_chunk_and_rejections() {
+        for case in 0..5 {
+            let (client, server) = tokio::io::duplex(8192);
+            let serve = async {
+                let mut conn = h2::server::handshake(server).await.unwrap();
+                let (req, mut respond) = conn.accept().await.unwrap().unwrap();
+                assert_eq!(req.uri().to_string(), "https://dns.invalid:8443/dns-query");
+                assert_eq!(req.method(), http::Method::POST);
+                let mut body = req.into_body();
+                let sender = async {
+                    assert_eq!(&body.data().await.unwrap().unwrap()[..], b"abc");
+                    let mut r = http::Response::builder()
+                        .status(if case == 1 { 302 } else { 200 })
+                        .header(
+                            "Content-Type",
+                            if case == 2 {
+                                "text/html"
+                            } else {
+                                "application/dns-message"
+                            },
+                        );
+                    if case == 3 {
+                        r = r.header("Content-Encoding", "gzip");
+                    }
+                    let mut stream = respond.send_response(r.body(()).unwrap(), false).unwrap();
+                    stream
+                        .send_data(bytes::Bytes::from_static(b"abcdef"), false)
+                        .unwrap();
+                    stream
+                        .send_data(
+                            bytes::Bytes::from_static(if case == 4 { b"ghi" } else { b"ghijkl" }),
+                            true,
+                        )
+                        .unwrap();
+                };
+                let driver = async { while conn.accept().await.is_some() {} };
+                tokio::join!(sender, driver);
+            };
+            let run = post_h2(client, "dns.invalid", 8443, "/dns-query", b"abc");
+            let (_, reply) = tokio::time::timeout(std::time::Duration::from_secs(3), async {
+                tokio::join!(serve, run)
+            })
+            .await
+            .unwrap();
+            if case == 0 {
+                assert_eq!(reply.unwrap(), b"abcdefghijkl");
+            } else {
+                assert!(reply.is_err());
+            }
+        }
+    }
     #[tokio::test]
     async fn post_bounds_status_content_type_and_no_redirects() {
         for (fields, body, ok) in [
