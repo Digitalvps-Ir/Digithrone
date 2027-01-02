@@ -258,6 +258,7 @@ impl App {
                     && (q.is_empty()
                         || typography::search_key(&p.name).contains(&q)
                         || p.protocol.to_lowercase().contains(&q)
+                        || (p.protocol == "socks" && "socks5".contains(&q))
                         || self.codes[&p.id].to_lowercase() == q
                         || typography::search_key(pulse::label(&self.codes[&p.id])).contains(&q))
             })
@@ -603,6 +604,10 @@ impl App {
         else {
             return;
         };
+        if matches!(p.protocol.as_str(), "http" | "https") {
+            self.status = "پروکسی HTTP فقط TCP را منتقل می‌کند و آزمون UDP ندارد".into();
+            return;
+        }
         let (cfg, router, link, _) = match self.prepared(p) {
             Ok(v) => v,
             Err(e) => {
@@ -1132,9 +1137,9 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
                         } else if idx == 5 {
                             "۲۰۰ تا ۵۰۰۰ میلی‌ثانیه"
                         } else if idx == 3 {
-                            "نشانی IPv4 و پورت TCP، مانند 1.1.1.1:53"
+                            "1.1.1.1:53    tls://dns.example@192.0.2.1    https://1.1.1.1/dns-query"
                         } else {
-                            "1.1.1.1    tcp://1.1.1.1:53    tls://one.one.one.one@1.1.1.1"
+                            "1.1.1.1    tls://one.one.one.one@1.1.1.1    https://1.1.1.1/dns-query"
                         }
                         .into()
                     }

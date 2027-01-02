@@ -124,6 +124,7 @@ impl Relay {
                     }
                 }
             }
+            Backend::Gateway(g) => g.udp(&dest, &self.egress, channel).await,
             Backend::Stream(s) => {
                 let session = s.session(&dest, &self.egress, true).await?;
                 let (client, mut pipe) = tokio::io::duplex(64 * 1024);
@@ -330,6 +331,17 @@ fn destination(dst: &Address, router: Option<&Router>, owner: AppDecision) -> (A
     let translate = dst.port() == 53
         && action == AppDecision::Routed
         && router.is_none_or(|r| r.decide(dst) == PathChoice::Proxy);
+    // A conflicting TCP rule must not send a proxied DNS request in
+    // plaintext when an encrypted resolver was explicitly selected.
+    if dst.port() == 53
+        && action == AppDecision::Routed
+        && !translate
+        && router
+            .and_then(|r| r.dns.remote.as_ref())
+            .is_some_and(crate::dns::Server::encrypted)
+    {
+        return (AppDecision::Block, false);
+    }
     (action, translate)
 }
 // Only reached after a Direct decision. A domain decision must not turn
@@ -419,8 +431,10 @@ async fn forward(
                 if flows.get(&pair).is_some_and(|f| f.input.is_closed() || f.action!=action || f.last.elapsed()>=IDLE){flows.remove(&pair);}
                 if translate && let Some(proxy)=dns_proxy && let Address::SocketAddress(ip)=remote {
                     let Ok(ip)=router.as_deref().map_or(Ok(ip),|r|r.remote_dns(ip)) else {continue};
-                    if queries.len()<64{queries.spawn(async move{
-                        let answer=timeout(Duration::from_secs(5),dns(proxy,ip,&data)).await.ok()?.ok()?;
+                    if queries.len()<64{
+                        let secure=router.as_ref().and_then(|r|r.dns.remote.as_ref()).filter(|s|s.encrypted()).cloned();
+                        queries.spawn(async move{
+                        let answer=timeout(Duration::from_secs(5),dns(proxy,ip,secure.as_ref(),&data)).await.ok()?.ok()?;
                         Some((answer,remote,local))
                     });}
                     continue
@@ -606,6 +620,16 @@ mod tests {
             )
             .unwrap()
         };
+        let mut conflict = r("tcp", "route");
+        conflict
+            .dns
+            .edit(3, "https://dns.example@192.0.2.9/dns-query")
+            .unwrap();
+        assert_eq!(destination(remote, Some(&conflict), Routed), (Block, false));
+        assert_eq!(
+            destination(remote, Some(&conflict), pinned.clone()),
+            (pinned.clone(), false)
+        );
         assert_eq!(destination(remote, None, Block), (Block, false));
         assert_eq!(destination(remote, None, Routed), (Routed, true));
         assert_eq!(

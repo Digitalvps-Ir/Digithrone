@@ -23,9 +23,9 @@ use tokio_tungstenite::{
     tungstenite::{Message, client::IntoClientRequest},
 };
 use zeroize::Zeroizing;
-trait Stream: AsyncRead + AsyncWrite + Unpin + Send {}
+pub(crate) trait Stream: AsyncRead + AsyncWrite + Unpin + Send {}
 impl<T: AsyncRead + AsyncWrite + Unpin + Send> Stream for T {}
-type Pipe = Box<dyn Stream>;
+pub(crate) type Pipe = Box<dyn Stream>;
 pub struct Server {
     host: String,
     port: u16,

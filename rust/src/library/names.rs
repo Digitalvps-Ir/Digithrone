@@ -86,7 +86,7 @@ mod tests {
             "IPIfNonMatch",
             "tls://dns.example@192.0.2.1",
             "tcp://192.0.2.2:53",
-            "192.0.2.3",
+            "https://dns.example@192.0.2.3/dns-query",
         ]
         .iter()
         .enumerate()

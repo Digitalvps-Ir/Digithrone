@@ -815,7 +815,7 @@ dependencies = [
 
 [[package]]
 name = "digithrone"
-version = "0.1.0-preview.4"
+version = "0.1.0-preview.5"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
@@ -823,6 +823,7 @@ dependencies = [
  "flate2",
  "futures-util",
  "getrandom 0.3.4",
+ "httparse",
  "ipnet",
  "marmo-net",
  "marmo-proto",

@@ -4,17 +4,14 @@ use simple_dns::{CLASS, Name, OPCODE, Packet, PacketFlag, Question, RCODE, TYPE,
 use std::{
     io,
     net::{Ipv4Addr, SocketAddr},
-    sync::Arc,
     time::Duration,
 };
 use tokio::{
     io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt},
     time::timeout,
 };
-use tokio_rustls::{
-    TlsConnector,
-    rustls::{ClientConfig, RootCertStore, pki_types::ServerName},
-};
+use tokio_rustls::rustls::pki_types::ServerName;
+mod doh;
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Strategy {
     #[default]
@@ -43,7 +40,7 @@ pub struct Settings {
     pub strategy: Strategy,
     pub direct: Option<Server>,
     pub bootstrap: Option<Server>,
-    pub remote: Option<SocketAddr>,
+    pub remote: Option<Server>,
     hosts: std::collections::BTreeMap<String, Ipv4Addr>,
     deadline: Option<u16>,
 }
@@ -57,6 +54,7 @@ enum Mode {
     Udp,
     Tcp,
     Tls(String),
+    Https(String, String),
 }
 const INVALID: &str = "نشانی DNS معتبر نیست. نمونهٔ درست 1.1.1.1 یا tcp://1.1.1.1:53 است";
 fn addr(s: &str, port: u16) -> Result<SocketAddr> {
@@ -83,7 +81,9 @@ impl Server {
         if s.is_empty() {
             return Ok(None);
         }
-        let (addr, mode) = if let Some(t) = s.strip_prefix("tls://") {
+        let (addr, mode) = if let Some(d) = s.strip_prefix("https://") {
+            doh::parse(d)?
+        } else if let Some(t) = s.strip_prefix("tls://") {
             let (name, ip) = t.split_once('@').ok_or(INVALID)?;
             if name.len() > 253 || !matches!(ServerName::try_from(name), Ok(ServerName::DnsName(_)))
             {
@@ -99,6 +99,10 @@ impl Server {
     }
     fn display(&self) -> String {
         match &self.mode {
+            Mode::Https(name, path) if name == &self.addr.ip().to_string() => {
+                format!("https://{}{path}", self.addr)
+            }
+            Mode::Https(name, path) => format!("https://{name}@{}{path}", self.addr),
             Mode::Udp => self.addr.to_string(),
             Mode::Tcp => format!("tcp://{}", self.addr),
             Mode::Tls(name) => format!("tls://{name}@{}", self.addr),
@@ -127,7 +131,17 @@ impl Settings {
                 .as_ref()
                 .map(Server::display)
                 .unwrap_or_default(),
-            3 => self.remote.map(|s| s.to_string()).unwrap_or_default(),
+            3 => self
+                .remote
+                .as_ref()
+                .map(|s| {
+                    if s.mode == Mode::Tcp {
+                        s.addr.to_string()
+                    } else {
+                        s.display()
+                    }
+                })
+                .unwrap_or_default(),
             4 => self
                 .hosts
                 .iter()
@@ -190,8 +204,15 @@ impl Settings {
                 self.remote = if s.is_empty() {
                     None
                 } else {
-                    let target = addr(s.strip_prefix("tcp://").unwrap_or(s), 53)?;
-                    if !crate::datagram::allowed(target) {
+                    let target = if s.starts_with("tls://") || s.starts_with("https://") {
+                        Server::parse(s)?.ok_or(INVALID)?
+                    } else {
+                        Server {
+                            addr: addr(s.strip_prefix("tcp://").unwrap_or(s), 53)?,
+                            mode: Mode::Tcp,
+                        }
+                    };
+                    if !crate::datagram::allowed(target.addr) {
                         return Err("برای DNS داخل تونل یک مقصد IPv4 معتبر وارد کنید");
                     }
                     Some(target)
@@ -281,6 +302,31 @@ async fn framed(mut stream: impl AsyncRead + AsyncWrite + Unpin, q: &[u8]) -> io
 /// Use the same physical adapter as the eventual connection. The OS is never
 /// a fallback after the user selected a custom resolver.
 impl Server {
+    pub(crate) fn encrypted(&self) -> bool {
+        matches!(self.mode, Mode::Https(..) | Mode::Tls(..))
+    }
+    pub(crate) async fn exchange(
+        &self,
+        stream: tokio::net::TcpStream,
+        q: &[u8],
+    ) -> io::Result<Vec<u8>> {
+        match &self.mode {
+            Mode::Tls(name) => {
+                framed(crate::upstream::tls_stream(stream, name, false).await?, q).await
+            }
+            Mode::Https(name, path) => {
+                doh::post(
+                    crate::upstream::tls_stream(stream, name, true).await?,
+                    name,
+                    self.addr.port(),
+                    path,
+                    q,
+                )
+                .await
+            }
+            _ => framed(stream, q).await,
+        }
+    }
     pub(crate) async fn lookup(
         &self,
         host: &str,
@@ -325,26 +371,7 @@ impl Server {
             } else {
                 link.dial(self.addr).await?
             };
-            let msg = if let Mode::Tls(name) = &self.mode {
-                let roots =
-                    RootCertStore::from_iter(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
-                #[allow(deprecated)]
-                let provider = Arc::new(tokio_rustls::rustls::crypto::ring::default_provider());
-                let config = ClientConfig::builder_with_provider(provider)
-                    .with_safe_default_protocol_versions()
-                    .map_err(|_| bad())?
-                    .with_root_certificates(roots)
-                    .with_no_client_auth();
-                let tls = TlsConnector::from(Arc::new(config))
-                    .connect(
-                        ServerName::try_from(name.clone()).map_err(|_| bad())?,
-                        stream,
-                    )
-                    .await?;
-                framed(tls, &q).await?
-            } else {
-                framed(stream, &q).await?
-            };
+            let msg = self.exchange(stream, &q).await?;
             answers(&msg, host, port, id)
         })
         .await?
@@ -431,6 +458,9 @@ mod tests {
             "1.1.1.1",
             "tcp://192.0.2.9:5353",
             "tls://dns.example@192.0.2.9",
+            "https://dns.example@192.0.2.9/dns-query",
+            "https://192.0.2.9:8443/dns-query",
+            "https://dns.example@192.0.2.9",
             "udp://192.0.2.1:53",
         ] {
             p.edit(1, s).unwrap();
@@ -442,6 +472,10 @@ mod tests {
                 "",
                 "192.0.2.2:0",
                 "https://dns.example",
+                "https://dns.example@192.0.2.9:0/",
+                "https://user:pass@192.0.2.10/dns-query",
+                "https://dns.example@192.0.2.9/dns-query?token=bad",
+                "https://dns.example@192.0.2.9/path\r\nX-a: bad",
                 "::1",
                 "tls://dns.example",
                 "tls://192.0.2.2@1.2.3.4",
@@ -457,6 +491,20 @@ mod tests {
         }
         assert!(p.edit(3, "127.0.0.1").is_err());
         assert!(p.edit(3, "udp://192.0.2.1").is_err());
+        for v in [
+            "https://dns.example@192.0.2.7/dns-query",
+            "tls://dns.example@192.0.2.7:853",
+        ] {
+            p.edit(3, v).unwrap();
+            let value = p.value(3);
+            let before = p.clone();
+            p.edit(3, &value).unwrap();
+            assert_eq!(p, before);
+            assert!(p.remote.as_ref().unwrap().encrypted());
+            assert!(p.edit(3, "https://127.0.0.1/dns-query").is_err());
+            assert_eq!(p, before);
+        }
+        p.edit(3, "").unwrap();
         p.edit(1, "").unwrap();
         assert_eq!(p, Settings::default())
     }

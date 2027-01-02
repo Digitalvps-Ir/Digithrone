@@ -54,7 +54,9 @@ pub(super) fn end(hwnd: HWND, submit: bool) -> Option<Zeroizing<String>> {
 }
 impl App {
     pub(super) fn submit_link(&mut self, link: Zeroizing<String>) {
-        if link.starts_with("https://") || link.starts_with("http://") {
+        if (link.starts_with("https://") || link.starts_with("http://"))
+            && !digithrone::import::http_proxy_link(&link)
+        {
             self.run_feed(Job::new(&self.db, link), false);
             return;
         }

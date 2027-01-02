@@ -158,12 +158,126 @@ fn wireguard_link(input: &str, default: &str) -> Result<(String, String, Value)>
         wg(&body)?,
     ))
 }
+/// Keep unqualified web URLs in the subscription UI. Explicit proxy schemes
+/// let the user import an unauthenticated HTTPS proxy even on port 443.
+pub fn http_proxy_link(link: &str) -> bool {
+    let Some((scheme, body)) = link.split_once("://") else {
+        return false;
+    };
+    if matches!(scheme, "httpproxy" | "httpsproxy") {
+        return true;
+    }
+    if !matches!(scheme, "http" | "https") {
+        return false;
+    }
+    let authority = body
+        .split(['?', '#'])
+        .next()
+        .unwrap_or("")
+        .trim_end_matches('/');
+    (!authority.contains('/') && authority.contains('@'))
+        || (scheme == "http" && !authority.contains('/') && authority.contains(':'))
+}
+fn proxy_link(input: &str, default: &str) -> Result<(String, String, Value)> {
+    let (scheme, body) = input.split_once("://").ok_or(BAD)?;
+    let (kind, secure) = match scheme {
+        "socks5" | "socks" => ("socks", false),
+        "http" | "httpproxy" => ("http", false),
+        "https" | "httpsproxy" => ("https", true),
+        "trojan" => ("trojan", true),
+        _ => return Err(BAD),
+    };
+    let (body, name) = match body.split_once('#') {
+        Some((b, n)) if !n.is_empty() => (b, unescape(n)?),
+        Some((b, _)) => (b, default.into()),
+        None => (body, default.into()),
+    };
+    let (body, query) = body.split_once('?').unwrap_or((body, ""));
+    let (auth, server) = match body.rsplit_once('@') {
+        Some((user, server)) if !user.is_empty() && !user.contains('@') => (Some(user), server),
+        Some(_) => return Err(BAD),
+        None => (None, body),
+    };
+    let (host, port) = server
+        .strip_suffix('/')
+        .unwrap_or(server)
+        .rsplit_once(':')
+        .ok_or(BAD)?;
+    if host.trim() != host || !port.bytes().all(|c| c.is_ascii_digit()) {
+        return Err(BAD);
+    }
+    let host = crate::profile_edit::valid_host(
+        host.strip_prefix('[')
+            .and_then(|h| h.strip_suffix(']'))
+            .unwrap_or(host),
+    )
+    .map_err(|_| BAD)?;
+    let mut doc = json!({"type":if kind=="https"{"http"}else{kind},"server":host,"server_port":number(port)?});
+    if kind == "trojan" {
+        doc["password"] = json!(unescape(auth.ok_or(BAD)?)?);
+    } else if let Some(raw) = auth {
+        let (user, pass) = if let Some((u, p)) = raw.split_once(':') {
+            (unescape(u)?, unescape(p)?)
+        } else {
+            let value = Zeroizing::new(unescape(raw)?);
+            let bytes = Zeroizing::new(
+                [STANDARD, STANDARD_NO_PAD, URL_SAFE, URL_SAFE_NO_PAD]
+                    .iter()
+                    .find_map(|e| e.decode(value.as_bytes()).ok())
+                    .ok_or(BAD)?,
+            );
+            let (u, p) = std::str::from_utf8(&bytes)
+                .map_err(|_| BAD)?
+                .split_once(':')
+                .ok_or(BAD)?;
+            (u.to_owned(), p.to_owned())
+        };
+        if user.is_empty() || pass.is_empty() {
+            return Err(BAD);
+        }
+        doc["username"] = json!(user);
+        doc["password"] = json!(pass);
+    }
+    let mut options = BTreeMap::new();
+    if !query.is_empty() {
+        for raw in query.split('&') {
+            let (k, v) = raw.split_once('=').ok_or(BAD)?;
+            let v = unescape(v)?;
+            if options.insert(k, v).is_some() {
+                return Err(BAD);
+            }
+        }
+    }
+    let mut sni = host;
+    for (key, value) in options {
+        match (key, value.as_str()) {
+            ("type", "tcp") | ("headerType", "none") => (),
+            ("security", "tls") | ("allowInsecure" | "insecure", "0" | "false") if secure => (),
+            ("sni", value) if secure => {
+                sni = crate::profile_edit::valid_host(value).map_err(|_| BAD)?
+            }
+            _ => return Err(BAD),
+        }
+    }
+    if secure {
+        doc["tls"] = json!({"enabled":true,"server_name":sni});
+    }
+    Ok((name, kind.into(), doc))
+}
 fn parse(input: &str, default: &str) -> Result<(String, String, Value)> {
     if input.contains("[Interface]") {
         return Ok((default.into(), "wireguard".into(), wg(input)?));
     }
     if input.starts_with("wg://") || input.starts_with("wireguard://") {
         return wireguard_link(input, default);
+    }
+    if input.split_once("://").is_some_and(|(scheme, _)| {
+        matches!(
+            scheme,
+            "socks" | "socks5" | "http" | "https" | "httpproxy" | "httpsproxy" | "trojan"
+        )
+    }) {
+        return proxy_link(input, default);
     }
     if input.starts_with("ss://") {
         let cfg = ServerConfig::from_url(input).map_err(|_| BAD)?;

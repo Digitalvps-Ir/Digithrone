@@ -46,6 +46,10 @@ pub struct Apps {
     pub policy: Plan,
     pub driver: Arc<dyn Underlay>,
 }
+enum Session {
+    Socket(TcpStream),
+    SecureDns(crate::dns::Server),
+}
 impl Apps {
     pub fn classify(&self, local: SocketAddr, remote: SocketAddr) -> AppDecision {
         if self.policy.bindings.is_empty() && matches!(self.policy.mode.as_str(), "" | "off") {
@@ -68,6 +72,19 @@ impl Apps {
         remote: SocketAddr,
         router: Option<&Router>,
     ) -> io::Result<TcpStream> {
+        match self.session(proxy, local, remote, router).await? {
+            Session::Socket(s) => Ok(s),
+            // Encrypted resolver traffic needs per-message framing.
+            Session::SecureDns(_) => Err(io::ErrorKind::Unsupported.into()),
+        }
+    }
+    async fn session(
+        &self,
+        proxy: SocketAddr,
+        local: SocketAddr,
+        remote: SocketAddr,
+        router: Option<&Router>,
+    ) -> io::Result<Session> {
         let path = router
             .map(|r| r.decide(&shadowsocks::relay::socks5::Address::SocketAddress(remote)))
             .unwrap_or(PathChoice::Proxy);
@@ -76,20 +93,28 @@ impl Apps {
         }
         match self.classify(local, remote) {
             AppDecision::Routed if path == PathChoice::Direct => {
-                self.driver.direct(remote, None).await
+                self.driver.direct(remote, None).await.map(Session::Socket)
             }
             AppDecision::Block => Err(io::ErrorKind::PermissionDenied.into()),
             AppDecision::Routed => {
-                outbound(
-                    proxy,
-                    match router {
-                        Some(r) => r.remote_dns(remote)?,
-                        None => remote,
-                    },
-                )
-                .await
+                let target = match router {
+                    Some(r) => r.remote_dns(remote)?,
+                    None => remote,
+                };
+                if remote.port() == 53
+                    && let Some(server) = router
+                        .and_then(|r| r.dns.remote.as_ref())
+                        .filter(|s| s.encrypted())
+                {
+                    return Ok(Session::SecureDns(server.clone()));
+                }
+                outbound(proxy, target).await.map(Session::Socket)
             }
-            AppDecision::Direct(name) => self.driver.direct(remote, name.as_deref()).await,
+            AppDecision::Direct(name) => self
+                .driver
+                .direct(remote, name.as_deref())
+                .await
+                .map(Session::Socket),
         }
     }
 }
@@ -122,11 +147,68 @@ async fn outbound(proxy: SocketAddr, target: SocketAddr) -> io::Result<TcpStream
     }
     Ok(pipe)
 }
+
+// The resolver sees requests only after both the app and routing policy chose
+// the proxy. Reuse the local mixed listener so its uplink pin is preserved.
+async fn secure_exchange(
+    proxy: SocketAddr,
+    server: &crate::dns::Server,
+    query: &[u8],
+) -> io::Result<Vec<u8>> {
+    use simple_dns::{OPCODE, Packet, PacketFlag};
+    let invalid = || io::Error::from(io::ErrorKind::InvalidData);
+    let req = Packet::parse(query).map_err(|_| invalid())?;
+    if req.questions.len() != 1
+        || req.has_flags(PacketFlag::RESPONSE)
+        || req.opcode() != OPCODE::StandardQuery
+        || !server.encrypted()
+    {
+        return Err(invalid());
+    }
+    let pipe = outbound(proxy, server.address()).await?;
+    let msg = server.exchange(pipe, query).await?;
+    let resp = Packet::parse(&msg).map_err(|_| invalid())?;
+    if resp.id() != req.id()
+        || resp.opcode() != req.opcode()
+        || !resp.has_flags(PacketFlag::RESPONSE)
+        || resp.questions.len() != 1
+        || resp.questions[0].qname != req.questions[0].qname
+        || resp.questions[0].qtype != req.questions[0].qtype
+        || resp.questions[0].qclass != req.questions[0].qclass
+        || resp.questions[0].unicast_response != req.questions[0].unicast_response
+    {
+        return Err(invalid());
+    }
+    Ok(msg)
+}
+async fn secure_tcp<S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin>(
+    flow: &mut S,
+    proxy: SocketAddr,
+    server: &crate::dns::Server,
+) -> io::Result<()> {
+    loop {
+        let n = timeout(Duration::from_secs(30), flow.read_u16()).await??;
+        if !(12..=4096).contains(&n) {
+            return Err(io::ErrorKind::InvalidData.into());
+        }
+        let mut query = vec![0; n as usize];
+        timeout(Duration::from_secs(12), async {
+            flow.read_exact(&mut query).await?;
+            let reply = secure_exchange(proxy, server, &query).await?;
+            flow.write_u16(u16::try_from(reply.len()).map_err(|_| io::ErrorKind::InvalidData)?)
+                .await?;
+            flow.write_all(&reply).await?;
+            flow.flush().await
+        })
+        .await??;
+    }
+}
 // DNS is forwarded through the same local proxy as tunneled TCP. A failed
 // resolver never falls back to the machine's system resolver.
 pub(crate) async fn dns(
     proxy: SocketAddr,
     remote: SocketAddr,
+    secure: Option<&crate::dns::Server>,
     query: &[u8],
 ) -> io::Result<Vec<u8>> {
     if remote.port() == 0
@@ -135,6 +217,18 @@ pub(crate) async fn dns(
         || query[4..6] != [0, 1]
     {
         return Err(io::ErrorKind::InvalidInput.into());
+    }
+    if let Some(server) = secure {
+        if server.address() != remote {
+            return Err(io::ErrorKind::InvalidData.into());
+        }
+        let mut msg = secure_exchange(proxy, server, query).await?;
+        if msg.len() > 512 {
+            msg.truncate(12);
+            msg[2] |= 2;
+            msg[4..].fill(0);
+        }
+        return Ok(msg);
     }
     let mut pipe = outbound(proxy, remote).await?;
     pipe.write_u16(query.len() as u16).await?;
@@ -241,9 +335,12 @@ impl Ingress {
                         let Some((mut flow,local,remote))=item else{break};
                         let apps=apps.clone();let router=router.clone();
                         jobs.spawn(async move{
-                            let dial=apps.dial(proxy,local,remote,router.as_deref());
-                            if let Ok(Ok(mut socket))=timeout(Duration::from_secs(20),dial).await{
-                                let _=copy_bidirectional(&mut flow,&mut socket).await;
+                            let dial=apps.session(proxy,local,remote,router.as_deref());
+                            if let Ok(Ok(session))=timeout(Duration::from_secs(20),dial).await{
+                                match session{
+                                    Session::Socket(mut socket)=>{let _=copy_bidirectional(&mut flow,&mut socket).await;}
+                                    Session::SecureDns(server)=>{let _=secure_tcp(&mut flow,proxy,&server).await;}
+                                }
                             }
                         });
                     }

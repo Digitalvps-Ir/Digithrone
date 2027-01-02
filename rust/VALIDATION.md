@@ -2,6 +2,12 @@
 
 This is the separate Rust preview channel. Stable remains the read-only reference. It is not replaced automatically.
 
+## Preview 5 checks
+
+Run the locked test suite on Linux with OpenSSL available on PATH. The test process creates a short-lived certificate in memory. Its test-only trust anchor is scoped to one asynchronous task and is never installed. Fixtures cover HTTP CONNECT, SOCKS5 authentication, relay selection, rejection of fragmented and mismatched UDP, and TLS failure without plaintext fallback. The Linux tests additionally exercise authenticated HTTPS, Trojan TCP and UDP, a mismatched certificate name and encrypted DNS over a loopback proxy. Run Windows CI for native storage, input and packaging regressions.
+
+In an isolated guest verify a fresh install, a second launch, removal, and Wintun cleanup. In the subscription editor use synthetic proxy links and verify the protocol labels, disabled HTTP UDP diagnostic and DNS persistence. Keep upstream-client observations separate from test results. Never designate this build Stable based only on fixture tests.
+
 ## Preview 4 checks
 
 Exercise F9 in the guest with synthetic DNS addresses. Verify changed and cleared values, rejection of malformed input, restart persistence and editing while the listener is busy. The offline Wintun fixture sends a UDP query to one destination, expects the configured TCP DNS target at a different IP and port on the synthetic VLESS peer, and checks delivery to the original socket. The portable DNS tests cover framing, truncation, invalid replies, name matching, blocked targets and ordered IP rules. Public DoT and physical uplink handoff require separate acceptance.

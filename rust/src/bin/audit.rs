@@ -185,7 +185,8 @@ fn run() -> digithrone::store::Result<()> {
                     "id={} protocol={} endpoint={} local_tcp={}",
                     p.id,
                     match p.protocol.as_str() {
-                        "vmess" | "shadowsocks" | "wireguard" | "xrayvless" => &p.protocol,
+                        "socks" | "http" | "https" | "trojan" | "vmess" | "shadowsocks"
+                        | "wireguard" | "xrayvless" => &p.protocol,
                         _ => "other",
                     },
                     p.endpoint().is_ok(),

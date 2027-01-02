@@ -53,6 +53,7 @@ pub async fn start(db: &Snapshot, id: i64, pins: &library::Pins) -> Result<(List
             Backend::Shadowsocks(server) => {
                 server.set_addr(std::net::SocketAddr::new(ip, server.addr().port()))
             }
+            Backend::Gateway(g) => g.set_address(ip),
             Backend::Stream(s) => s.set_address(ip),
             Backend::Advanced(s) => *s = crate::advanced::Advanced::resolved(profile, ip)?,
             Backend::WireGuard(opts) => opts.set_address(ip),

@@ -26,6 +26,7 @@ pub enum Backend {
     #[cfg(windows)]
     Advanced(crate::advanced::Advanced),
     Shadowsocks(Box<ServerConfig>),
+    Gateway(Box<crate::upstream::Gateway>),
     Stream(crate::stream::Server),
     WireGuard(Box<crate::tunnel::Options>),
     Running(crate::tunnel::Tunnel),
@@ -48,6 +49,14 @@ pub fn config(profile: &Profile) -> Result<Backend> {
     }
     if matches!(profile.protocol.as_str(), "vmess" | "xrayvless") {
         return crate::stream::Server::parse(profile).map(Backend::Stream);
+    }
+    if matches!(
+        profile.protocol.as_str(),
+        "socks" | "http" | "https" | "trojan"
+    ) {
+        return crate::upstream::Gateway::parse(profile)
+            .map(Box::new)
+            .map(Backend::Gateway);
     }
     if profile.protocol != "shadowsocks" {
         return Err("Unsupported profile type");
@@ -367,6 +376,20 @@ async fn relay(
         },
         #[cfg(windows)]
         Backend::Advanced(server) => {
+            let result = timeout(Duration::from_secs(17), server.open(&dst, &egress)).await;
+            let Ok(Ok(mut pipe)) = result else {
+                reply(&mut client, socks, false).await?;
+                return Err(io::ErrorKind::ConnectionRefused.into());
+            };
+            if prefix.is_empty() {
+                reply(&mut client, socks, true).await?
+            } else {
+                pipe.write_all(&prefix).await?
+            }
+            copy_bidirectional(&mut Meter(&mut client, &traffic), &mut pipe).await?;
+            return Ok(());
+        }
+        Backend::Gateway(server) => {
             let result = timeout(Duration::from_secs(17), server.open(&dst, &egress)).await;
             let Ok(Ok(mut pipe)) = result else {
                 reply(&mut client, socks, false).await?;

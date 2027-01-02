@@ -513,7 +513,7 @@ impl Router {
         if original.port() != 53 {
             return Ok(original);
         }
-        if let Some(target) = self.dns.remote {
+        if let Some(target) = self.dns.remote.as_ref().map(crate::dns::Server::address) {
             let dst = Address::SocketAddress(target);
             if self.decide(&dst) != Proxy || self.decide_udp(&dst) == Block {
                 return Err(std::io::ErrorKind::PermissionDenied.into());

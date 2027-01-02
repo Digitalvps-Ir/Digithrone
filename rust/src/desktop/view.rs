@@ -52,6 +52,10 @@ fn protocol(p: &str) -> &str {
         "wireguard" => "WireGuard",
         "xrayvless" => "VLESS",
         "vmess" => "VMess",
+        "socks" => "SOCKS5",
+        "http" => "HTTP",
+        "https" => "HTTPS",
+        "trojan" => "Trojan",
         "shadowsocks" => "Shadowsocks",
         x => x,
     }
@@ -237,7 +241,12 @@ impl Canvas {
         );
         if a.page == 0 {
             let score = a.rows.get(a.index).and_then(|id| a.udp_results.get(id));
-            let available = !a.busy() && a.active.is_none() && !a.rows.is_empty();
+            let tcp_only = a
+                .rows
+                .get(a.index)
+                .and_then(|id| a.db.profiles.get(id))
+                .is_some_and(|p| matches!(p.protocol.as_str(), "http" | "https"));
+            let available = !tcp_only && !a.busy() && a.active.is_none() && !a.rows.is_empty();
             let label = if a.udp.is_some() {
                 "آزمون UDP…".to_string()
             } else if let Some(n) = score {
@@ -245,7 +254,9 @@ impl Canvas {
             } else {
                 "آزمون UDP  \u{200f}·  F4".to_string()
             };
-            let label = if uw < 100 {
+            let label = if tcp_only {
+                "فقط TCP".into()
+            } else if uw < 100 {
                 if a.udp.is_some() {
                     "… UDP".into()
                 } else if let Some(n) = score {
@@ -393,7 +404,15 @@ impl Canvas {
             } else if wg.is_some() {
                 "آمادهٔ بررسی ترافیک"
             } else if a.capture.is_some() {
-                "TUN · TCP + UDP"
+                if a.active
+                    .as_ref()
+                    .and_then(|(id, _)| a.db.profiles.get(id))
+                    .is_some_and(|p| matches!(p.protocol.as_str(), "http" | "https"))
+                {
+                    "TUN · HTTP · TCP"
+                } else {
+                    "TUN · TCP + UDP"
+                }
             } else if a.lease.is_some() {
                 "پروکسی سیستم فعال"
             } else if running {
@@ -691,11 +710,11 @@ impl Canvas {
                                 "هنگام رسیدن به قانون IP، نام دامنه به DNS مستقیم فرستاده می‌شود"
                             }
                         },
-                        1 => "برای مقصدهای مستقیم و بررسی قوانین IP  ·  UDP، TCP یا TLS",
+                        1 => "برای مسیر مستقیم و قوانین IP  ·  UDP، TCP، TLS یا HTTPS",
                         2 => "برای پیدا کردن IP سرور اتصال، پیش از برقراری تونل",
                         4 => "نام و IP ثابت برای مسیر مستقیم  ·  چند نشانی را با ویرگول انگلیسی جدا کنید",
                         5 => "مهلت پاسخ برای مسیر مستقیم و بررسی قوانین IP به میلی‌ثانیه",
-                        _ => "فقط برای درخواست‌های پورت ۵۳ که طبق قوانین از پروکسی عبور می‌کنند",
+                        _ => "پورت ۵۳ در مسیر پروکسی  ·  TCP، TLS یا HTTPS",
                     }
                     .into(),
                     2 => "فقط داده‌های محلی Rust در همین حساب ویندوز ذخیره می‌شوند".into(),
@@ -773,7 +792,7 @@ impl Canvas {
                 w - 76,
                 if a.page == 4 {
                     if a.enter_link {
-                        "لینک پنهان است. برای ثبت، Enter را بزنید"
+                        "SOCKS5، HTTP، Trojan و سایر لینک‌ها  ·  ثبت با Enter"
                     } else {
                         "برای شروع، لینک کانفیگ یا اشتراک HTTPS را اضافه کنید"
                     }
@@ -986,7 +1005,7 @@ impl Canvas {
                     "راهبرد دامنه  ·  Domain Strategy",
                     "DNS مستقیم",
                     "DNS سرور اتصال  ·  Bootstrap",
-                    "DNS داخل تونل  ·  TCP",
+                    "DNS داخل تونل",
                     "نام‌های ثابت  ·  Hosts",
                     "مهلت DNS مستقیم  ·  ms",
                 ][i];

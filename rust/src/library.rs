@@ -531,9 +531,22 @@ pub fn set_port(n: u16) -> Result<()> {
 fn parse_link(link: &str) -> Result<Profile> {
     if link.len() > 8192
         || link.chars().any(char::is_control)
-        || !["ss://", "vmess://", "vless://", "wg://", "wireguard://"]
-            .iter()
-            .any(|prefix| link.starts_with(prefix))
+        || ![
+            "ss://",
+            "vmess://",
+            "vless://",
+            "wg://",
+            "wireguard://",
+            "socks://",
+            "socks5://",
+            "trojan://",
+            "http://",
+            "https://",
+            "httpproxy://",
+            "httpsproxy://",
+        ]
+        .iter()
+        .any(|prefix| link.starts_with(prefix))
     {
         return Err("لینک پروفایل معتبر نیست");
     }

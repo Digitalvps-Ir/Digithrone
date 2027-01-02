@@ -29,6 +29,7 @@ pub mod tun;
 mod tunnel;
 #[cfg(windows)]
 pub mod uplink;
+mod upstream;
 #[cfg(windows)]
 pub mod windows;
 pub mod wireguard;
