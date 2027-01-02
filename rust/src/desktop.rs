@@ -28,13 +28,14 @@ use windows_sys::{
 mod apps;
 mod feeds;
 mod tray;
+mod typography;
 mod view;
 use windows_sys::Win32::UI::{
     Controls::{EM_SETLIMITTEXT, EM_SETSEL},
     Input::KeyboardAndMouse::{GetKeyState, SetFocus, VK_CONTROL},
 };
 const SEARCH_ID: i32 = 103;
-unsafe fn open_search(hwnd: HWND, l: Layout, dpi: f32, query: &str) -> bool {
+unsafe fn open_search(hwnd: HWND, l: Layout, dpi: f32, query: &str, font: HFONT) -> bool {
     unsafe {
         if !GetDlgItem(hwnd, SEARCH_ID).is_null() {
             return true;
@@ -42,14 +43,14 @@ unsafe fn open_search(hwnd: HWND, l: Layout, dpi: f32, query: &str) -> bool {
         let (x, width) = l.search();
         let px = |x: i32| (x as f32 * dpi).round() as i32;
         let edit = CreateWindowExW(
-            0,
+            WS_EX_RTLREADING,
             w!("EDIT"),
             wide(query).as_ptr(),
             WS_CHILD | WS_VISIBLE | WS_TABSTOP | ES_AUTOHSCROLL as u32 | ES_RIGHT as u32,
             px(x + 8),
-            px(l.top + 15),
+            px(l.top + 13),
             px(width - 16),
-            px(22),
+            px(26),
             hwnd,
             SEARCH_ID as HMENU,
             GetModuleHandleW(null()),
@@ -58,12 +59,7 @@ unsafe fn open_search(hwnd: HWND, l: Layout, dpi: f32, query: &str) -> bool {
         if edit.is_null() {
             return false;
         }
-        SendMessageW(
-            edit,
-            WM_SETFONT,
-            GetStockObject(DEFAULT_GUI_FONT) as usize,
-            1,
-        );
+        SendMessageW(edit, WM_SETFONT, font as usize, 1);
         SendMessageW(edit, EM_SETLIMITTEXT, 144, 0);
         SetFocus(edit);
         SendMessageW(edit, EM_SETSEL, 0, -1);
@@ -81,6 +77,7 @@ fn wide(s: &str) -> Vec<u16> {
 }
 type Sample = (i64, Result<Quality>);
 struct App {
+    fonts: typography::Fonts,
     db: Snapshot,
     enter_link: bool,
     feed_work: Option<Receiver<(i64, Result<usize>)>>,
@@ -145,6 +142,7 @@ impl App {
             .is_none_or(|v| v != "false");
         let saved = digithrone::library::appearance()?;
         let mut this = Self {
+            fonts: typography::Fonts::new(unsafe { GetDpiForSystem() }.max(96)),
             app_rules: vec![],
             enter_link: false,
             feed_work: None,
@@ -215,7 +213,7 @@ impl App {
         self.filter()
     }
     fn filter(&mut self) {
-        let q = self.query.trim().to_lowercase();
+        let q = typography::search_key(&self.query);
         self.rows = self
             .db
             .profiles
@@ -223,10 +221,10 @@ impl App {
             .filter(|(_, p)| {
                 self.group.is_none_or(|g| g == p.group)
                     && (q.is_empty()
-                        || p.name.to_lowercase().contains(&q)
+                        || typography::search_key(&p.name).contains(&q)
                         || p.protocol.to_lowercase().contains(&q)
                         || self.codes[&p.id].to_lowercase() == q
-                        || pulse::label(&self.codes[&p.id]).contains(&q))
+                        || typography::search_key(pulse::label(&self.codes[&p.id])).contains(&q))
             })
             .map(|(&id, _)| id)
             .collect();
@@ -437,7 +435,7 @@ impl App {
             self.rt.block_on(s.shutdown());
             self.want_system = false;
             self.history = History::default();
-            self.status = "Stopped".into();
+            self.status = "اتصال متوقف شد".into();
             return;
         }
         if self.page == 1 {
@@ -689,7 +687,7 @@ impl App {
 struct Canvas {
     dc: HDC,
     scale: f32,
-    fonts: [HFONT; 3],
+    fonts: [HFONT; 6],
 }
 impl Canvas {
     fn px(&self, v: i32) -> i32 {
@@ -828,7 +826,9 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
         let Ok(mut a) = (*ptr).try_borrow_mut() else {
             return 0;
         };
-        let dpi = GetDpiForWindow(hwnd).max(96) as f32 / 96.;
+        let dpi_value = GetDpiForWindow(hwnd).max(96);
+        a.fonts.rescale(hwnd, dpi_value);
+        let dpi = dpi_value as f32 / 96.;
         let mut rect = RECT::default();
         GetClientRect(hwnd, &mut rect);
         let unit = |x: i32| (x as f32 / dpi).round() as i32;
@@ -868,7 +868,7 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
                         SetTimer(hwnd, 1, 500, None);
                     }
                 } else {
-                    a.status = "افزودن اشتراک لغو شد".into()
+                    a.status = "افزودن لینک لغو شد".into()
                 }
                 InvalidateRect(hwnd, null(), 0);
                 return 0;
@@ -887,9 +887,9 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
             MoveWindow(
                 GetDlgItem(hwnd, SEARCH_ID),
                 px(x + 8),
-                px(l.top + 15),
+                px(l.top + 13),
                 px(width - 16),
-                px(22),
+                px(26),
                 1,
             );
         }
@@ -897,8 +897,9 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
             || (msg == WM_KEYDOWN && matches!(wp, 70 | 191) && a.page == 0);
         if search {
             let query = a.query.clone();
+            let font = a.fonts.faces[3];
             drop(a);
-            let ok = open_search(hwnd, l, dpi, &query);
+            let ok = open_search(hwnd, l, dpi, &query, font);
             if let Ok(mut app) = (*ptr).try_borrow_mut() {
                 app.searching = ok;
             }
@@ -953,7 +954,7 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
                         "داده‌های رمزگذاری‌شدهٔ Stable در کتابخانهٔ جداگانهٔ Rust کپی شود؟ نسخهٔ قبلی کتابخانه جایگزین می‌شود و پروفایل‌های محلی حفظ می‌شوند. پس از انتقال، بازخوانی فقط از کتابخانهٔ Rust انجام می‌شود."
                     ),
                     w!("DigiThrone"),
-                    MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2,
+                    MB_RTLREADING | MB_RIGHT | MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2,
                 ) == IDYES;
                 if yes && let Ok(mut app) = (*ptr).try_borrow_mut() {
                     match digithrone::library::import_base() {
@@ -1020,7 +1021,7 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
                     "تونل آزمایشی مسیرهای IPv4 ویندوز را تغییر می‌دهد. پشتیبانی UDP به سرور و نوع پروفایل بستگی دارد. IPv6 و مسیرهای اختصاصی ممکن است خارج از تونل باقی بمانند. هنگام اتصال ریموت یا استفاده از VPN دیگر فعال نکنید. ادامه می‌دهید؟"
                 ),
                 w!("DigiThrone Rust"),
-                MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2,
+                MB_RTLREADING | MB_RIGHT | MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2,
             ) != IDYES
             {
                 return 0;
@@ -1082,13 +1083,14 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
                     a.status = "پروفایل‌های Stable فقط خواندنی هستند".into()
                 } else {
                     let id = p.id;
-                    let description = wide(&format!("Remove {} from the Rust library?", p.name));
+                    let description =
+                        wide(&format!("پروفایل «{}» از کتابخانهٔ Rust حذف شود؟", p.name));
                     drop(a);
                     let yes = MessageBoxW(
                         hwnd,
                         description.as_ptr(),
                         w!("DigiThrone"),
-                        MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2,
+                        MB_RTLREADING | MB_RIGHT | MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2,
                     ) == IDYES;
                     if yes
                         && let Ok(mut app) = (*ptr).try_borrow_mut()
@@ -1124,7 +1126,10 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
                         Ok(n) => {
                             app.status = match app.reload() {
                                 Ok(()) => {
-                                    format!("{n} پروفایل تازه اضافه شد. موارد تکراری رد شدند")
+                                    format!(
+                                        "{} پروفایل جدید اضافه شد. موارد تکراری نادیده گرفته شدند",
+                                        typography::count(n)
+                                    )
                                 }
                                 Err(e) => e.into(),
                             }
@@ -1288,24 +1293,7 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
                 let bmp = CreateCompatibleBitmap(dest, rect.right, rect.bottom);
                 let prev = SelectObject(dc, bmp);
                 SetBkMode(dc, TRANSPARENT as i32);
-                let fonts = [(14, 400), (15, 600), (21, 600)].map(|(sz, weight)| {
-                    CreateFontW(
-                        -(sz as f32 * dpi).round() as i32,
-                        0,
-                        0,
-                        0,
-                        weight,
-                        0,
-                        0,
-                        0,
-                        1,
-                        0,
-                        0,
-                        5,
-                        0,
-                        w!("Segoe UI"),
-                    )
-                });
+                let fonts = a.fonts.faces;
                 let canvas = Canvas {
                     dc,
                     scale: dpi,
@@ -1318,9 +1306,6 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
                 BitBlt(dest, 0, 0, rect.right, rect.bottom, dc, 0, 0, SRCCOPY);
                 SelectObject(dc, prev);
                 DeleteObject(bmp);
-                for font in fonts {
-                    DeleteObject(font);
-                }
                 DeleteDC(dc);
                 EndPaint(hwnd, &ps);
                 return 0;

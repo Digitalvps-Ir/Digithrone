@@ -13,12 +13,12 @@ fn add(hwnd: HWND, r: &mut Rules) -> Result<bool> {
     let exe = path
         .to_str()
         .filter(|v| v.to_lowercase().ends_with(".exe"))
-        .ok_or("Select a Windows executable")?;
+        .ok_or("فایل اجرایی برنامه را انتخاب کنید")?;
     let aliases = uplink::aliases()?;
     let choice = unsafe {
         let menu = CreatePopupMenu();
         if menu.is_null() {
-            return Err("Cannot create rule menu");
+            return Err("منوی قوانین باز نشد");
         }
         if r.list.is_empty() || r.mode == "include" {
             AppendMenuW(
@@ -57,10 +57,10 @@ fn add(hwnd: HWND, r: &mut Rules) -> Result<bool> {
         1 => r.add(exe, "include", None)?,
         2 => r.add(exe, "exclude", None)?,
         n if n >= 3 => {
-            let alias = aliases.get(n as usize - 3).ok_or("Adapter not found")?;
+            let alias = aliases.get(n as usize - 3).ok_or("کارت شبکه پیدا نشد")?;
             r.add(exe, "", Some((alias, &uplink::adapter_id(alias)?)))?
         }
-        _ => return Err("Invalid app selection"),
+        _ => return Err("انتخاب برنامه معتبر نیست"),
     }
     Ok(true)
 }
@@ -71,7 +71,7 @@ pub fn change(hwnd: HWND, rule: Result<Rules>, hit: Hit, index: usize) -> Result
                 hwnd,
                 w!("قوانین محلی برنامه‌ها پاک شوند و قوانین واردشده بازگردند؟"),
                 w!("DigiThrone"),
-                MB_YESNO | MB_DEFBUTTON2 | MB_ICONQUESTION,
+                MB_RTLREADING | MB_RIGHT | MB_YESNO | MB_DEFBUTTON2 | MB_ICONQUESTION,
             )
         } != IDYES
         {
@@ -88,7 +88,7 @@ pub fn change(hwnd: HWND, rule: Result<Rules>, hit: Hit, index: usize) -> Result
         let choice = unsafe {
             let menu = CreatePopupMenu();
             if menu.is_null() {
-                return Err("Cannot create mode menu");
+                return Err("منوی حالت فهرست باز نشد");
             }
             for (id, mode, title) in [
                 (1, "off", "غیرفعال کردن فهرست"),
@@ -128,14 +128,14 @@ pub fn change(hwnd: HWND, rule: Result<Rules>, hit: Hit, index: usize) -> Result
         rule.mode = mode.into();
     } else if hit == Hit::RemoveSplit {
         let items = rule.items();
-        let name = items.get(index).ok_or("Choose a rule first")?;
-        let text = wide(&format!("حذف قانون این برنامه؟\n{}", name.0));
+        let name = items.get(index).ok_or("ابتدا یک قانون را انتخاب کنید")?;
+        let text = wide(&format!("قانون این برنامه حذف شود؟\n{}", name.0));
         if unsafe {
             MessageBoxW(
                 hwnd,
                 text.as_ptr(),
                 w!("DigiThrone"),
-                MB_YESNO | MB_DEFBUTTON2 | MB_ICONQUESTION,
+                MB_RTLREADING | MB_RIGHT | MB_YESNO | MB_DEFBUTTON2 | MB_ICONQUESTION,
             )
         } != IDYES
         {

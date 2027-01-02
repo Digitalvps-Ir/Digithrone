@@ -4,7 +4,7 @@ use digithrone::library::feeds::Job;
 use zeroize::Zeroizing;
 pub(super) const LINK: i32 = 4572;
 
-pub(super) fn input(hwnd: HWND, l: Layout, dpi: f32) -> bool {
+pub(super) fn input(hwnd: HWND, l: Layout, dpi: f32, font: HFONT) -> bool {
     let px = |v: i32| (v as f32 * dpi).round() as i32;
     unsafe {
         let edit = CreateWindowExW(
@@ -24,12 +24,7 @@ pub(super) fn input(hwnd: HWND, l: Layout, dpi: f32) -> bool {
         if edit.is_null() {
             return false;
         }
-        SendMessageW(
-            edit,
-            WM_SETFONT,
-            GetStockObject(DEFAULT_GUI_FONT) as usize,
-            1,
-        );
+        SendMessageW(edit, WM_SETFONT, font as usize, 1);
         // Allow a sentinel character so pasting an oversized URL cannot fetch a truncated token.
         SendMessageW(edit, EM_SETLIMITTEXT, 8193, 0);
         SetFocus(edit);
@@ -99,7 +94,7 @@ impl App {
             return;
         }
         if hit == Hit::AddFeed {
-            self.enter_link = input(hwnd, l, dpi);
+            self.enter_link = input(hwnd, l, dpi, self.fonts.faces[3]);
             self.status = if self.enter_link {
                 "یک لینک کانفیگ یا اشتراک HTTPS وارد کنید. ثبت با Enter و لغو با Esc"
             } else {
@@ -131,7 +126,7 @@ impl App {
                 hwnd,
                 wide(text).as_ptr(),
                 w!("DigiThrone"),
-                MB_YESNO | MB_DEFBUTTON2 | MB_ICONQUESTION,
+                MB_RTLREADING | MB_RIGHT | MB_YESNO | MB_DEFBUTTON2 | MB_ICONQUESTION,
             )
         } == IDYES
         {
@@ -246,7 +241,7 @@ impl App {
         self.status = match result {
             Ok((id, n)) => match self.sync_feed(id, visible, false) {
                 Ok(()) => {
-                    format!("اشتراک با {n} پروفایل به‌روزرسانی شد")
+                    format!("اشتراک با {} پروفایل به‌روزرسانی شد", typography::count(n))
                 }
                 Err(e) => e.into(),
             },

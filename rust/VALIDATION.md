@@ -4,6 +4,14 @@ This is a local Windows x64 development build on the Rust feature branch. Stable
 
 The final Windows GNU x64 binary is a development build. All 45 native Windows tests (35 library, 8 compatibility, 1 paths, 1 relay) and all 36 Linux tests (26 library, 8 compatibility, 1 paths, 1 relay) passed. These suites overlap. Formatting and strict all-target Clippy passed for both targets.
 
+## Persian typography preview
+
+Two additional native desktop tests passed. Windows GDI selected Vazirmatn Regular, Medium and SemiBold with weights 400, 500 and 600. Measurements at 96, 120, 144, 168 and 192 DPI and a return to 96 DPI checked the font heights and representative button widths. A 17 px Persian heading exceeded the 28 px line box at 96 DPI. The 16 px heading measured 27 px there and fit at the remaining test scales. These are Windows font metrics, not physical monitor handoff tests. The other test covered mixed script labels, display counts, numeric endpoints and Persian search normalization.
+
+The Windows desktop was inspected in a separate QA library across Profiles, Routing, Settings, Split Apps and Subscriptions. Checked both color themes, mouse focus and keyboard input. A synthetic profile with a Persian name, Persian digit and Latin protocol was found using Arabic kaf and the matching ASCII digit. A different digit yielded no matches. No connection was started.
+
+The 45 Windows library and integration tests also passed when rerun. No networking implementation was changed. The previous network results below remain historical.
+
 ## Manual subscription preview
 
 - The Windows compatibility check read the current v3 snapshot and matched the reference reader. The in-memory migration and rejected replacement check passed.

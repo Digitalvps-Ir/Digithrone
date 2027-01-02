@@ -98,18 +98,15 @@ impl Canvas {
         }
         unsafe {
             let mut bounds = self.rect(x, y, w, 28);
-            let old = SelectObject(self.dc, self.fonts[style % 3]);
+            let fa = typography::persian(txt);
+            let old = SelectObject(self.dc, self.fonts[style % 3 + if fa { 3 } else { 0 }]);
             SetTextColor(self.dc, rgb(ink));
             let align = match style / 3 {
                 0 => DT_RIGHT,
                 1 => DT_CENTER,
                 _ => DT_LEFT,
             };
-            let rtl = if txt.chars().next().is_some_and(|c| ('؀'..='ۿ').contains(&c)) {
-                DT_RTLREADING
-            } else {
-                0
-            };
+            let rtl = if fa { DT_RTLREADING } else { 0 };
             DrawTextW(
                 self.dc,
                 wide(txt).as_ptr(),
@@ -246,7 +243,7 @@ impl Canvas {
             } else if let Some(n) = score {
                 format!("UDP  {n}/{}  · F4", udp_probe::COUNT)
             } else {
-                "تست UDP  F4".to_string()
+                "آزمون UDP  \u{200f}·  F4".to_string()
             };
             let label = if uw < 100 {
                 if a.udp.is_some() {
@@ -316,7 +313,10 @@ impl Canvas {
             let id = a.active.as_ref().map(|p| p.0).or(preview);
             let p = id.and_then(|k| a.db.profiles.get(&k));
             let code = id.and_then(|k| a.codes.get(&k)).map_or("", String::as_str);
-            let name = p.map_or_else(|| "پروفایلی انتخاب نشده".into(), |p| clean_name(&p.name));
+            let name = p.map_or_else(
+                || "پروفایلی انتخاب نشده است".into(),
+                |p| clean_name(&p.name),
+            );
             self.round(18, 68, split - 32, top - 78, 13, c.panel, c.line);
             self.round(split, 68, w - split - 18, top - 78, 13, c.panel, c.line);
             let small = top < 260;
@@ -369,9 +369,9 @@ impl Canvas {
                 .map(|p| p.1.address.to_string())
                 .unwrap_or_else(|| {
                     if a.port == 0 {
-                        "Port auto".into()
+                        "پورت خودکار".into()
                     } else {
-                        format!("Port {}", a.port)
+                        format!("پورت {}", a.port)
                     }
                 });
             self.text(left, top - 44, width - 21, &addr, c.muted, 0);
@@ -394,7 +394,7 @@ impl Canvas {
                     "Local · WireGuard ✓"
                 }
             } else if wg.is_some() {
-                "آمادهٔ آزمون ترافیک"
+                "آمادهٔ بررسی ترافیک"
             } else if a.capture.is_some() {
                 "TUN · TCP + UDP"
             } else if a.lease.is_some() {
@@ -446,7 +446,7 @@ impl Canvas {
                 )
             }
             if top >= 300 {
-                for (i, title) in ["پینگ", "جیتر", "افت ICMP"].iter().enumerate() {
+                for (i, title) in ["پینگ", "جیتر", "افت بسته"].iter().enumerate() {
                     let x = rx + (2 - i as i32) * rw / 3;
                     let score = id.and_then(|id| a.scores.get(&id));
                     self.text(x, 148, rw / 3, title, c.muted, 3);
@@ -538,9 +538,9 @@ impl Canvas {
                 34,
                 106,
                 if a.rx.is_some() {
-                    "در حال تست"
+                    "در حال آزمون"
                 } else {
-                    "تست همه"
+                    "آزمون همه"
                 },
             );
             button(150, 86, "افزودن");
@@ -550,7 +550,7 @@ impl Canvas {
                 .unwrap_or(if a.group.is_some() {
                     "محلی"
                 } else {
-                    "همه گروه‌ها"
+                    "همهٔ گروه‌ها"
                 });
             button(w - 300, 150, group);
             let (x, width) = l.search();
@@ -564,7 +564,7 @@ impl Canvas {
                 if a.searching { c.accent } else { c.line },
             );
             let text = if a.query.is_empty() && !a.searching {
-                "جستجوی پروفایل   F".into()
+                "جست‌وجوی پروفایل   F".into()
             } else {
                 format!("{}{}", a.query, if a.searching { "  │" } else { "" })
             };
@@ -579,7 +579,7 @@ impl Canvas {
             if w >= 1180 {
                 self.text(l.metric(0) + 221, top + 51, 111, "گروه", c.muted, 0)
             }
-            for (i, t) in ["پینگ", "جیتر", "افت ICMP"].iter().enumerate() {
+            for (i, t) in ["پینگ", "جیتر", "افت بسته"].iter().enumerate() {
                 let title = if a.sort == Some(i) {
                     format!("↑ {t}")
                 } else {
@@ -664,26 +664,33 @@ impl Canvas {
             );
             let message = if a.page == 1 {
                 format!(
-                    "Split Apps  ·  {}     /     {} interface rules",
-                    a.db.settings
-                        .get("split_tunnel_mode")
-                        .map_or("off", String::as_str),
-                    paths(&a.db)
-                        .ok()
-                        .and_then(|p| p["rules"].as_array().map(Vec::len))
-                        .unwrap_or(0)
+                    "تفکیک  ·  {}  ·  {} قانون",
+                    match a.db.settings.get("split_tunnel_mode").map(String::as_str) {
+                        Some("include") => "فقط فهرست",
+                        Some("exclude") => "به‌جز فهرست",
+                        _ => "خاموش",
+                    },
+                    typography::count(
+                        paths(&a.db)
+                            .ok()
+                            .and_then(|p| p["rules"].as_array().map(Vec::len))
+                            .unwrap_or(0)
+                    )
                 )
             } else if let Some(buf) = &a.buffer {
-                format!("پورت   {buf}│       ذخیره Enter      لغو Esc")
+                format!("پورت  {buf}│    ذخیره با Enter  ·  لغو با Esc")
             } else {
                 if a.advanced {
-                    format!("{}  ·  فقط خواندنی", a.db.settings.len())
+                    format!(
+                        "{} تنظیم  ·  فقط خواندنی",
+                        typography::count(a.db.settings.len())
+                    )
                 } else {
-                    "تنظیمات مستقل نسخهٔ Rust".to_string()
+                    "تنظیمات نسخهٔ Rust".to_string()
                 }
             };
             let x = if a.page == 1 { 400 } else { 238 };
-            self.text(x, top + 12, w - x - 192, &message, c.muted, 6);
+            self.text(x, top + 12, w - x - 192, &message, c.muted, 0);
             self.text(
                 42,
                 top + 48,
@@ -706,7 +713,7 @@ impl Canvas {
                 w - 76,
                 if a.page == 4 {
                     if a.enter_link {
-                        "لینک مخفی است. برای دریافت Enter را بزنید"
+                        "لینک پنهان است. برای ثبت، Enter را بزنید"
                     } else {
                         "برای شروع، لینک کانفیگ یا اشتراک HTTPS را اضافه کنید"
                     }
@@ -800,7 +807,7 @@ impl Canvas {
                         l.metric(0) + 221,
                         ty,
                         111,
-                        a.db.groups.get(&p.group).map_or("Local", String::as_str),
+                        a.db.groups.get(&p.group).map_or("محلی", String::as_str),
                         c.muted,
                         0,
                     )
@@ -845,10 +852,10 @@ impl Canvas {
                         ty,
                         185,
                         &format!(
-                            "{} rules  {}",
-                            r.rule_count,
+                            "{} قانون{}",
+                            typography::count(r.rule_count),
                             if a.db.settings.get("current_route_id") == Some(&id.to_string()) {
-                                " • Selected"
+                                "  ·  انتخاب‌شده"
                             } else {
                                 ""
                             }
@@ -867,7 +874,14 @@ impl Canvas {
                             .filter(|s| !s.contains("://") && !s.contains('?'))
                             .unwrap_or("اشتراک");
                     self.text(390, ty, w - 439, name, c.fg, 1);
-                    self.text(227, ty, 138, &format!("{count} پروفایل"), c.muted, 4);
+                    self.text(
+                        227,
+                        ty,
+                        138,
+                        &format!("{} پروفایل", typography::count(count)),
+                        c.muted,
+                        4,
+                    );
                     let age = a.db.feed_revisions.get(&id).map(|(_, stamp)| {
                         let now = std::time::SystemTime::now()
                             .duration_since(std::time::UNIX_EPOCH)
@@ -875,9 +889,9 @@ impl Canvas {
                             .as_secs();
                         match now.saturating_sub(*stamp) / 60 {
                             0 => "همین حالا".to_string(),
-                            n @ 1..60 => format!("{n} دقیقه پیش"),
-                            n @ 60..1440 => format!("{} ساعت پیش", n / 60),
-                            n => format!("{} روز پیش", n / 1440),
+                            n @ 1..60 => format!("{} دقیقه پیش", typography::count(n)),
+                            n @ 60..1440 => format!("{} ساعت پیش", typography::count(n / 60)),
+                            n => format!("{} روز پیش", typography::count(n / 1440)),
                         }
                     });
                     self.text(
@@ -934,13 +948,13 @@ impl Canvas {
                     ),
                     4 => (
                         7,
-                        "تعداد نمونه‌ها در هر آزمون پینگ",
-                        format!("{}  ICMP", a.probes),
+                        "تعداد نمونه‌ها در آزمون پینگ (ICMP)",
+                        format!("{} نمونه", typography::count(a.probes)),
                     ),
                     _ => (
                         10,
-                        "نمایش تنظیمات واردشده",
-                        format!("{}  مورد", a.db.settings.len()),
+                        "مشاهدهٔ تنظیمات واردشده",
+                        format!("{} مورد", typography::count(a.db.settings.len())),
                     ),
                 };
                 self.icon(icon, w - 70, ty + 4, 20, bg, c.muted);
@@ -960,8 +974,23 @@ impl Canvas {
                         | "tun_engine"
                         | "url_test_timeout_ms"
                 ) || matches!(v.as_str(), "true" | "false");
-                self.text(46, ty, w - 318, k, c.fg, 6);
-                self.text(w - 264, ty, 218, if public { v } else { "—" }, c.muted, 0)
+                self.text(264, ty, w - 312, k, c.fg, 0);
+                self.text(
+                    48,
+                    ty,
+                    198,
+                    if public {
+                        match v.as_str() {
+                            "true" => "روشن",
+                            "false" => "خاموش",
+                            _ => v,
+                        }
+                    } else {
+                        "—"
+                    },
+                    c.muted,
+                    6,
+                )
             }
         }
         let failure = a
@@ -980,7 +1009,7 @@ impl Canvas {
             Hit::Theme => "تغییر پوسته",
             Hit::Uplink => "انتخاب رابط خروجی سرور پیش از اتصال  ·  U",
             Hit::Refresh => "بازخوانی",
-            Hit::Archive => "انتقال یک نسخه رمزگذاری‌شده از داده‌های فعلی به کتابخانه Rust",
+            Hit::Archive => "انتقال نسخهٔ رمزگذاری‌شدهٔ داده‌های فعلی به کتابخانهٔ Rust",
             Hit::Page(i) => [
                 "پروفایل‌ها",
                 "مسیریابی",
@@ -988,7 +1017,7 @@ impl Canvas {
                 "برنامه‌ها",
                 "افزودن لینک و اشتراک‌ها   F6",
             ][i],
-            Hit::Probe(_) => "تست پینگ، جیتر و افت بسته با ICMP",
+            Hit::Probe(_) => "آزمون پینگ، جیتر و افت بسته با ICMP",
             Hit::ModeSplit => "تغییر حالت همهٔ برنامه‌های فهرست   M",
             Hit::Restore => "بازیابی پروکسی قبلی",
             Hit::Group => "نمایش گروه بعدی",
@@ -1001,7 +1030,7 @@ impl Canvas {
             h - 34,
             148,
             if a.lease.is_some() {
-                "System proxy · On"
+                "پروکسی سیستم فعال"
             } else {
                 "بازیابی پروکسی"
             },

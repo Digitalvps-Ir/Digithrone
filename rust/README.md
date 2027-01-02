@@ -31,6 +31,10 @@ For a clean profile library during desktop tests, use the repository helper from
 
 This directs the child process to a disposable local data directory. Reuse the same session name to check persistence, or omit it for a new directory. No data is automatically deleted. This isolates only application storage. Use synthetic profiles and leave the system proxy and TUN off. Use a disposable VM for network integration.
 
+## Persian desktop text
+
+The Windows executable embeds the repository's Vazirmatn Regular, Medium and SemiBold fonts. Windows loads them privately for this process. No system font installation is required. Keep Vazirmatn-OFL.txt with distributed binaries. Persian labels use 13 logical pixels for normal and medium text and 16 for headings. Technical fields such as host:port remain left-to-right. The profile search recognizes alternate Arabic and Persian letter forms and digits without changing stored names. Windows supplies its own fonts for system dialogs and menus.
+
 ## Using the preview
 
 | Control | Behavior |
