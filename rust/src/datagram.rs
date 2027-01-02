@@ -336,9 +336,7 @@ fn destination(dst: &Address, router: Option<&Router>, owner: AppDecision) -> (A
     if dst.port() == 53
         && action == AppDecision::Routed
         && !translate
-        && router
-            .and_then(|r| r.dns.remote.as_ref())
-            .is_some_and(crate::dns::Server::encrypted)
+        && router.is_some_and(|r| r.dns.inspect_queries())
     {
         return (AppDecision::Block, false);
     }
@@ -432,7 +430,7 @@ async fn forward(
                 if translate && let Some(proxy)=dns_proxy && let Address::SocketAddress(ip)=remote {
                     let Ok(ip)=router.as_deref().map_or(Ok(ip),|r|r.remote_dns(ip)) else {continue};
                     if queries.len()<64{
-                        let secure=router.as_ref().and_then(|r|r.dns.remote.as_ref()).filter(|s|s.encrypted()).cloned();
+                        let secure=router.as_ref().and_then(|r|r.dns.handler(ip));
                         queries.spawn(async move{
                         let answer=timeout(Duration::from_secs(5),dns(proxy,ip,secure.as_ref(),&data)).await.ok()?.ok()?;
                         Some((answer,remote,local))

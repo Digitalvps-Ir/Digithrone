@@ -290,7 +290,7 @@ impl App {
                 0 | 2 => 3,
                 1 => 6,
                 3 => diagnostics::COUNT,
-                5 => 6,
+                5 => 8,
                 _ => self.setting_keys.len(),
             },
         }
@@ -615,7 +615,7 @@ impl App {
                 return;
             }
         };
-        let target = udp_probe::TARGET;
+        let target = self.dns.udp_probe.unwrap_or(udp_probe::TARGET);
         if router.decide_udp(&shadowsocks::relay::socks5::Address::SocketAddress(target))
             != digithrone::routing::PathChoice::Proxy
         {
@@ -633,7 +633,7 @@ impl App {
                 let _ = tx.send(("راه‌اندازی پروفایل برای آزمون UDP ممکن نشد".into(), None));
                 return;
             };
-            let results = udp_probe::measure(&listener).await;
+            let results = udp_probe::measure(&listener, target).await;
             listener.shutdown().await;
             let count = results.len();
             let text = if count == 0 {
@@ -662,6 +662,9 @@ impl App {
             .and_then(|_| digithrone::library::names::save(&next))
         {
             Ok(()) => {
+                if self.dns != next {
+                    self.udp_results.clear();
+                }
                 self.dns = next;
                 self.status = "تنظیم DNS ذخیره شد و در اتصال بعدی به کار می‌رود".into()
             }
@@ -1123,6 +1126,9 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
                 } else if idx == 0 {
                     let next = a.dns.strategy.advance();
                     a.save_dns(0, next.label())
+                } else if idx == 6 {
+                    let next = a.dns.query_filter.advance();
+                    a.save_dns(6, next.label())
                 } else {
                     let query = a.dns.value(idx);
                     let font = a.fonts.faces[0];
@@ -1136,6 +1142,8 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
                             "app.example=192.0.2.1,other.example=192.0.2.2"
                         } else if idx == 5 {
                             "۲۰۰ تا ۵۰۰۰ میلی‌ثانیه"
+                        } else if idx == 7 {
+                            "نشانی سرور DNS برای آزمون UDP، مانند 1.1.1.1:53"
                         } else if idx == 3 {
                             "1.1.1.1:53    tls://dns.example@192.0.2.1    https://1.1.1.1/dns-query"
                         } else {

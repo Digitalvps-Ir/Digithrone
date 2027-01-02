@@ -70,7 +70,7 @@ fn run() -> digithrone::store::Result<()> {
                 .map_err(|_| "Bind failed")?;
             if mode == "--udp" || mode == "--udp-session" {
                 let result = if mode == "--udp" {
-                    Ok(rt.block_on(udp_probe::measure(&session)))
+                    Ok(rt.block_on(udp_probe::measure(&session, udp_probe::TARGET)))
                 } else {
                     rt.block_on(association(&session))
                 };

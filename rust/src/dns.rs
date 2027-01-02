@@ -35,8 +35,54 @@ impl Strategy {
         }
     }
 }
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum QueryFilter {
+    #[default]
+    Off,
+    NoAaaa,
+    NoBinding,
+    Both,
+}
+impl QueryFilter {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Off => "Off",
+            Self::NoAaaa => "AAAA",
+            Self::NoBinding => "HTTPS + SVCB",
+            Self::Both => "AAAA + HTTPS + SVCB",
+        }
+    }
+    pub fn advance(self) -> Self {
+        match self {
+            Self::Off => Self::NoAaaa,
+            Self::NoAaaa => Self::NoBinding,
+            Self::NoBinding => Self::Both,
+            Self::Both => Self::Off,
+        }
+    }
+    pub(crate) fn answer(self, req: &Packet<'_>) -> io::Result<Option<Vec<u8>>> {
+        let [q] = req.questions.as_slice() else {
+            return Err(bad());
+        };
+        let blocked = (matches!(self, Self::NoAaaa | Self::Both) && q.qtype == TYPE::AAAA.into())
+            || (matches!(self, Self::NoBinding | Self::Both)
+                && (q.qtype == TYPE::HTTPS.into() || q.qtype == TYPE::SVCB.into()));
+        if !blocked || q.qclass != CLASS::IN.into() {
+            return Ok(None);
+        }
+        let mut reply = Packet::new_reply(req.id());
+        reply.set_flags(PacketFlag::RECURSION_AVAILABLE);
+        if req.has_flags(PacketFlag::RECURSION_DESIRED) {
+            reply.set_flags(PacketFlag::RECURSION_DESIRED);
+        }
+        reply.questions.push(q.clone());
+        reply.build_bytes_vec().map(Some).map_err(|_| bad())
+    }
+}
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Settings {
+    pub query_filter: QueryFilter,
+    pub udp_probe: Option<SocketAddr>,
     pub strategy: Strategy,
     pub direct: Option<Server>,
     pub bootstrap: Option<Server>,
@@ -48,6 +94,7 @@ pub struct Settings {
 pub struct Server {
     addr: SocketAddr,
     mode: Mode,
+    pub(crate) filter: QueryFilter,
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum Mode {
@@ -95,7 +142,11 @@ impl Server {
         } else {
             (addr(s.strip_prefix("udp://").unwrap_or(s), 53)?, Mode::Udp)
         };
-        Ok(Some(Self { addr, mode }))
+        Ok(Some(Self {
+            addr,
+            mode,
+            filter: QueryFilter::Off,
+        }))
     }
     fn display(&self) -> String {
         match &self.mode {
@@ -118,9 +169,26 @@ impl Settings {
     pub(crate) fn limit(&self) -> Duration {
         Duration::from_millis(u64::from(self.deadline.unwrap_or(5000)))
     }
+    pub(crate) fn inspect_queries(&self) -> bool {
+        self.query_filter != QueryFilter::Off || self.remote.as_ref().is_some_and(Server::encrypted)
+    }
+    pub(crate) fn handler(&self, target: SocketAddr) -> Option<Server> {
+        if !self.inspect_queries() {
+            return None;
+        }
+        let mut server = self.remote.clone().unwrap_or(Server {
+            addr: target,
+            mode: Mode::Tcp,
+            filter: QueryFilter::Off,
+        });
+        server.filter = self.query_filter;
+        Some(server)
+    }
     pub fn value(&self, row: usize) -> String {
         match row {
             0 => self.strategy.label().into(),
+            6 => self.query_filter.label().into(),
+            7 => self.udp_probe.map(|a| a.to_string()).unwrap_or_default(),
             1 => self
                 .direct
                 .as_ref()
@@ -167,6 +235,28 @@ impl Settings {
                 }
             }
             1 => self.direct = Server::parse(s)?,
+            6 => {
+                self.query_filter = [
+                    QueryFilter::Off,
+                    QueryFilter::NoAaaa,
+                    QueryFilter::NoBinding,
+                    QueryFilter::Both,
+                ]
+                .into_iter()
+                .find(|f| f.label() == s)
+                .ok_or(INVALID)?
+            }
+            7 => {
+                self.udp_probe = if s.is_empty() {
+                    None
+                } else {
+                    let target = addr(s.strip_prefix("udp://").unwrap_or(s), 53)?;
+                    if !crate::datagram::allowed(target) {
+                        return Err(INVALID);
+                    }
+                    Some(target)
+                }
+            }
             4 => {
                 let mut hosts = std::collections::BTreeMap::new();
                 const E: &str = "هر نام را یک بار، به شکل domain=IPv4 بنویسید";
@@ -210,6 +300,7 @@ impl Settings {
                         Server {
                             addr: addr(s.strip_prefix("tcp://").unwrap_or(s), 53)?,
                             mode: Mode::Tcp,
+                            filter: QueryFilter::Off,
                         }
                     };
                     if !crate::datagram::allowed(target.addr) {
@@ -412,6 +503,77 @@ mod tests {
         out[7] = 1;
         out.extend_from_slice(&[192, 12, 0, 1, 0, 1, 0, 0, 0, 30, 0, 4, 192, 0, 2, 60]);
         out
+    }
+    #[test]
+    fn filter_and_probe_settings_are_validated_without_mutating_previous_values() {
+        let mut v = Settings::default();
+        for row in [6, 7] {
+            let value = if row == 6 {
+                "AAAA + HTTPS + SVCB"
+            } else {
+                "192.0.2.1:5353"
+            };
+            v.edit(row, value).unwrap();
+            assert_eq!(v.value(row), value);
+            for bad in [
+                "127.0.0.1",
+                "0.0.0.0",
+                "0.0.0.0:0",
+                "256.1.1.1",
+                "ftp://example.invalid",
+                "::1",
+            ] {
+                assert!(v.edit(row, bad).is_err());
+                assert_eq!(v.value(row), value);
+            }
+        }
+        let mut f = QueryFilter::Off;
+        for _ in 0..4 {
+            f = f.advance();
+        }
+        assert_eq!(f, QueryFilter::Off);
+    }
+    #[tokio::test]
+    async fn tun_filters_only_requested_dns_types_before_contacting_proxy() {
+        let target = "192.0.2.1:53".parse().unwrap();
+        let proxy = "127.0.0.1:0".parse().unwrap();
+        let mut s = Settings::default();
+        assert!(s.handler(target).is_none());
+        for v in [
+            QueryFilter::NoAaaa,
+            QueryFilter::NoBinding,
+            QueryFilter::Both,
+        ] {
+            s.edit(6, v.label()).unwrap();
+            let handler = s.handler(target).unwrap();
+            for record in [TYPE::A, TYPE::AAAA, TYPE::HTTPS, TYPE::SVCB] {
+                let mut packet = Packet::new_query(101);
+                packet.questions.push(Question::new(
+                    Name::new("example.invalid").unwrap(),
+                    record.into(),
+                    CLASS::IN.into(),
+                    false,
+                ));
+                let data = packet.build_bytes_vec().unwrap();
+                let result = crate::tun::dns(proxy, target, Some(&handler), &data).await;
+                let filtered = match record {
+                    TYPE::AAAA => v != QueryFilter::NoBinding,
+                    TYPE::HTTPS | TYPE::SVCB => v != QueryFilter::NoAaaa,
+                    _ => false,
+                };
+                if !filtered {
+                    assert!(result.is_err());
+                    continue;
+                }
+                let msg = result.unwrap();
+                let resp = Packet::parse(&msg).unwrap();
+                assert!(resp.has_flags(PacketFlag::RESPONSE));
+                assert_eq!(resp.rcode(), RCODE::NoError);
+                assert!(resp.answers.is_empty());
+                assert_eq!(resp.id(), 101);
+                assert_eq!(resp.questions[0].qtype, record.into());
+            }
+        }
     }
     #[test]
     fn rejects_malformed_and_wrong_question() {

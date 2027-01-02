@@ -43,6 +43,18 @@ pub(super) fn read(db: &Connection) -> Result<Settings> {
             v.edit(i, field)?
         }
     }
+    let has_options:bool=db.query_row("SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE name='dns_query_options' AND type='table')",[],|r|r.get(0)).map_err(|_|BAD)?;
+    if has_options {
+        let (filter, probe): (String, String) = db
+            .query_row(
+                "SELECT filter,probe FROM dns_query_options WHERE id=1",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .map_err(|_| BAD)?;
+        v.edit(6, &filter)?;
+        v.edit(7, &probe)?;
+    }
     Ok(v)
 }
 pub fn save(v: &Settings) -> Result<()> {
@@ -58,6 +70,8 @@ fn write(db: &Connection, v: &Settings) -> Result<()> {
         v.value(3),
         v.value(4),
         v.value(5),
+        v.value(6),
+        v.value(7),
     ];
     let mut checked = Settings::default();
     for (i, s) in values.iter().enumerate() {
@@ -66,13 +80,20 @@ fn write(db: &Connection, v: &Settings) -> Result<()> {
     if &checked != v {
         return Err(BAD);
     }
-    db.execute_batch("CREATE TABLE IF NOT EXISTS dns_v1(id INTEGER PRIMARY KEY CHECK(id=1),strategy TEXT NOT NULL,direct TEXT NOT NULL,bootstrap TEXT NOT NULL,remote TEXT NOT NULL,hosts TEXT NOT NULL,deadline TEXT NOT NULL);").map_err(|_|DB)?;
-    db.execute(
+    let tx = db.unchecked_transaction().map_err(|_| DB)?;
+    tx.execute_batch("CREATE TABLE IF NOT EXISTS dns_v1(id INTEGER PRIMARY KEY CHECK(id=1),strategy TEXT NOT NULL,direct TEXT NOT NULL,bootstrap TEXT NOT NULL,remote TEXT NOT NULL,hosts TEXT NOT NULL,deadline TEXT NOT NULL);").map_err(|_|DB)?;
+    tx.execute(
         "INSERT OR REPLACE INTO dns_v1(id,strategy,direct,bootstrap,remote,hosts,deadline) VALUES(1,?,?,?,?,?,?)",
-        values,
+        rusqlite::params_from_iter(&values[..6]),
     )
     .map_err(|_| DB)?;
-    Ok(())
+    tx.execute_batch("CREATE TABLE IF NOT EXISTS dns_query_options(id INTEGER PRIMARY KEY CHECK(id=1),filter TEXT NOT NULL,probe TEXT NOT NULL)").map_err(|_|DB)?;
+    tx.execute(
+        "INSERT OR REPLACE INTO dns_query_options(id,filter,probe) VALUES(1,?,?)",
+        [&values[6], &values[7]],
+    )
+    .map_err(|_| DB)?;
+    tx.commit().map_err(|_| DB)
 }
 #[cfg(test)]
 mod tests {
@@ -93,6 +114,12 @@ mod tests {
         {
             v.edit(i, s).unwrap()
         }
+        write(&db, &v).unwrap();
+        assert_eq!(v, read(&db).unwrap());
+        db.execute_batch("DROP TABLE dns_query_options").unwrap();
+        assert_eq!(v, read(&db).unwrap());
+        v.edit(6, "AAAA").unwrap();
+        v.edit(7, "192.0.2.1:5353").unwrap();
         write(&db, &v).unwrap();
         assert_eq!(v, read(&db).unwrap());
         db.execute_batch("UPDATE dns_v1 SET direct='broken'")

@@ -9,7 +9,7 @@ pub const TARGET: SocketAddr = SocketAddr::V4(std::net::SocketAddrV4::new(
     53,
 ));
 pub const COUNT: usize = 3;
-pub async fn measure(listener: &Listener) -> Vec<u128> {
+pub async fn measure(listener: &Listener, target: SocketAddr) -> Vec<u128> {
     let mut samples = Vec::new();
     for _ in 0..COUNT {
         let mut q = query();
@@ -19,7 +19,7 @@ pub async fn measure(listener: &Listener) -> Vec<u128> {
         let start = Instant::now();
         if let Ok(Ok(b)) = tokio::time::timeout(
             Duration::from_secs(4),
-            listener.check_udp(TARGET, q.clone()),
+            listener.check_udp(target, q.clone()),
         )
         .await
             && valid(&b, &q)

@@ -48,7 +48,7 @@ pub struct Apps {
 }
 enum Session {
     Socket(TcpStream),
-    SecureDns(crate::dns::Server),
+    DnsMessages(crate::dns::Server),
 }
 impl Apps {
     pub fn classify(&self, local: SocketAddr, remote: SocketAddr) -> AppDecision {
@@ -74,8 +74,8 @@ impl Apps {
     ) -> io::Result<TcpStream> {
         match self.session(proxy, local, remote, router).await? {
             Session::Socket(s) => Ok(s),
-            // Encrypted resolver traffic needs per-message framing.
-            Session::SecureDns(_) => Err(io::ErrorKind::Unsupported.into()),
+            // Filtered or encrypted DNS needs per-message framing.
+            Session::DnsMessages(_) => Err(io::ErrorKind::Unsupported.into()),
         }
     }
     async fn session(
@@ -102,11 +102,9 @@ impl Apps {
                     None => remote,
                 };
                 if remote.port() == 53
-                    && let Some(server) = router
-                        .and_then(|r| r.dns.remote.as_ref())
-                        .filter(|s| s.encrypted())
+                    && let Some(server) = router.and_then(|r| r.dns.handler(target))
                 {
-                    return Ok(Session::SecureDns(server.clone()));
+                    return Ok(Session::DnsMessages(server));
                 }
                 outbound(proxy, target).await.map(Session::Socket)
             }
@@ -150,7 +148,7 @@ async fn outbound(proxy: SocketAddr, target: SocketAddr) -> io::Result<TcpStream
 
 // The resolver sees requests only after both the app and routing policy chose
 // the proxy. Reuse the local mixed listener so its uplink pin is preserved.
-async fn secure_exchange(
+async fn dns_exchange(
     proxy: SocketAddr,
     server: &crate::dns::Server,
     query: &[u8],
@@ -161,9 +159,12 @@ async fn secure_exchange(
     if req.questions.len() != 1
         || req.has_flags(PacketFlag::RESPONSE)
         || req.opcode() != OPCODE::StandardQuery
-        || !server.encrypted()
+        || (!server.encrypted() && server.filter == crate::dns::QueryFilter::Off)
     {
         return Err(invalid());
+    }
+    if let Some(reply) = server.filter.answer(&req)? {
+        return Ok(reply);
     }
     let pipe = outbound(proxy, server.address()).await?;
     let msg = server.exchange(pipe, query).await?;
@@ -181,7 +182,7 @@ async fn secure_exchange(
     }
     Ok(msg)
 }
-async fn secure_tcp<S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin>(
+async fn dns_tcp<S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin>(
     flow: &mut S,
     proxy: SocketAddr,
     server: &crate::dns::Server,
@@ -194,7 +195,7 @@ async fn secure_tcp<S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin>(
         let mut query = vec![0; n as usize];
         timeout(Duration::from_secs(12), async {
             flow.read_exact(&mut query).await?;
-            let reply = secure_exchange(proxy, server, &query).await?;
+            let reply = dns_exchange(proxy, server, &query).await?;
             flow.write_u16(u16::try_from(reply.len()).map_err(|_| io::ErrorKind::InvalidData)?)
                 .await?;
             flow.write_all(&reply).await?;
@@ -222,7 +223,7 @@ pub(crate) async fn dns(
         if server.address() != remote {
             return Err(io::ErrorKind::InvalidData.into());
         }
-        let mut msg = secure_exchange(proxy, server, query).await?;
+        let mut msg = dns_exchange(proxy, server, query).await?;
         if msg.len() > 512 {
             msg.truncate(12);
             msg[2] |= 2;
@@ -339,7 +340,7 @@ impl Ingress {
                             if let Ok(Ok(session))=timeout(Duration::from_secs(20),dial).await{
                                 match session{
                                     Session::Socket(mut socket)=>{let _=copy_bidirectional(&mut flow,&mut socket).await;}
-                                    Session::SecureDns(server)=>{let _=secure_tcp(&mut flow,proxy,&server).await;}
+                                    Session::DnsMessages(server)=>{let _=dns_tcp(&mut flow,proxy,&server).await;}
                                 }
                             }
                         });
