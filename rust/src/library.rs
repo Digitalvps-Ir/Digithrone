@@ -76,6 +76,9 @@ fn blank() -> Snapshot {
         preferences: json!({}),
     }
 }
+pub fn usage(op: crate::experience::Update) -> Result<crate::experience::Usage> {
+    crate::experience::Usage::update(&location()?.with_file_name("usage-v1.sqlite"), op)
+}
 fn location() -> Result<PathBuf> {
     Ok(PathBuf::from(std::env::var_os("LOCALAPPDATA").ok_or(DB)?)
         .join("DigiThroneRust")

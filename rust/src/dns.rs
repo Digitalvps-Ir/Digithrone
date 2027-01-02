@@ -12,7 +12,9 @@ use tokio::{
 };
 use tokio_rustls::rustls::pki_types::ServerName;
 mod cache;
+mod document;
 mod doh;
+pub(crate) mod names;
 pub(crate) use cache::Cache;
 
 pub const PRESETS: [(&str, &str); 6] = [
@@ -107,6 +109,10 @@ pub struct Settings {
     hosts: std::collections::BTreeMap<String, Ipv4Addr>,
     deadline: Option<u16>,
     cache_limit: u16,
+    pub sniff: bool,
+    pub fake_ip: bool,
+    pub reverse: bool,
+    pub proxy_ipv4: bool,
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Server {
@@ -188,7 +194,10 @@ impl Settings {
         Duration::from_millis(u64::from(self.deadline.unwrap_or(5000)))
     }
     pub(crate) fn inspect_queries(&self) -> bool {
-        self.query_filter != QueryFilter::Off || self.remote.as_ref().is_some_and(Server::encrypted)
+        self.fake_ip
+            || self.reverse
+            || self.query_filter != QueryFilter::Off
+            || self.remote.as_ref().is_some_and(Server::encrypted)
     }
     pub(crate) fn handler(&self, target: SocketAddr) -> Option<Server> {
         if !self.inspect_queries() {
@@ -206,6 +215,12 @@ impl Settings {
         match row {
             0 => self.strategy.label().into(),
             8 if self.cache_limit > 0 => self.cache_limit.to_string(),
+            9..=12 => if [self.sniff, self.fake_ip, self.reverse, self.proxy_ipv4][row - 9] {
+                "On"
+            } else {
+                "Off"
+            }
+            .into(),
             6 => self.query_filter.label().into(),
             7 => self.udp_probe.map(|a| a.to_string()).unwrap_or_default(),
             1 => self
@@ -251,6 +266,19 @@ impl Settings {
                     "IPIfNonMatch" => Strategy::IPIfNonMatch,
                     "IPOnDemand" => Strategy::IPOnDemand,
                     _ => return Err(INVALID),
+                }
+            }
+            9..=12 => {
+                let v = match s {
+                    "On" => true,
+                    "Off" => false,
+                    _ => return Err(INVALID),
+                };
+                match row {
+                    9 => self.sniff = v,
+                    10 => self.fake_ip = v,
+                    11 => self.reverse = v,
+                    _ => self.proxy_ipv4 = v,
                 }
             }
             1 => self.direct = Server::parse(s)?,

@@ -52,7 +52,7 @@ pub fn config(profile: &Profile) -> Result<Backend> {
     }
     if matches!(
         profile.protocol.as_str(),
-        "socks" | "http" | "https" | "trojan"
+        "socks" | "http" | "https" | "trojan" | "chain" | "hysteria2"
     ) {
         return crate::upstream::Gateway::parse(profile)
             .map(Box::new)
@@ -357,6 +357,11 @@ async fn relay(
         }
         Proxy => (),
     }
+    let dst = if let Some(r) = router.as_deref() {
+        r.proxy_address(dst, 1, None).await?
+    } else {
+        dst
+    };
     let server = match &*cfg {
         Backend::WireGuard(_) => return Err(invalid()),
         Backend::Running(t) => match timeout(Duration::from_secs(15), t.connect(dst)).await {

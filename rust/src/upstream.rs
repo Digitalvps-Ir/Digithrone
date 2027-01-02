@@ -14,6 +14,7 @@ use serde_json::Value;
 use sha2::{Digest, Sha224};
 use shadowsocks::relay::socks5::Address;
 use std::{io, net::SocketAddr, sync::Arc, time::Duration};
+use tokio::io::AsyncWrite;
 use tokio::{
     io::{AsyncRead, AsyncReadExt, AsyncWriteExt},
     net::TcpStream,
@@ -28,15 +29,22 @@ const BAD: &str = "تنظیمات پروکسی یا نوع ارتباط پشتی
 fn bad() -> io::Error {
     io::ErrorKind::InvalidData.into()
 }
+#[cfg(windows)]
+mod hy2;
 enum Kind {
+    #[cfg(windows)]
+    Hysteria,
     Socks,
     Http,
     Trojan,
 }
 pub struct Gateway {
+    #[cfg(windows)]
+    quic_pool: hy2::Pool,
     host: String,
     port: u16,
     kind: Kind,
+    exit: Option<Box<Gateway>>,
     tls: Option<String>,
     user: Zeroizing<String>,
     pass: Zeroizing<String>,
@@ -53,11 +61,11 @@ fn check_target(a: &Address) -> io::Result<()> {
     }
     Ok(())
 }
-pub(crate) async fn tls_stream(
-    sock: TcpStream,
+pub(crate) async fn tls_stream<T: AsyncRead + AsyncWrite + Unpin>(
+    sock: T,
     name: &str,
     alpn: &[&[u8]],
-) -> io::Result<tokio_rustls::client::TlsStream<TcpStream>> {
+) -> io::Result<tokio_rustls::client::TlsStream<T>> {
     let roots = RootCertStore::from_iter(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
     #[cfg(all(test, target_os = "linux"))]
     let roots = tests::LOCAL_TRUST.try_with(Clone::clone).unwrap_or(roots);
@@ -91,6 +99,34 @@ pub(crate) async fn read_header<R: AsyncRead + Unpin>(s: &mut R) -> io::Result<V
 impl Gateway {
     pub(crate) fn parse(p: &Profile) -> Result<Self> {
         let v: Value = serde_json::from_str(&p.outbound).map_err(|_| BAD)?;
+        if p.protocol == "chain" {
+            let mut first = v;
+            let fields = first.as_object_mut().ok_or(BAD)?;
+            let second = fields.remove("exit").ok_or(BAD)?;
+            let a = fields.remove("entry_protocol").ok_or(BAD)?;
+            let b = fields.remove("exit_protocol").ok_or(BAD)?;
+            let gateway = |v: Value, kind: Value| -> Result<Self> {
+                let kind = kind.as_str().ok_or(BAD)?;
+                if !matches!(kind, "socks" | "http" | "https" | "trojan") {
+                    return Err(BAD);
+                }
+                Self::parse(&Profile {
+                    id: 0,
+                    group: 0,
+                    country: String::new(),
+                    name: String::new(),
+                    protocol: kind.into(),
+                    outbound: Zeroizing::new(v.to_string()),
+                })
+            };
+            let mut entry = gateway(first, a)?;
+            let exit = gateway(second, b)?;
+            if entry.host == exit.host && entry.port == exit.port {
+                return Err(BAD);
+            }
+            entry.exit = Some(Box::new(exit));
+            return Ok(entry);
+        }
         let d = v.as_object().ok_or(BAD)?;
         let kind = match p.protocol.as_str() {
             "socks"
@@ -99,6 +135,8 @@ impl Gateway {
                 Kind::Socks
             }
             "http" | "https" if v["type"] == "http" => Kind::Http,
+            #[cfg(windows)]
+            "hysteria2" if v["type"] == "hysteria2" => Kind::Hysteria,
             "trojan" if v["type"] == "trojan" => Kind::Trojan,
             _ => return Err(BAD),
         };
@@ -125,12 +163,18 @@ impl Gateway {
         let user = field("username")?;
         let pass = field("password")?;
         match kind {
+            #[cfg(windows)]
+            Kind::Hysteria
+                if !user.is_empty() || pass.is_empty() || pass.trim() != pass.as_str() =>
+            {
+                return Err(BAD);
+            }
             Kind::Trojan if !user.is_empty() || pass.is_empty() => return Err(BAD),
             Kind::Http if user.contains(':') => return Err(BAD),
             Kind::Socks if user.len() > 255 || pass.len() > 255 => return Err(BAD),
             _ => (),
         }
-        if !matches!(kind, Kind::Trojan) && user.is_empty() != pass.is_empty() {
+        if matches!(kind, Kind::Socks | Kind::Http) && user.is_empty() != pass.is_empty() {
             return Err(BAD);
         }
         let tls = if let Some(tls) = d.get("tls") {
@@ -151,15 +195,18 @@ impl Gateway {
             };
             ServerName::try_from(name.as_str()).map_err(|_| BAD)?;
             Some(name)
-        } else if matches!(p.protocol.as_str(), "trojan" | "https") {
+        } else if matches!(p.protocol.as_str(), "trojan" | "https" | "hysteria2") {
             return Err(BAD);
         } else {
             None
         };
         Ok(Self {
+            #[cfg(windows)]
+            quic_pool: Default::default(),
             host,
             port: f.port,
             kind,
+            exit: None,
             tls,
             user,
             pass,
@@ -174,13 +221,12 @@ impl Gateway {
         s.set_nodelay(true)?;
         Ok(s)
     }
-    async fn socks(
+    async fn socks<T: AsyncRead + AsyncWrite + Unpin>(
         &self,
-        link: &Egress,
+        mut s: T,
         dest: &Address,
         cmd: u8,
-    ) -> io::Result<(TcpStream, Address)> {
-        let mut s = self.socket(link).await?;
+    ) -> io::Result<(T, Address)> {
         let method = if self.user.is_empty() { 0 } else { 2 };
         s.write_all(&[5, 1, method]).await?;
         if s.read_u16().await? != 0x500 + method as u16 {
@@ -217,10 +263,25 @@ impl Gateway {
     }
     async fn session(&self, dest: &Address, link: &Egress, cmd: u8) -> io::Result<Pipe> {
         check_target(dest)?;
-        if matches!(self.kind, Kind::Socks) {
-            return Ok(Box::new(self.socks(link, dest, cmd).await?.0));
+        let socket: Pipe = Box::new(self.socket(link).await?);
+        if let Some(exit) = self.exit.as_ref() {
+            if cmd != 1 {
+                return Err(io::ErrorKind::Unsupported.into());
+            }
+            let hop = match exit.host.parse() {
+                Ok(ip) => Address::SocketAddress(SocketAddr::new(ip, exit.port)),
+                Err(_) => Address::DomainNameAddress(exit.host.clone(), exit.port),
+            };
+            let pipe = self.handshake(socket, &hop, 1).await?;
+            return exit.handshake(pipe, dest, 1).await;
         }
-        let sock = self.socket(link).await?;
+        self.handshake(socket, dest, cmd).await
+    }
+    async fn handshake(&self, sock: Pipe, dest: &Address, cmd: u8) -> io::Result<Pipe> {
+        check_target(dest)?;
+        if matches!(self.kind, Kind::Socks) {
+            return Ok(self.socks(sock, dest, cmd).await?.0);
+        }
         let mut stream: Pipe = if let Some(name) = &self.tls {
             Box::new(
                 tls_stream(
@@ -235,7 +296,7 @@ impl Gateway {
                 .await?,
             )
         } else {
-            Box::new(sock)
+            sock
         };
         if matches!(self.kind, Kind::Trojan) {
             stream.write_all(&self.trojan_request(dest, cmd)).await?;
@@ -263,6 +324,11 @@ impl Gateway {
         Ok(stream)
     }
     pub(crate) async fn open(&self, dest: &Address, link: &Egress) -> io::Result<Pipe> {
+        #[cfg(windows)]
+        if matches!(self.kind, Kind::Hysteria) {
+            check_target(dest)?;
+            return self.hy_tcp(dest, link).await;
+        }
         self.session(dest, link, 1).await
     }
     pub(crate) async fn udp(
@@ -272,8 +338,13 @@ impl Gateway {
         mut channel: Channel,
     ) -> io::Result<()> {
         check_target(dest)?;
+        if self.exit.is_some() {
+            return Err(io::ErrorKind::Unsupported.into());
+        }
         let limit = Duration::from_secs(12);
         match self.kind {
+            #[cfg(windows)]
+            Kind::Hysteria => return self.hy_udp(dest, link, channel).await,
             Kind::Http => return Err(io::ErrorKind::Unsupported.into()),
             Kind::Trojan => {
                 let stream = timeout(limit, self.session(dest, link, 3)).await??;
@@ -282,7 +353,10 @@ impl Gateway {
             Kind::Socks => (),
         }
         let any = Address::SocketAddress(SocketAddr::from(([0, 0, 0, 0], 0)));
-        let (mut control, addr) = timeout(limit, self.socks(link, &any, 3)).await??;
+        let (mut control, addr) = timeout(limit, async {
+            self.socks(self.socket(link).await?, &any, 3).await
+        })
+        .await??;
         let peer = control.peer_addr()?.ip();
         // Keep the UDP relay on the authenticated endpoint and same pinned NIC.
         let Address::SocketAddress(bind) = addr else {

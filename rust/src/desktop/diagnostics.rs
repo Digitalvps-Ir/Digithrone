@@ -21,7 +21,7 @@ fn checked(mut v: Tuning, i: usize, n: u16) -> Result<Tuning> {
     }
     v.checked()
 }
-fn volume(bytes: u64) -> String {
+pub(super) fn volume(bytes: u64) -> String {
     let mut n = bytes as f64;
     for u in ["B", "KiB", "MiB", "GiB"] {
         if n < 1024. {

@@ -815,7 +815,7 @@ dependencies = [
 
 [[package]]
 name = "digithrone"
-version = "0.1.0-preview.6"
+version = "0.1.0-preview.7"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
@@ -832,6 +832,7 @@ dependencies = [
  "marmo-proto",
  "netstack-smoltcp",
  "rusqlite",
+ "serde",
  "serde_json",
  "sha2 0.10.9",
  "shadowsocks",
@@ -2652,6 +2653,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3a219298ac11a56ea9a6d2120044824d6f01aeb034955e7af7bc16858527deea"
 
 [[package]]
+name = "simple-dns"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f30d76138b3705a799cdba3c859b3a8a8cfc861c6a391d807df0389df5c37730"
+dependencies = [
+ "bitflags 2.13.4",
+]
+
+[[package]]
 name = "sirocco"
 version = "0.4.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2659,15 +2669,6 @@ checksum = "fe0bb60b4d32f2b470fe03345e9595395ea33f6ae1e41d2b2d83a8d7efe03fab"
 dependencies = [
  "adler32furious",
  "crc32fast",
-]
-
-[[package]]
-name = "simple-dns"
-version = "1.0.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f30d76138b3705a799cdba3c859b3a8a8cfc861c6a391d807df0389df5c37730"
-dependencies = [
- "bitflags 2.13.4",
 ]
 
 [[package]]

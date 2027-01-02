@@ -27,9 +27,11 @@ use windows_sys::{
 
 mod apps;
 mod diagnostics;
+mod documents;
 mod editor;
 mod feeds;
 mod instance;
+mod options;
 mod resolvers;
 mod tray;
 mod typography;
@@ -133,6 +135,9 @@ struct App {
     page: usize,
     index: usize,
     offset: usize,
+    candidates: BTreeSet<i64>,
+    usage: digithrone::experience::Usage,
+    history_error: bool,
     scores: BTreeMap<i64, Result<Quality>>,
     rx: Option<Receiver<Sample>>,
     udp: Option<Receiver<(String, Option<usize>)>>,
@@ -207,6 +212,10 @@ impl App {
             offset: 0,
             active: None,
             lease: None,
+            candidates: BTreeSet::new(),
+            usage: digithrone::library::usage(digithrone::experience::Update::Load)
+                .unwrap_or_default(),
+            history_error: false,
             scores: BTreeMap::new(),
             rx: None,
             udp: None,
@@ -289,9 +298,9 @@ impl App {
             4 => self.db.feed_urls.len(),
             _ => match self.section {
                 0 | 2 => 3,
-                1 => 6,
+                1 => 10,
                 3 => diagnostics::COUNT,
-                5 => 9,
+                5 => 15,
                 _ => self.setting_keys.len(),
             },
         }
@@ -474,7 +483,7 @@ impl App {
 
         if let Some((_, s)) = self.active.take() {
             self.stop_device();
-            self.rt.block_on(s.shutdown());
+            self.finish_session(s);
             self.want_system = false;
             self.history = History::default();
             self.status = "اتصال متوقف شد".into();
@@ -699,6 +708,7 @@ impl App {
                 0 => self.preference(0),
                 1 => self.preference(4),
                 2 => self.tab(3),
+                6..=9 => self.status = self.options(hwnd).unwrap_or_else(|e| e).into(),
                 _ if self.in_use() => self.status = "ابتدا اتصال و آزمون‌ها را متوقف کنید".into(),
                 _ => self.buffer = Some(String::new()),
             },
@@ -837,6 +847,7 @@ impl App {
                         self.rx = None;
                         self.pending.clear();
                         self.status = "افت ICMP مربوط به آدرس اصلی سرور است و به‌تنهایی قطع بودن تونل را نشان نمی‌دهد".into();
+                        self.select_best(visible);
                         return true;
                     }
                 }
@@ -1134,6 +1145,41 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
                 a.select(idx, visible);
                 if a.in_use() {
                     a.status = "پیش از تغییر DNS اتصال و آزمون‌ها را متوقف کنید".into()
+                } else if (9..=12).contains(&idx) {
+                    let v = if a.dns.value(idx) == "On" {
+                        "Off"
+                    } else {
+                        "On"
+                    };
+                    a.save_dns(idx, v);
+                } else if matches!(idx, 13 | 14) {
+                    let before = a.dns.clone();
+                    drop(a);
+                    let result = documents::dns(hwnd, &before, idx == 14);
+                    if GetWindowLongPtrW(hwnd, GWLP_USERDATA) != ptr as isize {
+                        return 0;
+                    }
+                    let Ok(app) = (*ptr).try_borrow_mut() else {
+                        return 0;
+                    };
+                    a = app;
+                    a.status = match result {
+                        Err(e) => e,
+                        Ok(None) => "عملیات لغو شد",
+                        Ok(Some(_)) if idx == 14 => "فایل تنظیمات DNS ذخیره شد",
+                        Ok(Some(_)) if a.in_use() || a.dns != before => {
+                            "وضعیت عوض شد، دوباره تلاش کنید"
+                        }
+                        Ok(Some(next)) => match digithrone::library::names::save(&next) {
+                            Ok(()) => {
+                                a.dns = next;
+                                a.udp_results.clear();
+                                "تنظیمات DNS برای اتصال بعدی ذخیره شد"
+                            }
+                            Err(e) => e,
+                        },
+                    }
+                    .into()
                 } else if idx == 0 {
                     let next = a.dns.strategy.advance();
                     a.save_dns(0, next.label())
@@ -1510,7 +1556,7 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
                         a.want_system = false;
                         if stopped {
                             if let Some((_, listener)) = a.active.take() {
-                                a.rt.block_on(listener.shutdown());
+                                a.finish_session(listener);
                             }
                             a.status = "پروکسی محلی متوقف شد. وضعیت سرور را بررسی کنید".into();
                         } else {
@@ -1524,7 +1570,7 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
                 }) {
                     a.stop_device();
                     if let Some((_, s)) = a.active.take() {
-                        a.rt.block_on(s.shutdown());
+                        a.finish_session(s);
                     }
                     a.status = "تونل متوقف شد. سرور و کارت شبکه را بررسی کنید".into();
                     InvalidateRect(hwnd, null(), 0);
@@ -1581,6 +1627,7 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
                 13 if a.page == 2 && lp & (1 << 30) == 0 => a.setting(hwnd),
                 13 if lp & (1 << 30) == 0 => a.toggle(),
                 84 => a.test(None),
+                66 if a.page == 0 && lp & (1 << 30) == 0 => a.pick_best(),
 
                 76 => a.preference(1),
                 113 => a.tab(2),
@@ -1635,6 +1682,7 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
                         a.test(id)
                     }
                 }
+                Hit::Test if GetKeyState(16) < 0 => a.pick_best(),
                 Hit::Test => a.test(None),
                 Hit::Restore => {
                     if a.active.is_none() || a.lease.is_some() {
@@ -1808,7 +1856,7 @@ pub fn run() {
         a.stop_device();
         drop(a.lease.take());
         if let Some((_, listener)) = a.active.take() {
-            a.rt.block_on(listener.shutdown());
+            a.finish_session(listener);
         }
     }
 }

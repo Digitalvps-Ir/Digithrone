@@ -66,6 +66,24 @@ pub(super) fn read(db: &Connection) -> Result<Settings> {
             .map_err(|_| BAD)?;
         v.edit(8, &limit)?;
     }
+    let has_domain: bool = db
+        .query_row(
+            "SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE name='dns_policy' AND type='table')",
+            [],
+            |r| r.get(0),
+        )
+        .map_err(|_| BAD)?;
+    if has_domain {
+        let doc: String = db
+            .query_row("SELECT options FROM dns_policy WHERE id=1", [], |r| {
+                r.get(0)
+            })
+            .map_err(|_| BAD)?;
+        let flags: [String; 4] = serde_json::from_str(&doc).map_err(|_| BAD)?;
+        for (i, s) in flags.iter().enumerate() {
+            v.edit(9 + i, s)?;
+        }
+    }
     Ok(v)
 }
 pub fn save(v: &Settings) -> Result<()> {
@@ -84,6 +102,10 @@ fn write(db: &Connection, v: &Settings) -> Result<()> {
         v.value(6),
         v.value(7),
         v.value(8),
+        v.value(9),
+        v.value(10),
+        v.value(11),
+        v.value(12),
     ];
     let mut checked = Settings::default();
     for (i, s) in values.iter().enumerate() {
@@ -109,6 +131,12 @@ fn write(db: &Connection, v: &Settings) -> Result<()> {
     tx.execute(
         "INSERT OR REPLACE INTO dns_cache_options(id,capacity) VALUES(1,?)",
         [&values[8]],
+    )
+    .map_err(|_| DB)?;
+    tx.execute_batch("CREATE TABLE IF NOT EXISTS dns_policy(id INTEGER PRIMARY KEY CHECK(id=1),options TEXT NOT NULL)").map_err(|_| DB)?;
+    tx.execute(
+        "INSERT OR REPLACE INTO dns_policy(id,options) VALUES (1,?)",
+        [serde_json::to_string(&values[9..]).map_err(|_| BAD)?],
     )
     .map_err(|_| DB)?;
     tx.commit().map_err(|_| DB)
@@ -138,6 +166,11 @@ mod tests {
         assert_eq!(v, read(&db).unwrap());
         db.execute_batch("DROP TABLE dns_cache_options").unwrap();
         assert_eq!(v, read(&db).unwrap());
+        db.execute_batch("DROP TABLE dns_policy").unwrap();
+        assert_eq!(v, read(&db).unwrap());
+        for i in [9, 10, 12] {
+            v.edit(i, "On").unwrap()
+        }
         v.edit(8, "128").unwrap();
         v.edit(6, "AAAA").unwrap();
         v.edit(7, "192.0.2.1:5353").unwrap();

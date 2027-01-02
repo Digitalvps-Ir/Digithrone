@@ -321,7 +321,15 @@ pub(crate) async fn associate(
 // Only translate DNS to TCP if it would keep exactly the same proxy route.
 // Windows may own DNS on behalf of an application. Never guess a missing owner.
 fn destination(dst: &Address, router: Option<&Router>, owner: AppDecision) -> (AppDecision, bool) {
-    let path = router.map_or(PathChoice::Proxy, |r| r.decide_udp(dst));
+    let path = router.map_or(PathChoice::Proxy, |r| {
+        if let Address::SocketAddress(a) = dst
+            && a.port() != 53
+            && r.dns.reverse
+        {
+            return r.hinted(*a, r.names.observed(a.ip()).as_deref(), 2);
+        }
+        r.decide_udp(dst)
+    });
     let action = match (path, owner) {
         (PathChoice::Block, _) | (_, AppDecision::Block) => AppDecision::Block,
         (_, d @ AppDecision::Direct(_)) => d,
@@ -423,6 +431,11 @@ async fn forward(
                 let Some((data,local,remote))=message else{break};
                 if matches!(&remote,Address::SocketAddress(a) if !allowed(*a))||data.len()>max{continue}
                 let pair=(local,remote.clone());
+                let remote=if dns_proxy.is_some() && let Some(r)=router.as_deref() && r.dns.fake_ip
+                    && let Address::SocketAddress(ip)=&remote && crate::dns::names::reserved(ip.ip()){
+                    let Ok(host)=r.names.mapped(ip.ip()) else {continue};
+                    Address::DomainNameAddress(host,ip.port())
+                } else {remote};
                 let owner=fixed.clone().unwrap_or_else(||apps.as_ref().map_or(AppDecision::Block,|a|a.classify_udp(local)));
                 let (action,translate)=if matches!(remote,Address::DomainNameAddress(..)) && router.is_some(){(owner,false)}else{destination(&remote,router.as_deref(),owner)};
                 if action==AppDecision::Block {flows.remove(&pair);continue}
@@ -431,8 +444,13 @@ async fn forward(
                     let Ok(ip)=router.as_deref().map_or(Ok(ip),|r|r.remote_dns(ip)) else {continue};
                     if queries.len()<64{
                         let secure=router.as_ref().and_then(|r|r.dns.handler(ip));
+                        let rules=router.clone();
                         queries.spawn(async move{
+                        if let Some(r)=rules.as_deref() && r.dns.fake_ip && let Some(answer)=r.names.synthesize(&data).ok()?{
+                            return Some((answer,remote,local));
+                        }
                         let answer=timeout(Duration::from_secs(5),dns(proxy,ip,secure.as_ref(),&data)).await.ok()?.ok()?;
+                        if let Some(r)=rules.as_deref() && r.dns.reverse {r.names.observe(&data,&answer)}
                         Some((answer,remote,local))
                     });}
                     continue
@@ -450,7 +468,7 @@ async fn forward(
                         // One DNS decision per UDP association, never stall the shared ingress loop.
                         let (route,target)=if let Some(r)=rules.as_deref() && matches!(remote,Address::DomainNameAddress(..)){
                             let alias=match &route{AppDecision::Direct(name)=>name.as_deref(),_=>None};
-                            let via_driver=if matches!(route,AppDecision::Direct(_)){driver.as_deref()}else{None};let (choice,addr)=r.select(&remote,2,via_driver,alias).await?;
+                            let via_driver=if dns_proxy.is_some() || matches!(route,AppDecision::Direct(_)){driver.as_deref()}else{None};let (choice,addr)=r.select(&remote,2,via_driver,alias).await?;
                             let effective=match (choice,route){
                                 (PathChoice::Block,_)=>AppDecision::Block,
                                 (_,d @ AppDecision::Direct(_))=>d,
@@ -460,10 +478,15 @@ async fn forward(
                             (effective,addr)
                         }else{(route,None)};
                         match route{
-                            AppDecision::Routed=>via.ok_or(io::ErrorKind::Unsupported)?.serve_address(remote,channel).await,
+                            AppDecision::Routed=>{
+                                let driver=if dns_proxy.is_some(){driver.as_deref()}else{None};
+                                let remote=if let Some(r)=rules.as_deref(){r.proxy_address(remote,2,driver).await?}else{remote};
+                                via.ok_or(io::ErrorKind::Unsupported)?.serve_address(remote,channel).await
+                            },
                             AppDecision::Direct(alias)=>{
                                 let remote=target.map(Address::SocketAddress).unwrap_or(remote);
                                 let remote=direct_address(&remote, driver.as_deref(),alias.as_deref(),rules.as_deref()).await?;
+                                if dns_proxy.is_some() && rules.as_ref().is_some_and(|r| r.dns.fake_ip) && crate::dns::names::reserved(remote.ip()){return Err(io::ErrorKind::PermissionDenied.into())}
                                 let s=if let Some(driver)=driver{driver.direct_udp(remote,alias.as_deref()).await?}
                                 else if alias.is_none(){
                                     let s=UdpSocket::bind((Ipv4Addr::UNSPECIFIED,0)).await?;

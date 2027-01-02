@@ -336,6 +336,7 @@ impl MatchRule {
 pub struct Router {
     pub dns: crate::dns::Settings,
     direct_cache: crate::dns::Cache,
+    pub(crate) names: crate::dns::names::Names,
     rules: Vec<(MatchRule, PathChoice)>,
     sets: HashMap<String, Set>,
     fallback: PathChoice,
@@ -424,7 +425,53 @@ impl Router {
             fallback: choice(&doc["final"])?,
             dns: Default::default(),
             direct_cache: Default::default(),
+            names: Default::default(),
         })
+    }
+    pub(crate) fn hinted(
+        &self,
+        dst: std::net::SocketAddr,
+        name: Option<&str>,
+        network: u8,
+    ) -> PathChoice {
+        let plain = self.evaluate(&Address::SocketAddress(dst), network);
+        let Some(host) = name else { return plain };
+        if plain == Block {
+            return Block;
+        }
+        let named = Address::DomainNameAddress(host.to_owned(), dst.port());
+        if self
+            .first(&named, network, None)
+            .is_some_and(|(_, path)| path == Block)
+        {
+            return Block;
+        }
+        self.first(&named, network, Some(dst.ip()))
+            .map_or(self.fallback, |(_, p)| p)
+    }
+    pub(crate) async fn proxy_address(
+        &self,
+        dest: Address,
+        network: u8,
+        driver: Option<&dyn crate::tun::Underlay>,
+    ) -> std::io::Result<Address> {
+        if self.dns.proxy_ipv4
+            && let Address::DomainNameAddress(name, port) = &dest
+        {
+            let addr = self
+                .resolve_direct(name, *port, driver, None)
+                .await?
+                .into_iter()
+                .find(|a| {
+                    a.port() == *port
+                        && crate::datagram::allowed(*a)
+                        && !crate::dns::names::reserved(a.ip())
+                        && self.evaluate(&Address::SocketAddress(*a), network) != Block
+                })
+                .ok_or(std::io::ErrorKind::PermissionDenied)?;
+            return Ok(Address::SocketAddress(addr));
+        }
+        Ok(dest)
     }
     pub fn decide(&self, addr: &Address) -> PathChoice {
         self.evaluate(addr, 1)

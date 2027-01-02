@@ -42,9 +42,136 @@ pub trait Underlay: Send + Sync + 'static {
         interface: Option<&'a str>,
     ) -> Pin<Box<dyn Future<Output = io::Result<TcpStream>> + Send + 'a>>;
 }
+#[cfg(test)]
+mod tests;
 pub struct Apps {
     pub policy: Plan,
     pub driver: Arc<dyn Underlay>,
+}
+use crate::dns::names::{hostname, reserved};
+use shadowsocks::relay::socks5::Address;
+
+// Bound buffering and latency. Forward every consumed byte exactly once, including
+// unrecognized and timed-out inputs. Never replace the dial address with SNI.
+async fn peek_name<S: tokio::io::AsyncRead + Unpin>(
+    s: &mut S,
+) -> io::Result<(Vec<u8>, Option<String>)> {
+    use marmo_proto::sniff::{SNIFF_MAX, detect};
+    let mut prefix = Vec::new();
+    let mut block = [0u8; 2048];
+    let deadline = tokio::time::Instant::now() + Duration::from_millis(300);
+    let name = loop {
+        let n = block.len().min(SNIFF_MAX - prefix.len());
+        if n == 0 {
+            break None;
+        }
+        let Ok(read) = tokio::time::timeout_at(deadline, s.read(&mut block[..n])).await else {
+            break None;
+        };
+        let count = read?;
+        if count == 0 {
+            break None;
+        }
+        prefix.extend_from_slice(&block[..count]);
+        if let Ok(name) = detect(&prefix, true, true, true) {
+            break name.as_deref().and_then(hostname);
+        }
+    };
+    Ok((prefix, name))
+}
+
+async fn inspect<S: tokio::io::AsyncRead + Unpin>(
+    flow: &mut S,
+    remote: SocketAddr,
+    r: Option<&Router>,
+) -> io::Result<(Vec<u8>, Option<String>)> {
+    let Some(r) = r else {
+        return Ok((vec![], None));
+    };
+    if remote.port() == 53 || (r.dns.fake_ip && reserved(remote.ip())) {
+        return Ok((vec![], None));
+    }
+    let (data, mut name) = if r.dns.sniff && matches!(remote.port(), 80 | 443 | 8080 | 8443) {
+        peek_name(flow).await?
+    } else {
+        (vec![], None)
+    };
+    if r.dns.reverse && name.is_none() {
+        name = r.names.observed(remote.ip())
+    }
+    Ok((data, name))
+}
+impl Apps {
+    async fn mapped_session(
+        &self,
+        proxy: SocketAddr,
+        local: SocketAddr,
+        remote: SocketAddr,
+        r: &Router,
+    ) -> io::Result<Session> {
+        let name = r.names.mapped(remote.ip())?;
+        let owner = self.classify(local, remote);
+        let deny = || io::Error::from(io::ErrorKind::PermissionDenied);
+        if matches!(owner, AppDecision::Block) {
+            return Err(deny());
+        }
+        let alias = match &owner {
+            AppDecision::Direct(s) => s.as_deref(),
+            _ => None,
+        };
+        let addr = Address::DomainNameAddress(name.clone(), remote.port());
+        let driver = Some(self.driver.as_ref());
+        let (choice, ip) = r.select(&addr, 1, driver, alias).await?;
+        if choice == PathChoice::Block {
+            return Err(deny());
+        }
+        if choice == PathChoice::Direct || matches!(owner, AppDecision::Direct(_)) {
+            let candidates = if let Some(ip) = ip {
+                vec![ip]
+            } else {
+                r.resolve_direct(&name, remote.port(), driver, alias)
+                    .await?
+            };
+            let target = candidates
+                .into_iter()
+                .find(|a| {
+                    a.port() == remote.port()
+                        && crate::datagram::allowed(*a)
+                        && !reserved(a.ip())
+                        && r.decide(&Address::SocketAddress(*a)) != PathChoice::Block
+                })
+                .ok_or_else(deny)?;
+            return self.driver.direct(target, alias).await.map(Session::Socket);
+        }
+        let target = r.proxy_address(addr, 1, driver).await?;
+        open_target(proxy, &target).await.map(Session::Socket)
+    }
+}
+
+async fn handle_tcp<S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin>(
+    flow: &mut S,
+    apps: &Apps,
+    proxy: SocketAddr,
+    local: SocketAddr,
+    remote: SocketAddr,
+    r: Option<&Router>,
+) -> io::Result<()> {
+    let (data, hint) = inspect(flow, remote, r).await?;
+    let session = timeout(
+        Duration::from_secs(20),
+        apps.session(proxy, local, remote, r, hint.as_deref()),
+    )
+    .await??;
+    match session {
+        Session::Socket(mut socket) => {
+            if !data.is_empty() {
+                timeout(Duration::from_secs(10), socket.write_all(&data)).await??;
+            }
+            copy_bidirectional(flow, &mut socket).await?;
+        }
+        Session::DnsMessages(server) => dns_tcp(flow, proxy, &server, r).await?,
+    }
+    Ok(())
 }
 enum Session {
     Socket(TcpStream),
@@ -72,7 +199,7 @@ impl Apps {
         remote: SocketAddr,
         router: Option<&Router>,
     ) -> io::Result<TcpStream> {
-        match self.session(proxy, local, remote, router).await? {
+        match self.session(proxy, local, remote, router, None).await? {
             Session::Socket(s) => Ok(s),
             // Filtered or encrypted DNS needs per-message framing.
             Session::DnsMessages(_) => Err(io::ErrorKind::Unsupported.into()),
@@ -84,9 +211,16 @@ impl Apps {
         local: SocketAddr,
         remote: SocketAddr,
         router: Option<&Router>,
+        hint: Option<&str>,
     ) -> io::Result<Session> {
+        if let Some(r) = router
+            && r.dns.fake_ip
+            && reserved(remote.ip())
+        {
+            return self.mapped_session(proxy, local, remote, r).await;
+        }
         let path = router
-            .map(|r| r.decide(&shadowsocks::relay::socks5::Address::SocketAddress(remote)))
+            .map(|r| r.hinted(remote, hint, 1))
             .unwrap_or(PathChoice::Proxy);
         if path == PathChoice::Block {
             return Err(io::ErrorKind::PermissionDenied.into());
@@ -123,7 +257,10 @@ pub struct Ingress {
     workers: JoinSet<io::Result<()>>,
 }
 async fn outbound(proxy: SocketAddr, target: SocketAddr) -> io::Result<TcpStream> {
-    if target == proxy {
+    open_target(proxy, &Address::SocketAddress(target)).await
+}
+async fn open_target(proxy: SocketAddr, target: &Address) -> io::Result<TcpStream> {
+    if target == &Address::SocketAddress(proxy) {
         return Err(io::ErrorKind::InvalidInput.into());
     }
     let mut pipe = TcpStream::connect(proxy).await?;
@@ -131,12 +268,19 @@ async fn outbound(proxy: SocketAddr, target: SocketAddr) -> io::Result<TcpStream
     if pipe.read_u16().await? != 0x500 {
         return Err(io::ErrorKind::PermissionDenied.into());
     }
-    let SocketAddr::V4(v4) = target else {
-        return Err(io::ErrorKind::Unsupported.into());
-    };
-    let mut connect = [5, 1, 0, 1, 0, 0, 0, 0, 0, 0];
-    connect[4..8].copy_from_slice(&v4.ip().octets());
-    connect[8..].copy_from_slice(&target.port().to_be_bytes());
+    let mut connect = vec![5, 1, 0];
+    match target {
+        Address::SocketAddress(SocketAddr::V4(v4)) => {
+            connect.push(1);
+            connect.extend_from_slice(&v4.ip().octets());
+        }
+        Address::DomainNameAddress(host, _) if !host.is_empty() && host.len() <= 253 => {
+            connect.extend_from_slice(&[3, host.len() as u8]);
+            connect.extend_from_slice(host.as_bytes());
+        }
+        _ => return Err(io::ErrorKind::InvalidInput.into()),
+    }
+    connect.extend_from_slice(&target.port().to_be_bytes());
     pipe.write_all(&connect).await?;
     let mut response = [0; 10];
     pipe.read_exact(&mut response).await?;
@@ -159,7 +303,6 @@ async fn dns_exchange(
     if req.questions.len() != 1
         || req.has_flags(PacketFlag::RESPONSE)
         || req.opcode() != OPCODE::StandardQuery
-        || (!server.encrypted() && server.filter == crate::dns::QueryFilter::Off)
     {
         return Err(invalid());
     }
@@ -186,6 +329,7 @@ async fn dns_tcp<S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin>(
     flow: &mut S,
     proxy: SocketAddr,
     server: &crate::dns::Server,
+    router: Option<&Router>,
 ) -> io::Result<()> {
     loop {
         let n = timeout(Duration::from_secs(30), flow.read_u16()).await??;
@@ -195,7 +339,20 @@ async fn dns_tcp<S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin>(
         let mut query = vec![0; n as usize];
         timeout(Duration::from_secs(12), async {
             flow.read_exact(&mut query).await?;
-            let reply = dns_exchange(proxy, server, &query).await?;
+            let reply = if let Some(r) = router
+                && r.dns.fake_ip
+                && let Some(reply) = r.names.synthesize(&query)?
+            {
+                reply
+            } else {
+                let reply = dns_exchange(proxy, server, &query).await?;
+                if let Some(r) = router
+                    && r.dns.reverse
+                {
+                    r.names.observe(&query, &reply)
+                }
+                reply
+            };
             flow.write_u16(u16::try_from(reply.len()).map_err(|_| io::ErrorKind::InvalidData)?)
                 .await?;
             flow.write_all(&reply).await?;
@@ -336,13 +493,7 @@ impl Ingress {
                         let Some((mut flow,local,remote))=item else{break};
                         let apps=apps.clone();let router=router.clone();
                         jobs.spawn(async move{
-                            let dial=apps.session(proxy,local,remote,router.as_deref());
-                            if let Ok(Ok(session))=timeout(Duration::from_secs(20),dial).await{
-                                match session{
-                                    Session::Socket(mut socket)=>{let _=copy_bidirectional(&mut flow,&mut socket).await;}
-                                    Session::DnsMessages(server)=>{let _=dns_tcp(&mut flow,proxy,&server).await;}
-                                }
-                            }
+                            let _=handle_tcp(&mut flow,&apps,proxy,local,remote,router.as_deref()).await;
                         });
                     }
                 }

@@ -19,7 +19,7 @@ fn keys(protocol: &str) -> Result<(&'static str, &'static str)> {
     match protocol {
         "wireguard" => Ok(("/peers/0/address", "/peers/0/port")),
         "xrayvless" => Ok(("/settings/address", "/settings/port")),
-        "vmess" | "shadowsocks" | "socks" | "http" | "https" | "trojan" => {
+        "vmess" | "shadowsocks" | "socks" | "http" | "https" | "trojan" | "chain" | "hysteria2" => {
             Ok(("/server", "/server_port"))
         }
         _ => Err(BAD),

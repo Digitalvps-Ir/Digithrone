@@ -235,3 +235,66 @@ async fn https_and_trojan_never_send_secrets_on_plain_tcp() {
         assert!(out.is_err());
     }
 }
+
+#[tokio::test]
+async fn chain_orders_hops_preserves_target_and_aborts_on_denial() {
+    for bad in [
+        "chain://socks5://host:1|http://host:1",
+        "chain://http://one:1|http://two:2|http://three:3",
+        "chain://socks5://host:1|",
+        "chain://chain://a:1|http://b:2",
+    ] {
+        assert!(profiles(bad, "x").is_err())
+    }
+    timeout(Duration::from_secs(5), async {
+        for deny in [true, false] {
+            let l = TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let url = format!(
+                "chain://http://{}|socks5://exit.invalid:1080#via",
+                l.local_addr().unwrap()
+            );
+            assert!(profile(&url).tcp_only());
+            let p = gateway(&url).await;
+            let mut s = client(&p).await;
+            let (mut server, _) = l.accept().await.unwrap();
+            let hello = read_header(&mut server).await.unwrap();
+            assert!(hello.starts_with(b"CONNECT exit.invalid:1080 HTTP/1.1\r\n"));
+            if deny {
+                server
+                    .write_all(b"HTTP/1.1 403 Forbidden\r\n\r\n")
+                    .await
+                    .unwrap();
+                assert!(
+                    read_header(&mut s)
+                        .await
+                        .unwrap()
+                        .starts_with(b"HTTP/1.1 502")
+                );
+            } else {
+                server.write_all(b"HTTP/1.1 200 OK\r\n\r\n").await.unwrap();
+                let mut buf = [0; 3];
+                server.read_exact(&mut buf).await.unwrap();
+                assert_eq!(buf, [5, 1, 0]);
+                server.write_all(&[5, 0]).await.unwrap();
+                server.read_exact(&mut buf).await.unwrap();
+                assert_eq!(buf, [5, 1, 0]);
+                let dest = Address::read_from(&mut server).await.unwrap();
+                assert_eq!(dest.to_string(), "host.invalid:443");
+                server
+                    .write_all(&[5, 0, 0, 1, 127, 0, 0, 1, 1, 1, 42])
+                    .await
+                    .unwrap();
+                assert!(
+                    read_header(&mut s)
+                        .await
+                        .unwrap()
+                        .starts_with(b"HTTP/1.1 200")
+                );
+                assert_eq!(s.read_u8().await.unwrap(), 42);
+            }
+            p.shutdown().await
+        }
+    })
+    .await
+    .unwrap()
+}

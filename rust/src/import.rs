@@ -184,6 +184,7 @@ fn proxy_link(input: &str, default: &str) -> Result<(String, String, Value)> {
         "socks5" | "socks" => ("socks", false),
         "http" | "httpproxy" => ("http", false),
         "https" | "httpsproxy" => ("https", true),
+        "hysteria2" | "hy2" => ("hysteria2", true),
         "trojan" => ("trojan", true),
         _ => return Err(BAD),
     };
@@ -213,7 +214,7 @@ fn proxy_link(input: &str, default: &str) -> Result<(String, String, Value)> {
     )
     .map_err(|_| BAD)?;
     let mut doc = json!({"type":if kind=="https"{"http"}else{kind},"server":host,"server_port":number(port)?});
-    if kind == "trojan" {
+    if matches!(kind, "trojan" | "hysteria2") {
         doc["password"] = json!(unescape(auth.ok_or(BAD)?)?);
     } else if let Some(raw) = auth {
         let (user, pass) = if let Some((u, p)) = raw.split_once(':') {
@@ -251,7 +252,8 @@ fn proxy_link(input: &str, default: &str) -> Result<(String, String, Value)> {
     let mut sni = host;
     for (key, value) in options {
         match (key, value.as_str()) {
-            ("type", "tcp") | ("headerType", "none") => (),
+            ("type", "tcp") | ("headerType", "none") if kind != "hysteria2" => (),
+            ("alpn", "h3") if kind == "hysteria2" => (),
             ("security", "tls") | ("allowInsecure" | "insecure", "0" | "false") if secure => (),
             ("sni", value) if secure => {
                 sni = crate::profile_edit::valid_host(value).map_err(|_| BAD)?
@@ -265,6 +267,19 @@ fn proxy_link(input: &str, default: &str) -> Result<(String, String, Value)> {
     Ok((name, kind.into(), doc))
 }
 fn parse(input: &str, default: &str) -> Result<(String, String, Value)> {
+    if let Some(pair) = input.strip_prefix("chain://") {
+        // Explicit two-hop TCP chain. A third hop, an empty component or unsupported option fails the entire import.
+        let (first, second) = pair
+            .split_once('|')
+            .filter(|(_, s)| !s.contains('|'))
+            .ok_or(BAD)?;
+        let (_, entry, mut doc) = proxy_link(first, default)?;
+        let (name, exit, last) = proxy_link(second, default)?;
+        doc["entry_protocol"] = json!(entry);
+        doc["exit_protocol"] = json!(exit);
+        doc["exit"] = last;
+        return Ok((name, "chain".into(), doc));
+    }
     if input.contains("[Interface]") {
         return Ok((default.into(), "wireguard".into(), wg(input)?));
     }
@@ -274,7 +289,15 @@ fn parse(input: &str, default: &str) -> Result<(String, String, Value)> {
     if input.split_once("://").is_some_and(|(scheme, _)| {
         matches!(
             scheme,
-            "socks" | "socks5" | "http" | "https" | "httpproxy" | "httpsproxy" | "trojan"
+            "socks"
+                | "socks5"
+                | "http"
+                | "https"
+                | "httpproxy"
+                | "httpsproxy"
+                | "trojan"
+                | "hy2"
+                | "hysteria2"
         )
     }) {
         return proxy_link(input, default);

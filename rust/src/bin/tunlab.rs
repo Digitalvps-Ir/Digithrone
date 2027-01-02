@@ -8,7 +8,7 @@ mod lab {
         net::{TcpListener, TcpStream, UdpSocket},
     };
     const QUERY: &[u8] =
-        b"\x55\x22\x01\x00\x00\x01\x00\x00\x00\x00\x00\x00\x05probe\x07invalid\x00\x00\x01\x00\x01";
+        b"\x55\x22\x01\x00\x00\x01\x00\x00\x00\x00\x00\x00\x05probe\x05local\x00\x00\x01\x00\x01";
     async fn accept(proxy: &TcpListener, port: u16) -> io::Result<TcpStream> {
         let (mut peer, _) = proxy.accept().await?;
         // A test-only VLESS peer validates the entire CONNECT request, including the
@@ -28,6 +28,44 @@ mod lab {
         }
         peer.write_all(&[0, 0]).await?;
         Ok(peer)
+    }
+    async fn synthetic(proxy: &TcpListener) -> io::Result<()> {
+        const LOOKUP:&[u8]=b"\x55\x22\x01\x00\x00\x01\x00\x00\x00\x00\x00\x00\x05probe\x07invalid\x00\x00\x01\x00\x01";
+        let dns = UdpSocket::bind("192.0.2.1:0").await?;
+        dns.connect("198.51.100.7:53").await?;
+        dns.send(LOOKUP).await?;
+        let mut data = [0; 512];
+        let n = dns.recv(&mut data).await?;
+        if n < LOOKUP.len() + 16
+            || data[..2] != [0x55, 0x22]
+            || data[6..8] != [0, 1]
+            || data[n - 4] != 198
+            || !matches!(data[n - 3], 18 | 19)
+        {
+            return Err(io::Error::other("Synthetic DNS answer mismatch"));
+        }
+        let ip = std::net::Ipv4Addr::new(data[n - 4], data[n - 3], data[n - 2], data[n - 1]);
+        let socket = UdpSocket::bind("192.0.2.1:0").await?;
+        socket.connect((ip, 443)).await?;
+        socket.send(b"PING").await?;
+        let (mut peer, _) = proxy.accept().await?;
+        let mut header = [0; 36];
+        peer.read_exact(&mut header).await?;
+        if header[18..23] != [2, 1, 187, 2, 13]
+            || &header[23..] != b"probe.invalid"
+            || peer.read_u16().await? != 4
+            || peer.read_u32().await? != u32::from_be_bytes(*b"PING")
+        {
+            return Err(io::Error::other(
+                "Synthetic IP reached upstream or changed UDP target",
+            ));
+        }
+        peer.write_all(b"\0\0\0\x04PONG").await?;
+        if socket.recv(&mut data).await? != 4 || &data[..4] != b"PONG" {
+            return Err(io::Error::other("Synthetic UDP reply source mismatch"));
+        }
+        println!("FakeIP + UDP domain + Split + VLESS reply PASS");
+        Ok(())
     }
     async fn test(proxy: &TcpListener) -> io::Result<()> {
         let responder = async {
@@ -125,7 +163,7 @@ mod lab {
             return Err(io::Error::other("Blocked destination reached VLESS"));
         }
         println!("UDP reject PASS");
-        Ok(())
+        synthetic(proxy).await
     }
     fn routes_gone() -> io::Result<()> {
         for _ in 0..50 {
@@ -171,6 +209,7 @@ mod lab {
             .dns
             .edit(3, "198.51.100.8:5353")
             .map_err(io::Error::other)?;
+        router.dns.fake_ip = true;
         let ingress = Ingress::connected(
             &listener,
             plan,

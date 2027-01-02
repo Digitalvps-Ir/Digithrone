@@ -53,12 +53,15 @@ impl Drop for Owned {
     }
 }
 pub fn check_conflict() -> io::Result<()> {
-    check_table(false)
+    check_table(false, false)
 }
 pub fn require_isolated_lab() -> io::Result<()> {
-    check_table(true)
+    check_table(true, false)
 }
-fn check_table(lab: bool) -> io::Result<()> {
+pub(crate) fn check_virtual_range() -> io::Result<()> {
+    check_table(false, true)
+}
+fn check_table(lab: bool, fake: bool) -> io::Result<()> {
     // Refuse to race an existing Stable tunnel even with nonstandard prefixes.
     let mut luid = windows_sys::Win32::NetworkManagement::Ndis::NET_LUID_LH::default();
     if unsafe { ConvertInterfaceAliasToLuid(windows_sys::core::w!("throne-tun"), &mut luid) } == 0 {
@@ -79,7 +82,11 @@ fn check_table(lab: bool) -> io::Result<()> {
         let rows =
             std::slice::from_raw_parts(routes.as_ptr().add(1).cast::<MIB_IPFORWARDROW>(), count);
         if rows.iter().any(|r| {
-            lab && r.dwForwardMask == 0
+            let mask = u32::from_be(r.dwForwardMask);
+            let dst = u32::from_be(r.dwForwardDest);
+            let shared = mask & 0xfffe0000;
+            (fake && mask != 0 && (dst & shared) == (0xc6120000 & shared))
+                || lab && r.dwForwardMask == 0
                 || r.dwForwardMask == u32::from_ne_bytes([128, 0, 0, 0])
                 || r.dwForwardDest == u32::from_ne_bytes([192, 0, 2, 0])
         }) {

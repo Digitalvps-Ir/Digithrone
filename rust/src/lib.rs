@@ -7,6 +7,7 @@ mod datagram;
 pub mod device;
 pub mod dns;
 pub mod egress;
+pub mod experience;
 #[cfg(any(test, windows))]
 mod fragments;
 pub mod import;

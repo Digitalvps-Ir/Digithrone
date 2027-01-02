@@ -37,6 +37,10 @@ pub async fn start(db: &Snapshot, id: i64, pins: &library::Pins) -> Result<(List
     }
     plan.vpn = None;
     let router = crate::windows::router(db)?;
+    if router.dns.fake_ip {
+        crate::routes::check_virtual_range()
+            .map_err(|_| "مسیر دیگری با محدودهٔ FakeIP تداخل دارد")?;
+    }
     link.bootstrap_dns(router.dns.bootstrap.clone());
     let mut cfg = transport::for_snapshot(db, id)?;
     if !transport::local_peer(&mut cfg, profile, &link, None)? {

@@ -1,7 +1,7 @@
 [Setup]
 AppId=DigitalVPS.DigiThrone.RustPreview
 AppName=DigiThrone Rust Preview
-AppVersion=0.1.0-preview.6
+AppVersion=0.1.0-preview.7
 AppPublisher=DigitalVPS
 DefaultDirName={localappdata}\Programs\DigiThrone-Rust-Preview
 DisableDirPage=yes
