@@ -6,6 +6,8 @@ This is the separate Rust preview channel. Stable remains the read-only referenc
 
 Exercise fragmented sniffing and payload replay, synthetic name round trips, reject stale addresses, discard ambiguous DNS hints, verify JSON rollback, usage retention and clearing, PAC and quality ranking. Verify a two-hop proxy handshake and first-hop denial with local peers. On Windows check the Hysteria2 parser and TLS requirements. Run tunlab on an isolated Sandbox to exercise synthetic UDP replies using the original virtual address. Verify upgrade from Preview 6 in the guest. Keep external QUIC providers, real adapter changes and sleep/resume as separate acceptance checks.
 
+For the optional QUIC test, start a disposable offline Windows Sandbox. Map the verified upstream Hysteria 2.14.2 amd64 binary and Test-QuicGuest.ps1 read-only into C:\QAIn, tunlab.exe read-only into C:\Tools and a fresh results directory at C:\QAOut. Run the script as WDAGUtilityAccount and require wrong-pin rejection, authenticated TCP and UDP reply lines, and the final pass marker in quic.txt. The guest creates a disposable certificate and local server. Never include these test files in the release ZIP.
+
 ## Preview 6 checks
 
 Run the resolver tests for independent preset selection, settings upgrade and corruption, rejection of out-of-range values, positive cache lifetime, eviction, isolation and actual loopback request counts. The cache defaults to zero. Test the F9 menu with the pointer and keyboard in an isolated library. Confirm cancelling preserves the current setting, defaults can be restored independently, and cache capacity survives restart. Use a disposable guest for install and Wintun tests.

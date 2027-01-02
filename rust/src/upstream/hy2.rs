@@ -28,7 +28,7 @@ impl Gateway {
         let tls = TlsClientConfig {
             server_name: self.tls.clone().ok_or_else(bad)?,
             allow_insecure: false,
-            pinned_peer_cert_sha256: Vec::new(),
+            pinned_peer_cert_sha256: self.quic_pin.into_iter().collect(),
             verify_peer_cert_by_name: Vec::new(),
             alpn: vec!["h3".into()],
             fingerprint: None,
@@ -99,6 +99,7 @@ mod tests {
         assert!(g.quic_pool.try_lock().unwrap().is_none());
         for v in [
             "hy2://x@h:443?insecure=1",
+            "hy2://x@h:443?pinSHA256=abcd",
             "hy2://x@h:443?obfs=salamander",
             "hy2://h:443",
             "hysteria2://x@h:1-80",

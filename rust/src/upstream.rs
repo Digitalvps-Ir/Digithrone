@@ -41,6 +41,8 @@ enum Kind {
 pub struct Gateway {
     #[cfg(windows)]
     quic_pool: hy2::Pool,
+    #[cfg(windows)]
+    quic_pin: Option<[u8; 32]>,
     host: String,
     port: u16,
     kind: Kind,
@@ -145,6 +147,7 @@ impl Gateway {
                 k.as_str(),
                 "type" | "server" | "server_port" | "username" | "password" | "tls" | "tag"
             ) && !(k == "version" && matches!(kind, Kind::Socks))
+                && !(k == "pin_sha256" && p.protocol == "hysteria2")
         }) {
             return Err(BAD);
         }
@@ -203,6 +206,21 @@ impl Gateway {
         Ok(Self {
             #[cfg(windows)]
             quic_pool: Default::default(),
+            #[cfg(windows)]
+            quic_pin: d
+                .get("pin_sha256")
+                .map(|v| {
+                    let pin = v.as_str().ok_or(BAD)?;
+                    if pin.len() != 64 || !pin.is_ascii() {
+                        return Err(BAD);
+                    }
+                    let mut out = [0; 32];
+                    for (i, b) in out.iter_mut().enumerate() {
+                        *b = u8::from_str_radix(&pin[i * 2..i * 2 + 2], 16).map_err(|_| BAD)?
+                    }
+                    Ok(out)
+                })
+                .transpose()?,
             host,
             port: f.port,
             kind,

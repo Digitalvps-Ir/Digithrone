@@ -254,6 +254,17 @@ fn proxy_link(input: &str, default: &str) -> Result<(String, String, Value)> {
         match (key, value.as_str()) {
             ("type", "tcp") | ("headerType", "none") if kind != "hysteria2" => (),
             ("alpn", "h3") if kind == "hysteria2" => (),
+            ("pinSHA256", raw) if kind == "hysteria2" => {
+                let pin = raw.replace(':', "");
+                if pin.len() != 64
+                    || !pin.bytes().all(|v| v.is_ascii_hexdigit())
+                    || (raw.len() != 64
+                        && (raw.len() != 95 || raw.split(':').any(|b| b.len() != 2)))
+                {
+                    return Err(BAD);
+                }
+                doc["pin_sha256"] = json!(pin)
+            }
             ("security", "tls") | ("allowInsecure" | "insecure", "0" | "false") if secure => (),
             ("sni", value) if secure => {
                 sni = crate::profile_edit::valid_host(value).map_err(|_| BAD)?
