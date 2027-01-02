@@ -11,7 +11,14 @@ foreach ($dir in $stage,$out) {
 function Assert-FileDigest($file,$expected) {
     if ((Get-FileHash -LiteralPath $file).Hash -ne $expected) { throw "Digest mismatch for $file" }
 }
-$exe='target\release\digithrone-rust.exe'
+$exe='target\x86_64-pc-windows-msvc\release\digithrone-rust.exe'
+# Inspect the actual PE import table. Hosted runners have the redist installed.
+$finder=Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+$tool=(& $finder -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -find 'VC\Tools\MSVC\**\bin\Hostx64\x64\dumpbin.exe' | Select-Object -First 1)
+if (!$tool) {throw 'Cannot locate MSVC dumpbin'}
+$imports=& $tool /nologo /dependents $exe
+if ($LASTEXITCODE -or !($imports -match 'kernel32\.dll') -or ($imports -match '^\s*(vcruntime|msvcp|concrt|vcomp)\d+.*\.dll')) {throw 'The preview must run without a separate Visual C++ Redistributable'}
+Write-Host 'PE runtime check PASS'
 Copy-Item -LiteralPath $exe -Destination "$stage\DigiThrone-Rust.exe"
 Assert-FileDigest '..\res\zeltun\wintun.dll' 'e5da8447dc2c320edc0fc52fa01885c103de8c118481f683643cacc3220dafce'
 foreach ($file in @('..\res\zeltun\wintun.dll','assets\Wintun-LICENSE.txt','assets\Xray-Rust-LICENSE.txt','assets\flag-icons-LICENSE.txt','..\res\font\Vazirmatn-OFL.txt','..\LICENSE','..\LICENSING.md','..\Apache-2.0.txt','README.md','VALIDATION.md','THIRD_PARTY_NOTICES.md')) {

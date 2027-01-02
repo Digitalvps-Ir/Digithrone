@@ -19,6 +19,14 @@ cargo test --locked
 cargo build --locked --release --bin digithrone-rust
 ```
 
+For a distributable MSVC build, use the static runtime and explicit target from PowerShell. A normal developer build may depend on the Visual C++ Redistributable. Packaging checks the PE imports and excludes that dependency.
+
+~~~powershell
+$env:CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS='-C target-feature=+crt-static'
+cargo build --target x86_64-pc-windows-msvc --release --locked --bin digithrone-rust
+./tools/Package-Preview.ps1
+~~~
+
 For cross builds, install MinGW and the Windows GNU Rust target. The generated test executables still need to run on Windows.
 
 ```sh

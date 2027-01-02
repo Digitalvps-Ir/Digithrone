@@ -16,7 +16,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2022, ubuntu-latest]
+        include:
+          - os: ubuntu-latest
+            task: test
+          - os: windows-2022
+            task: test
+          - os: windows-2022
+            task: package
     runs-on: ${{ matrix.os }}
     timeout-minutes: 55
     defaults:
@@ -28,19 +34,27 @@ jobs:
           persist-credentials: false
       - run: rustup toolchain install stable --profile minimal --component rustfmt,clippy
       - run: cargo +stable fmt --check
+      - if: runner.os == 'Windows'
+        name: Build Windows targets with the static Visual C++ runtime
+        shell: pwsh
+        run: |
+          'CARGO_BUILD_TARGET=x86_64-pc-windows-msvc' >> $env:GITHUB_ENV
+          'CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS=-C target-feature=+crt-static' >> $env:GITHUB_ENV
       - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
         with:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
+            rust/target/x86_64-pc-windows-msvc/release
             rust/target/release
-          restore-keys: dt-rust-v1-${{ runner.os }}-
-          key: dt-rust-v1-${{ runner.os }}-${{ hashFiles('rust/Cargo.lock','rust/Cargo.toml') }}
-      - run: cargo +stable clippy --locked --all-targets -- -D warnings
-      - run: cargo +stable test --locked
-      - if: runner.os == 'Windows'
+          key: dt-rust-static-v1-${{ matrix.task }}-${{ runner.os }}-${{ hashFiles('rust/Cargo.lock','rust/Cargo.toml') }}
+      - if: matrix.task == 'test'
+        run: cargo +stable clippy --locked --all-targets -- -D warnings
+      - if: matrix.task == 'test'
+        run: cargo +stable test --locked
+      - if: matrix.task == 'package'
         run: cargo +stable build --locked --release --bin digithrone-rust
-      - if: runner.os == 'Windows'
+      - if: matrix.task == 'package'
         name: Package the isolated Windows preview
         env:
           DT_RUNNER_KIND: ${{ runner.environment }}
@@ -51,7 +65,7 @@ jobs:
             if ($LASTEXITCODE) { throw 'Inno Setup unavailable' }
           }
           ./tools/Package-Preview.ps1 -SmokeTest
-      - if: runner.os == 'Windows'
+      - if: matrix.task == 'package'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: DigiThrone-Rust-Windows-x64
