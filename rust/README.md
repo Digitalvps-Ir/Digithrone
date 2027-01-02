@@ -58,6 +58,12 @@ The Windows executable embeds the repository's Vazirmatn Regular, Medium and Sem
 * A two-hop TCP profile uses `chain://socks5://entry.example:1080|httpsproxy://exit.example:443#Office`. Each hop accepts SOCKS5, HTTP(S) CONNECT or Trojan. Only the entry is pinned to a physical adapter. The exit name is passed through the first hop. Both hops must succeed. No UDP or automatic fallback is provided. F7 edits the entry address and profile name.
 * Windows can import single-port `hy2://password@server.example:443/?sni=server.example` and `hysteria2://` profiles. The Rust QUIC adapter supports authenticated TCP streams and server-enabled UDP datagrams. Certificate verification is mandatory. Port hopping and obfuscation parameters are rejected. Validate against your provider before relying on it.
 
+### Windows VPN lab
+
+At the bottom of F2 → Connection, create a personal profile with the Windows wizard or review eligible entries and explicitly dial one. Choose a fixed IKEv2, L2TP/IPsec or PPTP protocol and mandatory encryption. Weak authentication settings, automatic fallback, login credential reuse, reconnect flags and command hooks are rejected. PPTP is obsolete and suitable only for controlled compatibility tests. Windows handles authentication. Profiles in this section use Windows routing, outside the proxy and Split Apps engine.
+
+Dialing can replace the default route and interrupt remote access. The preview checks the phonebook entry again after confirmation and refuses to start with a detected VPN, an active preview session or enabled proxy. It only requests disconnection of the same handle, entry GUID and correlation GUID. Windows can keep a connection alive after a crash. Check Windows VPN settings if ownership cannot be proven. Real-provider authentication and route restoration remain separate acceptance tests.
+
 ## Using the preview
 
 | Control | Behavior |

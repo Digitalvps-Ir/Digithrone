@@ -43,7 +43,7 @@ pub fn read(p: &Profile) -> Result<Fields> {
         port,
     })
 }
-pub(crate) fn valid_host(input: &str) -> Result<String> {
+pub fn valid_host(input: &str) -> Result<String> {
     let s = input.trim();
     if let Ok(ip) = s.parse::<std::net::IpAddr>() {
         return Ok(ip.to_string());

@@ -21,6 +21,12 @@ struct Nic {
     metric: u32,
 }
 fn inventory() -> Result<Vec<Nic>> {
+    interfaces(false)
+}
+pub fn check_vpn_idle() -> Result<()> {
+    interfaces(true).map(|_| ())
+}
+fn interfaces(check_vpn: bool) -> Result<Vec<Nic>> {
     let mut bytes = 16384;
     for _ in 0..3 {
         if bytes > 4 * 1024 * 1024 {
@@ -40,6 +46,42 @@ fn inventory() -> Result<Vec<Nic>> {
             while !cur.is_null() {
                 let n = &*cur;
                 cur = n.Next;
+                if check_vpn {
+                    if n.OperStatus != 1 {
+                        continue;
+                    }
+                    let mut vpn = matches!(n.IfType, 23 | 131);
+                    for p in [n.FriendlyName, n.Description] {
+                        if p.is_null() {
+                            continue;
+                        }
+                        let mut len = 0;
+                        while len < 1024 && *p.add(len) != 0 {
+                            len += 1
+                        }
+                        if len == 1024 {
+                            return Err("Invalid adapter label");
+                        }
+                        let label = String::from_utf16_lossy(std::slice::from_raw_parts(p, len))
+                            .to_ascii_lowercase();
+                        vpn |= [
+                            "wintun",
+                            "wireguard",
+                            "tap-windows",
+                            "sing-tun",
+                            "throne-tun",
+                            "zeltun",
+                            "ovpn-dco",
+                            "openvpn",
+                        ]
+                        .iter()
+                        .any(|key| label.contains(key));
+                    }
+                    if vpn {
+                        return Err("ابتدا اتصال VPN دیگر را متوقف کنید");
+                    }
+                    continue;
+                }
                 if !matches!(n.IfType, 6 | 71)
                     || n.OperStatus != 1
                     || n.FirstGatewayAddress.is_null()

@@ -31,6 +31,7 @@ mod documents;
 mod editor;
 mod feeds;
 mod instance;
+mod native;
 mod options;
 mod resolvers;
 mod tray;
@@ -125,6 +126,7 @@ struct App {
     hover: Hit,
     want_system: bool,
     want_tun: bool,
+    native: Option<native::Session>,
     capture: Option<digithrone::device::Device>,
     pins: digithrone::library::Pins,
     rt: Runtime,
@@ -201,6 +203,7 @@ impl App {
             hover: Hit::None,
             want_system: false,
             want_tun: false,
+            native: None,
             capture: None,
             pins: digithrone::library::pins()?,
             db,
@@ -298,7 +301,7 @@ impl App {
             4 => self.db.feed_urls.len(),
             _ => match self.section {
                 0 | 2 => 3,
-                1 => 10,
+                1 => 12,
                 3 => diagnostics::COUNT,
                 5 => 15,
                 _ => self.setting_keys.len(),
@@ -337,6 +340,12 @@ impl App {
         };
     }
     fn system(&mut self) {
+        if self.native.is_some()
+            || (self.lease.is_none() && self.active.is_some() && native::idle().is_err())
+        {
+            self.status = "ابتدا وضعیت VPN ویندوز را بررسی کنید".into();
+            return;
+        }
         if self.capture.is_some() {
             self.status = "برای تغییر پروکسی سیستم ابتدا TUN را متوقف کنید".into();
             return;
@@ -532,6 +541,11 @@ impl App {
         else {
             return;
         };
+        if self.native.is_some() || ((self.want_tun || self.want_system) && native::idle().is_err())
+        {
+            self.status = "فعال‌سازی هم‌زمان VPN ویندوز و تونل یا پروکسی سیستم ممکن نیست".into();
+            return;
+        }
         if self.db.settings.contains_key("rust_route_review") {
             self.status = "مسیر ذخیره‌شده تغییر کرده است. یک مسیر را دوباره انتخاب کنید".into();
             return;
@@ -625,7 +639,7 @@ impl App {
             return;
         };
         if p.tcp_only() {
-            self.status = "پروکسی HTTP فقط TCP را منتقل می‌کند و آزمون UDP ندارد".into();
+            self.status = "این پروفایل فقط TCP را منتقل می‌کند و آزمون UDP ندارد".into();
             return;
         }
         let (cfg, router, link, _) = match self.prepared(p) {
@@ -708,6 +722,7 @@ impl App {
                 0 => self.preference(0),
                 1 => self.preference(4),
                 2 => self.tab(3),
+                10..=11 => self.status = self.native_action(hwnd).unwrap_or_else(|e| e).into(),
                 6..=9 => self.status = self.options(hwnd).unwrap_or_else(|e| e).into(),
                 _ if self.in_use() => self.status = "ابتدا اتصال و آزمون‌ها را متوقف کنید".into(),
                 _ => self.buffer = Some(String::new()),
@@ -770,7 +785,7 @@ impl App {
         }
     }
     fn busy(&self) -> bool {
-        self.rx.is_some() || self.udp.is_some() || self.feed_work.is_some()
+        self.native.is_some() || self.rx.is_some() || self.udp.is_some() || self.feed_work.is_some()
     }
     fn test(&mut self, one: Option<i64>) {
         if self.busy() {
@@ -1596,7 +1611,12 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
                     if let Some(bytes) = a.active.as_ref().map(|(_, s)| s.traffic.bytes()) {
                         a.history.tick(bytes)
                     }
-                    let changed = a.poll(visible) || a.active.is_some();
+                    let was_native = a.native.is_some();
+                    if was_native {
+                        a.refresh_native();
+                    }
+                    let changed =
+                        a.poll(visible) || a.active.is_some() || (was_native && a.native.is_none());
                     if !a.busy() && a.active.is_none() {
                         KillTimer(hwnd, 1);
                     }
@@ -1853,6 +1873,7 @@ pub fn run() {
             DispatchMessageW(&msg);
         }
         let mut a = app.into_inner();
+        a.end_native();
         a.stop_device();
         drop(a.lease.take());
         if let Some((_, listener)) = a.active.take() {

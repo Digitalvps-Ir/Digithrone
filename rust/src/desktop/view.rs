@@ -1091,7 +1091,7 @@ impl Canvas {
                 let key = if a.section == 0 {
                     i + 1
                 } else {
-                    [0, 4, 5, 6, 7, 8, 9, 10, 11, 12][i]
+                    [0, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14][i]
                 };
                 let (icon, title, value) = match key {
                     0 => (
@@ -1169,6 +1169,17 @@ impl Canvas {
                         format!("{} روز", typography::count(a.usage.daily.len())),
                     ),
                     12 => (10, "پاک کردن سابقهٔ مصرف", "با تأیید".into()),
+                    13 => (10, "افزودن VPN شخصی ویندوز", "پروفایل جدید".into()),
+                    14 => (
+                        10,
+                        "Windows VPN · IKEv2 / L2TP / PPTP",
+                        if a.native.is_some() {
+                            "قطع اتصال"
+                        } else {
+                            "انتخاب و اتصال"
+                        }
+                        .into(),
+                    ),
                     _ => (
                         10,
                         "تفکیک برنامه‌ها",
