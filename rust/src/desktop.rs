@@ -319,7 +319,7 @@ impl App {
             match Lease::enable(listener.address) {
                 Ok(l) => {
                     self.lease = Some(l);
-                    self.status = "پروکسی ویندوز فعال است".into()
+                    self.status = "پروکسی ویندوز فعال است. محافظ بازیابی آماده است".into()
                 }
                 Err(e) => self.status = e.into(),
             }
@@ -1295,6 +1295,32 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
             }
             WM_SIZE => a.select(idx, visible),
             WM_TIMER => {
+                if wp == 1 && a.capture.is_none() {
+                    let stopped = a
+                        .active
+                        .as_ref()
+                        .is_some_and(|(_, listener)| listener.stopped());
+                    let lost = a.lease.as_mut().is_some_and(|lease| !lease.monitored());
+                    if stopped || lost {
+                        if a.lease.is_some() {
+                            a.system();
+                            if a.lease.is_some() {
+                                InvalidateRect(hwnd, null(), 0);
+                                return 0;
+                            }
+                        }
+                        a.want_system = false;
+                        if stopped {
+                            if let Some((_, listener)) = a.active.take() {
+                                a.rt.block_on(listener.shutdown());
+                            }
+                            a.status = "پروکسی محلی متوقف شد. وضعیت سرور را بررسی کنید".into();
+                        } else {
+                            a.status = "محافظ از دسترس خارج شد. اتصال محلی فعال است. پروکسی سیستم را بررسی کنید".into();
+                        }
+                        InvalidateRect(hwnd, null(), 0);
+                    }
+                }
                 if a.capture.as_ref().is_some_and(|d| {
                     d.stopped() || a.active.as_ref().is_none_or(|(_, s)| s.stopped())
                 }) {

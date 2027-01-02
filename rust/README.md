@@ -75,9 +75,15 @@ The Windows executable embeds the repository's Vazirmatn Regular, Medium and Sem
 | Start local or Enter on a profile | Listen on IPv4 loopback for SOCKS5 CONNECT and UDP ASSOCIATE, HTTP CONNECT and ordinary HTTP. Any local process able to reach this address can use it. Selecting another row does not silently switch a running connection. |
 | Enable system proxy | Explicitly request a WinINet proxy only from an empty direct state. Existing proxy or PAC state prevents activation. |
 | Stop local | Release owned proxy settings and close the listener and active connections. Normal exit also attempts cleanup. |
-| Restore proxy | After abnormal exit, request cleanup of an exact matching ownership record. Check Windows settings on error. There is no crash watchdog. |
+| Restore proxy | After abnormal exit, request cleanup of an exact matching ownership record. Check Windows settings on error. When system proxy is enabled, a second copy of this executable runs only as a recovery helper. |
 
 The program reads the current user's encrypted v3 snapshot in memory. New installations can start empty with a LAN-direct route. Explicit imports are protected individually with Windows DPAPI in `%LOCALAPPDATA%\DigiThroneRust\local-v1.sqlite`. A checksum catches accidental damage to the stored envelope. The preview never writes the original Stable database. Unless you select the folder action it displays the current v3 file in memory. The folder action imports an independent DPAPI-protected snapshot, validates it in a transaction and preserves local additions. After import, Refresh reads the local snapshot. Reimport explicitly to update the base. The copy is tied to the same Windows user. The Rust library also persists its own imported profiles, interface pins, UI settings and listener port. An unreadable database is an error.
+
+### Windows proxy recovery
+
+The preview starts a same-user helper only when explicitly enabling the Windows proxy. It waits for the specific desktop process to exit and never opens a desktop window, starts a tunnel or installs a service. The desktop waits for its readiness before applying WinINet settings. A clean stop releases the proxy and ends the helper. If the desktop process alone exits unexpectedly, the helper checks the exclusive recovery file, session identifier and exact WinINet proxy server and flags. It leaves mismatched settings alone. If the helper stops first, the running desktop tries to release WinINet and keep its local listener available. A stopped local backend also triggers a cleanup attempt.
+
+If both processes are terminated, the computer loses power or the previous port has already been reclaimed, review Windows settings and use **Restore proxy** from the stopped desktop after checking that no other application needs the address. Manual recovery supports older two-byte records. Older previews cannot read the new record, so recover before downgrading. This protects the Windows user proxy only. TUN has separate networking and recovery behavior.
 
 ### Subscription updates
 
@@ -107,7 +113,7 @@ The first matching rule wins. Within a rule, alternative literal destinations ar
 
 ## Local UDP and verification
 
-SOCKS5 UDP ASSOCIATE supports numeric IPv4 datagrams. The listener binds to loopback, matches the requested source address and port, verifies the first UDP sender against the TCP owner on Windows, and pins the client endpoint. Closing the TCP control socket tears down its UDP flows. Invalid headers, fragmented datagrams, unsafe destinations and unsupported address families are dropped. There are up to 16 flows per association. Direct and blocked destinations retain their routing and app rules. UDP DNS over the local SOCKS protocol stays UDP. No DNS requests are sent automatically for a failed packet.
+SOCKS5 UDP ASSOCIATE accepts numeric IPv4 destinations and domain datagrams on supported proxy paths. A direct UDP destination must be numeric. The listener binds to loopback, matches the requested source address and port, verifies the first UDP sender against the TCP owner on Windows, and pins the client endpoint. Closing the TCP control socket tears down its UDP flows. Invalid headers, fragmented datagrams, unsafe destinations and unsupported address families are dropped. There are up to 16 flows per association. Direct and blocked destinations retain their routing and app rules. UDP DNS over the local SOCKS protocol stays UDP. No DNS requests are sent automatically for a failed packet.
 
 An explicit physical adapter with one usable IPv4 address binds that source before setting IP_UNICAST_IF. Multiple local addresses leave address selection to Windows on the specified adapter. New sockets re-read the local addresses. This does not migrate an existing association after a network change.
 

@@ -32,21 +32,46 @@ fn release(settings: &mut impl Settings, port: u16) -> Result<bool> {
     }
     settings.write(&State::empty())?;
     if settings.read()? != State::empty() {
-        return Err("Failed to restore system proxy");
+        return Err("بازیابی پروکسی ویندوز تأیید نشد");
     }
     Ok(true)
 }
 fn claim(settings: &mut impl Settings, port: u16) -> Result<()> {
     if port == 0 || settings.read()? != State::empty() {
-        return Err("A proxy, PAC or automatic discovery is already configured");
+        return Err("پروکسی یا تنظیمات خودکار دیگری فعال است");
     }
     let target = State::local(port);
     if settings.write(&target).is_err() || settings.read().ok() != Some(target) {
         release(settings, port)?;
-        return Err("System proxy verification failed");
+        return Err("فعال‌سازی پروکسی ویندوز تأیید نشد");
     }
     Ok(())
 }
+const FILE_ERR: &str = "پروندهٔ بازیابی پروکسی در دسترس نیست یا در اختیار اجرای دیگری است";
+/// The first two bytes preserve the old port format. An automatic cleanup
+/// requires a full generation match. Old two-byte records are manual only.
+fn decode(bytes: &[u8], expected: Option<u128>) -> Result<Option<u16>> {
+    let (port, generation) = match bytes {
+        [] => return Ok(None),
+        [a, b] => (u16::from_be_bytes([*a, *b]), None),
+        [a, b, tail @ ..] if tail.len() == 16 => (
+            u16::from_be_bytes([*a, *b]),
+            Some(u128::from_le_bytes(tail.try_into().map_err(|_| FILE_ERR)?)),
+        ),
+        _ => return Err(FILE_ERR),
+    };
+    if port == 0 {
+        return Err(FILE_ERR);
+    }
+    if expected.is_some() && generation != expected {
+        return Ok(None);
+    }
+    Ok(Some(port))
+}
+#[cfg(windows)]
+mod watch;
+#[cfg(windows)]
+pub use watch::handle_invocation;
 #[cfg(windows)]
 mod native {
     use super::*;
@@ -59,7 +84,7 @@ mod native {
         ptr::{null, null_mut},
     };
     use windows_sys::Win32::{Foundation::GlobalFree, Networking::WinInet::*};
-    const FAIL: &str = "Windows proxy API unavailable";
+    const FAIL: &str = "تنظیمات پروکسی ویندوز در دسترس نیست";
     struct Os;
     fn list(opts: &mut [INTERNET_PER_CONN_OPTIONW]) -> INTERNET_PER_CONN_OPTION_LISTW {
         INTERNET_PER_CONN_OPTION_LISTW {
@@ -146,7 +171,6 @@ mod native {
             Ok(())
         }
     }
-    const FILE_ERR: &str = "Another preview owns the proxy or recovery file is unavailable";
     fn file(create: bool) -> Result<Option<File>> {
         let dir =
             PathBuf::from(std::env::var_os("LOCALAPPDATA").ok_or(FILE_ERR)?).join("DigiThroneRust");
@@ -165,24 +189,37 @@ mod native {
             _ => Err(FILE_ERR),
         }
     }
-    fn recover_file(f: &mut File) -> Result<bool> {
+    fn recover_file(f: &mut File, expected: Option<u128>) -> Result<bool> {
         let mut bytes = Vec::new();
         f.rewind().map_err(|_| FILE_ERR)?;
-        f.take(3).read_to_end(&mut bytes).map_err(|_| FILE_ERR)?;
-        if bytes.is_empty() {
+        f.take(19).read_to_end(&mut bytes).map_err(|_| FILE_ERR)?;
+        let Some(port) = decode(&bytes, expected)? else {
             return Ok(false);
-        }
-        let port = u16::from_be_bytes(bytes.try_into().map_err(|_| FILE_ERR)?);
-        if port == 0 {
-            return Err(FILE_ERR);
-        }
+        };
+        // Do not disable a replacement service that has reclaimed this exact port.
+        // On conflict, leave the durable record for explicit review.
+        let _reservation = if expected.is_some() {
+            Some(
+                std::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, port))
+                    .map_err(|_| FILE_ERR)?,
+            )
+        } else {
+            None
+        };
         let restored = release(&mut Os, port)?;
         f.set_len(0).map_err(|_| FILE_ERR)?;
         Ok(restored)
     }
+    pub(super) fn recover_generation(id: u128) -> Result<()> {
+        if let Some(mut f) = file(false)? {
+            recover_file(&mut f, Some(id))?;
+        }
+        Ok(())
+    }
     pub struct Lease {
         guard: File,
         port: u16,
+        monitor: watch::Watch,
     }
     impl Lease {
         pub fn status() -> Result<bool> {
@@ -190,24 +227,30 @@ mod native {
         }
         pub fn recover() -> Result<bool> {
             match file(false)? {
-                Some(mut f) => recover_file(&mut f),
+                Some(mut f) => recover_file(&mut f, None),
                 None => Ok(false),
             }
         }
         pub fn enable(addr: SocketAddr) -> Result<Self> {
-            if !addr.ip().is_loopback() || addr.port() == 0 {
+            if addr.ip() != std::net::Ipv4Addr::LOCALHOST || addr.port() == 0 {
                 return Err(FAIL);
             }
             let mut guard = file(true)?.ok_or(FILE_ERR)?;
             if guard.metadata().map_err(|_| FILE_ERR)?.len() != 0 {
-                return Err("Recover the previous proxy first");
+                return Err("ابتدا پروکسی قبلی را بازیابی کنید");
             }
             if !Self::status()? {
-                return Err("Windows proxy is already managed");
+                return Err("ویندوز پروکسی یا تنظیمات خودکار دارد. تغییری اعمال نشد");
             }
             let port = addr.port();
+            let mut generation = [0u8; 16];
+            getrandom::fill(&mut generation).map_err(|_| FILE_ERR)?;
+            let monitor = watch::Watch::arm(u128::from_le_bytes(generation))?;
+            let mut record = [0u8; 18];
+            record[..2].copy_from_slice(&port.to_be_bytes());
+            record[2..].copy_from_slice(&generation);
             guard
-                .write_all(&port.to_be_bytes())
+                .write_all(&record)
                 .and_then(|_| guard.sync_all())
                 .map_err(|_| FILE_ERR)?;
             if let Err(e) = claim(&mut Os, port) {
@@ -216,7 +259,14 @@ mod native {
                 }
                 return Err(e);
             }
-            Ok(Self { guard, port })
+            Ok(Self {
+                guard,
+                port,
+                monitor,
+            })
+        }
+        pub fn monitored(&mut self) -> bool {
+            self.monitor.alive()
         }
         pub fn restore(&mut self) -> Result<()> {
             if self.port != 0 {
@@ -251,6 +301,23 @@ mod tests {
                 Ok(())
             }
         }
+    }
+    #[test]
+    fn only_a_matching_lease_can_be_recovered_automatically() {
+        let p = 32001u16.to_be_bytes();
+        let lease = [&p[..], &55u128.to_le_bytes()].concat();
+        assert_eq!(decode(&lease, Some(55)), Ok(Some(32001)));
+        assert_eq!(decode(&lease, Some(54)), Ok(None));
+        assert_eq!(decode(&p, Some(55)), Ok(None));
+        assert_eq!(decode(&p, None), Ok(Some(32001)));
+        assert_eq!(decode(&lease, None), Ok(Some(32001)));
+        assert_eq!(decode(&[], Some(55)), Ok(None));
+        for n in 3..18 {
+            assert!(decode(&lease[..n], None).is_err())
+        }
+        assert!(decode(&[0; 18], Some(0)).is_err());
+        assert!(decode(&[1; 19], None).is_err());
+        assert!(decode(&[1], None).is_err());
     }
     #[test]
     fn proxy_cycle() {

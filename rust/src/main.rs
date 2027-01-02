@@ -3,7 +3,9 @@
 mod desktop;
 #[cfg(windows)]
 fn main() {
-    desktop::run()
+    if !digithrone::proxy::handle_invocation() {
+        desktop::run()
+    }
 }
 #[cfg(not(windows))]
 fn main() {
