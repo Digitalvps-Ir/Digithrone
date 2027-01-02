@@ -1,35 +1,59 @@
 name: Rust desktop preview
-
 on:
   workflow_dispatch:
+  push:
+    branches: [feature/rust-desktop]
+    paths: ['rust/**', '.github/workflows/rust-preview.yml', 'res/font/**', 'pulse/earth.json', 'res/branding/digithrone.ico']
   pull_request:
-    paths:
-      - 'rust/**'
-      - 'pulse/earth.json'
-      - 'res/branding/digithrone.ico'
-      - '.github/workflows/rust-preview.yml'
-
+    paths: ['rust/**', '.github/workflows/rust-preview.yml', 'res/font/**', 'pulse/earth.json', 'res/branding/digithrone.ico']
 permissions:
   contents: read
-
+env:
+  CARGO_PROFILE_TEST_DEBUG: '0'
+  CARGO_INCREMENTAL: '0'
 jobs:
   rust:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest]
+        os: [windows-2022, ubuntu-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: 55
     defaults:
       run:
         working-directory: rust
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
       - run: rustup toolchain install stable --profile minimal --component rustfmt,clippy
       - run: cargo +stable fmt --check
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            rust/target/release
+          key: dt-rust-v1-${{ runner.os }}-${{ hashFiles('rust/Cargo.lock','rust/Cargo.toml') }}
       - run: cargo +stable clippy --locked --all-targets -- -D warnings
       - run: cargo +stable test --locked
       - if: runner.os == 'Windows'
         run: cargo +stable build --locked --release --bin digithrone-rust
+      - if: runner.os == 'Windows'
+        name: Package the isolated Windows preview
+        env:
+          DT_RUNNER_KIND: ${{ runner.environment }}
+        shell: pwsh
+        run: |
+          if (!(Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
+            choco install innosetup -y --no-progress
+            if ($LASTEXITCODE) { throw 'Inno Setup unavailable' }
+          }
+          ./tools/Package-Preview.ps1 -SmokeTest
+      - if: runner.os == 'Windows'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: DigiThrone-Rust-Windows-x64
+          path: rust/target/preview-dist/*
+          if-no-files-found: error
+          retention-days: 14
